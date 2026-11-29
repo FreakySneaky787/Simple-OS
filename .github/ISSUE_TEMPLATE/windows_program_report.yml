@@ -1,0 +1,72 @@
+name: Windows program (SOS Bridge)
+description: Tell us if a Windows program works with SOS Bridge – it goes on the list of tested programs
+labels: [verify]
+title: "SOS Bridge: "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks! Every report helps the next person decide whether a Windows program is worth trying. It ends up on the
+        [SOS Bridge apps page](https://freakysneaky787.github.io/sos-bridge.html).
+        Works with a double-click on the downloaded `.exe` or `.msi` file (or right-click → “Run with SOS Bridge”).
+  - type: input
+    id: program
+    attributes:
+      label: Program and version
+      description: The name and the version number, as shown in the program or on the download page.
+      placeholder: e.g. Paint.NET 5.1
+    validations:
+      required: true
+  - type: input
+    id: source
+    attributes:
+      label: Where did you download it?
+      description: A link to the download page, and the file name (`.exe` or `.msi`).
+      placeholder: e.g. https://www.getpaint.net/ – paint.net.5.1.install.zip
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Simple OS version
+      description: Shown in the Setup Wizard or with `cat /etc/os-release`.
+      placeholder: e.g. 1.2.1
+    validations:
+      required: true
+  - type: dropdown
+    id: result
+    attributes:
+      label: Overall result
+      options:
+        - Works – it did its job
+        - Starts, but I didn't check its main job
+        - Installs, but doesn't start
+        - Doesn't install
+    validations:
+      required: true
+  - type: checkboxes
+    id: steps
+    attributes:
+      label: What worked?
+      description: Tick everything that worked.
+      options:
+        - label: Installing (double-click on the installer)
+        - label: The entry appeared in the Simple OS menu
+        - label: Starting it from the menu
+        - label: Its main job (for example saving a file, playing a video, connecting to a server)
+        - label: Starting it again after restarting the computer
+        - label: Uninstalling with its own uninstaller (and the menu entry disappeared)
+  - type: textarea
+    id: details
+    attributes:
+      label: What did you do, and what happened?
+      description: |
+        Which job did you try? If something didn't work: the exact error message, a screenshot, or what you saw
+        (for example "no window opened"). Slow first start? Tell us how long it took.
+    validations:
+      required: true
+  - type: textarea
+    id: extra
+    attributes:
+      label: Anything else?
+      description: Is there a Simple OS version of the program (Software Center)? Did SOS Bridge point you to it?
