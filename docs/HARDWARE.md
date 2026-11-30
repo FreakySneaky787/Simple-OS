@@ -5,7 +5,7 @@ tested by us or reported by people who use it – and what didn't work. Your com
 Try the live session from the USB stick first, it changes nothing on the computer. Then
 [tell us how it went](#report-your-computer), so the next person knows.
 
-Last updated: 26 November 2026 (Simple OS 1.1.2).
+Last updated: 30 November 2026 (Simple OS 1.1.2).
 
 ## Tested computers
 
@@ -18,6 +18,7 @@ Last updated: 26 November 2026 (Simple OS 1.1.2).
 | Acer Predator – gaming desktop, Intel Core i7 (13th gen), NVIDIA GeForce RTX 4070 Super, 32 GB RAM | UEFI, Secure Boot off, next to Windows | 1.0.7, 1.1.2 | Yes | Yes | Yes | – | Yes | Yes | Yes |
 | Samsung Galaxy Book 4 – Intel Core 7 150U, 16 GB RAM | UEFI, Secure Boot on, whole disk | 1.1.2 | Yes | Yes | Yes | Yes | Yes | Yes | Yes |
 | ASUS K42JA – laptop from 2010, Intel Core i5-460M, ATI Mobility Radeon HD 5730 | legacy BIOS | 1.1.2 | Yes | – | – | Yes | – | – | – |
+| Dell Latitude E4300 – old laptop, 4 GB RAM | not stated yet | not stated yet | Yes | – | – | – | – | – | – |
 | Dell OptiPlex 9020 – desktop | legacy BIOS, MBR, next to another system | 1.0.3 | No | – | – | – | – | – | – |
 
 **ThinkPad E16 Gen 3:** in daily use since Simple OS 1.0. Wi-Fi: with one router the 5 GHz connection (a wide 160 MHz
@@ -41,6 +42,8 @@ Updates → Hardware & Drivers (Secure Boot off) and Wi-Fi. The first report of 
 **ASUS K42JA:** a laptop from 2010, reported by a user on YouTube. It runs well on the old hardware: low memory use, the
 desktop looks good and browsers start faster than on other Linux systems they tried. No problems so far, and Simple OS
 stays on the laptop. The single parts (Wi-Fi, sound, brightness, suspend) weren't reported one by one yet.
+
+**Dell Latitude E4300:** reported by a tester in [a discussion](https://github.com/FreakySneaky787/Simple-OS/discussions/186) – the installation went very well and Simple OS runs well on it. Opening the Software Store (Bazaar) to install a program is a little slow on 4 GB. Firmware, Simple OS version and the other columns are still to be reported.
 
 **Dell OptiPlex 9020:** with 1.0.3 the installer could leave the disk unable to start (issues
 [#62](https://github.com/FreakySneaky787/Simple-OS/issues/62) and
