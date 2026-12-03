@@ -289,6 +289,15 @@ check "Windows programs: Media Creation Tool not called Windows-only" "[ \"\$(SI
 check "Windows programs: an ordinary installer (Notepad++) not run with SOS Bridge" "[ \"\$(SIMPLEOS_WA_INSTALLED=1 python3 $WA --decide $wdir/npp.8.7.Installer.x64.exe)\" = open ]"
 check "Windows programs: a catalog key of the native list missing in the Software Center" \
       "python3 -c \"import importlib.machinery as m, subprocess; a = m.SourceFileLoader('a', '$WA').load_module(); keys = {l.split(chr(9))[0] for l in subprocess.run(['/usr/local/bin/simpleos-software-center', '--list'], capture_output=True, text=True).stdout.splitlines()}; missing = {k for _p, _n, k in a.NATIVE} - keys; assert not missing, missing\""
+: > "$wdir/HandBrake-1.11.2-x86_64-Win_GUI.exe"; : > "$wdir/anki-26.09.4-windows.msi"
+check "Windows programs: HandBrake/Anki installer not pointed to the Simple OS version (#181, #182)" \
+      "[ \"\$(SIMPLEOS_WA_INSTALLED=1 python3 $WA --decide $wdir/HandBrake-1.11.2-x86_64-Win_GUI.exe)\" = 'native handbrake' ] &&
+       [ \"\$(SIMPLEOS_WA_INSTALLED=1 python3 $WA --decide $wdir/anki-26.09.4-windows.msi)\" = 'native anki' ]"
+# #184: a program that did not open twice -> its Simple OS version by the menu name, otherwise "What works?"
+check "Windows programs: a menu name not matched to its Simple OS version (#184)" \
+      "python3 -c \"import importlib.machinery as m; a = m.SourceFileLoader('a', '$WA').load_module(); f = a.native_for_program;
+assert f('OBS Studio') == ('OBS Studio', 'obs'); assert f('Zoom Workplace') == ('Zoom', 'zoom'); assert f('HandBrake')[1] == 'handbrake'
+assert f('Notepad++') is None; assert f('Zoomit') is None; assert f('') is None\""
 rm -rf "$wdir"
 check "Windows programs: does not start the program in the bottle Windows (no bottle choice)" \
       "SIMPLEOS_WA_INSTALLED=1 SIMPLEOS_WA_DRYRUN=1 python3 $WA $wexe | grep -qx \"DRYRUN: run \$(readlink -f $wexe) in bottle Windows of com.usebottles.bottles\""

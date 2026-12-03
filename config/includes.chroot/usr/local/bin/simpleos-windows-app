@@ -87,6 +87,8 @@ NATIVE = [
     (r"^obs-studio-", "OBS Studio", "obs"),
     (r"^kdenlive-", "Kdenlive", "kdenlive"),
     (r"^audacity-win", "Audacity", "audacity"),
+    (r"^handbrake-", "HandBrake", "handbrake"),     # #182: asks for the .NET 10 Desktop Runtime and never starts
+    (r"^anki-", "Anki", "anki"),                    # #181: crashes at start (Qt 6)
     (r"^thunderbird", "Thunderbird", "thunderbird"),
     (r"^libreoffice_", "LibreOffice", "libreoffice"),
     (r"^(desktopeditors_|onlyoffice)", "ONLYOFFICE", "onlyoffice"),
@@ -432,6 +434,46 @@ def open_in_bottles(path):
         return open_in_bottles_window(path)
 
 
+def native_for_program(program):
+    """(name, catalog key) of the Simple OS version of a Windows program, by its menu name ("OBS Studio",
+    "Zoom Workplace"), or None"""
+    low = (program or "").lower()
+    return next(((n, k) for _p, n, k in NATIVE if re.search(r"\b" + re.escape(n.lower()) + r"\b", low)), None)
+
+
+def not_opened(program):
+    """#184: a Windows program that did not open twice. Say it plainly – nothing happening looks like a slow start –
+    and offer the way out: its Simple OS version (OBS, Zoom, HandBrake, Anki …), otherwise the page "What works?".
+    The notification waits for its answer in the background, so the menu entries are still updated."""
+    native = native_for_program(program)
+    if native:
+        text = _("{program} can't run with SOS Bridge. Simple OS has its own version of {name} – install it from "
+                 "the Software Center with one click.").format(program=program, name=native[0])
+        button = _("Open in the Software Center")
+    else:
+        text = _("{program} did not open. Some Windows programs don't work with SOS Bridge yet – "
+                 "details: {LOG}").format(program=program, LOG=LOG)
+        button = _("What works?")
+    log(f"{program}: did not open twice, told the person (native: {native})")
+
+    def wait():
+        try:
+            answer = subprocess.run(["notify-send", "-i", "dialog-warning", "-A", "open=" + button,
+                                     "-A", "default=" + button, _("Windows program"), text],
+                                    capture_output=True, text=True, timeout=3600).stdout.strip()
+        except (OSError, subprocess.TimeoutExpired):
+            return
+        if answer not in ("open", "default"):
+            return
+        if not native:
+            open_help()
+        elif DRYRUN:
+            print(f"DRYRUN: software center {native[1]}", flush=True)
+        else:
+            subprocess.Popen([SOFTWARE_CENTER, "--search", native[1]], start_new_session=True)
+    threading.Thread(target=wait).start()
+
+
 def run_and_watch(command, cwd=None, retry=None, retry_note=None):
     """Run bottles-cli (output in the log), wait until Wine has ended (an installer may start a second process and
     end early: wineserver stays until the last Wine program is closed), then update the menu entries.
@@ -448,9 +490,7 @@ def run_and_watch(command, cwd=None, retry=None, retry_note=None):
         if retry is None or retry():
             break
         if attempt == 2:
-            subprocess.call(["notify-send", "-i", "dialog-warning", _("Windows program"),
-                             _("{program} did not open. Some Windows programs don't work with SOS Bridge – "
-                               "details: {LOG}").format(program=retry_note, LOG=LOG)], stderr=subprocess.DEVNULL)
+            not_opened(retry_note)
     sync_menu()
     for _i in range(720):                       # at most 3 hours, then the next program start updates them
         if subprocess.run(["pgrep", "-u", str(os.getuid()), "-x", "wineserver"],

@@ -70,6 +70,10 @@ CATALOG = [
     ("kdenlive", "Kdenlive", _("Video editor"), N_("Media"), "org.kde.kdenlive", "flatpak", "org.kde.kdenlive"),
     ("audacity", "Audacity", _("Record and edit audio"), N_("Media"), "org.audacityteam.Audacity", "flatpak",
      "org.audacityteam.Audacity"),
+    # #181, #182: their Windows versions don't run with SOS Bridge (Qt 6 crash, .NET 10 runtime) – SOS Bridge points here
+    ("handbrake", "HandBrake", _("Convert videos to other formats"), N_("Media"), "fr.handbrake.ghb", "flatpak",
+     "fr.handbrake.ghb"),
+    ("anki", "Anki", _("Learn with flashcards"), N_("Office"), "net.ankiweb.Anki", "flatpak", "net.ankiweb.Anki"),
     ("heroic", "Heroic Games Launcher", _("Epic Games, GOG and Amazon games"), N_("Games"), "com.heroicgameslauncher.hgl",
      "flatpak", "com.heroicgameslauncher.hgl"),
     ("prism", "Prism Launcher", _("Minecraft launcher"), N_("Games"), "org.prismlauncher.PrismLauncher", "flatpak",
