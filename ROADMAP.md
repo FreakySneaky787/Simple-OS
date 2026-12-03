@@ -130,6 +130,8 @@ grows with every release (#49, the hardware compatibility page).
 
 - **Accessibility** (#56): screen reader, large cursor, high-contrast theme in Appearance.
 - **Fingerprint reader** (`fprintd`) and a setup page (#55).
+- **Desktop clock** (#188): a big clock (and date) on the desktop, e.g. in the middle of the wallpaper, on/off and position
+  in Appearance; a small media widget only if it stays simple. Built on the Wayland session, no third-party widget system.
 - **Wayland session with labwc, preview** (#87): an extra login session "Simple OS (Wayland, preview)" next to the X11
   default; the tools move over one by one (taskbar, idle/lock, displays, clipboard, screenshots, night light, menus).
   Not in any 2.0.x release – never change the base and the desktop in the same release.
