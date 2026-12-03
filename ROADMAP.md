@@ -24,13 +24,18 @@ on purpose); every fix gets a test in `config/hooks/live/99_verify_simpleos.hook
 |---|---|---|
 | **1.2** (feature release) | **released 2026-11-28** | the last feature release of 1.x (`RELEASE_NOTES.md`) |
 | **1.2.1** (security hotfix) | right after 1.2 | the two security fixes of the code review after 1.2 (`RELEASE_NOTES.md`) |
-| **1.2.2** (bugfix release) | about 2–3 weeks after 1.2 | the other fixes of the code review and what comes in after 1.2 (milestone 1.2.2) |
+| **1.2.2** (bugfix release) | **planned Saturday 2026-12-26** | the other fixes of the code review and what comes in after 1.2 (milestone 1.2.2) |
 
 Dates are a target, not a promise (see the first paragraph). Nothing is published untested on hardware.
 
 ## 1.2.2 – bugfix release after 1.2
 
-- Restart: a Firefox window flashes up before the computer restarts (#167).
+Planned for **Saturday 2026-12-26** (decided 2026-12-03).
+
+- Restart: a Firefox window flashes up before the computer restarts (#167) – done on `next`: the screen goes dark first.
+- **SOS Bridge** (second app test, 2026-11-29), done on `next`: the Windows installers of HandBrake and Anki point to
+  their Simple OS versions like OBS and Zoom already did (#181, #182); a program that does not open says so plainly
+  and offers its Simple OS version or "What works?" (#180, #183, #184). Still to test: #185.
 - **From the code review after 1.2 (2026-11-28), done on `next`:** check boxes and switches lose their image in open
   apps after a light/dark switch (#169); the calculator with "round(1.125,2)" / "max(1,5; 2)" in German and French
   (#170); camera photos go to a new "Kamera" folder after the update (#171); a signed-out account can't be deleted
