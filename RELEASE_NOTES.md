@@ -1,10 +1,57 @@
-# Simple OS 1.2.1
+# Simple OS 1.2.2
 
 **SOS – Simple Operating System. Keep it Simple.**
 
 Simple OS is a fast, quiet desktop built on Debian 12 "bookworm". It boots straight into a calm dark desktop
 (Openbox, Catppuccin colors), sets itself up with a short wizard and keeps itself up to date. You don't
 need a terminal.
+
+## What's new in 1.2.2
+
+A bugfix release: the smaller problems our code review after 1.2 found, a calmer restart, and SOS Bridge after a
+second, larger test with Windows programs. If you run Simple OS 1.0 to 1.2.1, you get it through **Software Updates** –
+no need to reinstall.
+
+### Fixed
+
+- **A calm restart** (issue #167). Restarting or shutting down could flash a window full screen – often a minimized
+  Firefox – just before the screen went dark. Now the screen turns off first. If the computer needs a password to
+  restart (someone else is still signed in), the screen comes back on before it asks.
+- **Software Updates tells you what really happened** (issue #177). Updates that can't be installed automatically
+  (because they would remove other software) are named instead of "up to date"; a damaged software installation
+  shows "Repair the software installation", and "Install now" repairs it without removing anything; an app from the
+  Software Center that fails to update no longer fails the whole update.
+- **Standard users can check for updates** (issue #178) without an administrator's password. Installing updates still
+  asks for one.
+- **Updates wait for each other** (issue #179): an interrupted installation is only repaired once a running update in
+  the background has finished, and Software Updates no longer offers firmware updates in a virtual machine.
+- **Check boxes and switches keep their look** (issue #169) when you switch between light and dark mode while apps
+  are open.
+- **The calculator in the search** (issue #170) understands `round(1.125,2)` and `max(1,5; 2)` on German and French
+  systems.
+- **Camera photos stay in one folder** (issue #171): after the update to 1.2, new photos went to a new
+  "Pictures/Kamera" folder next to the old "Pictures/Camera".
+- **Deleting an account** (issue #172) works right after that person signed out – before, Control Center said they
+  were still signed in until a restart.
+- **The file manager's sidebar** (issue #173) shows your folders even when the list of personal folders is incomplete.
+- **About 20 words of the taskbar menus** (issue #174) are now translated into German and French.
+- **Small things from the code review** (issue #175): changing a password in Control Center is more reliable, a
+  cancelled account picture leaves no file behind, SOS Bridge's menu helper no longer shows up as a startup app, and
+  "Open in the Software Center" also searches when the Software Center is already open.
+
+### SOS Bridge (Windows programs)
+
+We tested more Windows programs – the full list is in [docs/SOS-BRIDGE-APPS.md](docs/SOS-BRIDGE-APPS.md) and on the
+website. What changed:
+
+- **The Windows installers of Anki, HandBrake, Calibre, GeoGebra and FileZilla** now point you to their Simple OS
+  versions, which are new in the Software Center (issues #181, #182, #185). Their Windows versions crash, don't open
+  or don't install under Wine. As before, "Run the Windows version anyway" stays possible.
+- **A program that doesn't open says so** (issues #180, #183, #184). When a Windows program still opens nothing on the
+  second try, a notification says plainly that it can't run with SOS Bridge, with a button: the program's Simple OS
+  version in the Software Center if there is one, otherwise "What works?".
+- **No double menu entries** (issue #185): programs that start themselves with Windows (ShareX) appeared twice in the
+  menu.
 
 ## What's new in 1.2.1
 
