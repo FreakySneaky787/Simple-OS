@@ -526,10 +526,18 @@ def run_system(key):
             notify(_("Switching users is not available in Live Mode."))
             return
         os.environ.setdefault("XDG_SEAT_PATH", "/org/freedesktop/DisplayManager/Seat0")   # dm-tool finds LightDM by it
+    # restart / shut down with the screen dark first, so no hidden window flashes up (#167); simpleos-power falls back
+    # to loginctl and asks for a password itself – no second attempt here
+    power = "/usr/local/bin/simpleos-power"
+
+    def off(opt, verb):
+        if os.access(power, os.X_OK):
+            return first([power, opt])
+        return first(["systemctl", verb], ["loginctl", verb])
     ok = {"lock": lambda: first(*lock),
           "sleep": lambda: ((live or first(*lock)), first(["systemctl", "suspend"], ["loginctl", "suspend"]))[1],
-          "restart": lambda: first(["systemctl", "reboot"], ["loginctl", "reboot"]),
-          "shutdown": lambda: first(["systemctl", "poweroff"], ["loginctl", "poweroff"]),
+          "restart": lambda: off("--restart", "reboot"),
+          "shutdown": lambda: off("--shut-down", "poweroff"),
           "logout": lambda: first(["openbox", "--exit"]),
           # the login screen next to this session (#68); not in the live session: nobody else can sign in there
           "switch": lambda: first(["dm-tool", "switch-to-greeter"])}[key]()

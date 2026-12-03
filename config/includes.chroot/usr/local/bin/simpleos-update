@@ -168,6 +168,11 @@ offer_restart() {  # $1 text
     sos_add "$(sos_fa '\357\200\215')  $(_t 'Later')" "later"
     sos_pick "<b>$(_t 'Restart now?')</b>${SOS_NL}$(sos_dim "$(_t 'Save your work first – open windows will close.')")" 440
     [ "$action" = restart ] || return 0
+    # the screen dark first, so no hidden window flashes up (#167); it falls back to loginctl itself
+    if [ -x /usr/local/bin/simpleos-power ]; then
+        /usr/local/bin/simpleos-power --restart >&2 2>&1 || sos_notify "$(_t 'Please restart your computer to finish the update.')"
+        return 0
+    fi
     systemctl reboot >&2 2>&1 || loginctl reboot >&2 2>&1 || sos_notify "$(_t 'Please restart your computer to finish the update.')"
 }
 # Package lists downloaded within the last 30 minutes?

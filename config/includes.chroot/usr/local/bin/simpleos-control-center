@@ -724,6 +724,11 @@ def power_action(what):
     if what == "sleep" and not live_session():   # live session: password unknown -> do not lock
         cmd(*LOCK_NOW)
     verb = {"sleep": "suspend", "restart": "reboot", "shutdown": "poweroff"}[what]
+    # restart / shut down with the screen dark first, so no hidden window flashes up (#167); it falls back to
+    # loginctl and asks for a password itself
+    opt = {"restart": "--restart", "shutdown": "--shut-down"}.get(what)
+    if opt and os.access(LOCK_NOW[0], os.X_OK):
+        return cmd(LOCK_NOW[0], opt).returncode == 0
     return cmd("systemctl", verb).returncode == 0 or cmd("loginctl", verb).returncode == 0
 
 

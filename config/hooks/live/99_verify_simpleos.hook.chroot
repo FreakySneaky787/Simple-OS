@@ -1252,7 +1252,8 @@ esac
 exit 0
 MOCK
 for m in systemctl loginctl; do
-    printf '#!/bin/sh\necho "%s $*" >> "$WT/power"\nexit ${POWER_RC:-0}\n' "$m" > "$wt/mock/$m"
+    # NOASK_RC: the answer without a password prompt (--no-ask-password, simpleos-power --restart, #167)
+    printf '#!/bin/sh\necho "%s $*" >> "$WT/power"\ncase "$1" in --no-ask-password) exit ${NOASK_RC:-${POWER_RC:-0}} ;; esac\nexit ${POWER_RC:-0}\n' "$m" > "$wt/mock/$m"
 done
 printf '#!/bin/sh\necho "dm-tool $*" >> "$WT/power"\n' > "$wt/mock/dm-tool"
 printf '#!/bin/sh\necho "openbox $*" >> "$WT/power"\n' > "$wt/mock/openbox"
@@ -2053,6 +2054,21 @@ rm -f "$wt/home/.config/simpleos/power"
 pwr pc -- --screen-off 5
 check "simpleos-power: PC without a battery does not use xset" \
       'grep -qx "xset s 300 300 +dpms dpms 300 300 300" $S/xset && [ ! -e $S/xfconf ]'
+# #167: restart / shut down with the screen dark first; a password prompt never waits behind a black screen
+pwr pc -- --restart
+check "simpleos-power --restart: screen not dark first, or not restarted" \
+      '[ "$(cat $S/xset)" = "xset dpms force off" ] && [ "$(cat $S/power)" = "systemctl --no-ask-password reboot" ]'
+pwr pc NOASK_RC=1 -- --shut-down
+check "simpleos-power --shut-down: password needed -> screen not back on before asking" \
+      '[ "$(cat $S/xset)" = "xset dpms force off
+xset dpms force on
+xset s 300 300 +dpms dpms 300 300 300" ] && [ "$(cat $S/power)" = "systemctl --no-ask-password poweroff
+systemctl poweroff" ]'
+pwr pc POWER_RC=1 -- --restart; rc=$?
+check "simpleos-power --restart: refused, but exit code 0 (callers would not tell the user)" "[ $rc -ne 0 ]"
+check "simpleos-power: Control Center, search and update window do not restart through it (#167)" \
+      "grep -q '\"--restart\"' /usr/local/bin/simpleos-control-center && grep -q '\"--restart\"' /usr/local/bin/simpleos-search &&
+       grep -q 'simpleos-power --restart' /usr/local/bin/simpleos-update"
 pwr lap -- --screen-off 5
 check "simpleos-power: laptop sets the times in xfce4-power-manager (xfpm sets DPMS itself at every plug/unplug)" \
       '(for k in blank-on-ac blank-on-battery dpms-on-ac-sleep dpms-on-ac-off dpms-on-battery-sleep dpms-on-battery-off; do
