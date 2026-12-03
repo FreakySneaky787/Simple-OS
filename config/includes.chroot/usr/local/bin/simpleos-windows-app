@@ -89,6 +89,11 @@ NATIVE = [
     (r"^audacity-win", "Audacity", "audacity"),
     (r"^handbrake-", "HandBrake", "handbrake"),     # #182: asks for the .NET 10 Desktop Runtime and never starts
     (r"^anki-", "Anki", "anki"),                    # #181: crashes at start (Qt 6)
+    # #185: Calibre's .msi stops with error 1603 (its .url shortcut), GeoGebra opens no window, FileZilla's installer
+    # offers other software (Chrome) and its welcome window is garbled
+    (r"^calibre-", "Calibre", "calibre"),
+    (r"^geogebra", "GeoGebra", "geogebra"),
+    (r"^filezilla_", "FileZilla", "filezilla"),
     (r"^thunderbird", "Thunderbird", "thunderbird"),
     (r"^libreoffice_", "LibreOffice", "libreoffice"),
     (r"^(desktopeditors_|onlyoffice)", "ONLYOFFICE", "onlyoffice"),
@@ -514,6 +519,10 @@ def start_menu_shortcuts():
         lnks += sorted(menu.glob("*")) if menu.is_dir() else []
         for lnk in lnks:
             if lnk.suffix.lower() != ".lnk" or not lnk.is_file() or SKIP_SHORTCUT.search(lnk.stem):
+                continue
+            # "Programs\StartUp" is Windows' autostart folder, not a menu: ShareX put its shortcut there too and the
+            # menu showed "ShareX" twice (2nd app test, #185)
+            if lnk.parent != menu and lnk.relative_to(root).parts[0].lower() in ("startup", "autostart", "démarrage"):
                 continue
             rel = str((lnk.relative_to(root) if lnk.parent != menu else Path(lnk.name)).with_suffix(""))
             slug = re.sub(r"[^a-z0-9]+", "-", rel.lower()).strip("-") or "program"

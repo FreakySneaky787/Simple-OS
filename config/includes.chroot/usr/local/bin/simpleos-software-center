@@ -74,6 +74,13 @@ CATALOG = [
     ("handbrake", "HandBrake", _("Convert videos to other formats"), N_("Media"), "fr.handbrake.ghb", "flatpak",
      "fr.handbrake.ghb"),
     ("anki", "Anki", _("Learn with flashcards"), N_("Office"), "net.ankiweb.Anki", "flatpak", "net.ankiweb.Anki"),
+    # #185: the same for Calibre, GeoGebra and FileZilla
+    ("calibre", "Calibre", _("Manage and convert e-books"), N_("Office"), "com.calibre_ebook.calibre", "flatpak",
+     "com.calibre_ebook.calibre"),
+    ("geogebra", "GeoGebra", _("Math: graphs, geometry and calculations"), N_("Office"), "org.geogebra.GeoGebra",
+     "flatpak", "org.geogebra.GeoGebra"),
+    ("filezilla", "FileZilla", _("Transfer files to a server (FTP, SFTP)"), N_("Internet"),
+     "org.filezillaproject.Filezilla", "flatpak", "org.filezillaproject.Filezilla"),
     ("heroic", "Heroic Games Launcher", _("Epic Games, GOG and Amazon games"), N_("Games"), "com.heroicgameslauncher.hgl",
      "flatpak", "com.heroicgameslauncher.hgl"),
     ("prism", "Prism Launcher", _("Minecraft launcher"), N_("Games"), "org.prismlauncher.PrismLauncher", "flatpak",

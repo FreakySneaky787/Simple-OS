@@ -293,6 +293,21 @@ check "Windows programs: a catalog key of the native list missing in the Softwar
 check "Windows programs: HandBrake/Anki installer not pointed to the Simple OS version (#181, #182)" \
       "[ \"\$(SIMPLEOS_WA_INSTALLED=1 python3 $WA --decide $wdir/HandBrake-1.11.2-x86_64-Win_GUI.exe)\" = 'native handbrake' ] &&
        [ \"\$(SIMPLEOS_WA_INSTALLED=1 python3 $WA --decide $wdir/anki-26.09.4-windows.msi)\" = 'native anki' ]"
+: > "$wdir/calibre-64bit-8.16.2.msi"; : > "$wdir/GeoGebra-Windows-Installer-6-0-9380-0.exe"; : > "$wdir/FileZilla_3.69.5_win64-setup.exe"
+check "Windows programs: Calibre/GeoGebra/FileZilla installer not pointed to the Simple OS version (#185)" \
+      "[ \"\$(SIMPLEOS_WA_INSTALLED=1 python3 $WA --decide $wdir/calibre-64bit-8.16.2.msi)\" = 'native calibre' ] &&
+       [ \"\$(SIMPLEOS_WA_INSTALLED=1 python3 $WA --decide $wdir/GeoGebra-Windows-Installer-6-0-9380-0.exe)\" = 'native geogebra' ] &&
+       [ \"\$(SIMPLEOS_WA_INSTALLED=1 python3 $WA --decide $wdir/FileZilla_3.69.5_win64-setup.exe)\" = 'native filezilla' ]"
+# #185: Windows' autostart folder ("Programs\StartUp") is no menu – ShareX was in the menu twice
+wsm=$(mktemp -d)
+mkdir -p "$wsm/b/bottles/Windows/drive_c/users/u/AppData/Roaming/Microsoft/Windows/Start Menu/Programs/StartUp" \
+         "$wsm/b/bottles/Windows/drive_c/ProgramData/Microsoft/Windows/Start Menu/Programs/ShareX"
+: > "$wsm/b/bottles/Windows/drive_c/users/u/AppData/Roaming/Microsoft/Windows/Start Menu/Programs/StartUp/ShareX.lnk"
+: > "$wsm/b/bottles/Windows/drive_c/ProgramData/Microsoft/Windows/Start Menu/Programs/ShareX/ShareX.lnk"
+check "Windows programs: a shortcut in the autostart folder became a second menu entry (#185)" \
+      "python3 -c \"import importlib.machinery as m, pathlib; a = m.SourceFileLoader('a', '$WA').load_module(); a.BOTTLES_DATA = pathlib.Path('$wsm/b')
+f = a.start_menu_shortcuts(); assert list(f) == ['simpleos-bridge-sharex-sharex.desktop'], f\""
+rm -rf "$wsm"
 # #184: a program that did not open twice -> its Simple OS version by the menu name, otherwise "What works?"
 check "Windows programs: a menu name not matched to its Simple OS version (#184)" \
       "python3 -c \"import importlib.machinery as m; a = m.SourceFileLoader('a', '$WA').load_module(); f = a.native_for_program;
