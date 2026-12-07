@@ -2085,7 +2085,15 @@ check "simpleos-power: PC without a battery does not use xset" \
 pwr pc -- --restart
 check "simpleos-power --restart: screen not dark first, or not restarted" \
       '[ "$(cat $S/xset)" = "xset dpms force off" ] && [ "$(cat $S/power)" = "systemctl --no-ask-password reboot" ]'
-pwr pc NOASK_RC=1 -- --shut-down
+# 1.2.2 update test: "force off" starts the X screensaver, xss-lock locked, the lock screen is a second session and
+# logind wanted a password – "Restart" ended at the lock screen. xss-lock is stopped first and not started again
+check "simpleos-power --restart: xss-lock not stopped before the screen goes dark (Restart ends at the lock screen)" \
+      '[ "$(cat $S/xss)" = "pkill -U $(id -u) -x xss-lock" ]'
+pwr pc NOASK_RC=1 SIMPLEOS_LIVE=0 -- --shut-down
+check "simpleos-power --shut-down: password needed -> xss-lock not started again (no lock when the screen turns off)" \
+      '[ "$(cat $S/xss)" = "pkill -U $(id -u) -x xss-lock
+pkill -U $(id -u) -x xss-lock
+xss-lock -- simpleos-power --lock-now" ]'
 check "simpleos-power --shut-down: password needed -> screen not back on before asking" \
       '[ "$(cat $S/xset)" = "xset dpms force off
 xset dpms force on

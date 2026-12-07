@@ -199,12 +199,23 @@ profiles() {
 # (minimized, on another desktop) so they are not lost – a minimized Firefox flashed up full screen before the restart.
 # With the screen off nobody sees that. --no-ask-password first: a password prompt (polkit: someone else is signed in,
 # or a program blocks it) must never wait behind a black screen – then the screen comes back and the normal call asks.
+# xss-lock goes first: "dpms force off" starts the X screensaver, xss-lock locked the screen, LightDM's lock screen is a
+# second session – and with two sessions logind wants an administrator's password to restart. "Restart" ended at the
+# lock screen (found in the 1.2.2 update test). If the restart is refused, apply_lock starts it again.
 power_off() {  # $1 = reboot | poweroff
-    if command -v xset >/dev/null && [ -n "${DISPLAY:-}" ] && xset dpms force off 2>/dev/null; then
-        sleep 0.5    # the panel needs a moment to go dark
-        systemctl --no-ask-password "$1" 2>/dev/null && return 0
-        xset dpms force on 2>/dev/null
-        has_battery || xset_screen    # "force off" switched DPMS on – the saved screen time again
+    if command -v xset >/dev/null && [ -n "${DISPLAY:-}" ]; then
+        xss=0
+        if pkill -U "$(id -u)" -x xss-lock 2>/dev/null; then
+            xss=1; n=0
+            while pgrep -U "$(id -u)" -x xss-lock >/dev/null 2>&1 && [ $n -lt 10 ]; do sleep 0.1; n=$((n + 1)); done
+        fi
+        if xset dpms force off 2>/dev/null; then
+            sleep 0.5    # the panel needs a moment to go dark
+            systemctl --no-ask-password "$1" 2>/dev/null && return 0
+            xset dpms force on 2>/dev/null
+            has_battery || xset_screen    # "force off" switched DPMS on – the saved screen time again
+        fi
+        [ $xss = 1 ] && apply_lock
     fi
     systemctl "$1" || loginctl "$1"
 }

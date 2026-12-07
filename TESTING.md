@@ -246,4 +246,14 @@ Before publishing (Sunday 2026-11-15), with the new ISO (built 2026-11-11 from f
       dialog for checking; "Install now" asks for an administrator's password.
 - [ ] **Software Updates is honest** (#177): a Flatpak update that fails (e.g. network cut during the app step) still
       ends with the restart offer after a kernel update; the "could not be updated" note for apps appears.
-- [ ] **Update from 1.2.1** through Software Updates: What's New shows 1.2.2, 0 failed units.
+- [x] **Update from 1.2.1** through Software Updates: What's New shows 1.2.2, 0 failed units.
+      VM 2026-12-07 (1.2 install → 1.2.1 from GitHub → local repo of the 1.2.2 build, German): "25 updates" → Install
+      now → password → "Simple OS 1.2.2 ist installiert. Melde dich ab und wieder an …"; after a restart 1.2.2, What's
+      New 1.2.2 in German, 0 failed units, no errors in the journal. qemu-test BIOS + UEFI PASS.
+- [ ] **Calm restart** (#167) on the ThinkPad E16 with "lock when the screen turns off" ON (the default): power menu,
+      Control Center and search → Restart / Shut down: the screen goes dark and the computer restarts – it must
+      not end at the lock screen. The update test found exactly that (xset "force off" started the screensaver,
+      xss-lock locked, the lock screen counts as a second session, logind wanted a password); fixed, VM: restart OK,
+      refused restart (another user's inhibitor) → screen back, password dialog visible, xss-lock running again.
+      Also look: after a refused restart, is the desktop fully drawn again? (In QEMU the top of the desktop stays
+      black after any DPMS off/on – also without restarting; real panels should keep their picture.)
