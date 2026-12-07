@@ -2,6 +2,9 @@
 set -e
 fail=0
 check() { if ! eval "$2"; then echo "SIMPLEOS VERIFY FAILED: $1" >&2; fail=1; fi; }
+# set -e ends the hook at any failing command outside check() – without a word in build.log (1.2.2: twice). Say so.
+verify_done=0
+trap 'rc=$?; [ "$verify_done" = 1 ] || echo "SIMPLEOS VERIFY FAILED: the hook stopped early (exit $rc) – a command outside check() failed; run it with sh -x to find it" >&2' EXIT
 
 for f in /usr/local/bin/simpleos-powermenu /usr/local/bin/simpleos-screenshot /usr/local/bin/simpleos-keybindings \
          /usr/local/bin/simpleos-help /usr/local/bin/simpleos-update /usr/local/bin/simpleos-usb-notify \
@@ -822,9 +825,9 @@ wcase() {
     for m in "$wt/mock/"*; do
         case " $2 " in *" ${m##*/} "*) ;; *) ln -s "$m" "$wt/run/" ;; esac
     done
+    rc=0
     # shellcheck disable=SC2086
-    $ENV -i HOME="$wt/home" WT="$S" PATH="$wt/run:$wt/sys" $3 PICKS="$4" "$wt/sys/sh" "$W" >"$S/out" 2>&1
-    rc=$?
+    $ENV -i HOME="$wt/home" WT="$S" PATH="$wt/run:$wt/sys" $3 PICKS="$4" "$wt/sys/sh" "$W" >"$S/out" 2>&1 || rc=$?
     check "simpleos-wifi [$1]: exit code $rc instead of 0" "[ $rc -eq 0 ]"
     check "simpleos-wifi [$1]: interface name in the menu/in notifications" \
           "! cat $S/rofi.[0-9]* $S/rofi.args $S/notify 2>/dev/null | grep -qE 'wlan[0-9]|eth[0-9]|enp[0-9]|wlp[0-9]'"
@@ -1312,9 +1315,9 @@ hcase() {
     for m in "$wt/mock/"*; do
         case " $3 " in *" ${m##*/} "*) ;; *) ln -s "$m" "$wt/run/" ;; esac
     done
+    rc=0
     # shellcheck disable=SC2086
-    $ENV -i HOME="$wt/home" WT="$S" PATH="$wt/run:$wt/sys${HPY:+:$wt/py}" $4 PICKS="$5" "$wt/sys/sh" $1 >"$S/out" 2>&1
-    rc=$?
+    $ENV -i HOME="$wt/home" WT="$S" PATH="$wt/run:$wt/sys${HPY:+:$wt/py}" $4 PICKS="$5" "$wt/sys/sh" $1 >"$S/out" 2>&1 || rc=$?
     check "${1%% *} [$2]: exit code $rc instead of 0" "[ $rc -eq 0 ]"
     check "${1%% *} [$2]" "$6"
 }
@@ -5589,10 +5592,10 @@ chmod 0755 "$rt/mock/"*
 # rcase description PICK os-release "variables" "condition"
 rcase() {
     rm -rf "${rt:?}/st" "$rt/desk"; mkdir -p "$rt/st" "$rt/desk"
+    rc=0
     # shellcheck disable=SC2086
     env -i HOME="$rt/home" RT="$rt/st" PICK="$2" SIMPLEOS_REPORT_OSRELEASE="$rt/$3" SIMPLEOS_REPORT_DIR="$rt/desk" \
-        PATH="$rt/mock:/usr/local/bin:/usr/bin:/bin" $4 sh $RP >"$rt/st/out" 2>&1
-    rc=$?
+        PATH="$rt/mock:/usr/local/bin:/usr/bin:/bin" $4 sh $RP >"$rt/st/out" 2>&1 || rc=$?
     # browser and file manager start in the background (setsid)
     rw=0; while [ $rw -lt 20 ] && [ ! -e "$rt/st/browser" ] && [ ! -e "$rt/st/thunar" ]; do sleep 0.2; rw=$((rw + 1)); done
     check "simpleos-report [$1]: exit code $rc instead of 0" "[ $rc -eq 0 ]"
@@ -5605,13 +5608,13 @@ rcase "menu without an address: no page entry" - osr-none "" '! grep -q "issue p
 rcase "with system logs" 0 osr-gh "" \
       'f=$(ls $rt/desk/simpleos-report-*.txt) && grep -q "==== Simple OS ====" $f && grep -q "kernel oops at <ip>" $f &&
        grep -qx "/usr/local/sbin/simpleos-report-helper" $rt/st/pkexec && grep -q "^https://github.com/example/simple-os/issues/new?body=" $rt/st/browser &&
-       grep -q "Saved to your Desktop: simpleos-report-" $rt/st/notify && grep -q "Drag this file" $rt/st/notify'
+       grep -q "Saved on your desktop: simpleos-report-" $rt/st/notify && grep -q "Drag this file" $rt/st/notify'
 rcase "password cancelled" 0 osr-gh "PKEXEC_RC=126" \
       'f=$(ls $rt/desk/simpleos-report-*.txt) && grep -q "no password entered" $f && grep -q "without system logs" $rt/st/notify'
 rcase "without system logs" 1 osr-gh "" \
       'f=$(ls $rt/desk/simpleos-report-*.txt) && grep -q "==== Computer ====" $f && [ ! -e $rt/st/pkexec ] && [ -s $rt/st/browser ]'
 rcase "without an address: only save, open the folder" 1 osr-none "" \
-      '[ -n "$(ls $rt/desk/simpleos-report-*.txt)" ] && [ ! -e $rt/st/browser ] && [ -e $rt/st/thunar ] && grep -q "Saved to your Desktop" $rt/st/notify'
+      '[ -n "$(ls $rt/desk/simpleos-report-*.txt)" ] && [ ! -e $rt/st/browser ] && [ -e $rt/st/thunar ] && grep -q "Saved on your desktop" $rt/st/notify'
 rcase "page only" 2 osr-gh "" '[ -z "$(ls $rt/desk)" ] && grep -q "^https://github.com/example/simple-os/issues/new" $rt/st/browser'
 rcase "cancel" 3 osr-gh "" '[ -z "$(ls $rt/desk)" ] && [ ! -e $rt/st/browser ] && [ ! -e $rt/st/pkexec ]'
 rm -rf "${rt:?}"
@@ -5858,5 +5861,6 @@ check "Users: a new account takes over an existing folder in /home (it could nev
        printf 'pw\\n' | env SIMPLEOS_USERS_TEST=1 SIMPLEOS_USERS_ETC=$uh_home/etc SIMPLEOS_USERS_CALLER=pax /usr/local/sbin/simpleos-users-helper --create max Max standard >/dev/null 2>&1"
 rm -rf "${uh_home:?}"
 
+verify_done=1
 [ "$fail" -eq 0 ]
 echo "Simple OS verify: OK"
