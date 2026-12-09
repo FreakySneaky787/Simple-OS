@@ -23,8 +23,9 @@ on purpose); every fix gets a test in `config/hooks/live/99_verify_simpleos.hook
 | Release | When | Condition |
 |---|---|---|
 | **1.2** (feature release) | **released 2026-11-28** | the last feature release of 1.x (`RELEASE_NOTES.md`) |
-| **1.2.1** (security hotfix) | right after 1.2 | the two security fixes of the code review after 1.2 (`RELEASE_NOTES.md`) |
+| **1.2.1** (security hotfix) | **released 2026-11-28** | the two security fixes of the code review after 1.2 (`RELEASE_NOTES.md`) |
 | **1.2.2** (bugfix release) | **Thursday 2026-12-10** | the other fixes of the code review and what comes in after 1.2 (milestone 1.2.2) |
+| **1.2.3** (cleanup release) | after 1.2.2, no date yet | the code is simplified before the Debian 13 port, no new features (#189); **the port starts after 1.2.3** |
 
 Dates are a target, not a promise (see the first paragraph). Nothing is published untested on hardware.
 
@@ -33,6 +34,11 @@ Dates are a target, not a promise (see the first paragraph). Nothing is publishe
 - The other findings of the code review after 1.2 (#169–#175 and the update window), on the branch `next`.
 - Restart: a Firefox window flashes up before the computer restarts (#167).
 - What comes in after 1.2 (milestone 1.2.2); hardware tests (#49).
+
+## 1.2.3 – cleanup before the port
+
+- **Simplify the code so that it can be surveyed again** (#189): split the biggest files (Control Center, the verify hook), move duplicated logic to one place, remove dead code, list the Debian-12-only things (#107). **No new features and no changes in behavior.**
+- **The port to Debian 13 starts after 1.2.3** (see "After 1.2").
 
 ## After 1.2 – bugfixes only, the port starts slowly
 
@@ -74,8 +80,8 @@ How the port goes, in small steps (each step ends with something that builds and
 
 | Phase | When | What |
 |---|---|---|
-| 0. Prepare (#107) | during 1.1 and 1.2 | keep every new thing portable (no Debian-12-only tricks), collect the list of what breaks (picom/dunst/rofi options, NVIDIA, Calamares, Secure Boot, gammastep, live-build); no changes to the base yet |
-| 1. First build (#50) | right after 1.2 | `lb_config.sh` on `trixie`, package lists, no backports pins; the build runs and the ISO starts in a VM (#50) |
+| 0. Prepare (#107) | during 1.1 to 1.2.3 | keep every new thing portable (no Debian-12-only tricks), collect the list of what breaks (picom/dunst/rofi options, NVIDIA, Calamares, Secure Boot, gammastep, live-build); no changes to the base yet |
+| 1. First build (#50) | right after 1.2.3 | `lb_config.sh` on `trixie`, package lists, no backports pins; the build runs and the ISO starts in a VM (#50) |
 | 2. Make it work (#51) | after the first build | the verify hook (`99_verify_simpleos`) green again, then the tools one by one: theme, display, drivers, installer, updates |
 | 3. Preview ISO (#50) | planned Q1 2027 – moves if 1.2 takes longer | public preview with real 2.0 screenshots, hardware tests |
 | 4. Upgrade tool and beta (#52, #106, #53) | planned Q2 2027 | "Upgrade to Simple OS 2.0" with a restore point (#52), channel split live, tested on several real machines |
