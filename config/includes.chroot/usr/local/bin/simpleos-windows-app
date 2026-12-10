@@ -87,6 +87,13 @@ NATIVE = [
     (r"^obs-studio-", "OBS Studio", "obs"),
     (r"^kdenlive-", "Kdenlive", "kdenlive"),
     (r"^audacity-win", "Audacity", "audacity"),
+    (r"^handbrake-", "HandBrake", "handbrake"),     # #182: asks for the .NET 10 Desktop Runtime and never starts
+    (r"^anki-", "Anki", "anki"),                    # #181: crashes at start (Qt 6)
+    # #185: Calibre's .msi stops with error 1603 (its .url shortcut), GeoGebra opens no window, FileZilla's installer
+    # offers other software (Chrome) and its welcome window is garbled
+    (r"^calibre-", "Calibre", "calibre"),
+    (r"^geogebra", "GeoGebra", "geogebra"),
+    (r"^filezilla_", "FileZilla", "filezilla"),
     (r"^thunderbird", "Thunderbird", "thunderbird"),
     (r"^libreoffice_", "LibreOffice", "libreoffice"),
     (r"^(desktopeditors_|onlyoffice)", "ONLYOFFICE", "onlyoffice"),
@@ -432,6 +439,46 @@ def open_in_bottles(path):
         return open_in_bottles_window(path)
 
 
+def native_for_program(program):
+    """(name, catalog key) of the Simple OS version of a Windows program, by its menu name ("OBS Studio",
+    "Zoom Workplace"), or None"""
+    low = (program or "").lower()
+    return next(((n, k) for _p, n, k in NATIVE if re.search(r"\b" + re.escape(n.lower()) + r"\b", low)), None)
+
+
+def not_opened(program):
+    """#184: a Windows program that did not open twice. Say it plainly – nothing happening looks like a slow start –
+    and offer the way out: its Simple OS version (OBS, Zoom, HandBrake, Anki …), otherwise the page "What works?".
+    The notification waits for its answer in the background, so the menu entries are still updated."""
+    native = native_for_program(program)
+    if native:
+        text = _("{program} can't run with SOS Bridge. Simple OS has its own version of {name} – install it from "
+                 "the Software Center with one click.").format(program=program, name=native[0])
+        button = _("Open in the Software Center")
+    else:
+        text = _("{program} did not open. Some Windows programs don't work with SOS Bridge yet – "
+                 "details: {LOG}").format(program=program, LOG=LOG)
+        button = _("What works?")
+    log(f"{program}: did not open twice, told the person (native: {native})")
+
+    def wait():
+        try:
+            answer = subprocess.run(["notify-send", "-i", "dialog-warning", "-A", "open=" + button,
+                                     "-A", "default=" + button, _("Windows program"), text],
+                                    capture_output=True, text=True, timeout=3600).stdout.strip()
+        except (OSError, subprocess.TimeoutExpired):
+            return
+        if answer not in ("open", "default"):
+            return
+        if not native:
+            open_help()
+        elif DRYRUN:
+            print(f"DRYRUN: software center {native[1]}", flush=True)
+        else:
+            subprocess.Popen([SOFTWARE_CENTER, "--search", native[1]], start_new_session=True)
+    threading.Thread(target=wait).start()
+
+
 def run_and_watch(command, cwd=None, retry=None, retry_note=None):
     """Run bottles-cli (output in the log), wait until Wine has ended (an installer may start a second process and
     end early: wineserver stays until the last Wine program is closed), then update the menu entries.
@@ -448,9 +495,7 @@ def run_and_watch(command, cwd=None, retry=None, retry_note=None):
         if retry is None or retry():
             break
         if attempt == 2:
-            subprocess.call(["notify-send", "-i", "dialog-warning", _("Windows program"),
-                             _("{program} did not open. Some Windows programs don't work with SOS Bridge – "
-                               "details: {LOG}").format(program=retry_note, LOG=LOG)], stderr=subprocess.DEVNULL)
+            not_opened(retry_note)
     sync_menu()
     for _i in range(720):                       # at most 3 hours, then the next program start updates them
         if subprocess.run(["pgrep", "-u", str(os.getuid()), "-x", "wineserver"],
@@ -474,6 +519,10 @@ def start_menu_shortcuts():
         lnks += sorted(menu.glob("*")) if menu.is_dir() else []
         for lnk in lnks:
             if lnk.suffix.lower() != ".lnk" or not lnk.is_file() or SKIP_SHORTCUT.search(lnk.stem):
+                continue
+            # "Programs\StartUp" is Windows' autostart folder, not a menu: ShareX put its shortcut there too and the
+            # menu showed "ShareX" twice (2nd app test, #185)
+            if lnk.parent != menu and lnk.relative_to(root).parts[0].lower() in ("startup", "autostart", "démarrage"):
                 continue
             rel = str((lnk.relative_to(root) if lnk.parent != menu else Path(lnk.name)).with_suffix(""))
             slug = re.sub(r"[^a-z0-9]+", "-", rel.lower()).strip("-") or "program"
@@ -566,9 +615,23 @@ def remove_empty_games():
         log(f"{games}: {err}")
 
 
-def program_pids():
-    """PIDs of the person's Windows programs (not Wine's own services)"""
-    pids = set()
+def lnk_exe(lnk):
+    """File name of the program a Windows shortcut (.lnk) starts, lower case ("notepad++.exe"); "" if not found.
+    A .lnk holds the target path as text (ANSI in its LinkInfo, UTF-16 in its string data)"""
+    try:
+        data = Path(lnk).read_bytes()[:65536]
+    except OSError:
+        return ""
+    for text in (data.decode("latin-1"), data.decode("utf-16-le", errors="ignore"), data[1:].decode("utf-16-le", errors="ignore")):
+        found = re.search(r"[A-Za-z]:\\[^\x00-\x1f\"*?<>|]{0,250}?([^\\/\x00-\x1f\"*?<>|]+\.exe)(?![A-Za-z0-9])", text, re.I)
+        if found:
+            return found.group(1).lower()
+    return ""
+
+
+def program_pids(exe=None):
+    """PIDs of the person's Windows programs (not Wine's own services); exe: only that program ("notepad++.exe")"""
+    pids, only = set(), (exe or "").lower()
     try:
         out = subprocess.run(["ps", "-u", str(os.getuid()), "-o", "pid=,args="], capture_output=True, text=True,
                              timeout=10).stdout
@@ -578,7 +641,7 @@ def program_pids():
         pid, _sep, args = line.strip().partition(" ")
         found = re.search(r"([^\\/]+?\.exe)\b", args, re.I)
         exe = found.group(1).strip().lower() if found else ""
-        if exe and exe not in WINE_SERVICES:
+        if exe and exe not in WINE_SERVICES and (not only or exe == only):
             pids.add(pid)
     return pids
 
@@ -606,7 +669,11 @@ def start_shortcut(lnk):
                      _("Windows programs take a few seconds to open.")], stderr=subprocess.DEVNULL)
     command = bottles_cli("shell", "-b", BOTTLE, "-i", "start /unix " + shlex.quote(lnk))
     before = program_pids()
-    # a program that is already open may only come to the front (no new process): then no second try
+    # a program that is already open may only come to the front (no new process): then no second try. Only THIS
+    # program counts – any other open Windows program turned the second try off (#175); a shortcut whose program is
+    # not found inside it falls back to any Windows program
+    target = lnk_exe(lnk)
+    already_open = program_pids(target) if target else before
 
     def opened():
         """#165: the first start after (re)installing Bottles set Bottles up and opened nothing – wait for the
@@ -618,7 +685,7 @@ def start_shortcut(lnk):
         log(f"{program}: no program process after the start")
         return False
 
-    run_and_watch(command, retry=None if before else opened, retry_note=program)
+    run_and_watch(command, retry=None if already_open else opened, retry_note=program)
     return 0
 
 

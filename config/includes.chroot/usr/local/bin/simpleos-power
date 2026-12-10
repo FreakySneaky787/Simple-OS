@@ -5,6 +5,8 @@
 #   simpleos-power --screen-off MIN      turn the screen off after MIN minutes (0 = never), takes effect immediately
 #   simpleos-power --lock on|off|status  lock the screen when it turns off (xss-lock + LightDM), default on
 #   simpleos-power --lock-now            lock now, unless the lock screen is already in front (what xss-lock runs)
+#   simpleos-power --restart | --shut-down
+#                                        restart / shut down with the screen dark first (#167), exit 1 if refused
 #   simpleos-power --suspend             screen stays on (video playing, see simpleos-screensaver); --resume ends it
 #   simpleos-power --resume              the saved screen time again after a video (simpleos-screensaver). Only the
 #                                        screen: the screensaver service runs outside the session (D-Bus activation,
@@ -193,7 +195,34 @@ profiles() {
         awk '/^[* ] *[a-z-]+:$/ { n = $NF; sub(/:$/, "", n); print ($1 == "*" ? "*" : "") n }'
 }
 
+# Restart / shut down (#167): the screen goes dark first. When the session ends, Openbox maps the windows it hid
+# (minimized, on another desktop) so they are not lost – a minimized Firefox flashed up full screen before the restart.
+# With the screen off nobody sees that. --no-ask-password first: a password prompt (polkit: someone else is signed in,
+# or a program blocks it) must never wait behind a black screen – then the screen comes back and the normal call asks.
+# xss-lock goes first: "dpms force off" starts the X screensaver, xss-lock locked the screen, LightDM's lock screen is a
+# second session – and with two sessions logind wants an administrator's password to restart. "Restart" ended at the
+# lock screen (found in the 1.2.2 update test). If the restart is refused, apply_lock starts it again.
+power_off() {  # $1 = reboot | poweroff
+    if command -v xset >/dev/null && [ -n "${DISPLAY:-}" ]; then
+        xss=0
+        if pkill -U "$(id -u)" -x xss-lock 2>/dev/null; then
+            xss=1; n=0
+            while pgrep -U "$(id -u)" -x xss-lock >/dev/null 2>&1 && [ $n -lt 10 ]; do sleep 0.1; n=$((n + 1)); done
+        fi
+        if xset dpms force off 2>/dev/null; then
+            sleep 0.5    # the panel needs a moment to go dark
+            systemctl --no-ask-password "$1" 2>/dev/null && return 0
+            xset dpms force on 2>/dev/null
+            has_battery || xset_screen    # "force off" switched DPMS on – the saved screen time again
+        fi
+        [ $xss = 1 ] && apply_lock
+    fi
+    systemctl "$1" || loginctl "$1"
+}
+
 case "${1:-}" in
+    --restart)   power_off reboot; exit $? ;;
+    --shut-down) power_off poweroff; exit $? ;;
     --profile)
         case "${2:-}" in
             "")
@@ -245,6 +274,6 @@ case "${1:-}" in
         if [ -n "$charge_limit" ] && [ "$(limit_status)" != unsupported ] && [ "$(limit_status)" != "$charge_limit" ]; then
             limit_set "$charge_limit"
         fi ;;
-    *) echo "Usage: simpleos-power --get | --screen-off MIN | --lock on|off|status | --lock-now | --suspend | --resume | --charge-limit on|off|status | --profile [NAME] | --apply" >&2; exit 2 ;;
+    *) echo "Usage: simpleos-power --get | --screen-off MIN | --lock on|off|status | --lock-now | --restart | --shut-down | --suspend | --resume | --charge-limit on|off|status | --profile [NAME] | --apply" >&2; exit 2 ;;
 esac
 exit 0

@@ -52,8 +52,16 @@ signed_in_others() {
         printf '%s\n' "${n:-$u}"
     done | awk 'NR > 1 { printf ", " } { printf "%s", $0 }'
 }
-# $1 = systemctl verb, $2 = notification on error
+# $1 = systemctl verb, $2 = notification on error. Restart and shut down through simpleos-power: the screen goes dark
+# first, so no hidden window flashes up while the session ends (#167)
 power() {
+    p=
+    case "$1" in reboot) p=--restart ;; poweroff) p=--shut-down ;; esac
+    if [ -n "$p" ] && [ -x /usr/local/bin/simpleos-power ]; then
+        # it already tried loginctl and asked for a password if needed – no second attempt here
+        /usr/local/bin/simpleos-power "$p" >&2 2>&1 || sos_notify "$2" critical
+        return 0
+    fi
     systemctl "$1" >&2 2>&1 || loginctl "$1" >&2 2>&1 || sos_notify "$2" critical
 }
 

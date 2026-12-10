@@ -6,7 +6,7 @@ program, so this page lists the programs that are **known** to work – tested b
 it – and the ones that don't. Your program isn't listed? It may still work. Try it, then
 [tell us how it went](#report-a-program).
 
-Last updated: 26 November 2026 (Simple OS 1.2).
+Last updated: 3 December 2026 (Simple OS 1.2).
 
 ## Tested programs
 
@@ -27,19 +27,35 @@ Last updated: 26 November 2026 (Simple OS 1.2).
 | LibreOffice | 26.8.3 (`.msi`) | office suite | Yes | Yes | Writer: text to PDF | Yes | **Works** ¹ |
 | Python | 3.14.10 | programming | Yes | Yes | IDLE: a script writes a file | Partly ² | **Works** |
 | DB Browser for SQLite | 3.13.1 (with Visual C++ 2015–2022) | database | Yes | Yes | open a database | Yes | **Works** |
-| VLC | 3.0.24 | media player | Yes | Yes | – | Yes | **Starts** ¹ |
-| Audacity | 4.0.2 (`.msi`) | audio editor | Yes | Yes | – | Yes | **Starts** ¹ |
+| VLC | 3.0.24 | media player | Yes | Yes | play a video file | Yes | **Works** ¹ |
+| Audacity | 4.0.2 (`.msi`) | audio editor | Yes | Yes | import an audio file | Yes | **Works** ¹ |
+| Firefox | full installer | web browser (the first start takes about 40 seconds) | Yes | Yes | open a web page | – | **Works** ¹ |
+| ShareX | 22.5.0 (.NET) | screenshots | Yes | Yes | capture a screen region and save it | – | **Works** |
+| foobar2000 | 2.24.5 | music player | Yes | Yes | – | Yes | **Starts** |
+| FileZilla | 3.69.5 | file transfer (FTP) – the installer offers Google Chrome (choose "Decline"), its welcome window looks garbled | Yes | Yes | – | – | **Starts** ¹ |
+| Anki | 26.09.4 (`.msi`) | flashcards – "Application has crashed" at start | Yes | No | – | – | **No** ¹ |
+| OBS Studio | 33.0.3 | screen recording – needs a Windows library (icuuc.dll) that Wine doesn't have | Yes | No | – | – | **No** ¹ |
+| HandBrake | 1.11.2 | video converter – asks for the .NET 10 Desktop Runtime | Yes | No | – | – | **No** ¹ |
+| Zoom | Workplace | video calls – no window opens | Yes | No | – | – | **No** ¹ |
+| Calibre | 64-bit `.msi` | e-books – the installation stops with error 1603 | No | – | – | – | **No** ¹ |
+| GeoGebra | Classic 6.0.9380 | math – no window opens | Yes | No | – | – | **No** ¹ ³ |
+| GOG Galaxy | 2.0 | game launcher – crashes at start; for GOG games use the Heroic Games Launcher | Yes | No | – | – | **No** |
+| Paint.NET | `.msi` from the `.zip` | image editor – no window opens | Yes | No | – | – | **No** |
+| Foxit PDF Reader | – | PDF reader – "installation failed"; Simple OS opens PDFs by itself, and SumatraPDF works | No | – | – | – | **No** |
 | Visual Studio Code | 1.147 | code editor | Yes | No | – | Yes | **No** ³ |
 | Obsidian | 1.15.1 | notes | No | – | – | – | **No** ³ |
-| FileZilla | – | file transfer (FTP) | – | – | – | – | **–** |
+| Epic Games Launcher | – | game launcher – SOS Bridge suggests the Heroic Games Launcher instead | – | – | – | – | **–** |
 
-All programs above also started again after restarting the computer, and their entries appear in the Simple OS menu
+All programs that work also started again after restarting the computer (ShareX and the ones tested on 3 December
+haven't been restarted yet), and their entries appear in the Simple OS menu
 like any other app. Their Open and Save windows show your own Documents, Downloads, Pictures, Music, Videos and
 Desktop.
 
-1. **There's a Simple OS version.** GIMP, Inkscape, LibreOffice, VLC and Audacity also exist as normal Simple OS apps
-   in the Software Center – they start faster and fit in better. SOS Bridge points you to them when you open their
-   Windows installer. You can still continue with the Windows version.
+1. **There's a Simple OS version.** GIMP, Inkscape, LibreOffice, VLC, Audacity, Firefox, OBS Studio and Zoom also
+   exist as normal Simple OS apps in the Software Center – they start faster and fit in better. SOS Bridge points you
+   to them when you open their Windows installer; you can still continue with the Windows version. The same goes for
+   Thunderbird and ONLYOFFICE (their Windows versions weren't tried). From Simple OS 1.2.2 it also points to the Simple
+   OS versions of Anki, HandBrake, Calibre, GeoGebra and FileZilla.
 2. **Python:** uninstalling failed once in the test (error 0x80070643), most likely because the test had removed parts
    of it by hand before.
 3. **Electron apps** (programs built on Chromium, such as Visual Studio Code and Obsidian) crash in Wine or their
@@ -57,8 +73,9 @@ soda-11.0-10), set up by SOS Bridge itself on the first double-click:
 3. Restart the computer and start it again.
 4. Uninstall it with its own uninstaller – the menu entry has to disappear too.
 
-The test run is documented in issue [#153](https://github.com/FreakySneaky787/Simple-OS/issues/153) (24 November
-2026).
+The first test run is documented in issue [#153](https://github.com/FreakySneaky787/Simple-OS/issues/153) (24 November
+2026); the second one (29 November and 3 December 2026, each installer on its own) in
+[#185](https://github.com/FreakySneaky787/Simple-OS/issues/185).
 
 ## What never works
 

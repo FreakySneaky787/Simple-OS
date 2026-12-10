@@ -2,6 +2,9 @@
 set -e
 fail=0
 check() { if ! eval "$2"; then echo "SIMPLEOS VERIFY FAILED: $1" >&2; fail=1; fi; }
+# set -e ends the hook at any failing command outside check() – without a word in build.log (1.2.2: twice). Say so.
+verify_done=0
+trap 'rc=$?; [ "$verify_done" = 1 ] || echo "SIMPLEOS VERIFY FAILED: the hook stopped early (exit $rc) – a command outside check() failed; run it with sh -x to find it" >&2' EXIT
 
 for f in /usr/local/bin/simpleos-powermenu /usr/local/bin/simpleos-screenshot /usr/local/bin/simpleos-keybindings \
          /usr/local/bin/simpleos-help /usr/local/bin/simpleos-update /usr/local/bin/simpleos-usb-notify \
@@ -272,6 +275,12 @@ check "helper: optional components not reported or not exit 3" \
 check "helper: Gaming Support without game controllers (steam-devices)" "grep -q 'aptget install steam-installer steam-libs-i386 steam-devices' /usr/local/sbin/simpleos-system-setup"
 # #85: .exe/.msi -> SOS Bridge (simpleos-windows-app), the help page, the right-click action
 WA=/usr/local/bin/simpleos-windows-app
+# #175: the second try of a menu entry that opened nothing looks at THIS program, not at any open Windows program
+wal=$(mktemp -d)
+printf 'L\000\000\000junk\000C:\\Program Files\\Notepad++\\notepad++.exe\000' > "$wal/n.lnk"
+check "Windows programs: the program of a shortcut not found (second try off whenever any program runs, #175)" \
+      "python3 -c \"import importlib.machinery as m; a = m.SourceFileLoader('a', '$WA').load_module(); assert a.lnk_exe('$wal/n.lnk') == 'notepad++.exe', a.lnk_exe('$wal/n.lnk'); assert a.lnk_exe('/nonexistent.lnk') == ''\" 2>/dev/null"
+rm -rf "$wal"
 wexe=$(mktemp --suffix=.exe)
 check "Windows programs: tool missing or Python error" "[ -x $WA ] && python3 -m py_compile $WA 2>/dev/null; rm -rf /usr/local/bin/__pycache__; [ -x $WA ]"
 check "Windows programs: Bottles installed -> not opened there" "[ \"\$(SIMPLEOS_WA_INSTALLED=1 python3 $WA --decide $wexe)\" = open ]"
@@ -283,6 +292,30 @@ check "Windows programs: Media Creation Tool not called Windows-only" "[ \"\$(SI
 check "Windows programs: an ordinary installer (Notepad++) not run with SOS Bridge" "[ \"\$(SIMPLEOS_WA_INSTALLED=1 python3 $WA --decide $wdir/npp.8.7.Installer.x64.exe)\" = open ]"
 check "Windows programs: a catalog key of the native list missing in the Software Center" \
       "python3 -c \"import importlib.machinery as m, subprocess; a = m.SourceFileLoader('a', '$WA').load_module(); keys = {l.split(chr(9))[0] for l in subprocess.run(['/usr/local/bin/simpleos-software-center', '--list'], capture_output=True, text=True).stdout.splitlines()}; missing = {k for _p, _n, k in a.NATIVE} - keys; assert not missing, missing\""
+: > "$wdir/HandBrake-1.11.2-x86_64-Win_GUI.exe"; : > "$wdir/anki-26.09.4-windows.msi"
+check "Windows programs: HandBrake/Anki installer not pointed to the Simple OS version (#181, #182)" \
+      "[ \"\$(SIMPLEOS_WA_INSTALLED=1 python3 $WA --decide $wdir/HandBrake-1.11.2-x86_64-Win_GUI.exe)\" = 'native handbrake' ] &&
+       [ \"\$(SIMPLEOS_WA_INSTALLED=1 python3 $WA --decide $wdir/anki-26.09.4-windows.msi)\" = 'native anki' ]"
+: > "$wdir/calibre-64bit-8.16.2.msi"; : > "$wdir/GeoGebra-Windows-Installer-6-0-9380-0.exe"; : > "$wdir/FileZilla_3.69.5_win64-setup.exe"
+check "Windows programs: Calibre/GeoGebra/FileZilla installer not pointed to the Simple OS version (#185)" \
+      "[ \"\$(SIMPLEOS_WA_INSTALLED=1 python3 $WA --decide $wdir/calibre-64bit-8.16.2.msi)\" = 'native calibre' ] &&
+       [ \"\$(SIMPLEOS_WA_INSTALLED=1 python3 $WA --decide $wdir/GeoGebra-Windows-Installer-6-0-9380-0.exe)\" = 'native geogebra' ] &&
+       [ \"\$(SIMPLEOS_WA_INSTALLED=1 python3 $WA --decide $wdir/FileZilla_3.69.5_win64-setup.exe)\" = 'native filezilla' ]"
+# #185: Windows' autostart folder ("Programs\StartUp") is no menu – ShareX was in the menu twice
+wsm=$(mktemp -d)
+mkdir -p "$wsm/b/bottles/Windows/drive_c/users/u/AppData/Roaming/Microsoft/Windows/Start Menu/Programs/StartUp" \
+         "$wsm/b/bottles/Windows/drive_c/ProgramData/Microsoft/Windows/Start Menu/Programs/ShareX"
+: > "$wsm/b/bottles/Windows/drive_c/users/u/AppData/Roaming/Microsoft/Windows/Start Menu/Programs/StartUp/ShareX.lnk"
+: > "$wsm/b/bottles/Windows/drive_c/ProgramData/Microsoft/Windows/Start Menu/Programs/ShareX/ShareX.lnk"
+check "Windows programs: a shortcut in the autostart folder became a second menu entry (#185)" \
+      "python3 -c \"import importlib.machinery as m, pathlib; a = m.SourceFileLoader('a', '$WA').load_module(); a.BOTTLES_DATA = pathlib.Path('$wsm/b')
+f = a.start_menu_shortcuts(); assert list(f) == ['simpleos-bridge-sharex-sharex.desktop'], f\""
+rm -rf "$wsm"
+# #184: a program that did not open twice -> its Simple OS version by the menu name, otherwise "What works?"
+check "Windows programs: a menu name not matched to its Simple OS version (#184)" \
+      "python3 -c \"import importlib.machinery as m; a = m.SourceFileLoader('a', '$WA').load_module(); f = a.native_for_program;
+assert f('OBS Studio') == ('OBS Studio', 'obs'); assert f('Zoom Workplace') == ('Zoom', 'zoom'); assert f('HandBrake')[1] == 'handbrake'
+assert f('Notepad++') is None; assert f('Zoomit') is None; assert f('') is None\""
 rm -rf "$wdir"
 check "Windows programs: does not start the program in the bottle Windows (no bottle choice)" \
       "SIMPLEOS_WA_INSTALLED=1 SIMPLEOS_WA_DRYRUN=1 python3 $WA $wexe | grep -qx \"DRYRUN: run \$(readlink -f $wexe) in bottle Windows of com.usebottles.bottles\""
@@ -792,9 +825,9 @@ wcase() {
     for m in "$wt/mock/"*; do
         case " $2 " in *" ${m##*/} "*) ;; *) ln -s "$m" "$wt/run/" ;; esac
     done
+    rc=0
     # shellcheck disable=SC2086
-    $ENV -i HOME="$wt/home" WT="$S" PATH="$wt/run:$wt/sys" $3 PICKS="$4" "$wt/sys/sh" "$W" >"$S/out" 2>&1
-    rc=$?
+    $ENV -i HOME="$wt/home" WT="$S" PATH="$wt/run:$wt/sys" $3 PICKS="$4" "$wt/sys/sh" "$W" >"$S/out" 2>&1 || rc=$?
     check "simpleos-wifi [$1]: exit code $rc instead of 0" "[ $rc -eq 0 ]"
     check "simpleos-wifi [$1]: interface name in the menu/in notifications" \
           "! cat $S/rofi.[0-9]* $S/rofi.args $S/notify 2>/dev/null | grep -qE 'wlan[0-9]|eth[0-9]|enp[0-9]|wlp[0-9]'"
@@ -1059,7 +1092,9 @@ done < /etc/modprobe.d/simpleos-wifi.conf
 check "Wi-Fi: iw missing (Report a Problem shows no Wi-Fi rate/power saving mode)" "command -v iw >/dev/null"
 check "polkit: checking for updates needs a password (rule missing)" \
       "grep -q 'action.lookup(\"command_line\") == \"/usr/local/sbin/simpleos-system-setup --refresh\"' $RR &&
-       grep -q 'subject.isInGroup(\"sudo\")' $RR && grep -q 'subject.active' $RR && [ \"\$(stat -c %a $RR)\" = 644 ]"
+       grep -q 'subject.active && subject.local' $RR && [ \"\$(stat -c %a $RR)\" = 644 ]"
+check "polkit: a standard user is asked for an administrator's password when Software Updates checks" \
+      "! grep -q 'isInGroup' $RR"
 check "polkit: the update rule allows more than --refresh" "! grep -qE 'upgrade|drivers|indexOf|startsWith' $RR"
 check "simpleos-update: checking not with exactly the allowed command line" \
       "grep -q 'pkexec \"\$HELPER\" --refresh' /usr/local/bin/simpleos-update && grep -qx 'HELPER=/usr/local/sbin/simpleos-system-setup' /usr/local/bin/simpleos-update"
@@ -1068,6 +1103,15 @@ check "helper: restart marker also after a failed update" \
 check "helper: --refresh missing or can be mixed" \
       "grep -q -- '--refresh)' /usr/local/sbin/simpleos-system-setup && ! /usr/local/sbin/simpleos-system-setup --refresh --gaming >/dev/null 2>&1"
 rm -rf "${uw:?}"
+SSU0=/usr/local/sbin/simpleos-system-setup
+check "helper: dpkg --configure -a does not wait for a background apt run" \
+      "grep -B1 '^ *dpkg --configure -a >&2' $SSU0 | grep -q '^ *apt_wait\$'"
+check "helper: a failing Flatpak update makes the whole update fail (no restart offer)" \
+      "grep -q 'echo \"APPS: failed\"' $SSU0 && ! grep -q 'fail \"\$(_t .Flatpak apps could not be updated.)\"' $SSU0"
+check "helper: a failing apt simulation counts as 'Already up to date' (no repair)" \
+      "grep -q 'aptget --no-remove -f install' $SSU0 && grep -q 'if ! upgrade_sim \"\$mode\" >/dev/null; then' $SSU0"
+check "simpleos-update: firmware offered in a VM (the helper never installs it there)" \
+      "sed -n '/^firmware() {/,/^}/p' /usr/local/bin/simpleos-update | grep -q 'systemd-detect-virt -q --vm'"
 check "helper: --upgrade runs completely with a progress bar even without pending updates" \
       "grep -q 'flatpak remote-ls --updates --system' /usr/local/sbin/simpleos-system-setup && grep -qF 'echo \"DONE: \$(_t '\\''Already up to date'\\'')\"' /usr/local/sbin/simpleos-system-setup"
 check "simpleos-progress: a new STEP keeps the old description (#129)" \
@@ -1235,7 +1279,8 @@ esac
 exit 0
 MOCK
 for m in systemctl loginctl; do
-    printf '#!/bin/sh\necho "%s $*" >> "$WT/power"\nexit ${POWER_RC:-0}\n' "$m" > "$wt/mock/$m"
+    # NOASK_RC: the answer without a password prompt (--no-ask-password, simpleos-power --restart, #167)
+    printf '#!/bin/sh\necho "%s $*" >> "$WT/power"\ncase "$1" in --no-ask-password) exit ${NOASK_RC:-${POWER_RC:-0}} ;; esac\nexit ${POWER_RC:-0}\n' "$m" > "$wt/mock/$m"
 done
 printf '#!/bin/sh\necho "dm-tool $*" >> "$WT/power"\n' > "$wt/mock/dm-tool"
 printf '#!/bin/sh\necho "openbox $*" >> "$WT/power"\n' > "$wt/mock/openbox"
@@ -1247,6 +1292,7 @@ printf '#!/bin/sh\necho "xdg-open $*" > "$WT/opened"\n' > "$wt/mock/xdg-open"
 cat > "$wt/mock/apt-get" <<'MOCK'
 #!/bin/sh
 case "$*" in "-s full-upgrade"|"-s upgrade --with-new-pkgs") ;; *) exit 0 ;; esac
+[ "$APTFAIL" = 1 ] && { echo "E: Unmet dependencies. Try 'apt --fix-broken install'" >&2; exit 100; }
 i=0
 for p in firefox-esr libc6 openssl tzdata linux-image-amd64 curl; do
     [ "$i" -lt "${UPDATES:-0}" ] || break
@@ -1269,9 +1315,9 @@ hcase() {
     for m in "$wt/mock/"*; do
         case " $3 " in *" ${m##*/} "*) ;; *) ln -s "$m" "$wt/run/" ;; esac
     done
+    rc=0
     # shellcheck disable=SC2086
-    $ENV -i HOME="$wt/home" WT="$S" PATH="$wt/run:$wt/sys${HPY:+:$wt/py}" $4 PICKS="$5" "$wt/sys/sh" $1 >"$S/out" 2>&1
-    rc=$?
+    $ENV -i HOME="$wt/home" WT="$S" PATH="$wt/run:$wt/sys${HPY:+:$wt/py}" $4 PICKS="$5" "$wt/sys/sh" $1 >"$S/out" 2>&1 || rc=$?
     check "${1%% *} [$2]: exit code $rc instead of 0" "[ $rc -eq 0 ]"
     check "${1%% *} [$2]" "$6"
 }
@@ -1335,6 +1381,17 @@ hcase "$U" "an update that would only work by removing does not count" "" "UPDAT
     'grep -q "<b>2 updates available</b>" $S/rofi.args && ! grep -q "firmware-misc-nonfree\|linux-image-6" $S/rofi.args'
 hcase "$U" "held-back updates -> an honest notification instead of 'up to date'" "" "UPDATES=1 PKEXEC_OUT=HELD:_2" "0" \
     'grep -q "2 updates could not be installed automatically" $S/notify && ! grep -qs "up to date" $S/notify'
+hcase "$U" "only held-back updates: the window says so instead of 'up to date'" "" "UPDATES=0 NEEDREMOVE=1" "" \
+    'grep -q "1 update could not be installed automatically" $S/notify && ! grep -qs "up to date" $S/notify && [ ! -e $S/rofi.0 ]'
+hcase "$U" "apt cannot simulate (broken dependencies): repair offered instead of 'up to date'" "" "APTFAIL=1" "-" \
+    'grep -q "<b>1 update available</b>" $S/rofi.args && grep -q "Repair the software installation" $S/rofi.args && ! grep -qs "up to date" $S/notify'
+touch "$wt/reboot-required"
+hcase "$U" "apps fail: system updates installed, restart still offered" "" \
+    "UPDATES=1 PKEXEC_OUT=APPS:_failed SIMPLEOS_REBOOT_FLAG=$wt/reboot-required" "0" \
+    'grep -q "Some apps from the Software Store could not be updated" $S/notify && grep -q "Restart…" $S/notify'
+rm -f "$wt/reboot-required"
+hcase "$U" "apps fail, nothing else: no 'up to date'" "" "UPDATES=1 PKEXEC_OUT=APPS:_failed" "0" \
+    'grep -q "Some apps from the Software Store could not be updated" $S/notify && ! grep -qs "up to date" $S/notify'
 # Restart: never directly from the notification, only after asking ("Restart now" / "Later")
 touch "$wt/reboot-required"
 hcase "$U" "restart: notification clicked, then Later -> no restart" "" \
@@ -2024,6 +2081,29 @@ rm -f "$wt/home/.config/simpleos/power"
 pwr pc -- --screen-off 5
 check "simpleos-power: PC without a battery does not use xset" \
       'grep -qx "xset s 300 300 +dpms dpms 300 300 300" $S/xset && [ ! -e $S/xfconf ]'
+# #167: restart / shut down with the screen dark first; a password prompt never waits behind a black screen
+pwr pc -- --restart
+check "simpleos-power --restart: screen not dark first, or not restarted" \
+      '[ "$(cat $S/xset)" = "xset dpms force off" ] && [ "$(cat $S/power)" = "systemctl --no-ask-password reboot" ]'
+# 1.2.2 update test: "force off" starts the X screensaver, xss-lock locked, the lock screen is a second session and
+# logind wanted a password – "Restart" ended at the lock screen. xss-lock is stopped first and not started again
+check "simpleos-power --restart: xss-lock not stopped before the screen goes dark (Restart ends at the lock screen)" \
+      '[ "$(cat $S/xss)" = "pkill -U $(id -u) -x xss-lock" ]'
+pwr pc NOASK_RC=1 SIMPLEOS_LIVE=0 -- --shut-down
+check "simpleos-power --shut-down: password needed -> xss-lock not started again (no lock when the screen turns off)" \
+      '[ "$(cat $S/xss)" = "pkill -U $(id -u) -x xss-lock
+pkill -U $(id -u) -x xss-lock
+xss-lock -- simpleos-power --lock-now" ]'
+check "simpleos-power --shut-down: password needed -> screen not back on before asking" \
+      '[ "$(cat $S/xset)" = "xset dpms force off
+xset dpms force on
+xset s 300 300 +dpms dpms 300 300 300" ] && [ "$(cat $S/power)" = "systemctl --no-ask-password poweroff
+systemctl poweroff" ]'
+rc=0; pwr pc POWER_RC=1 -- --restart || rc=$?   # '|| rc=$?': a bare failing call ends the hook silently under set -e
+check "simpleos-power --restart: refused, but exit code 0 (callers would not tell the user)" "[ $rc -ne 0 ]"
+check "simpleos-power: Control Center, search and update window do not restart through it (#167)" \
+      "grep -q '\"--restart\"' /usr/local/bin/simpleos-control-center && grep -q '\"--restart\"' /usr/local/bin/simpleos-search &&
+       grep -q 'simpleos-power --restart' /usr/local/bin/simpleos-update"
 pwr lap -- --screen-off 5
 check "simpleos-power: laptop sets the times in xfce4-power-manager (xfpm sets DPMS itself at every plug/unplug)" \
       '(for k in blank-on-ac blank-on-battery dpms-on-ac-sleep dpms-on-ac-off dpms-on-battery-sleep dpms-on-battery-off; do
@@ -2256,6 +2336,11 @@ check "home-folders missing" "[ -x $HF ]"
 hf() { rm -rf "${uh:?}"; mkdir -p "$uh"; cp -a /etc/skel/. "$uh/"; env -i HOME=$uh PATH=/usr/bin:/bin SIMPLEOS_HF_HOME=$uh SIMPLEOS_HF_LIVE=0 "$@" $HF; }
 check "home-folders: English bookmarks wrong" \
       "hf LANG=en_US.UTF-8 && grep -qx 'file://$uh/Downloads Downloads' $uh/.config/gtk-3.0/bookmarks && [ \$(wc -l < $uh/.config/gtk-3.0/bookmarks) -eq 5 ] && [ -d $uh/Documents ] && [ -f '$uh/Templates/Text Document.txt' ]"
+# #173: a user-dirs.dirs without some entries ("" became Path(".")) gave no bookmarks at all, at every sign-in
+check "home-folders: no bookmarks when user-dirs.dirs lacks entries (#173)" \
+      "rm -rf $uh && mkdir -p $uh/.config $uh/Downloads && printf 'XDG_DOWNLOAD_DIR=\"\$HOME/Downloads\"\n' > $uh/.config/user-dirs.dirs &&
+       env -i HOME=$uh PATH=/usr/bin:/bin SIMPLEOS_HF_HOME=$uh SIMPLEOS_HF_LIVE=0 LANG=en_US.UTF-8 $HF &&
+       grep -qx 'file://$uh/Downloads Downloads' $uh/.config/gtk-3.0/bookmarks"
 check "home-folders: a new German account keeps English folder names (#157)" \
       "hf LANG=de_DE.UTF-8 && [ -d $uh/Dokumente ] && [ -d $uh/Bilder/Screenshots ] && [ -f $uh/Schreibtisch/simpleos-welcome.desktop ] && [ ! -e $uh/Documents ] &&
        [ \"\$(env -i HOME=$uh PATH=/usr/bin:/bin xdg-user-dir PICTURES)\" = '$uh/Bilder' ] && grep -qx 'file://$uh/Dokumente Dokumente' $uh/.config/gtk-3.0/bookmarks &&
@@ -2426,6 +2511,15 @@ c.photo_path(d, t).touch(); assert c.photo_path(d, t).name == 'Photo 2026-10-29 
 assert 'in use' in c.explain('Gerät /dev/video0 ist belegt', '', 'busy')[0] and c.explain('x', '', 'gone') == c.NO_CAMERA
 assert 'in use' in c.explain('Device /dev/video0 is busy')[0] and c.explain('Could not open device: No such file')[0] == c.NO_CAMERA[0]
 assert 'F8' in c.NO_CAMERA[1]\""
+# #171: 1.1.x saved photos in Pictures/Camera – a German system kept using it after the update, not a new "Kamera"
+camh=$(mktemp -d); mkdir -p "$camh/Pictures/Camera"
+check "Camera: photos go to a new translated folder although Pictures/Camera exists (#171)" \
+      "env -i HOME=$camh PATH=/usr/bin:/bin python3 -c \"import importlib.machinery as m, pathlib; c = m.SourceFileLoader('c', '$CAM').load_module()
+c._ = lambda t: {'Camera': 'Kamera'}.get(t, t)
+assert c.photo_dir() == pathlib.Path('$camh/Pictures/Camera'), c.photo_dir()
+import shutil; shutil.rmtree('$camh/Pictures/Camera')
+assert c.photo_dir() == pathlib.Path('$camh/Pictures/Kamera'), c.photo_dir()\" 2>/dev/null"
+rm -rf "$camh"
 check "Camera: the preview is not mirrored (videoflip)" "python3 -c \"import importlib.machinery as m, tempfile; c = m.SourceFileLoader('c', '$CAM').load_module()
 import gi; gi.require_version('Gst', '1.0'); gi.require_version('GdkPixbuf', '2.0'); from gi.repository import Gst, GdkPixbuf; Gst.init(None)
 f = tempfile.mktemp(suffix='.png')
@@ -2695,6 +2789,13 @@ keys = [k for k, _t, _i in c.PAGES]
 assert len(set(keys)) == len(keys) and all(v in keys for v in c.ALIASES.values()) and c.GROUP_STARTS <= set(keys)
 \""
 rm -rf "$ap"
+check "Software Center: '--search' of a second start does not reach the open window (#175)" \
+      "grep -q 'HANDLES_COMMAND_LINE' /usr/local/bin/simpleos-software-center && grep -q 'def do_command_line' /usr/local/bin/simpleos-software-center"
+# #175: our own login helpers are not "startup apps" – switching one off broke it (SOS Bridge menu sync)
+check "Control Center → Startup apps lists an internal Simple OS login helper (AUTOSTART_OWN, #175)" \
+      "(for f in /etc/xdg/autostart/simpleos-*.desktop; do grep -q \"\\\"\${f##*/}\\\"\" /usr/local/bin/simpleos-control-center || { echo \$f >&2; exit 1; }; done)"
+check "Control Center: the password entries are read inside the background job (GTK is not thread-safe, #175)" \
+      "! grep -q 'change_own_password(old.get_text()' /usr/local/bin/simpleos-control-center"
 # #75: two apps for a type and nothing chosen (LibreOffice + ONLYOFFICE) -> "Choose an app…" instead of an empty field
 check "Control Center → Apps: empty choice field with two office suites (#75)" \
       "grep -qF 'combo.prepend(CHOOSE, _(\"Choose an app…\"))' $CC && grep -qF 'if not app_id or app_id == CHOOSE:' $CC"
@@ -3710,7 +3811,11 @@ for c in 'en_US|round(3.14159,2)|round(3.14159,2) = 3.14' 'en_US|max(1,2)|max(1,
          'en_US|min(10,500)|min(10,500) = 10' 'en_US|sqrt(1,000,000)|sqrt(1,000,000) = 1000' \
          'de_DE|1.234,5+1|1.234,5 + 1 = 1235,5' 'de_DE|1.000+1|1.000 + 1 = 1001' 'de_DE|round(3,14159; 2)|round(3,14159; 2) = 3,14' \
          'de_DE|round(3,14159, 2)|round(3,14159, 2) = 3,14' 'de_DE|round(3.14159,2)|round(3.14159,2) = 3,14' \
-         'de_DE|round(2,5)|round(2,5) = 3' 'de_DE|max(1,2)|max(1,2) = 2' 'de_DE|1.5+1|1.5 + 1 = 2,5' 'de_DE|0.125*8|0.125 * 8 = 1'; do
+         'de_DE|round(2,5)|round(2,5) = 3' 'de_DE|max(1,2)|max(1,2) = 2' 'de_DE|1.5+1|1.5 + 1 = 2,5' 'de_DE|0.125*8|0.125 * 8 = 1' \
+         'de_DE|round(1.125,2)|round(1.125,2) = 1,13' 'de_DE|round(1.125, 2)|round(1.125, 2) = 1,13' \
+         'fr_FR|max(1.500,2)|max(1.500,2) = 2' 'de_DE|max(1,5; 2)|max(1,5; 2) = 2' 'fr_FR|min(3,5, 4)|min(3,5, 4) = 3,5' \
+         'de_DE|round(1.234,5; 1)|round(1.234,5; 1) = 1234,5' 'de_DE|max(1.000; 5)|max(1.000; 5) = 1000' \
+         'de_DE|2*1.000|2 * 1.000 = 2000'; do
     l=${c%%|*}; r=${c#*|}; e=${r%%|*}; want=${r#*|}
     check "Calculator ($l): '$e' does not give '$want'" "[ \"\$(env -u LC_ALL -u LC_NUMERIC LANG=$l.UTF-8 python3 $SR --calc '$e')\" = '$want' ]"
 done
@@ -3874,6 +3979,10 @@ for c in "6|--create anna Anna standard" "2|--create Bob Bob standard" "2|--crea
     check "Users: '${c#*|}' not refused with exit ${c%%|*}" "echo pw | uh $UH ${c#*|}; [ \$? -eq ${c%%|*} ]"
 done
 check "Users: the last administrator can be demoted by someone else" "env SIMPLEOS_USERS_TEST=1 SIMPLEOS_USERS_ETC=$ue SIMPLEOS_USERS_CALLER=anna $UH --admin pax off >/dev/null 2>&1; [ \$? -eq 3 ]"
+check "Users: the processes a signed-out account left behind are not ended before deleting it – userdel refuses (#172)" \
+      "uh $UH --delete anna keep && grep -qx 'RUN: end the processes of anna' $ue/out"
+check "Users: a session that is closing (signed out, KillUserProcesses=no) counts as signed in (#172)" \
+      "sed -n '/^signed_in() {/,/^}/p' $UH | grep -q 'active|online' && ! sed -n '/^signed_in() {/,/^}/p' $UH | grep -q pgrep"
 check "Users: a signed-in account deleted" "env SIMPLEOS_USERS_SIGNED_IN=anna SIMPLEOS_USERS_TEST=1 SIMPLEOS_USERS_ETC=$ue SIMPLEOS_USERS_CALLER=pax $UH --delete anna keep >/dev/null 2>&1; [ \$? -eq 5 ]"
 check "Users: delete keeps the home folder unless asked / kept folder still open to the next account with the same ID" "uh $UH --delete anna keep && grep -qx 'RUN: deluser --quiet anna' $ue/out && grep -qx 'RUN: chown -R root:root /home/anna' $ue/out && grep -qx 'RUN: chmod 0700 /home/anna' $ue/out && uh $UH --delete anna remove && grep -qx 'RUN: deluser --quiet --remove-home anna' $ue/out && ! grep -q 'RUN: chown' $ue/out"
 check "Users: automatic sign-in does not take the installer's line in lightdm.conf out of the way" \
@@ -3897,6 +4006,9 @@ check "accountsservice missing (account pictures on the login screen, #68)" "dpk
 MO=/usr/share/locale/de/LC_MESSAGES/simpleos.mo
 check "Translations: German catalog missing or not readable" \
       "[ -s $MO ] && python3 -c 'import gettext; t = gettext.translation(\"simpleos\", languages=[\"de\"]); assert t.gettext(\"Software Center\") == \"Software-Center\" and t.gettext(\"Users\") == \"Benutzer\"'"
+# #174: "_t Strong" (no quotes) was never collected – the Wi-Fi signal, taskbar setup, "Muted" stayed English
+check "Translations: bare words like '_t Strong' stay English (#174)" \
+      "python3 -c 'import gettext; t = gettext.translation(\"simpleos\", languages=[\"de\"]); assert t.gettext(\"Strong\") == \"Stark\" and t.gettext(\"Muted\") == \"Stumm\" and t.gettext(\"Bottom\") == \"Unten\"'"
 check "Translations: Python tools translate through gettext (wizard, Control Center, Software Center)" \
       "env -i LANGUAGE=de PATH=/usr/bin:/bin python3 -c \"import importlib.machinery as m; c = m.SourceFileLoader('c', '/usr/local/bin/simpleos-control-center').load_module(); assert ('users', 'Benutzer', 'system-users') in c.PAGES, c.PAGES\" 2>/dev/null"
 check "Translations: an English system shows translated texts" \
@@ -3904,9 +4016,9 @@ check "Translations: an English system shows translated texts" \
 check "Translations: i18n.sh missing or _t changes English text" \
       "[ \"\$(env -i PATH=/usr/bin:/bin LANG=en_US.UTF-8 sh -c '. /usr/local/lib/simpleos/i18n.sh; _t \"Backups\"')\" = Backups ] && command -v gettext >/dev/null"
 check "Translations: a shell tool uses _t without i18n.sh or common.sh" \
-      "for f in \$(grep -l '\\\$(_t ' /usr/local/bin/* /usr/local/sbin/* 2>/dev/null); do head -1 \$f | grep -q python && continue; grep -q 'common.sh\\|i18n.sh' \$f || { echo \$f >&2; exit 1; }; done"
+      "(for f in \$(grep -l '\\\$(_t ' /usr/local/bin/* /usr/local/sbin/* 2>/dev/null); do head -1 \$f | grep -q python && continue; grep -q 'common.sh\\|i18n.sh' \$f || { echo \$f >&2; exit 1; }; done)"
 check "Translations: an own launcher without a German name (Name[de])" \
-      "for f in /usr/share/applications/simpleos-*.desktop; do grep -q '^Name\\[de\\]=' \$f || { echo \$f >&2; exit 1; }; done"
+      "(for f in /usr/share/applications/simpleos-*.desktop; do grep -q '^Name\\[de\\]=' \$f || { echo \$f >&2; exit 1; }; done)"
 mlt=$(mktemp -d)
 printf '<openbox_menu>\n  <menu id="root-menu" label="Simple OS">\n    <item label="Files"/>\n    <item label="What&apos;s New"/>\n  </menu>\n</openbox_menu>\n' > "$mlt/menu.xml"
 check "Translations: the Openbox menu is not translated (menu-lang)" \
@@ -3927,7 +4039,7 @@ check "Translations: Rofi's \"Search\" placeholder stays English in German/Frenc
 check "Translations: French catalog missing or not readable" \
       "[ -s /usr/share/locale/fr/LC_MESSAGES/simpleos.mo ] && python3 -c 'import gettext; t = gettext.translation(\"simpleos\", languages=[\"fr\"]); assert t.gettext(\"Users\") == \"Utilisateurs\" and t.gettext(\"Done\") == \"Terminé\"'"
 check "Translations: an own launcher without a French name (Name[fr])" \
-      "for f in /usr/share/applications/simpleos-*.desktop; do grep -q '^Name\\[fr\\]=' \$f || { echo \$f >&2; exit 1; }; done"
+      "(for f in /usr/share/applications/simpleos-*.desktop; do grep -q '^Name\\[fr\\]=' \$f || { echo \$f >&2; exit 1; }; done)"
 check "Translations: polkit asks in French nowhere" "[ \$(grep -l 'message xml:lang=\"fr\"' /usr/share/polkit-1/actions/org.simpleos.*.policy | wc -l) -eq \$(ls /usr/share/polkit-1/actions/org.simpleos.*.policy | wc -l) ]"
 check "Translations: French welcome/Windows help pages or What's new missing" \
       "[ -s /usr/share/simpleos/welcome.fr.html ] && [ -s /usr/share/simpleos/windows-programs.fr.html ] && [ -s /usr/share/simpleos/whats-new.fr ] &&
@@ -3941,7 +4053,7 @@ rm -rf "${mlt:?}"
 check "AppArmor: package missing or its boot service not enabled" \
       "dpkg -s apparmor >/dev/null 2>&1 && [ -x /sbin/apparmor_parser ] && systemctl is-enabled apparmor.service >/dev/null 2>&1"
 check "AppArmor: a profile in /etc/apparmor.d does not compile (it would not load at boot)" \
-      "for f in /etc/apparmor.d/*; do [ -f \"\$f\" ] || continue; /sbin/apparmor_parser -Q -K \"\$f\" >/dev/null 2>&1 || { echo \"\$f\" >&2; exit 1; }; done"
+      "(for f in /etc/apparmor.d/*; do [ -f \"\$f\" ] || continue; /sbin/apparmor_parser -Q -K \"\$f\" >/dev/null 2>&1 || { echo \"\$f\" >&2; exit 1; }; done)"
 check "AppArmor: extra profile sets installed (untested confinement)" "! dpkg -s apparmor-profiles >/dev/null 2>&1 && ! dpkg -s apparmor-profiles-extra >/dev/null 2>&1"
 POL=/usr/share/polkit-1/actions/org.simpleos.power-tools.policy
 check "Polkit: power tools invalid" "python3 -c 'import sys, xml.dom.minidom as m; m.parse(sys.argv[1])' $POL 2>/dev/null"
@@ -5204,9 +5316,12 @@ check "gtk-accent: green accent not in GTK apps / own gtk.css lines lost (#158)"
        grep -q '^/\* simpleos-accent begin' \$c && grep -q 'label { font-weight: bold; }' \$c && ! grep -qi '#5294e2' \$c &&
        grep -q '^progressbar progress' \$c && grep -q 'radio:checked.*gtk-accent/green-light/radio-checked.png' \$c &&
        [ -s $gah/.local/share/simpleos/gtk-accent/green-light/switch-active.png ]"
-check "gtk-accent: switching to dark keeps the light images / two blocks (#158)" \
+check "gtk-accent: switching to dark writes two blocks / deletes the light images open apps still use (#158, #169)" \
       "env -i HOME=$gah PATH=/usr/bin:/bin $GA --accent green --mode dark && c=$gah/.config/gtk-3.0/gtk.css &&
-       [ \$(grep -c 'simpleos-accent begin' \$c) = 1 ] && grep -q 'gtk-accent/green-dark/' \$c && [ ! -e $gah/.local/share/simpleos/gtk-accent/green-light ]"
+       [ \$(grep -c 'simpleos-accent begin' \$c) = 1 ] && grep -q 'gtk-accent/green-dark/' \$c && [ -s $gah/.local/share/simpleos/gtk-accent/green-light/switch-active.png ]"
+check "gtk-accent: images of older choices are kept forever (#169)" \
+      "env -i HOME=$gah PATH=/usr/bin:/bin $GA --accent teal --mode dark && d=$gah/.local/share/simpleos/gtk-accent &&
+       [ -d \$d/teal-dark ] && [ -d \$d/green-dark ] && [ ! -e \$d/green-light ]"
 check "gtk-accent: blue (Arc's own) still writes a block / removes your own lines (#158)" \
       "env -i HOME=$gah PATH=/usr/bin:/bin $GA --accent blue --mode dark && c=$gah/.config/gtk-3.0/gtk.css &&
        ! grep -q simpleos-accent \$c && grep -q 'label { font-weight: bold; }' \$c"
@@ -5508,10 +5623,10 @@ chmod 0755 "$rt/mock/"*
 # rcase description PICK os-release "variables" "condition"
 rcase() {
     rm -rf "${rt:?}/st" "$rt/desk"; mkdir -p "$rt/st" "$rt/desk"
+    rc=0
     # shellcheck disable=SC2086
     env -i HOME="$rt/home" RT="$rt/st" PICK="$2" SIMPLEOS_REPORT_OSRELEASE="$rt/$3" SIMPLEOS_REPORT_DIR="$rt/desk" \
-        PATH="$rt/mock:/usr/local/bin:/usr/bin:/bin" $4 sh $RP >"$rt/st/out" 2>&1
-    rc=$?
+        PATH="$rt/mock:/usr/local/bin:/usr/bin:/bin" $4 sh $RP >"$rt/st/out" 2>&1 || rc=$?
     # browser and file manager start in the background (setsid)
     rw=0; while [ $rw -lt 20 ] && [ ! -e "$rt/st/browser" ] && [ ! -e "$rt/st/thunar" ]; do sleep 0.2; rw=$((rw + 1)); done
     check "simpleos-report [$1]: exit code $rc instead of 0" "[ $rc -eq 0 ]"
@@ -5524,13 +5639,13 @@ rcase "menu without an address: no page entry" - osr-none "" '! grep -q "issue p
 rcase "with system logs" 0 osr-gh "" \
       'f=$(ls $rt/desk/simpleos-report-*.txt) && grep -q "==== Simple OS ====" $f && grep -q "kernel oops at <ip>" $f &&
        grep -qx "/usr/local/sbin/simpleos-report-helper" $rt/st/pkexec && grep -q "^https://github.com/example/simple-os/issues/new?body=" $rt/st/browser &&
-       grep -q "Saved to your Desktop: simpleos-report-" $rt/st/notify && grep -q "Drag this file" $rt/st/notify'
+       grep -q "Saved on your desktop: simpleos-report-" $rt/st/notify && grep -q "Drag this file" $rt/st/notify'
 rcase "password cancelled" 0 osr-gh "PKEXEC_RC=126" \
       'f=$(ls $rt/desk/simpleos-report-*.txt) && grep -q "no password entered" $f && grep -q "without system logs" $rt/st/notify'
 rcase "without system logs" 1 osr-gh "" \
       'f=$(ls $rt/desk/simpleos-report-*.txt) && grep -q "==== Computer ====" $f && [ ! -e $rt/st/pkexec ] && [ -s $rt/st/browser ]'
 rcase "without an address: only save, open the folder" 1 osr-none "" \
-      '[ -n "$(ls $rt/desk/simpleos-report-*.txt)" ] && [ ! -e $rt/st/browser ] && [ -e $rt/st/thunar ] && grep -q "Saved to your Desktop" $rt/st/notify'
+      '[ -n "$(ls $rt/desk/simpleos-report-*.txt)" ] && [ ! -e $rt/st/browser ] && [ -e $rt/st/thunar ] && grep -q "Saved on your desktop" $rt/st/notify'
 rcase "page only" 2 osr-gh "" '[ -z "$(ls $rt/desk)" ] && grep -q "^https://github.com/example/simple-os/issues/new" $rt/st/browser'
 rcase "cancel" 3 osr-gh "" '[ -z "$(ls $rt/desk)" ] && [ ! -e $rt/st/browser ] && [ ! -e $rt/st/pkexec ]'
 rm -rf "${rt:?}"
@@ -5777,5 +5892,6 @@ check "Users: a new account takes over an existing folder in /home (it could nev
        printf 'pw\\n' | env SIMPLEOS_USERS_TEST=1 SIMPLEOS_USERS_ETC=$uh_home/etc SIMPLEOS_USERS_CALLER=pax /usr/local/sbin/simpleos-users-helper --create max Max standard >/dev/null 2>&1"
 rm -rf "${uh_home:?}"
 
+verify_done=1
 [ "$fail" -eq 0 ]
 echo "Simple OS verify: OK"
