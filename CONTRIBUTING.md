@@ -32,7 +32,7 @@ Always make a backup (e.g. a Rescuezilla image) before installing on a disk with
 - **Open an issue first** and describe what you want to change, so we can agree on it before you spend time on it.
   Small fixes (typos, docs) can go straight to a pull request.
 - Keep pull requests **small** and about one thing.
-- **Which branch:** pull requests go to `next`, the branch for the next release – at the moment the bugfix release 1.2.2.
+- **Which branch:** pull requests go to `next`, the branch for the next release – at the moment 1.2.3, the cleanup release before the Debian 13 port.
   `main` only changes on release day.
 - Build and test as described in [For developers](docs/DEVELOPING.md): `./build_iso.sh`, then
   `./test_vm.sh` (BIOS) and `./test_vm.sh --uefi`.
@@ -41,8 +41,9 @@ Always make a backup (e.g. a Rescuezilla image) before installing on a disk with
 
 ## 5. Translations
 
-Translations of Simple OS's own tools are planned for 1.2 (see the [roadmap](ROADMAP.md)).
-If you would like to help with a language, say so in the [Discussions](https://github.com/FreakySneaky787/Simple-OS/discussions).
+Simple OS's own tools speak German and French since 1.2 (`po/de.po`, `po/fr.po`, made with `tools/i18n.py`; the French
+translation is not yet checked by a native speaker). Corrections are welcome as pull requests. If you would like to
+add a language, say so in the [Discussions](https://github.com/FreakySneaky787/Simple-OS/discussions).
 
 ## Code of conduct
 

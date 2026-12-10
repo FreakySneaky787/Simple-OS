@@ -275,7 +275,7 @@ The live system needs no password – not for the installer either. Only if some
 `simple` and the password is `live`.
 To install, use **Install Simple OS** on the desktop.
 
-The other files attached here (`simpleos_1.2.1_all.deb`, `rofi_…deb`, `Packages`, `InRelease` …) are the signed update
+The other files attached here (`simpleos_1.2.2_all.deb`, `rofi_…deb`, `Packages`, `InRelease` …) are the signed update
 repository that installed systems use. You don't need to download them yourself.
 
 ## System requirements
@@ -322,7 +322,7 @@ repository that installed systems use. You don't need to download them yourself.
   for privacy), so an English installation gets German number and date formats. Change them in Control Center →
   Language & Region.
 - **Installer:** a few texts of the installer itself stay English in a German installation (the summary's "Erase
-  disk … and install Simple OS 1.2.1"), and it suggests a computer name made of your name and the model number
+  disk … and install Simple OS 1.2.2"), and it suggests a computer name made of your name and the model number
   (e.g. "lena-21tf…") – change it on the "Users" page if you like. Both come from the installer (Calamares 3.2).
 - **The network icon's right-click menu** (next to the network display in the taskbar) closes again if you hold the
   mouse button for more than half a second – a limit of that GTK menu, it has no setting. Click quickly, or use the

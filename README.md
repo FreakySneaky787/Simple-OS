@@ -47,7 +47,7 @@ Already running Simple OS? New versions arrive through **Software Updates** – 
 
 Thank you for testing! Every report helps, especially from real hardware.
 
-**Wanted right now** (1.2 is out):
+**Wanted right now** (1.2.2 is out):
 
 - **German or French:** set Deutsch or Français in Control Center → Language & Region (or install in that language).
   Is anything of Simple OS still English – a window, a menu, a message, a password prompt? Does a French text sound
@@ -58,7 +58,8 @@ Thank you for testing! Every report helps, especially from real hardware.
 - **Setup Wizard → Extras:** turn on Gaming Support or Developer Tools – do they install cleanly?
 - **The search:** leave the mouse pointer in the middle of the screen, press Super, type "display settings" and
   Enter – does the Display page open?
-- **Updating from 1.1.2 or older** through Software Updates, and **installing on real hardware** (BIOS and UEFI, also next to
+- **Restart and shut down** from the power menu: does the screen go dark calmly, without a window flashing up?
+- **Updating from 1.2.1 or older** through Software Updates, and **installing on real hardware** (BIOS and UEFI, also next to
   Windows).
 
 **How to report:**
@@ -84,7 +85,7 @@ Every test on real hardware, every bug report and every idea makes Simple OS bet
 
 - [Hardware compatibility](docs/HARDWARE.md) – which computers Simple OS runs on, and how to add yours
 - [Release notes](RELEASE_NOTES.md) – what is new, known issues
-- [Roadmap](ROADMAP.md) – what comes next (1.2, 2.0 on Debian 13)
+- [Roadmap](ROADMAP.md) – what comes next (1.2.3, 2.0 on Debian 13)
 - [Contributing](CONTRIBUTING.md) – reporting bugs, ideas, pull requests
 - [For developers](docs/DEVELOPING.md) – building the ISO, updates and one-time steps, how we work, the structure
 - [The tools](docs/TOOLS.md) – what each of Simple OS's own tools does

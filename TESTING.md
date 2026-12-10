@@ -250,6 +250,9 @@ Before publishing (Sunday 2026-11-15), with the new ISO (built 2026-11-11 from f
       VM 2026-12-07 (1.2 install → 1.2.1 from GitHub → local repo of the 1.2.2 build, German): "25 updates" → Install
       now → password → "Simple OS 1.2.2 ist installiert. Melde dich ab und wieder an …"; after a restart 1.2.2, What's
       New 1.2.2 in German, 0 failed units, no errors in the journal. qemu-test BIOS + UEFI PASS.
+      After the release (2026-12-10) again through the real GitHub chain: 1.2 install → v1.2.1 repo → back to
+      "latest" → notification "5 updates: Simple OS 1.2.2, bottles …" → Install now → password → "Simple OS 1.2.2 ist
+      installiert"; Restart from the power menu = real reboot (#167), What's New 1.2.2, 0 failed units.
 - [ ] **Calm restart** (#167) on the ThinkPad E16 with "lock when the screen turns off" ON (the default): power menu,
       Control Center and search → Restart / Shut down: the screen goes dark and the computer restarts – it must
       not end at the lock screen. The update test found exactly that (xset "force off" started the screensaver,
