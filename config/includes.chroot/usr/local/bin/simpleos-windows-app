@@ -55,6 +55,7 @@ from pathlib import Path
 sys.dont_write_bytecode = True  # the shared module (#198): no __pycache__ in /usr/local (#99)
 sys.path.insert(0, "/usr/local/lib/simpleos/python")
 from simpleos.i18n import _  # noqa: E402  translations (#43): the system language, else English
+from simpleos.notify import ask as notify_ask, notify  # noqa: E402  category x-simpleos (dunst battery filter)
 
 APP = "com.usebottles.bottles"
 EXPORTS = "/var/lib/flatpak/exports/share/applications"
@@ -427,9 +428,8 @@ def open_in_bottles(path):
         except OSError as err:
             log(f"--setup-failed: {err}")
         return False
-    subprocess.call(["notify-send", "-i", APP, "-t", "8000",
-                     _("Starting {program} …").format(program=os.path.basename(path)),
-                     _("Windows programs take a few seconds to open.")], stderr=subprocess.DEVNULL)
+    notify(_("Starting {program} …").format(program=os.path.basename(path)),
+           _("Windows programs take a few seconds to open."), "SOS Bridge", APP, expire_ms=8000)
     try:
         subprocess.Popen([sys.executable, os.path.abspath(__file__), "--run", path], start_new_session=True,
                          stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
@@ -462,13 +462,7 @@ def not_opened(program):
     log(f"{program}: did not open twice, told the person (native: {native})")
 
     def wait():
-        try:
-            answer = subprocess.run(["notify-send", "-i", "dialog-warning", "-A", "open=" + button,
-                                     "-A", "default=" + button, _("Windows program"), text],
-                                    capture_output=True, text=True, timeout=3600).stdout.strip()
-        except (OSError, subprocess.TimeoutExpired):
-            return
-        if answer not in ("open", "default"):
+        if not notify_ask(_("Windows program"), text, button, "SOS Bridge", "dialog-warning"):
             return
         if not native:
             open_help()
@@ -654,19 +648,18 @@ def start_shortcut(lnk):
         return ask(lnk, start=True)
     if not os.path.isfile(lnk):
         sync_menu()
-        subprocess.call(["notify-send", "-i", "dialog-warning", _("Windows program"),
-                         _("This program is not installed any more.")])
+        notify(_("Windows program"), _("This program is not installed any more."), "SOS Bridge", "dialog-warning")
         return 1
     if DRYRUN:
         print(f"DRYRUN: start {lnk} in bottle {BOTTLE} of {APP}", flush=True)
         return 0
     if not bottle_ready() and not create_bottle():
-        subprocess.call(["notify-send", "-i", "dialog-warning", _("Windows program"),
-                         _("SOS Bridge could not be set up. Check your internet connection and try again.")])
+        notify(_("Windows program"), _("SOS Bridge could not be set up. Check your internet connection and try again."),
+               "SOS Bridge", "dialog-warning")
         return 1
     program = Path(lnk).stem
-    subprocess.call(["notify-send", "-i", APP, "-t", "8000", _("Starting {program} …").format(program=program),
-                     _("Windows programs take a few seconds to open.")], stderr=subprocess.DEVNULL)
+    notify(_("Starting {program} …").format(program=program), _("Windows programs take a few seconds to open."),
+           "SOS Bridge", APP, expire_ms=8000)
     command = bottles_cli("shell", "-b", BOTTLE, "-i", "start /unix " + shlex.quote(lnk))
     before = program_pids()
     # a program that is already open may only come to the front (no new process): then no second try. Only THIS
@@ -971,8 +964,7 @@ def main(argv):
     if what == "open":
         return 0 if open_in_bottles(path) else 1
     if what.startswith("error"):
-        subprocess.call(["notify-send", "-i", "dialog-warning", _("Windows program"),
-                         _("The file does not exist.")])
+        notify(_("Windows program"), _("The file does not exist."), "SOS Bridge", "dialog-warning")
         return 1
     return ask(path)
 

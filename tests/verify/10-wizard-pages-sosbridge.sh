@@ -152,7 +152,7 @@ check "Progress: a tool whose output progress-filter reads runs in the system la
 check "SOS Bridge: a half-made bottle blocks every later try / failure opens Bottles' bottle picker (#151)" \
       "python3 -c \"$PYLOAD; w = load('w', '/usr/local/bin/simpleos-windows-app')
 import inspect; src = inspect.getsource(w.create_bottle); o = inspect.getsource(w.open_in_bottles)
-assert w.CREATE_TRIES >= 2 and 'remove_half_made_bottle()' in src and '--setup-failed' in o and 'open_in_bottles_window' not in o.split('create_bottle()')[1].split('notify-send')[0]\""
+assert w.CREATE_TRIES >= 2 and 'remove_half_made_bottle()' in src and '--setup-failed' in o and 'open_in_bottles_window' not in o.split('create_bottle()')[1].split('notify(')[0]\""
 # #153: Windows programs started from the menu saw none of the person's folders (Bottles' sandbox, the bottle's own
 # Documents/Downloads … in ~/.var/app); shortcuts directly in "Start Menu" (SumatraPDF) got no menu entry; repair and
 # variant shortcuts (VLC reset/skinned, LibreOffice troubleshoot mode) cluttered the menu.

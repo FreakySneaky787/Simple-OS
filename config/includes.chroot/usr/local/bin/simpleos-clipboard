@@ -24,6 +24,7 @@ import sys
 sys.dont_write_bytecode = True  # the shared module (#198): no __pycache__ in /usr/local (#99)
 sys.path.insert(0, "/usr/local/lib/simpleos/python")
 from simpleos.i18n import _  # noqa: E402  translations (#43): the system language, else English
+from simpleos.notify import notify as send  # noqa: E402  category x-simpleos (dunst battery filter)
 
 MAX_ITEMS = 50
 MAX_CHARS = 100_000
@@ -34,9 +35,7 @@ ROFI_RETRY = "/usr/local/lib/simpleos/rofi-retry"
 
 
 def notify(text, urgency="normal"):
-    if shutil.which("notify-send"):
-        subprocess.run(["notify-send", "-u", urgency, "-c", "x-simpleos", "-a", TITLE, "-i", "edit-paste",
-                        TITLE, text], stderr=subprocess.DEVNULL, check=False)
+    send(TITLE, text, TITLE, "edit-paste", urgency)
 
 
 def load():

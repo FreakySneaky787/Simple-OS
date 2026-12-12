@@ -90,6 +90,24 @@ assert _('Users') == 'Benutzer' and N_('Users') == 'Users', _('Users')\" &&
        [ \$(grep -rlx 'sys.path.insert(0, \"/usr/local/lib/simpleos/python\")' /usr/local/bin /usr/local/sbin /usr/local/lib/simpleos | wc -l) -ge 16 ]"
 check "shared Python module: a root helper leaves __pycache__ in /usr/local (#198, #99)" \
       "printf 'pmstatus:x:50:x\\n' | /usr/local/lib/simpleos/progress-filter apt >/dev/null 2>&1; [ -z \"\$(find /usr/local/lib/simpleos/python -name __pycache__)\" ]"
+# #198: notifications of the Python tools go through simpleos.notify – category x-simpleos (the dunst battery filter
+# lets them through), the tool's name; ask() is True only for a click on the button or the notification
+nm=$(mktemp -d); printf '#!/bin/sh\nprintf "%%s\\n" "$*" >> %s/calls; echo "${ANSWER:-}"\n' "$nm" > "$nm/notify-send"; chmod 0755 "$nm/notify-send"
+check "shared Python module: notify()/ask() without category x-simpleos, app name or expiry (#198)" \
+      "env PATH=$nm:/usr/bin:/bin ANSWER=open python3 -B -c \"import sys; sys.path.insert(0, '/usr/local/lib/simpleos/python')
+from simpleos.notify import notify, ask
+notify('T', 'body', 'SOS Bridge', 'x-icon', expire_ms=8000)
+assert ask('T', 'q', 'Open', 'SOS Bridge', 'x-icon')\" &&
+       grep -qx -- '-u normal -c x-simpleos -a SOS Bridge -i x-icon -t 8000 T body' $nm/calls &&
+       grep -q -- '-c x-simpleos -a SOS Bridge -i x-icon -A open=Open -A default=Open T q' $nm/calls &&
+       ! env PATH=$nm:/usr/bin:/bin ANSWER= python3 -B -c \"import sys; sys.path.insert(0, '/usr/local/lib/simpleos/python')
+from simpleos.notify import ask; assert ask('T', 'q', 'Open', 'A', 'i')\""
+rm -rf "$nm"
+check "a Python tool calls notify-send without category x-simpleos (the battery filter may hide it, #198)" \
+      "! for f in \$(grep -rl 'notify-send' /usr/local/bin /usr/local/sbin /usr/local/lib/simpleos); do
+           head -1 \$f | grep -q python || case \$f in *.py) ;; *) continue ;; esac
+           grep -q 'x-simpleos' \$f || echo \$f
+       done | grep ."
 pb=$(mktemp -d); mkdir -p "$pb/bin/__pycache__" "$pb/lib/simpleos/__pycache__"
 touch "$pb/bin/simpleos-calendar" "$pb/bin/__pycache__/simpleos-calendar.cpython-311.pyc" "$pb/lib/simpleos/__pycache__/x.pyc"
 env -i SIMPLEOS_LOCAL="$pb" sh /usr/share/simpleos/edition/migrations/system/090-python-bytecode >/dev/null 2>&1 || true

@@ -29,6 +29,7 @@ import time
 sys.dont_write_bytecode = True  # the shared module (#198): no __pycache__ in /usr/local (#99)
 sys.path.insert(0, "/usr/local/lib/simpleos/python")
 from simpleos.i18n import _, N_  # noqa: E402  translations (#43): the system language, else English
+from simpleos.notify import notify as send  # noqa: E402  category x-simpleos (dunst battery filter)
 from simpleos.run import run  # noqa: E402  a command, never an exception
 
 HELPER = "/usr/local/sbin/simpleos-system-setup"
@@ -463,9 +464,7 @@ def main(argv):
             threading.Thread(target=lambda: (lambda r: GLib.idle_add(done, r))(work()), daemon=True).start()
 
         def notify(self, text):
-            if shutil.which("notify-send"):
-                subprocess.Popen(["notify-send", "-c", "x-simpleos", "-i", "system-software-install",
-                                  _("Software Center"), text])
+            send(_("Software Center"), text, _("Software Center"), "system-software-install", wait=False)
 
         def error(self, text):
             d = Gtk.MessageDialog(transient_for=self, modal=True, message_type=Gtk.MessageType.WARNING,
