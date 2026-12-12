@@ -275,20 +275,20 @@ rm -rf "${HS:?}"
 # Control Center → Wi-Fi (#76): its own view – the list online AND offline, Disconnect on the connected network,
 # no Setup Wizard texts ("Next"); the nmcli dummy of simpleos-wifi above
 check "Control Center → Wi-Fi: online via Wi-Fi -> no list / no Disconnect (#76)" "ccpy NET=wifi python3 -c \"$CCL
-w = c.wizard_module(); s = w.network_state(); v = c.wifi_view(s, w.wifi_networks(s['wifi']))
+w = c.network; s = w.network_state(); v = c.wifi_view(s, w.wifi_networks(s['wifi']))
 assert v['status'] == 'Connected to Home' and [r[0] for r in v['rows']] == ['Home', 'Office', 'Cafe'], v
 assert v['rows'][0][1:] == ('Connected', True, True, 'Disconnect') and v['rows'][1][4] == v['rows'][2][4] == 'Connect', v
 assert v['rows'][2][1] == 'Weak signal · open' and 'switch' in v['hint'] and 'Next' not in str(v), v
 assert not any(x in str(v) for x in ('wlan0', 'eth0')), v
 assert c.disconnect_wifi(w.nmcli, s['wifi']) == (True, 'Disconnected.')\" && grep -qx 'nmcli device disconnect wlan0' $S/calls"
 check "Control Center → Wi-Fi: offline -> no list (#76)" "ccpy NET=wifi-down python3 -c \"$CCL
-w = c.wizard_module(); s = w.network_state(); v = c.wifi_view(s, w.wifi_networks(s['wifi']))
+w = c.network; s = w.network_state(); v = c.wifi_view(s, w.wifi_networks(s['wifi']))
 assert v['status'] == 'Not connected' and [r[4] for r in v['rows']] == ['Connect'] * 3 and v['hint'].startswith('Click Connect'), v\""
 check "Control Center → Wi-Fi: online via cable -> no Wi-Fi list (#76)" "ccpy NET=wifi-eth python3 -c \"$CCL
-w = c.wizard_module(); s = w.network_state(); v = c.wifi_view(s, w.wifi_networks(s['wifi']))
+w = c.network; s = w.network_state(); v = c.wifi_view(s, w.wifi_networks(s['wifi']))
 assert 'network cable' in v['status'] and len(v['rows']) == 3, v\""
 check "Control Center → Wi-Fi: Wi-Fi off / no Wi-Fi / nothing found wrong (#76)" "ccpy NET=wifi-off python3 -c \"$CCL
-w = c.wizard_module(); s = w.network_state(); v = c.wifi_view(s, [('Home', 80, True, False)])
+w = c.network; s = w.network_state(); v = c.wifi_view(s, [('Home', 80, True, False)])
 assert not v['rows'] and 'turned off' in v['hint'] and 'switch' in v['hint'], v
 v = c.wifi_view({'wifi': None, 'radio': True, 'kind': 'ethernet', 'name': 'Wired connection 1'}, [])
 assert v['hint'] == 'This computer has no Wi-Fi.' and not v['rows'], v

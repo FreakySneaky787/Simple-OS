@@ -55,12 +55,14 @@ check "polkit action: XML invalid" "python3 -c 'import sys, xml.dom.minidom as m
 check "polkit action does not point to the helper" "grep -q '>/usr/local/sbin/simpleos-system-setup<' $POLICY"
 check "helper: shell syntax error" "sh -n /usr/local/sbin/simpleos-system-setup"
 check "helper does not reject invalid options" "! /usr/local/sbin/simpleos-system-setup --office evil >/dev/null 2>&1"
-for fn in page_network refresh_network connect_wifi page_office page_components page_progress system_changes; do
-    check "wizard: $fn missing" "grep -q 'def $fn(' /usr/local/bin/simpleos-welcome-wizard"
-done
 check "wizard does not use the helper via pkexec" "grep -q '\"pkexec\", HELPER' /usr/local/bin/simpleos-welcome-wizard"
 # #126: optional components – all off by default, one helper call, a failed extra is no error screen (exit 3)
 WIZC="$PYLOAD; w = load('w', '/usr/local/bin/simpleos-welcome-wizard')"
+# what the pages need – as functions of the loaded wizard, wherever they live (connect_wifi: simpleos.network, #199)
+check "wizard: a page or network function missing" \
+      "env SIMPLEOS_WIZARD_DRYRUN=1 python3 -c \"$WIZC; missing = [n for n in ('connect_wifi', 'network_state', 'wifi_networks') if not callable(getattr(w, n, None))]
+missing += [n for n in ('page_network', 'refresh_network', 'page_office', 'page_components', 'page_progress', 'system_changes') if not callable(getattr(w.Wizard, n, None))]
+assert not missing, missing\""
 check "wizard: optional components not SOS Bridge, Gaming Support, Developer Tools with their helper arguments" \
       "env SIMPLEOS_WIZARD_DRYRUN=1 python3 -c \"$WIZC; assert [(k, n, a) for k, n, _d, _s, a in w.COMPONENTS] == [('bridge', 'SOS Bridge', '--bridge'), ('gaming', 'Gaming Support', '--gaming'), ('devtools', 'Developer Tools', '--devtools')]; assert w.STEPS[w.EXTRAS_PAGE] == 'Extras' and len(w.STEPS) == 7\" 2>/dev/null"
 check "wizard: a component is preselected" "grep -q 'self.components = {key: False for key, \*_ in COMPONENTS}' /usr/local/bin/simpleos-welcome-wizard"

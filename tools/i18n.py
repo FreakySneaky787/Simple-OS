@@ -46,8 +46,8 @@ def kind_of(path):
     except OSError:
         return None
     if not first.startswith("#!"):
-        # a library that the tools source (common.sh) has no "#!" line (#174)
-        return "sh" if path.suffix == ".sh" else None
+        # a library that the tools source (common.sh) or import (lib/simpleos/python, #198) has no "#!" line (#174)
+        return {".sh": "sh", ".py": "py"}.get(path.suffix)
     if "python" in first:
         return "py"
     if re.search(r"\b(sh|bash|dash)\b", first):
