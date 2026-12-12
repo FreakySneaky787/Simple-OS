@@ -42,9 +42,14 @@ for f in /usr/local/bin/simpleos-powermenu /usr/local/bin/simpleos-screenshot /u
          /usr/local/bin/simpleos-scale /usr/local/bin/rofi /usr/local/lib/simpleos/greeter-wrapper \
          /usr/local/sbin/simpleos-post-install /usr/local/sbin/simpleos-efi-refresh \
          /usr/local/sbin/simpleos-system-setup; do
-    chmod 0755 "$f" 2>/dev/null || true
     check "$f missing or not executable" "[ -x '$f' ]"
 done
+# Every program is executable and every library without "#!" is not (#222: the list above did "chmod 0755" right
+# before "[ -x ]", so it could never fail)
+check "a program in /usr/local/bin, /usr/local/sbin or /usr/local/lib/simpleos is not executable (or a library is)" \
+      "! find /usr/local/bin /usr/local/sbin /usr/local/lib/simpleos -type f | while read -r f; do
+           if head -c 2 \"\$f\" | grep -q '#!'; then [ -x \"\$f\" ] || echo \"\$f\"; elif [ -x \"\$f\" ] && [ \"\${f#/usr/local/lib/}\" != \"\$f\" ]; then echo \"\$f\"; fi
+       done | grep ."
 for c in maim pactl rofi dm-tool notify-send flatpak gnome-software xdg-mime fastfetch pcmanfm kitty \
          pkexec lxpolkit debconf-set-selections ip nmcli nm-connection-editor lxrandr pavucontrol python3 \
          pkill setsid udiskie thunar systemctl loginctl apt xclip xrandr arandr timeout systemd-detect-virt dunst \
