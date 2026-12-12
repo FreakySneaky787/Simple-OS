@@ -239,11 +239,13 @@ def rate_labels(rates, cur=""):
 def pretty(name):
     num = name.rsplit("-", 1)[-1]
     num = f" {num}" if num.isdigit() else ""
-    for prefixes, label in ((("eDP", "LVDS", "DSI"), _("Built-in display")), (("HDMI",), "HDMI"),
-                            (("DP", "DisplayPort"), "DisplayPort"), (("DVI",), "DVI"), (("VGA",), "VGA"),
-                            ((_("Virtual"), "qxl", "default", "XWAYLAND"), _("Screen"))):
+    # xrandr names are never translated ("Virtual-1"); only the built-in screen has no number (#210)
+    for prefixes, label, numbered in ((("eDP", "LVDS", "DSI"), _("Built-in display"), False),
+                                      (("HDMI",), "HDMI", True), (("DP", "DisplayPort"), "DisplayPort", True),
+                                      (("DVI",), "DVI", True), (("VGA",), "VGA", True),
+                                      (("Virtual", "qxl", "default", "XWAYLAND"), _("Screen"), True)):
         if name.startswith(prefixes):
-            return label if label == "Built-in display" else label + num
+            return label + num if numbered else label
     return name
 
 

@@ -2468,6 +2468,15 @@ assert r == [('60.00', '60 Hz'), ('48.00', '48 Hz')], r
 r = c.rate_labels(['60.00', '59.95', '48.00'], '59.95')
 assert r == [('59.95', '60 Hz'), ('48.00', '48 Hz')], r
 assert c.rate_labels(['143.97', '120.00', '59.95']) == [('143.97', '144 Hz'), ('120.00', '120 Hz'), ('59.95', '60 Hz')]\""
+# #210: the built-in screen got its connector number and a VM's "Virtual-1" stayed raw – but only in German/French
+# (the label was compared after translation, the xrandr prefix "Virtual" was translated)
+for lc210 in de fr; do
+    check "Control Center → Display: screen names wrong in $lc210 (#210)" \
+          "env -i LANGUAGE=$lc210 PATH=/usr/bin:/bin python3 -c \"$PYLOAD; c = load('c', '/usr/local/bin/simpleos-control-center')
+assert c._('Screen') != 'Screen', 'no translation'
+got = [c.pretty(n) for n in ('eDP-1', 'Virtual-1', 'HDMI-A-2')]
+assert got == [c._('Built-in display'), c._('Screen') + ' 1', 'HDMI 2'], got\" 2>/dev/null"
+done
 check "Control Center: a resolution listed on two xrandr lines loses refresh rates" "python3 -c \"$CCL
 q = 'DP-1 connected primary 2560x1440+0+0 (normal) 597mm x 336mm\n   2560x1440     59.95 +\n   2560x1440    143.97*  120.00\n   1920x1080     60.00\n'
 s = c.screens(q)
