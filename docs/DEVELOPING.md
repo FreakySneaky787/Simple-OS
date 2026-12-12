@@ -14,6 +14,7 @@ logo and short form.
 |---|---|
 | `./build_iso.sh` | Build the ISO → `output/Simple-OS.iso` + `.sha256` + `Simple-OS.packages.txt` (needs `sudo`, log in `build/build.log`) |
 | `./build_iso.sh --config-only` | Only generate the live-build configuration in `build/config` (no `sudo`) |
+| `./tools/verify-local.sh [--baseline REF]` | Run the verify hook (`tests/verify/`) in a Podman image of the last build's chroot, without building an ISO (~3 min; first run makes the image from `build/chroot`). `--baseline HEAD` shows only the checks your change makes fail ("new") or pass ("gone"); 5 checks always fail there (edition package, Secure Boot) – see the top of the script |
 | `./test_vm.sh [--uefi\|--secureboot]` | Boot the ISO in QEMU and install it: BIOS (`output/disk.qcow2`), UEFI, or UEFI with Secure Boot and Microsoft keys (OVMF, `output/disk-<mode>.qcow2`, NVRAM in `output/ovmf-vars-<mode>.fd`) |
 | `./tools/qemu-test.sh [ISO] [--bios\|--uefi]` | Automatic boot test (#124): starts the ISO headless, BIOS and UEFI, and waits for the live session to report a running desktop without failed services (`output/qemu-test/`, needed by `release.sh publish`) |
 | `./test_installed_vm.sh [--uefi\|--secureboot]` | Boot the installed system from that mode's disk |
@@ -135,6 +136,7 @@ simple-os/
 │   ├── release.sh        signing key, sign output/repo, GitHub release
 │   ├── qemu-test.sh      automatic boot test of the ISO in QEMU, BIOS + UEFI (#124; before publish)
 │   ├── i18n.py           translations without the gettext tools: extract, check, build the .mo (#43)
+│   ├── verify-local.sh   the verify hook without an ISO build (Podman, last build's chroot)
 │   └── gen_branding.py   generates wallpapers, logos, Calamares and Plymouth graphics, the ISO boot menu image
 ├── tests/verify/         the verify hook in parts (NN-topic.sh, joined in name order into hook 99; aborts the build
 │                         on errors) – every fix gets a check here (#222)
