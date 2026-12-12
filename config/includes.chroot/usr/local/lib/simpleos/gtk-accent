@@ -118,6 +118,8 @@ def load_theme(name, css_name):
 def declarations(css):
     """[(selector, property, value)] in file order (Arc's compiled CSS: no nesting, @define-color left out)"""
     css = re.sub(r"/\*.*?\*/", "", css, flags=re.S)
+    # @keyframes hold nested steps ("to { … }"): read as selectors they became top-level rules that GTK rejects (#195)
+    css = re.sub(r"@[\w-]*keyframes[^{]*\{(?:[^{}]*\{[^{}]*\})*[^{}]*\}", "", css)
     found = []
     for m in re.finditer(r"([^{}@;]+)\{([^{}]*)\}", css):
         selector = " ".join(m.group(1).split())

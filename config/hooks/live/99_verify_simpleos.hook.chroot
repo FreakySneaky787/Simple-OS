@@ -5319,6 +5319,12 @@ check "gtk-accent: green accent not in GTK apps / own gtk.css lines lost (#158)"
 check "gtk-accent: switching to dark writes two blocks / deletes the light images open apps still use (#158, #169)" \
       "env -i HOME=$gah PATH=/usr/bin:/bin $GA --accent green --mode dark && c=$gah/.config/gtk-3.0/gtk.css &&
        [ \$(grep -c 'simpleos-accent begin' \$c) = 1 ] && grep -q 'gtk-accent/green-dark/' \$c && [ -s $gah/.local/share/simpleos/gtk-accent/green-light/switch-active.png ]"
+# #195: @keyframes steps ("to { … }", "100% { … }") were written as top-level rules – GTK printed a parse error per app
+check "gtk-accent: the written block does not parse in GTK / animation steps as top-level rules (#195)" \
+      "c=$gah/.config/gtk-3.0/gtk.css && ! grep -qE '^[[:space:]]*(to|from|[0-9.]+%)[[:space:]]*\\{' \$c &&
+       python3 -c \"import sys, gi; gi.require_version('Gtk', '3.0'); from gi.repository import Gtk
+p = Gtk.CssProvider(); e = []; p.connect('parsing-error', lambda *a: e.append(a[2].message))
+p.load_from_data(open(sys.argv[1], 'rb').read()); assert not e, e\" \$c 2>/dev/null"
 check "gtk-accent: images of older choices are kept forever (#169)" \
       "env -i HOME=$gah PATH=/usr/bin:/bin $GA --accent teal --mode dark && d=$gah/.local/share/simpleos/gtk-accent &&
        [ -d \$d/teal-dark ] && [ -d \$d/green-dark ] && [ ! -e \$d/green-light ]"
