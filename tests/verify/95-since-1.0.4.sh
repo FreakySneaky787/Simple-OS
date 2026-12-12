@@ -103,6 +103,19 @@ assert ask('T', 'q', 'Open', 'SOS Bridge', 'x-icon')\" &&
        ! env PATH=$nm:/usr/bin:/bin ANSWER= python3 -B -c \"import sys; sys.path.insert(0, '/usr/local/lib/simpleos/python')
 from simpleos.notify import ask; assert ask('T', 'q', 'Open', 'A', 'i')\""
 rm -rf "$nm"
+# #198: the Python tools ask simpleos.live instead of starting simpleos-live --check – both must give the same answer
+lc=$(mktemp -d); echo 'BOOT_IMAGE=/live/vmlinuz boot=live components quiet' > "$lc/live"; echo 'BOOT_IMAGE=/vmlinuz root=UUID=x ro quiet' > "$lc/inst"
+for case in "SIMPLEOS_LIVE=1" "SIMPLEOS_LIVE=0" "SIMPLEOS_CMDLINE=$lc/live" "SIMPLEOS_CMDLINE=$lc/inst" "SIMPLEOS_CMDLINE=$lc/missing"; do
+    check "simpleos.live and simpleos-live --check disagree ($case, #198)" \
+          "sh_rc=0; env -i PATH=/usr/bin:/bin $case /usr/local/bin/simpleos-live --check || sh_rc=1
+           py_rc=0; env -i PATH=/usr/bin:/bin $case python3 -B -c \"import sys; sys.path.insert(0, '/usr/local/lib/simpleos/python')
+from simpleos.live import is_live; sys.exit(0 if is_live() else 1)\" || py_rc=1
+           [ \$sh_rc = \$py_rc ]"
+done
+check "simpleos.live: boot=live not recognized (#198)" \
+      "env -i SIMPLEOS_CMDLINE=$lc/live python3 -B -c \"import sys; sys.path.insert(0, '/usr/local/lib/simpleos/python')
+from simpleos.live import is_live; assert is_live()\""
+rm -rf "$lc"
 check "a Python tool calls notify-send without category x-simpleos (the battery filter may hide it, #198)" \
       "! for f in \$(grep -rl 'notify-send' /usr/local/bin /usr/local/sbin /usr/local/lib/simpleos); do
            head -1 \$f | grep -q python || case \$f in *.py) ;; *) continue ;; esac

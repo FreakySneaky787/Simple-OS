@@ -337,13 +337,13 @@ check "xdg-user-dirs-update changes the Simple OS folders (e.g. creates Public)"
 # leaves your own changes alone. #157: a new German/French account gets Dokumente, Bilder … / Documents, Images …
 HF=/usr/local/lib/simpleos/home-folders
 check "home-folders missing" "[ -x $HF ]"
-hf() { rm -rf "${uh:?}"; mkdir -p "$uh"; cp -a /etc/skel/. "$uh/"; env -i HOME=$uh PATH=/usr/bin:/bin SIMPLEOS_HF_HOME=$uh SIMPLEOS_HF_LIVE=0 "$@" $HF; }
+hf() { rm -rf "${uh:?}"; mkdir -p "$uh"; cp -a /etc/skel/. "$uh/"; env -i HOME=$uh PATH=/usr/bin:/bin SIMPLEOS_HF_HOME=$uh SIMPLEOS_LIVE=0 "$@" $HF; }
 check "home-folders: English bookmarks wrong" \
       "hf LANG=en_US.UTF-8 && grep -qx 'file://$uh/Downloads Downloads' $uh/.config/gtk-3.0/bookmarks && [ \$(wc -l < $uh/.config/gtk-3.0/bookmarks) -eq 5 ] && [ -d $uh/Documents ] && [ -f '$uh/Templates/Text Document.txt' ]"
 # #173: a user-dirs.dirs without some entries ("" became Path(".")) gave no bookmarks at all, at every sign-in
 check "home-folders: no bookmarks when user-dirs.dirs lacks entries (#173)" \
       "rm -rf $uh && mkdir -p $uh/.config $uh/Downloads && printf 'XDG_DOWNLOAD_DIR=\"\$HOME/Downloads\"\n' > $uh/.config/user-dirs.dirs &&
-       env -i HOME=$uh PATH=/usr/bin:/bin SIMPLEOS_HF_HOME=$uh SIMPLEOS_HF_LIVE=0 LANG=en_US.UTF-8 $HF &&
+       env -i HOME=$uh PATH=/usr/bin:/bin SIMPLEOS_HF_HOME=$uh SIMPLEOS_LIVE=0 LANG=en_US.UTF-8 $HF &&
        grep -qx 'file://$uh/Downloads Downloads' $uh/.config/gtk-3.0/bookmarks"
 check "home-folders: a new German account keeps English folder names (#157)" \
       "hf LANG=de_DE.UTF-8 && [ -d $uh/Dokumente ] && [ -d $uh/Bilder/Screenshots ] && [ -f $uh/Schreibtisch/simpleos-welcome.desktop ] && [ ! -e $uh/Documents ] &&
@@ -353,8 +353,8 @@ check "home-folders: a new French account keeps English folder names (#157)" \
       "hf LANG=fr_FR.UTF-8 && [ -d $uh/Images ] && [ -d '$uh/Téléchargements' ] && grep -q 'T%C3%A9l%C3%A9chargements Téléchargements' $uh/.config/gtk-3.0/bookmarks"
 check "home-folders: renames the folders of an account that signed in before (#157)" \
       "rm -rf $uh && mkdir -p $uh && cp -a /etc/skel/. $uh/ && mkdir -p $uh/.config/simpleos && touch $uh/.config/simpleos/wizard-done &&
-       env -i HOME=$uh PATH=/usr/bin:/bin SIMPLEOS_HF_HOME=$uh SIMPLEOS_HF_LIVE=0 LANG=de_DE.UTF-8 $HF && [ -d $uh/Documents ] && [ ! -e $uh/Dokumente ]"
-check "home-folders: renames folders in the live session" "hf LANG=de_DE.UTF-8 SIMPLEOS_HF_LIVE=1 && [ -d $uh/Documents ]"
+       env -i HOME=$uh PATH=/usr/bin:/bin SIMPLEOS_HF_HOME=$uh SIMPLEOS_LIVE=0 LANG=de_DE.UTF-8 $HF && [ -d $uh/Documents ] && [ ! -e $uh/Dokumente ]"
+check "home-folders: renames folders in the live session" "hf LANG=de_DE.UTF-8 SIMPLEOS_LIVE=1 && [ -d $uh/Documents ]"
 echo 'file:///mnt Mine' > "$uh/.config/gtk-3.0/bookmarks"
 check "home-folders: overwrites your own bookmarks" \
       "env -i HOME=$uh PATH=/usr/bin:/bin SIMPLEOS_HF_HOME=$uh LANG=de_DE.UTF-8 $HF && [ \"\$(cat $uh/.config/gtk-3.0/bookmarks)\" = 'file:///mnt Mine' ]"

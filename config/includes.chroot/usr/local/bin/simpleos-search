@@ -34,13 +34,13 @@ from pathlib import Path
 sys.dont_write_bytecode = True  # the shared module (#198): no __pycache__ in /usr/local (#99)
 sys.path.insert(0, "/usr/local/lib/simpleos/python")
 from simpleos.i18n import _  # noqa: E402  translations (#43): the system language, else English
+from simpleos.live import is_live  # noqa: E402  same rule as simpleos-live --check, no process
 from simpleos.notify import notify as send  # noqa: E402  category x-simpleos (dunst battery filter)
 
 SEP = "\x1f"
 HOME = Path(os.environ.get("SIMPLEOS_SEARCH_ROOT") or Path.home())
 MAX_FILES = 60
 FILE_TIMEOUT = 3.0   # seconds for the file search
-LIVE = "/usr/local/bin/simpleos-live"
 SYSTEM = [  # (key, name, icon, keywords incl. German synonyms for German speakers, confirmation)
     ("lock", _("Lock"), "system-lock-screen", "lock screen sperren", None),
     ("sleep", _("Sleep"), "system-suspend", "sleep suspend standby ruhezustand", None),
@@ -518,8 +518,7 @@ def run_system(key):
     # simpleos-power --lock-now = dm-tool lock, noted so that the sleep hook does not lock a second time (#96)
     lock = (["/usr/local/bin/simpleos-power", "--lock-now"], ["loginctl", "lock-session"])
     # lock before sleeping – not in the live session (password unknown, like system-sleep/simpleos-lock)
-    live = os.access(LIVE, os.X_OK) and subprocess.run([LIVE, "--check"], stdout=subprocess.DEVNULL,
-                                                        stderr=subprocess.DEVNULL).returncode == 0
+    live = is_live()
     if key == "switch":
         if live:
             notify(_("Switching users is not available in Live Mode."))

@@ -56,6 +56,7 @@ sys.dont_write_bytecode = True  # the shared module (#198): no __pycache__ in /u
 sys.path.insert(0, "/usr/local/lib/simpleos/python")
 from simpleos.i18n import _  # noqa: E402  translations (#43): the system language, else English
 from simpleos.notify import ask as notify_ask, notify  # noqa: E402  category x-simpleos (dunst battery filter)
+from simpleos.live import is_live  # noqa: E402  same rule as simpleos-live --check, no process
 
 APP = "com.usebottles.bottles"
 EXPORTS = "/var/lib/flatpak/exports/share/applications"
@@ -186,13 +187,6 @@ def flathub_reachable():
         return True
     except Exception as err:  # noqa: BLE001 – any failure means "not reachable"
         log(f"flathub: {err}")
-        return False
-
-
-def is_live():
-    try:
-        return subprocess.run(["/usr/local/bin/simpleos-live", "--check"], timeout=5).returncode == 0
-    except (OSError, subprocess.TimeoutExpired):
         return False
 
 

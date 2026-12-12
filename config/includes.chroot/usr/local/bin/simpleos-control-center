@@ -52,6 +52,7 @@ from pathlib import Path
 sys.dont_write_bytecode = True  # the shared module (#198): no __pycache__ in /usr/local (#99)
 sys.path.insert(0, "/usr/local/lib/simpleos/python")
 from simpleos.i18n import _  # noqa: E402  translations (#43): the system language, else English
+from simpleos.live import is_live as live_session  # noqa: E402  same rule as simpleos-live --check, no process
 from simpleos.os_release import version as os_version  # noqa: E402
 from simpleos import network  # noqa: E402  Wi-Fi page (#199)
 from simpleos.run import run as cmd  # noqa: E402  a command, never an exception
@@ -699,10 +700,6 @@ def battery_text():
         except OSError:
             continue
     return ""
-
-
-def live_session():
-    return cmd("/usr/local/bin/simpleos-live", "--check").returncode == 0
 
 
 # simpleos-power --lock-now = dm-tool lock, noted so that xss-lock and the sleep hook do not lock a second time (#96)

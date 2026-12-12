@@ -12,12 +12,16 @@ live session):
   - the sidebar of Thunar and the file dialogs: Documents, Downloads, Pictures, Music, Videos (their real names).
 An account that signed in before is never touched (its folders may hold files, programs may remember the paths).
 Never fails (exit 0). Tests: SIMPLEOS_HF_HOME (home folder), SIMPLEOS_HF_LANG (language instead of $LANG),
-SIMPLEOS_HF_LIVE=0/1.
+SIMPLEOS_LIVE=0/1 (simpleos.live).
 """
 import gettext
 import os
 import sys
 from pathlib import Path
+
+sys.dont_write_bytecode = True  # the shared module (#198): no __pycache__ in /usr/local (#99)
+sys.path.insert(0, "/usr/local/lib/simpleos/python")
+from simpleos.live import is_live  # noqa: E402  same rule as simpleos-live --check, no process
 
 HOME = Path(os.environ.get("SIMPLEOS_HF_HOME") or Path.home())
 CONFIG = HOME / ".config"
@@ -39,16 +43,6 @@ def log(text):
             f.write(text + "\n")
     except OSError:
         pass
-
-
-def is_live():
-    forced = os.environ.get("SIMPLEOS_HF_LIVE")
-    if forced in ("0", "1"):
-        return forced == "1"
-    try:
-        return "boot=live" in Path("/proc/cmdline").read_text().split()
-    except OSError:
-        return False
 
 
 def language():

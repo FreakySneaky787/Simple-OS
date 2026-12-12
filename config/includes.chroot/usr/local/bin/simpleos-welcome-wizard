@@ -28,20 +28,14 @@ from pathlib import Path
 sys.dont_write_bytecode = True  # the shared module (#198): no __pycache__ in /usr/local (#99)
 sys.path.insert(0, "/usr/local/lib/simpleos/python")
 from simpleos.i18n import _, N_  # noqa: E402  translations (#43): the system language, else English
+from simpleos.live import is_live  # noqa: E402  same rule as simpleos-live --check, no process
 
 CONFIG_DIR = Path.home() / ".config/simpleos"
 FLAG = CONFIG_DIR / "wizard-done"
 DRYRUN = os.environ.get("SIMPLEOS_WIZARD_DRYRUN") == "1"
 
 
-def is_live_session():
-    try:
-        return "boot=live" in Path("/proc/cmdline").read_text().split()
-    except OSError:
-        return False
-
-
-if "--first-run" in sys.argv and (FLAG.exists() or is_live_session()):
+if "--first-run" in sys.argv and (FLAG.exists() or is_live()):
     sys.exit(0)
 
 import gi  # noqa: E402  (load only after the quick exit)

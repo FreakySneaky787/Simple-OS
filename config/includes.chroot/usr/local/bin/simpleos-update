@@ -46,7 +46,7 @@ sos_rofi_failed() {
     sos_notify "$(_t 'The update window could not open. Please try again from Menu → Tools → Software Updates.')" critical
     exit 0
 }
-is_live() { grep -qw 'boot=live' /proc/cmdline 2>/dev/null; }
+is_live() { /usr/local/bin/simpleos-live --check; }   # the one rule: boot=live or a mounted live medium
 
 # ---- Background (Openbox autostart): --check after sign-in, then every 12 hours. Before the lock below: this loop runs
 # all session long, the lock is only taken by each --check.
