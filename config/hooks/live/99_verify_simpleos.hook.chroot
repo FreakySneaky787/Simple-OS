@@ -2,6 +2,9 @@
 set -e
 fail=0
 check() { if ! eval "$2"; then echo "SIMPLEOS VERIFY FAILED: $1" >&2; fail=1; fi; }
+# Load a Python tool as a module (#197): python3 -c "$PYLOAD; c = load('c', '/usr/local/bin/simpleos-control-center')".
+# Same as the old SourceFileLoader(...).load_module() (also in sys.modules), which is deprecated and gone in Python 3.15.
+PYLOAD="import sys, importlib.util as _u, importlib.machinery as _m; load = lambda n, p: [s := _u.spec_from_loader(n, _m.SourceFileLoader(n, p)), mod := _u.module_from_spec(s), sys.modules.__setitem__(n, mod), s.loader.exec_module(mod), mod][-1]"
 # set -e ends the hook at any failing command outside check() – without a word in build.log (1.2.2: twice). Say so.
 verify_done=0
 trap 'rc=$?; [ "$verify_done" = 1 ] || echo "SIMPLEOS VERIFY FAILED: the hook stopped early (exit $rc) – a command outside check() failed; run it with sh -x to find it" >&2' EXIT
@@ -262,7 +265,7 @@ for fn in page_network refresh_network connect_wifi page_office page_components 
 done
 check "wizard does not use the helper via pkexec" "grep -q '\"pkexec\", HELPER' /usr/local/bin/simpleos-welcome-wizard"
 # #126: optional components – all off by default, one helper call, a failed extra is no error screen (exit 3)
-WIZC="import importlib.machinery as m; w = m.SourceFileLoader('w', '/usr/local/bin/simpleos-welcome-wizard').load_module()"
+WIZC="$PYLOAD; w = load('w', '/usr/local/bin/simpleos-welcome-wizard')"
 check "wizard: optional components not SOS Bridge, Gaming Support, Developer Tools with their helper arguments" \
       "env SIMPLEOS_WIZARD_DRYRUN=1 python3 -c \"$WIZC; assert [(k, n, a) for k, n, _d, _s, a in w.COMPONENTS] == [('bridge', 'SOS Bridge', '--bridge'), ('gaming', 'Gaming Support', '--gaming'), ('devtools', 'Developer Tools', '--devtools')]; assert w.STEPS[w.EXTRAS_PAGE] == 'Extras' and len(w.STEPS) == 7\" 2>/dev/null"
 check "wizard: a component is preselected" "grep -q 'self.components = {key: False for key, \*_ in COMPONENTS}' /usr/local/bin/simpleos-welcome-wizard"
@@ -279,7 +282,7 @@ WA=/usr/local/bin/simpleos-windows-app
 wal=$(mktemp -d)
 printf 'L\000\000\000junk\000C:\\Program Files\\Notepad++\\notepad++.exe\000' > "$wal/n.lnk"
 check "Windows programs: the program of a shortcut not found (second try off whenever any program runs, #175)" \
-      "python3 -c \"import importlib.machinery as m; a = m.SourceFileLoader('a', '$WA').load_module(); assert a.lnk_exe('$wal/n.lnk') == 'notepad++.exe', a.lnk_exe('$wal/n.lnk'); assert a.lnk_exe('/nonexistent.lnk') == ''\" 2>/dev/null"
+      "python3 -c \"$PYLOAD; a = load('a', '$WA'); assert a.lnk_exe('$wal/n.lnk') == 'notepad++.exe', a.lnk_exe('$wal/n.lnk'); assert a.lnk_exe('/nonexistent.lnk') == ''\" 2>/dev/null"
 rm -rf "$wal"
 wexe=$(mktemp --suffix=.exe)
 check "Windows programs: tool missing or Python error" "[ -x $WA ] && python3 -m py_compile $WA 2>/dev/null; rm -rf /usr/local/bin/__pycache__; [ -x $WA ]"
@@ -291,7 +294,7 @@ check "Windows programs: SteamSetup.exe not pointed to the Simple OS Steam" "[ \
 check "Windows programs: Media Creation Tool not called Windows-only" "[ \"\$(SIMPLEOS_WA_INSTALLED=1 python3 $WA --decide $wdir/MediaCreationTool_22H2.exe)\" = windows-only ]"
 check "Windows programs: an ordinary installer (Notepad++) not run with SOS Bridge" "[ \"\$(SIMPLEOS_WA_INSTALLED=1 python3 $WA --decide $wdir/npp.8.7.Installer.x64.exe)\" = open ]"
 check "Windows programs: a catalog key of the native list missing in the Software Center" \
-      "python3 -c \"import importlib.machinery as m, subprocess; a = m.SourceFileLoader('a', '$WA').load_module(); keys = {l.split(chr(9))[0] for l in subprocess.run(['/usr/local/bin/simpleos-software-center', '--list'], capture_output=True, text=True).stdout.splitlines()}; missing = {k for _p, _n, k in a.NATIVE} - keys; assert not missing, missing\""
+      "python3 -c \"$PYLOAD; import subprocess; a = load('a', '$WA'); keys = {l.split(chr(9))[0] for l in subprocess.run(['/usr/local/bin/simpleos-software-center', '--list'], capture_output=True, text=True).stdout.splitlines()}; missing = {k for _p, _n, k in a.NATIVE} - keys; assert not missing, missing\""
 : > "$wdir/HandBrake-1.11.2-x86_64-Win_GUI.exe"; : > "$wdir/anki-26.09.4-windows.msi"
 check "Windows programs: HandBrake/Anki installer not pointed to the Simple OS version (#181, #182)" \
       "[ \"\$(SIMPLEOS_WA_INSTALLED=1 python3 $WA --decide $wdir/HandBrake-1.11.2-x86_64-Win_GUI.exe)\" = 'native handbrake' ] &&
@@ -308,21 +311,21 @@ mkdir -p "$wsm/b/bottles/Windows/drive_c/users/u/AppData/Roaming/Microsoft/Windo
 : > "$wsm/b/bottles/Windows/drive_c/users/u/AppData/Roaming/Microsoft/Windows/Start Menu/Programs/StartUp/ShareX.lnk"
 : > "$wsm/b/bottles/Windows/drive_c/ProgramData/Microsoft/Windows/Start Menu/Programs/ShareX/ShareX.lnk"
 check "Windows programs: a shortcut in the autostart folder became a second menu entry (#185)" \
-      "python3 -c \"import importlib.machinery as m, pathlib; a = m.SourceFileLoader('a', '$WA').load_module(); a.BOTTLES_DATA = pathlib.Path('$wsm/b')
+      "python3 -c \"$PYLOAD; import pathlib; a = load('a', '$WA'); a.BOTTLES_DATA = pathlib.Path('$wsm/b')
 f = a.start_menu_shortcuts(); assert list(f) == ['simpleos-bridge-sharex-sharex.desktop'], f\""
 rm -rf "$wsm"
 # #184: a program that did not open twice -> its Simple OS version by the menu name, otherwise "What works?"
 check "Windows programs: a menu name not matched to its Simple OS version (#184)" \
-      "python3 -c \"import importlib.machinery as m; a = m.SourceFileLoader('a', '$WA').load_module(); f = a.native_for_program;
+      "python3 -c \"$PYLOAD; a = load('a', '$WA'); f = a.native_for_program;
 assert f('OBS Studio') == ('OBS Studio', 'obs'); assert f('Zoom Workplace') == ('Zoom', 'zoom'); assert f('HandBrake')[1] == 'handbrake'
 assert f('Notepad++') is None; assert f('Zoomit') is None; assert f('') is None\""
 rm -rf "$wdir"
 check "Windows programs: does not start the program in the bottle Windows (no bottle choice)" \
       "SIMPLEOS_WA_INSTALLED=1 SIMPLEOS_WA_DRYRUN=1 python3 $WA $wexe | grep -qx \"DRYRUN: run \$(readlink -f $wexe) in bottle Windows of com.usebottles.bottles\""
 check "Windows programs: sandbox gets the home folder for a program lying directly in it" \
-      "python3 -c \"import importlib.machinery as m, pathlib; a = m.SourceFileLoader('a', '$WA').load_module(); h = str(pathlib.Path.home()); assert a.sandbox_access(h + '/x.exe') == h + '/x.exe'; assert a.sandbox_access(h + '/Downloads/x.exe') == h + '/Downloads'\""
+      "python3 -c \"$PYLOAD; import pathlib; a = load('a', '$WA'); h = str(pathlib.Path.home()); assert a.sandbox_access(h + '/x.exe') == h + '/x.exe'; assert a.sandbox_access(h + '/Downloads/x.exe') == h + '/Downloads'\""
 check "Windows programs: too little space in Live mode not explained" \
-      "SIMPLEOS_WA_FREE_MB=100 python3 -c \"import importlib.machinery as m; a = m.SourceFileLoader('a', '$WA').load_module(); a.is_live = lambda: True; t = a.space_problem(); assert t and 'Live mode' in t, t\""
+      "SIMPLEOS_WA_FREE_MB=100 python3 -c \"$PYLOAD; a = load('a', '$WA'); a.is_live = lambda: True; t = a.space_problem(); assert t and 'Live mode' in t, t\""
 rm -f "$wexe"
 for t in application/x-ms-dos-executable application/x-msi application/x-msdownload; do
     check "Windows programs: $t does not open SOS Bridge (archive manager?)" \
@@ -350,7 +353,7 @@ check "Progress: a tool whose output progress-filter reads runs in the system la
 # #151: a failed first setup left a half-made bottle "Windows" -> the next try made "Windows__123" and every double-click
 # ended in Bottles' bottle picker. Now: half-made bottle removed, one retry, a plain "could not be set up" window.
 check "SOS Bridge: a half-made bottle blocks every later try / failure opens Bottles' bottle picker (#151)" \
-      "python3 -c \"import importlib.machinery as m; w = m.SourceFileLoader('w', '/usr/local/bin/simpleos-windows-app').load_module()
+      "python3 -c \"$PYLOAD; w = load('w', '/usr/local/bin/simpleos-windows-app')
 import inspect; src = inspect.getsource(w.create_bottle); o = inspect.getsource(w.open_in_bottles)
 assert w.CREATE_TRIES >= 2 and 'remove_half_made_bottle()' in src and '--setup-failed' in o and 'open_in_bottles_window' not in o.split('create_bottle()')[1].split('notify-send')[0]\""
 # #153: Windows programs started from the menu saw none of the person's folders (Bottles' sandbox, the bottle's own
@@ -358,10 +361,11 @@ assert w.CREATE_TRIES >= 2 and 'remove_half_made_bottle()' in src and '--setup-f
 # variant shortcuts (VLC reset/skinned, LibreOffice troubleshoot mode) cluttered the menu.
 wa153=$(mktemp -d)
 cat > "$wa153/t.py" <<'PY'
-import importlib.machinery as m, os, sys
+import importlib.machinery as m, importlib.util as u, os, sys
 from pathlib import Path
 h = Path(sys.argv[1])
-w = m.SourceFileLoader("w", "/usr/local/bin/simpleos-windows-app").load_module()
+ld = m.SourceFileLoader("w", "/usr/local/bin/simpleos-windows-app")
+w = u.module_from_spec(u.spec_from_loader("w", ld)); ld.exec_module(w)
 real = {n: h / n for n in ("Documents", "Downloads", "Pictures", "Music", "Videos", "Desktop")}
 assert {r for _w, r, _p in w.user_folders()} == {str(p) for p in real.values()}, w.user_folders()
 cli = w.bottles_cli("run", "-b", "Windows")
@@ -398,10 +402,11 @@ check "SOS Bridge: the menu entries are not updated at sign-in (#156)" \
       "grep -qx 'Exec=/usr/local/bin/simpleos-windows-app --sync-menu' /etc/xdg/autostart/simpleos-windows-app.desktop"
 wa156=$(mktemp -d)
 cat > "$wa156/t.py" <<'PY'
-import importlib.machinery as m, os, sys
+import importlib.machinery as m, importlib.util as u, os, sys
 from pathlib import Path
 h = Path(sys.argv[1])
-w = m.SourceFileLoader("w", "/usr/local/bin/simpleos-windows-app").load_module()
+ld = m.SourceFileLoader("w", "/usr/local/bin/simpleos-windows-app")
+w = u.module_from_spec(u.spec_from_loader("w", ld)); ld.exec_module(w)
 exports = Path(os.environ["SIMPLEOS_WA_EXPORTS"])
 (exports / "com.usebottles.bottles.desktop").write_text(
     "[Desktop Entry]\nName=Bottles\nName[de]=Bottles\nKeywords=wine;\nKeywords[de]=wine;\n"
@@ -430,7 +435,7 @@ check "SOS Bridge: launcher not named SOS Bridge / program entries without TryEx
       "env -i PATH=/usr/bin:/bin HOME=$wa156/h USER=t XDG_CACHE_HOME=$wa156/h/.cache SIMPLEOS_WA_EXPORTS=$wa156/exports python3 $wa156/t.py $wa156/h"
 rm -rf "$wa156"
 check "SOS Bridge: a program entry clicked without SOS Bridge does nothing / no second try (#165)" \
-      "python3 -c \"import importlib.machinery as m, inspect; w = m.SourceFileLoader('w', '/usr/local/bin/simpleos-windows-app').load_module()
+      "python3 -c \"$PYLOAD; import inspect; w = load('w', '/usr/local/bin/simpleos-windows-app')
 s = inspect.getsource(w.start_shortcut); r = inspect.getsource(w.run_and_watch)
 assert 'bottles_installed()' in s.split('isfile')[0] and 'ask(lnk, start=True)' in s and 'retry=' in s and 'for attempt in (1, 2)' in r
 assert 'start.exe' in w.WINE_SERVICES and 'services.exe' in w.WINE_SERVICES\""
@@ -908,7 +913,7 @@ done
 WIZ=/usr/local/bin/simpleos-welcome-wizard
 check "wizard: step Internet missing" "grep -q 'STEPS = \[N_(\"Welcome\"), N_(\"Internet\")' $WIZ"
 check "wizard: 'You're all set' without a list" "! grep -q \"You're all set\" $WIZ"
-WZ="import importlib.machinery as m; w = m.SourceFileLoader('w', '$WIZ').load_module()"
+WZ="$PYLOAD; w = load('w', '$WIZ')"
 mkdir -p "$wt/py" && ln -s "$(command -v python3)" "$wt/py/python3"   # only python3, no real nmcli
 wiz() { rm -rf "${S:?}"; mkdir -p "$S"; $ENV -i HOME="$wt/home" WT="$S" PATH="$wt/mock:$wt/py:$wt/sys" "$@" 2>/dev/null; }
 check "wizard: Wi-Fi list read incorrectly" "[ \"\$(wiz NET=wifi python3 -c \"$WZ; print(w.wifi_networks('wlan0'))\")\" = \"[('Home', 80, True, True), ('Office', 60, True, False), ('Cafe', 30, False, False)]\" ]"
@@ -1115,9 +1120,9 @@ check "simpleos-update: firmware offered in a VM (the helper never installs it t
 check "helper: --upgrade runs completely with a progress bar even without pending updates" \
       "grep -q 'flatpak remote-ls --updates --system' /usr/local/sbin/simpleos-system-setup && grep -qF 'echo \"DONE: \$(_t '\\''Already up to date'\\'')\"' /usr/local/sbin/simpleos-system-setup"
 check "simpleos-progress: a new STEP keeps the old description (#129)" \
-      "python3 -c \"from importlib.machinery import SourceFileLoader as L; m = L('p', '/usr/local/bin/simpleos-progress').load_module(); st = m.State('x'); [st.feed(l) for l in ('STEP: Creating a restore point', 'STAGE: Finishing up', 'STEP: Installing updates')]; assert st.message == '' and st.title == 'Installing updates'\" 2>/dev/null"
+      "python3 -c \"$PYLOAD; m = load('p', '/usr/local/bin/simpleos-progress'); st = m.State('x'); [st.feed(l) for l in ('STEP: Creating a restore point', 'STAGE: Finishing up', 'STEP: Installing updates')]; assert st.message == '' and st.title == 'Installing updates'\" 2>/dev/null"
 check "simpleos-progress: the helper's final text DONE: is not taken over" \
-      "python3 -c \"from importlib.machinery import SourceFileLoader as L; m = L('p', '/usr/local/bin/simpleos-progress').load_module(); st = m.State('x'); [st.feed(l) for l in ('STEP: Checking for updates', 'UPTODATE: 1', 'DONE: Already up to date')]; assert st.done_text == 'Already up to date' and st.title == 'Checking for updates'\" 2>/dev/null"
+      "python3 -c \"$PYLOAD; m = load('p', '/usr/local/bin/simpleos-progress'); st = m.State('x'); [st.feed(l) for l in ('STEP: Checking for updates', 'UPTODATE: 1', 'DONE: Already up to date')]; assert st.done_text == 'Already up to date' and st.title == 'Checking for updates'\" 2>/dev/null"
 # apt-get update waits for running background updates (apt-daily holds the lists lock after the first boot)
 # and tries once more; gaming does not go on installing with outdated lists (":i386" unknown)
 aw=$(mktemp -d)
@@ -2424,7 +2429,7 @@ SC=/usr/local/bin/simpleos-software-center
 for f in $CC $SC; do
     check "$f: Python syntax error" "python3 -c 'import ast, sys; ast.parse(open(sys.argv[1]).read())' $f"
 done
-CCL="import importlib.machinery as m; c = m.SourceFileLoader('c', '$CC').load_module()"
+CCL="$PYLOAD; c = load('c', '$CC')"
 ccpy() { rm -rf "${S:?}"; mkdir -p "$S"; $ENV -i HOME="$wt/home" WT="$S" PATH="$wt/mock:$wt/py:$wt/sys" "$@" 2>"$S/err"; }
 # Control Center → Display → Scale (#41) reads simpleos-scale --status (dummy: also builds the card in the self-test below)
 printf '#!/bin/sh\n[ "$1" = --status ] && printf "setting=auto\\nscale=200\\nrecommended=200\\n"\nexit 0\n' > "$wt/mock/simpleos-scale"
@@ -2489,7 +2494,7 @@ check "Camera: GStreamer for Python or the GTK picture widget missing (gir1.2-gs
 assert all(Gst.ElementFactory.find(e) for e in ('gtksink', 'v4l2src', 'decodebin', 'videoflip', 'jpegenc', 'appsink', 'jpegdec'))\""
 check "Camera: launcher missing or wrong" "grep -qx 'Exec=/usr/local/bin/simpleos-camera' /usr/share/applications/simpleos-camera.desktop &&
        grep -qx 'Name=Camera' /usr/share/applications/simpleos-camera.desktop"
-check "Camera: picture size, names or messages wrong" "python3 -c \"import importlib.machinery as m; c = m.SourceFileLoader('c', '$CAM').load_module()
+check "Camera: picture size, names or messages wrong" "python3 -c \"$PYLOAD; c = load('c', '$CAM')
 raw = 'video/x-raw, format=(string)YUY2, width=(int)%d, height=(int)%d, pixel-aspect-ratio=(fraction)1/1, framerate=(fraction)%s'
 jpg = 'image/jpeg, width=(int)%d, height=(int)%d, framerate=(fraction)%s'
 # full size raw only at 5 fps, MJPEG 30 fps: the smooth MJPEG; raw 640x480 at 30 fps loses to MJPEG 1280x720
@@ -2514,13 +2519,13 @@ assert 'F8' in c.NO_CAMERA[1]\""
 # #171: 1.1.x saved photos in Pictures/Camera – a German system kept using it after the update, not a new "Kamera"
 camh=$(mktemp -d); mkdir -p "$camh/Pictures/Camera"
 check "Camera: photos go to a new translated folder although Pictures/Camera exists (#171)" \
-      "env -i HOME=$camh PATH=/usr/bin:/bin python3 -c \"import importlib.machinery as m, pathlib; c = m.SourceFileLoader('c', '$CAM').load_module()
+      "env -i HOME=$camh PATH=/usr/bin:/bin python3 -c \"$PYLOAD; import pathlib; c = load('c', '$CAM')
 c._ = lambda t: {'Camera': 'Kamera'}.get(t, t)
 assert c.photo_dir() == pathlib.Path('$camh/Pictures/Camera'), c.photo_dir()
 import shutil; shutil.rmtree('$camh/Pictures/Camera')
 assert c.photo_dir() == pathlib.Path('$camh/Pictures/Kamera'), c.photo_dir()\" 2>/dev/null"
 rm -rf "$camh"
-check "Camera: the preview is not mirrored (videoflip)" "python3 -c \"import importlib.machinery as m, tempfile; c = m.SourceFileLoader('c', '$CAM').load_module()
+check "Camera: the preview is not mirrored (videoflip)" "python3 -c \"$PYLOAD; import tempfile; c = load('c', '$CAM')
 import gi; gi.require_version('Gst', '1.0'); gi.require_version('GdkPixbuf', '2.0'); from gi.repository import Gst, GdkPixbuf; Gst.init(None)
 f = tempfile.mktemp(suffix='.png')
 p = Gst.parse_launch('videotestsrc num-buffers=1 pattern=smpte ! ' + c.MIRROR + ' ! videoconvert ! pngenc ! filesink location=' + f)
@@ -2850,7 +2855,7 @@ rm -f "$wt/grub-win.cfg" "$wt/grub-lin.cfg"
 CAL=/usr/local/bin/simpleos-calendar
 check "calendar: Python syntax error" "python3 -c 'import ast, sys; ast.parse(open(sys.argv[1]).read())' $CAL"
 check "calendar: popup outside the work area (taskbar bottom/top, screen edges)" "python3 -c \"
-import importlib.machinery as m; k = m.SourceFileLoader('k', '$CAL').load_module()
+$PYLOAD; k = load('k', '$CAL')
 assert k.place(1900, 1060, 300, 320, (0, 0, 1920, 1030)) == (1612, 702), k.place(1900, 1060, 300, 320, (0, 0, 1920, 1030))
 assert k.place(1900, 10, 300, 320, (0, 40, 1920, 1040)) == (1612, 48)
 assert k.place(5, 1060, 300, 320, (0, 0, 1366, 728)) == (8, 400)
@@ -2879,11 +2884,11 @@ check "date formats: Hungarian not year first" \
 printf '#!/bin/sh\necho short=x\necho "long=%%-d. %%B %%Y"\n' > "$wt/date-formats"; chmod 0755 "$wt/date-formats"
 check "calendar: header not in the order of the language (#81)" \
       "SIMPLEOS_DATE_FORMATS=$wt/date-formats python3 -c \"
-import importlib.machinery as m; k = m.SourceFileLoader('k', '$CAL').load_module()
+$PYLOAD; k = load('k', '$CAL')
 assert k.long_date_format() == '%-d. %B %Y', k.long_date_format()\""
 check "calendar: without the helper no US fallback" \
       "SIMPLEOS_DATE_FORMATS=$wt/missing python3 -c \"
-import importlib.machinery as m; k = m.SourceFileLoader('k', '$CAL').load_module()
+$PYLOAD; k = load('k', '$CAL')
 assert k.long_date_format() == '%B %-d, %Y', k.long_date_format()\""
 rm -f "$wt/date-formats"
 for home in /etc/skel /home/simple; do
@@ -2993,7 +2998,7 @@ check "migration 130-lock-vt-restart: no restart asked for while an X server run
 check "migration 130-lock-vt-restart: asks for a restart without an X server" \
       "rm -f $br/flag && SIMPLEOS_XORG_RUNNING=0 SIMPLEOS_REBOOT_FLAG=$br/flag sh $MIG13 && [ ! -e $br/flag ]"
 rm -rf "${br:?}"
-SCL="import importlib.machinery as m; s = m.SourceFileLoader('s', '$SC').load_module()"
+SCL="$PYLOAD; s = load('s', '$SC')"
 printf '#!/bin/sh\n[ "$1 $2" = "list --app" ] && printf "com.discordapp.Discord\\tsystem\\nus.zoom.Zoom\\tuser\\n"\nexit 0\n' > "$wt/mock/flatpak"
 printf '#!/bin/sh\ncase "$*" in *libreoffice-writer*) echo "install ok installed" ;; esac\n' > "$wt/mock/dpkg-query"
 chmod 0755 "$wt/mock/flatpak" "$wt/mock/dpkg-query"
@@ -3022,7 +3027,7 @@ assert 'space' in s.explain(1, 'error: min-free-space-size 500MB would be exceed
 assert s.remaining(1, 0) == '' and 'min left' in s.remaining(10, __import__('time').monotonic() - 120)
 assert len({a[0] for a in s.CATALOG}) == len(s.CATALOG)\""
 # The helper must know every system action (otherwise it rejects it)
-for a in $(python3 -c "import importlib.machinery as m; s = m.SourceFileLoader('s', '$SC').load_module(); print(' '.join(a[6].split('|')[0].split()[0] for a in s.CATALOG if a[5] == 'system'))"); do
+for a in $(python3 -c "$PYLOAD; s = load('s', '$SC'); print(' '.join(a[6].split('|')[0].split()[0] for a in s.CATALOG if a[5] == 'system'))"); do
     check "Software Center: the helper does not know $a" "grep -q -- '        $a)' /usr/local/sbin/simpleos-system-setup"
 done
 rm -f "$wt/mock/flatpak" "$wt/mock/dpkg-query"
@@ -3755,11 +3760,11 @@ check "Search: app name not translated (LANG=de)" "grep -q '^Rechner|' $S/out"
 SARG=x srch ROFI_RETV=0
 check "Search: Control Center pages missing (\"Display settings\" -> page display)" \
       "grep -q '^Display settings|info~cc:display~icon~video-display~meta~.*resolution.*einstellungen' $S/out &&
-       [ \$(grep -c '|info~cc:' $S/out) -eq \$(python3 -c 'import importlib.machinery as m; print(len(m.SourceFileLoader(\"cc\", \"/usr/local/bin/simpleos-control-center\").load_module().PAGES))') ]"
+       [ \$(grep -c '|info~cc:' $S/out) -eq \$(python3 -c '$PYLOAD; print(len(load(\"cc\", \"/usr/local/bin/simpleos-control-center\").PAGES))') ]"
 check "Search: a settings entry names a page the Control Center does not have" \
-      "python3 -c 'import importlib.machinery as m, sys
-cc = {k for k, _t, _i in m.SourceFileLoader(\"cc\", \"/usr/local/bin/simpleos-control-center\").load_module().PAGES}
-se = {k for k, *_ in m.SourceFileLoader(\"se\", \"/usr/local/bin/simpleos-search\").load_module().SETTINGS}
+      "python3 -c '$PYLOAD; import sys
+cc = {k for k, _t, _i in load(\"cc\", \"/usr/local/bin/simpleos-control-center\").PAGES}
+se = {k for k, *_ in load(\"se\", \"/usr/local/bin/simpleos-search\").SETTINGS}
 sys.exit(0 if se == cc else 1)'"
 printf '#!/bin/sh\necho "simpleos-control-center $*" > "$WT/opened"\n' > "$wt/mock/simpleos-control-center"; chmod 0755 "$wt/mock/simpleos-control-center"
 SARG=x srch ROFI_RETV=1 ROFI_INFO=cc:display
@@ -3965,7 +3970,7 @@ check "Users: delete keeps the home folder unless asked / kept folder still open
 check "Users: automatic sign-in does not take the installer's line in lightdm.conf out of the way" \
       "uh $UH --autologin anna && grep -q '^RUN: sed -i -E .*autologin-user' $ue/out && grep -q 'RUN: write .*50-simpleos-autologin.conf autologin-user=anna' $ue/out"
 check "Control Center → Users: accounts, administrators or automatic sign-in read wrong" \
-      "env SIMPLEOS_USERS_ETC=$ue python3 -c \"import importlib.machinery as m; c = m.SourceFileLoader('c', '/usr/local/bin/simpleos-control-center').load_module()
+      "env SIMPLEOS_USERS_ETC=$ue python3 -c \"$PYLOAD; c = load('c', '/usr/local/bin/simpleos-control-center')
 u = c.users_list(); assert [(x['name'], x['full'], x['admin']) for x in u] == [('anna', 'Anna', False), ('pax', 'Pax', True)], u
 assert c.autologin_user() == 'pax'
 assert c.suggest_username('Jürgen Müller') == 'juergen' and c.suggest_username('Anna', {'anna'}) == 'anna2'
@@ -3987,9 +3992,9 @@ check "Translations: German catalog missing or not readable" \
 check "Translations: bare words like '_t Strong' stay English (#174)" \
       "python3 -c 'import gettext; t = gettext.translation(\"simpleos\", languages=[\"de\"]); assert t.gettext(\"Strong\") == \"Stark\" and t.gettext(\"Muted\") == \"Stumm\" and t.gettext(\"Bottom\") == \"Unten\"'"
 check "Translations: Python tools translate through gettext (wizard, Control Center, Software Center)" \
-      "env -i LANGUAGE=de PATH=/usr/bin:/bin python3 -c \"import importlib.machinery as m; c = m.SourceFileLoader('c', '/usr/local/bin/simpleos-control-center').load_module(); assert ('users', 'Benutzer', 'system-users') in c.PAGES, c.PAGES\" 2>/dev/null"
+      "env -i LANGUAGE=de PATH=/usr/bin:/bin python3 -c \"$PYLOAD; c = load('c', '/usr/local/bin/simpleos-control-center'); assert ('users', 'Benutzer', 'system-users') in c.PAGES, c.PAGES\" 2>/dev/null"
 check "Translations: an English system shows translated texts" \
-      "env -i LANGUAGE=en LANG=en_US.UTF-8 PATH=/usr/bin:/bin python3 -c \"import importlib.machinery as m; c = m.SourceFileLoader('c', '/usr/local/bin/simpleos-control-center').load_module(); assert ('users', 'Users', 'system-users') in c.PAGES\" 2>/dev/null"
+      "env -i LANGUAGE=en LANG=en_US.UTF-8 PATH=/usr/bin:/bin python3 -c \"$PYLOAD; c = load('c', '/usr/local/bin/simpleos-control-center'); assert ('users', 'Users', 'system-users') in c.PAGES\" 2>/dev/null"
 check "Translations: i18n.sh missing or _t changes English text" \
       "[ \"\$(env -i PATH=/usr/bin:/bin LANG=en_US.UTF-8 sh -c '. /usr/local/lib/simpleos/i18n.sh; _t \"Backups\"')\" = Backups ] && command -v gettext >/dev/null"
 check "Translations: a shell tool uses _t without i18n.sh or common.sh" \
@@ -5349,7 +5354,7 @@ for home in /etc/skel /home/simple; do
     done
     check "menu.xml: Tools submenu missing in $home" "grep -q '<menu id=\"simpleos-tools\" label=\"Tools\"' '$menu'"
 done
-CCP="import importlib.machinery as m; c = m.SourceFileLoader('c', '/usr/local/bin/simpleos-control-center').load_module()"
+CCP="$PYLOAD; c = load('c', '/usr/local/bin/simpleos-control-center')"
 check "Control Center: System page / size display missing" "python3 -c \"$CCP
 assert 'system' in [k for k, _t, _i in c.PAGES]
 assert c.human(910166334) == '910.2 MB' and c.human(512) == '512 B'
