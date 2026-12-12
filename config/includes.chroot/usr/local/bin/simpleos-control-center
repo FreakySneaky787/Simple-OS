@@ -54,6 +54,7 @@ sys.path.insert(0, "/usr/local/lib/simpleos/python")
 from simpleos.i18n import _  # noqa: E402  translations (#43): the system language, else English
 from simpleos.os_release import version as os_version  # noqa: E402
 from simpleos import network  # noqa: E402  Wi-Fi page (#199)
+from simpleos.run import run as cmd  # noqa: E402  a command, never an exception
 
 # rfkill and iw live in /usr/sbin, which a normal user's PATH on Debian does not contain
 os.environ["PATH"] = os.environ.get("PATH", "") + ":" + os.environ.get("SIMPLEOS_SBIN", "/usr/sbin:/sbin")
@@ -86,18 +87,6 @@ CONFIG = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config") / "s
 ACCENTS = ["blue", "mauve", "pink", "green", "peach", "teal"]
 SCREEN_OFF = [(0, _("Never")), (5, _("5 minutes")), (10, _("10 minutes")), (15, _("15 minutes")), (30, _("30 minutes")),
               (60, _("1 hour"))]
-
-
-def cmd(*args, timeout=15, env=None):
-    """Run a command; never an exception (missing program, timeout -> code 127/124)."""
-    try:
-        return subprocess.run(list(args), capture_output=True, text=True, timeout=timeout, env=env)
-    except FileNotFoundError:
-        return subprocess.CompletedProcess(args, 127, "", f"{args[0]}: not found")
-    except subprocess.TimeoutExpired:
-        return subprocess.CompletedProcess(args, 124, "", f"{args[0]}: timeout")
-    except OSError as err:
-        return subprocess.CompletedProcess(args, 1, "", str(err))
 
 
 def spawn(*args):

@@ -29,6 +29,7 @@ import time
 sys.dont_write_bytecode = True  # the shared module (#198): no __pycache__ in /usr/local (#99)
 sys.path.insert(0, "/usr/local/lib/simpleos/python")
 from simpleos.i18n import _, N_  # noqa: E402  translations (#43): the system language, else English
+from simpleos.run import run  # noqa: E402  a command, never an exception
 
 HELPER = "/usr/local/sbin/simpleos-system-setup"
 FP_PROGRESS = "/usr/local/lib/simpleos/flatpak-progress"
@@ -95,22 +96,13 @@ CATEGORIES = [N_("All"), N_("Internet"), N_("Office"), N_("Media"), N_("Graphics
               N_("Utilities")]
 
 
-def run(*args, timeout=30):
-    try:
-        return subprocess.run(list(args), capture_output=True, text=True, timeout=timeout)
-    except FileNotFoundError:
-        return subprocess.CompletedProcess(args, 127, "", f"{args[0]} is not installed")
-    except subprocess.TimeoutExpired:
-        return subprocess.CompletedProcess(args, 124, "", "timeout")
-
-
 def flatpak_installed():
     """{app ID: "system" | "user"} – where the app comes from decides how it is removed (an app installed
     only for the user could not be removed with "--system")"""
     if not shutil.which("flatpak"):
         return {}
     apps = {}
-    for line in run("flatpak", "list", "--app", "--columns=application,installation").stdout.splitlines():
+    for line in run("flatpak", "list", "--app", "--columns=application,installation", timeout=30).stdout.splitlines():
         ident, _, where = line.partition("\t")
         if ident.strip() and apps.get(ident.strip()) != "system":
             apps[ident.strip()] = "user" if where.strip() == "user" else "system"
@@ -118,7 +110,7 @@ def flatpak_installed():
 
 
 def deb_installed(pkg):
-    return "install ok installed" in run("dpkg-query", "-W", "-f=${Status}", pkg).stdout
+    return "install ok installed" in run("dpkg-query", "-W", "-f=${Status}", pkg, timeout=30).stdout
 
 
 def status(app, flatpaks=None):
