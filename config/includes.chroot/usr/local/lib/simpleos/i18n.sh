@@ -18,8 +18,23 @@ if [ -z "${LANG:-}" ] && [ -z "${LANGUAGE:-}" ] && [ -n "$SOS_LANG" ]; then
     LANGUAGE=${SOS_LANG%%.*}
     export LANGUAGE
 fi
+# gettext only if a catalog exists for one of the languages gettext would look at – LANGUAGE first, then the locale
+# (#206): English has none, and one gettext process per text cost 100–300 ms per flyout on old hardware. Without a
+# catalog gettext printed the English text anyway, so the output is the same.
+_sos_mo=
 if command -v gettext >/dev/null 2>&1 && [ -n "$SOS_LANG" ]; then
+    _sos_ifs=$IFS; IFS=:
+    for _sos_l in ${LANGUAGE:-} $SOS_LANG; do
+        _sos_l=${_sos_l%%.*}
+        for _sos_c in "$_sos_l" "${_sos_l%%@*}" "${_sos_l%%_*}"; do
+            [ -n "$_sos_c" ] && [ -e "/usr/share/locale/$_sos_c/LC_MESSAGES/simpleos.mo" ] && _sos_mo=1
+        done
+    done
+    IFS=$_sos_ifs
+fi
+if [ -n "$_sos_mo" ]; then
     _t() { LC_ALL=$SOS_LANG gettext -- "$1" 2>/dev/null || printf '%s' "$1"; }
 else
     _t() { printf '%s' "$1"; }
 fi
+unset _sos_mo _sos_ifs _sos_l _sos_c

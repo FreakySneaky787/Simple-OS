@@ -4015,6 +4015,12 @@ check "Translations: an English system shows translated texts" \
       "env -i LANGUAGE=en LANG=en_US.UTF-8 PATH=/usr/bin:/bin python3 -c \"$PYLOAD; c = load('c', '/usr/local/bin/simpleos-control-center'); assert ('users', 'Users', 'system-users') in c.PAGES\" 2>/dev/null"
 check "Translations: i18n.sh missing or _t changes English text" \
       "[ \"\$(env -i PATH=/usr/bin:/bin LANG=en_US.UTF-8 sh -c '. /usr/local/lib/simpleos/i18n.sh; _t \"Backups\"')\" = Backups ] && command -v gettext >/dev/null"
+# #206: _t calls gettext only when a catalog exists for the wanted language – in English no process per text
+tg=$(mktemp -d); printf '#!/bin/sh\necho "$2" >> %s/calls; printf %%s "$2"\n' "$tg" > "$tg/gettext"; chmod 0755 "$tg/gettext"
+check "Translations: _t starts gettext in English / not in German (#206)" \
+      "env -i PATH=$tg:/usr/bin:/bin LANG=en_US.UTF-8 sh -c '. /usr/local/lib/simpleos/i18n.sh; _t Backups' >/dev/null && [ ! -e $tg/calls ] &&
+       env -i PATH=$tg:/usr/bin:/bin LANG=en_US.UTF-8 LANGUAGE=de sh -c '. /usr/local/lib/simpleos/i18n.sh; _t Backups' >/dev/null && grep -qx Backups $tg/calls"
+rm -rf "$tg"
 check "Translations: a shell tool uses _t without i18n.sh or common.sh" \
       "(for f in \$(grep -l '\\\$(_t ' /usr/local/bin/* /usr/local/sbin/* 2>/dev/null); do head -1 \$f | grep -q python && continue; grep -q 'common.sh\\|i18n.sh' \$f || { echo \$f >&2; exit 1; }; done)"
 check "Translations: an own launcher without a German name (Name[de])" \
