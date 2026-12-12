@@ -128,6 +128,16 @@ check "Search: a Flatpak program missing, its name not translated or the user's 
 names = {d: e['Name'] for d, _p, e in load('s', '/usr/local/bin/simpleos-search').apps()}
 assert names.get('org.test.Flat.desktop') == 'Testflach' and names.get('org.test.Flat2.desktop') == 'Own Copy', names\""
 rm -rf "$fd"
+# #198: the Setup Wizard's "done" mark follows XDG_CONFIG_HOME like What's New (simpleos.paths) – the wizard does not
+# come back at sign-in, and both tools read the same file
+xc=$(mktemp -d); mkdir -p "$xc/cfg/simpleos"; touch "$xc/cfg/simpleos/wizard-done"
+check "Setup Wizard: wizard-done in \$XDG_CONFIG_HOME not seen, or What's New reads another file (#198)" \
+      "env -i HOME=$xc XDG_CONFIG_HOME=$xc/cfg SIMPLEOS_LIVE=0 PATH=/usr/bin:/bin timeout 20 python3 -B /usr/local/bin/simpleos-welcome-wizard --first-run </dev/null >/dev/null 2>&1 &&
+       env -i HOME=$xc XDG_CONFIG_HOME=$xc/cfg python3 -B -c \"$PYLOAD
+wn = load('wn', '/usr/local/bin/simpleos-whats-new'); import sys; sys.path.insert(0, '/usr/local/lib/simpleos/python')
+from simpleos.paths import wizard_done
+assert wn.WIZARD_DONE == wizard_done() and wizard_done().is_file() and wizard_done('/x') == __import__('pathlib').Path('/x/.config/simpleos/wizard-done')\""
+rm -rf "$xc"
 check "a Python tool calls notify-send without category x-simpleos (the battery filter may hide it, #198)" \
       "! for f in \$(grep -rl 'notify-send' /usr/local/bin /usr/local/sbin /usr/local/lib/simpleos); do
            head -1 \$f | grep -q python || case \$f in *.py) ;; *) continue ;; esac

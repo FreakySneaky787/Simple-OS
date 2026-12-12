@@ -22,13 +22,14 @@ from pathlib import Path
 sys.dont_write_bytecode = True  # the shared module (#198): no __pycache__ in /usr/local (#99)
 sys.path.insert(0, "/usr/local/lib/simpleos/python")
 from simpleos.live import is_live  # noqa: E402  same rule as simpleos-live --check, no process
+from simpleos.paths import wizard_done  # noqa: E402  $XDG_CONFIG_HOME/simpleos, else ~/.config/simpleos
 
 HOME = Path(os.environ.get("SIMPLEOS_HF_HOME") or Path.home())
 CONFIG = HOME / ".config"
 DIRS_FILE = CONFIG / "user-dirs.dirs"
 LOCALE_FILE = CONFIG / "user-dirs.locale"
 BOOKMARKS = CONFIG / "gtk-3.0/bookmarks"
-WIZARD_DONE = CONFIG / "simpleos/wizard-done"
+WIZARD_DONE = wizard_done(os.environ.get("SIMPLEOS_HF_HOME"))   # the same file the Setup Wizard writes
 # user-dirs.dirs key, English name (= xdg-user-dirs' text to translate)
 FOLDERS = [("DESKTOP", "Desktop"), ("DOWNLOAD", "Downloads"), ("TEMPLATES", "Templates"), ("DOCUMENTS", "Documents"),
            ("MUSIC", "Music"), ("PICTURES", "Pictures"), ("VIDEOS", "Videos")]
