@@ -5334,6 +5334,8 @@ check "gtk-accent: blue (Arc's own) still writes a block / removes your own line
 rm -rf "$gah"
 check "simpleos-theme / migration 160 do not apply the accent to GTK apps (#158)" \
       "grep -q 'gtk-accent --accent \"\$accent\" --mode \"\$mode\"' /usr/local/bin/simpleos-theme && [ -x /usr/share/simpleos/edition/migrations/user/160-gtk-accent ] && grep -qF 'simpleos-theme --mode \"\$mode\" --accent \"\$accent\" --no-wallpaper' /usr/share/simpleos/edition/migrations/user/160-gtk-accent"
+check "Setup Wizard: buttons look clickable while it installs (#196)" \
+      "env SIMPLEOS_WIZARD_DRYRUN=1 python3 -c \"$WIZC; import re; assert re.search(r'button:disabled *\\{ *opacity', w.CSS)\""
 check "Setup Wizard always dark / mode not live (#158)" \
       "env SIMPLEOS_WIZARD_DRYRUN=1 python3 -c \"$WIZC; import inspect; src = inspect.getsource(w.Wizard.on_mode) + inspect.getsource(w.Wizard.apply_css); assert 'apply_css()' in src and 'if light else' in src and w.PALETTES['light']['BASE'] == '#eff1f5' and 'Arc-Dark' not in inspect.getsource(w.main)\" 2>/dev/null"
 theme_home

@@ -114,6 +114,8 @@ window.simpleos { background-color: @BASE@; }
 .simpleos button.suggested-action { background-image: none; background-color: @ACCENT@;
                                    border-color: @ACCENT@; color: @ONACCENT@; font-weight: 600; }
 .simpleos button.suggested-action label { color: @ONACCENT@; }
+/* #196: while installing, the buttons are insensitive – show it (the label colors above hid the grey) */
+.simpleos button:disabled { opacity: 0.4; }
 .simpleos .footer { border-top: 1px solid @SURFACE@; padding: 12px 20px; background-color: @MANTLE@; }
 .simpleos .online { color: @ONLINE@; }
 .simpleos .offline { color: @OFFLINE@; }
