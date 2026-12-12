@@ -48,8 +48,10 @@
 set -u
 export DEBIAN_FRONTEND=noninteractive
 PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
-# Translations (#43): _t "text" in the system language (i18n.sh); English if that file is missing
-if [ -r /usr/local/lib/simpleos/i18n.sh ]; then . /usr/local/lib/simpleos/i18n.sh; else _t() { printf '%s' "$1"; }; fi
+
+# ------------------------------------------------------------ Functions and fixed values
+# All functions come first, the actions after them. The verify hook loads only this part (#197):
+#   SIMPLEOS_SETUP_LIB=1 . /usr/local/sbin/simpleos-system-setup
 
 usage() { echo "Usage: $0 [--browser firefox|chromium|mullvad] [--purge-firefox] [--office libreoffice|onlyoffice|none] [--gaming] [--bridge] [--devtools] | --repos | --upgrade | --refresh | --language | --locale LOCALE [--formats LOCALE] | --firewall on|off | --drivers PACKAGE…" >&2; exit 2; }
 # The only packages --drivers may install (the same list as ALLOWED in simpleos-drivers)
@@ -58,58 +60,12 @@ DRIVER_PACKAGES="firmware-linux-nonfree firmware-misc-nonfree firmware-intel-gra
 firmware-realtek firmware-iwlwifi firmware-atheros firmware-brcm80211 broadcom-sta-dkms nvidia-driver
 nvidia-tesla-470-driver linux-image-amd64 linux-headers-amd64 intel-microcode amd64-microcode"
 
-[ "$(id -u)" -eq 0 ] || [ "${SIMPLEOS_SETUP_DRYRUN:-}" = 1 ] || { echo "simpleos-system-setup: must run as root (pkexec)" >&2; exit 1; }
-
-browser= purge_firefox=0 office=none gaming=0 bridge=0 devtools=0 repos_only=0 upgrade=0 refresh=0 language=0 drivers=0 firewall=
-locale= formats=
-while [ $# -gt 0 ]; do
-    case "$1" in
-        --drivers)       [ $# -ge 2 ] || usage; drivers=1; shift; break ;;   # rest = package names
-        --browser)       [ $# -ge 2 ] || usage; browser=$2; shift ;;
-        --purge-firefox) purge_firefox=1 ;;
-        --office)        [ $# -ge 2 ] || usage; office=$2; shift ;;
-        --gaming)        gaming=1 ;;
-        --bridge)        bridge=1 ;;
-        --devtools)      devtools=1 ;;
-        --repos)         repos_only=1 ;;
-        --upgrade)       upgrade=1 ;;
-        --refresh)       refresh=1 ;;
-        --language)      language=1 ;;
-        --firewall)      [ $# -ge 2 ] || usage; firewall=$2; shift ;;
-        --locale)        [ $# -ge 2 ] || usage; locale=$2; shift ;;
-        --formats)       [ $# -ge 2 ] || usage; formats=$2; shift ;;
-        *)               usage ;;
-    esac
-    shift
-done
-case "$browser" in ""|firefox|chromium|mullvad) ;; *) usage ;; esac
-case "$office" in libreoffice|onlyoffice|none) ;; *) usage ;; esac
-case "$firewall" in ""|on|off) ;; *) usage ;; esac
 # A locale only as Debian lists it with UTF-8 ("de_CH.UTF-8 UTF-8", "sr_RS@latin UTF-8") – never free text
 LOCALE_FILE=${SIMPLEOS_LOCALE_FILE:-/etc/default/locale}
 utf8_locale() {
     case "$1" in ""|*[!A-Za-z0-9_.@-]*) return 1 ;; esac
     awk -v l="$1" '$1 == l && $2 == "UTF-8" { f = 1; exit } END { exit !f }' "${SIMPLEOS_SUPPORTED:-/usr/share/i18n/SUPPORTED}" 2>/dev/null
 }
-[ -z "$formats" ] || [ -n "$locale" ] || usage
-[ -z "$locale" ] || utf8_locale "$locale" || usage
-[ -z "$formats" ] || utf8_locale "$formats" || usage
-# Allowed combinations in ONE place: at most one action (--repos, --upgrade, --refresh, --firewall,
-# --drivers, --locale), and never together with wizard options (--browser, --purge-firefox, --office, --gaming,
-# --bridge, --devtools).
-# Before, every section checked itself via a string ("$browser$gaming…" = "000") – after adding
-# --refresh a count of zeros no longer matched, and every --upgrade ended as an "invalid call" (exit 2).
-actions=0
-for a in "$repos_only" "$upgrade" "$refresh" "$language" "$drivers"; do [ "$a" = 1 ] && actions=$((actions + 1)); done
-[ -n "$firewall" ] && actions=$((actions + 1))
-[ -n "$locale" ] && actions=$((actions + 1))
-wizard=0
-if [ -n "$browser" ] || [ "$purge_firefox" = 1 ] || [ "$office" != none ] || [ "$gaming" = 1 ] || [ "$bridge" = 1 ] ||
-   [ "$devtools" = 1 ]; then wizard=1; fi
-[ "$actions" -le 1 ] || usage
-[ "$actions" -eq 0 ] || [ "$wizard" -eq 0 ] || usage
-# Test (verify hook): only check the arguments; pkexec clears the environment
-[ "${SIMPLEOS_SETUP_ARGCHECK:-}" = 1 ] && { echo "ARGS: ok"; exit 0; }
 
 failed=0
 optional_failed=
@@ -257,11 +213,6 @@ ensure_repos() {
     return "$rc"  # 0 = something changed
 }
 
-if [ "$repos_only" -eq 1 ]; then
-    ensure_repos || true
-    exit 0
-fi
-
 # install_drivers PACKAGE…: download package lists, install; success = apt without errors AND all packages installed.
 # The exit code of apt counts too: linux-image-amd64 (newer kernel from backports) is always installed already as a
 # meta package – a failed update would otherwise report "Drivers installed". Exit code via a file, because the
@@ -291,40 +242,6 @@ install_drivers() {
     [ "$_rc" -eq 0 ] && { echo "PROGRESS: 100"; step "$(_t 'Done')"; }
     return "$_rc"
 }
-
-# ------------------------------------------------------------ Drivers (simpleos-drivers --install)
-# Only packages from DRIVER_PACKAGES; nvidia-driver/broadcom-sta-dkms are in non-free/contrib -> complete the sources.
-# apt reports progress via status fd 3 ("dlstatus:…:<percent>:…", "pmstatus:<package>:<percent>:…") ->
-# "STAGE:"/"PROGRESS:" (download 5–40 %, installation 40–100 %; progress-filter streams immediately). Success = all
-# packages really installed.
-if [ "$drivers" -eq 1 ]; then
-    [ $# -ge 1 ] || usage
-    for p in "$@"; do
-        case " $(echo $DRIVER_PACKAGES) " in *" $p "*) ;; *) echo "package not allowed: $p" >&2; exit 2 ;; esac
-    done
-    dry=${SIMPLEOS_SETUP_DRYRUN:-0}
-    APT_GET=apt-get
-    [ "$dry" = 1 ] && APT_GET="echo apt-get"
-    echo "STAGE: $(_t 'Checking package sources')"
-    echo "PROGRESS: 2"
-    [ "$dry" = 1 ] || ensure_repos >&2 || true
-    install_drivers "$@"
-    exit $?
-fi
-
-# ------------------------------------------------------------ Firewall (ufw)
-# Only allowed on its own. "ufw --force enable" does not ask (there are no existing SSH connections here)
-if [ -n "$firewall" ]; then
-    command -v ufw >/dev/null || { echo "ERROR: ufw missing" >&2; exit 1; }
-    if [ "$firewall" = on ]; then
-        step "$(_t 'Turning on the firewall')"
-        ufw --force enable
-    else
-        step "$(_t 'Turning off the firewall')"
-        ufw disable
-    fi
-    exit $?
-fi
 
 # ------------------------------------------------------------ Firmware (fwupd, LVFS)
 # fw_pending: 0 = firmware updates available. Refresh the metadata first (exit 2 = already current, without a network
@@ -356,21 +273,6 @@ fw_update() {
     fi
     return 0
 }
-
-# ------------------------------------------------------------ System update
-# Safe: repair interrupted installations first, wait if apt is busy (aptget: lock timeout),
-# "upgrade --with-new-pkgs" never removes packages, changed configuration files stay (force-confold).
-# Exit != 0 -> simpleos-update reports "Some updates could not be installed".
-# ------------------------------------------------------------ Only check (simpleos-update when opening)
-if [ "$refresh" -eq 1 ]; then
-    step "$(_t 'Checking for updates')"
-    apt_get_update || { fail "$(_t 'package lists could not be downloaded')"; exit 1; }
-    if command -v fwupdmgr >/dev/null && ! systemd-detect-virt -q --vm 2>/dev/null; then
-        # shellcheck disable=SC2086
-        timeout 120 fwupdmgr refresh $FWUPD_OPTS >/dev/null 2>&1
-    fi
-    exit 0
-fi
 
 # Which apt command installs everything without removing anything? "full-upgrade" also pulls in updates that
 # have new or changed dependencies (e.g. split firmware packages from backports) – "upgrade
@@ -512,6 +414,125 @@ language_install() {
     aptget --no-install-recommends install $_pk || echo "language packs could not be installed (ignored): $_pk" >&2
     return 0
 }
+
+updated=0
+apt_update() {
+    ensure_repos && updated=0
+    [ "$updated" -eq 1 ] && return 0
+    step "$(_t 'Updating package lists')"
+    # If it fails, browser/office work with the existing lists (the amd64 packages are already in them);
+    # gaming needs fresh lists (32-bit just enabled) and checks the return value
+    apt_get_update && { updated=1; return 0; }
+    echo "package lists could not be downloaded – using the existing ones" >&2
+    return 1
+}
+
+# Functions only (verify hook): stop here. pkexec clears the environment, a real call never has it.
+if [ -n "${SIMPLEOS_SETUP_LIB:-}" ]; then return 0 2>/dev/null || exit 0; fi
+
+# Translations (#43): _t "text" in the system language (i18n.sh); English if that file is missing
+if [ -r /usr/local/lib/simpleos/i18n.sh ]; then . /usr/local/lib/simpleos/i18n.sh; else _t() { printf '%s' "$1"; }; fi
+
+[ "$(id -u)" -eq 0 ] || [ "${SIMPLEOS_SETUP_DRYRUN:-}" = 1 ] || { echo "simpleos-system-setup: must run as root (pkexec)" >&2; exit 1; }
+
+browser= purge_firefox=0 office=none gaming=0 bridge=0 devtools=0 repos_only=0 upgrade=0 refresh=0 language=0 drivers=0 firewall=
+locale= formats=
+while [ $# -gt 0 ]; do
+    case "$1" in
+        --drivers)       [ $# -ge 2 ] || usage; drivers=1; shift; break ;;   # rest = package names
+        --browser)       [ $# -ge 2 ] || usage; browser=$2; shift ;;
+        --purge-firefox) purge_firefox=1 ;;
+        --office)        [ $# -ge 2 ] || usage; office=$2; shift ;;
+        --gaming)        gaming=1 ;;
+        --bridge)        bridge=1 ;;
+        --devtools)      devtools=1 ;;
+        --repos)         repos_only=1 ;;
+        --upgrade)       upgrade=1 ;;
+        --refresh)       refresh=1 ;;
+        --language)      language=1 ;;
+        --firewall)      [ $# -ge 2 ] || usage; firewall=$2; shift ;;
+        --locale)        [ $# -ge 2 ] || usage; locale=$2; shift ;;
+        --formats)       [ $# -ge 2 ] || usage; formats=$2; shift ;;
+        *)               usage ;;
+    esac
+    shift
+done
+case "$browser" in ""|firefox|chromium|mullvad) ;; *) usage ;; esac
+case "$office" in libreoffice|onlyoffice|none) ;; *) usage ;; esac
+case "$firewall" in ""|on|off) ;; *) usage ;; esac
+[ -z "$formats" ] || [ -n "$locale" ] || usage
+[ -z "$locale" ] || utf8_locale "$locale" || usage
+[ -z "$formats" ] || utf8_locale "$formats" || usage
+# Allowed combinations in ONE place: at most one action (--repos, --upgrade, --refresh, --firewall,
+# --drivers, --locale), and never together with wizard options (--browser, --purge-firefox, --office, --gaming,
+# --bridge, --devtools).
+# Before, every section checked itself via a string ("$browser$gaming…" = "000") – after adding
+# --refresh a count of zeros no longer matched, and every --upgrade ended as an "invalid call" (exit 2).
+actions=0
+for a in "$repos_only" "$upgrade" "$refresh" "$language" "$drivers"; do [ "$a" = 1 ] && actions=$((actions + 1)); done
+[ -n "$firewall" ] && actions=$((actions + 1))
+[ -n "$locale" ] && actions=$((actions + 1))
+wizard=0
+if [ -n "$browser" ] || [ "$purge_firefox" = 1 ] || [ "$office" != none ] || [ "$gaming" = 1 ] || [ "$bridge" = 1 ] ||
+   [ "$devtools" = 1 ]; then wizard=1; fi
+[ "$actions" -le 1 ] || usage
+[ "$actions" -eq 0 ] || [ "$wizard" -eq 0 ] || usage
+# Test (verify hook): only check the arguments; pkexec clears the environment
+[ "${SIMPLEOS_SETUP_ARGCHECK:-}" = 1 ] && { echo "ARGS: ok"; exit 0; }
+
+if [ "$repos_only" -eq 1 ]; then
+    ensure_repos || true
+    exit 0
+fi
+
+# ------------------------------------------------------------ Drivers (simpleos-drivers --install)
+# Only packages from DRIVER_PACKAGES; nvidia-driver/broadcom-sta-dkms are in non-free/contrib -> complete the sources.
+# apt reports progress via status fd 3 ("dlstatus:…:<percent>:…", "pmstatus:<package>:<percent>:…") ->
+# "STAGE:"/"PROGRESS:" (download 5–40 %, installation 40–100 %; progress-filter streams immediately). Success = all
+# packages really installed.
+if [ "$drivers" -eq 1 ]; then
+    [ $# -ge 1 ] || usage
+    for p in "$@"; do
+        case " $(echo $DRIVER_PACKAGES) " in *" $p "*) ;; *) echo "package not allowed: $p" >&2; exit 2 ;; esac
+    done
+    dry=${SIMPLEOS_SETUP_DRYRUN:-0}
+    APT_GET=apt-get
+    [ "$dry" = 1 ] && APT_GET="echo apt-get"
+    echo "STAGE: $(_t 'Checking package sources')"
+    echo "PROGRESS: 2"
+    [ "$dry" = 1 ] || ensure_repos >&2 || true
+    install_drivers "$@"
+    exit $?
+fi
+
+# ------------------------------------------------------------ Firewall (ufw)
+# Only allowed on its own. "ufw --force enable" does not ask (there are no existing SSH connections here)
+if [ -n "$firewall" ]; then
+    command -v ufw >/dev/null || { echo "ERROR: ufw missing" >&2; exit 1; }
+    if [ "$firewall" = on ]; then
+        step "$(_t 'Turning on the firewall')"
+        ufw --force enable
+    else
+        step "$(_t 'Turning off the firewall')"
+        ufw disable
+    fi
+    exit $?
+fi
+
+# ------------------------------------------------------------ System update
+# Safe: repair interrupted installations first, wait if apt is busy (aptget: lock timeout),
+# "upgrade --with-new-pkgs" never removes packages, changed configuration files stay (force-confold).
+# Exit != 0 -> simpleos-update reports "Some updates could not be installed".
+# ------------------------------------------------------------ Only check (simpleos-update when opening)
+if [ "$refresh" -eq 1 ]; then
+    step "$(_t 'Checking for updates')"
+    apt_get_update || { fail "$(_t 'package lists could not be downloaded')"; exit 1; }
+    if command -v fwupdmgr >/dev/null && ! systemd-detect-virt -q --vm 2>/dev/null; then
+        # shellcheck disable=SC2086
+        timeout 120 fwupdmgr refresh $FWUPD_OPTS >/dev/null 2>&1
+    fi
+    exit 0
+fi
 
 # Language packs only (simpleos-post-install after the installation; the package lists of a fresh system are empty,
 # so update first). No internet: no error – Software Updates and the Setup Wizard install them later.
@@ -672,18 +693,6 @@ if [ "$upgrade" -eq 1 ]; then
     [ "$failed" -eq 0 ] && step "$(_t 'Done')"
     exit "$failed"
 fi
-
-updated=0
-apt_update() {
-    ensure_repos && updated=0
-    [ "$updated" -eq 1 ] && return 0
-    step "$(_t 'Updating package lists')"
-    # If it fails, browser/office work with the existing lists (the amd64 packages are already in them);
-    # gaming needs fresh lists (32-bit just enabled) and checks the return value
-    apt_get_update && { updated=1; return 0; }
-    echo "package lists could not be downloaded – using the existing ones" >&2
-    return 1
-}
 
 # ------------------------------------------------------------------ Browser
 case "$browser" in

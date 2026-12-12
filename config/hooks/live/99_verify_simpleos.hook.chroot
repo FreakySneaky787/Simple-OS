@@ -5,6 +5,18 @@ check() { if ! eval "$2"; then echo "SIMPLEOS VERIFY FAILED: $1" >&2; fail=1; fi
 # Load a Python tool as a module (#197): python3 -c "$PYLOAD; c = load('c', '/usr/local/bin/simpleos-control-center')".
 # Same as the old SourceFileLoader(...).load_module() (also in sys.modules), which is deprecated and gone in Python 3.15.
 PYLOAD="import sys, importlib.util as _u, importlib.machinery as _m; load = lambda n, p: [s := _u.spec_from_loader(n, _m.SourceFileLoader(n, p)), mod := _u.module_from_spec(s), sys.modules.__setitem__(n, mod), s.loader.exec_module(mod), mod][-1]"
+# The functions of simpleos-system-setup for tests (#197): ". $SETUPLIB" sources the script with SIMPLEOS_SETUP_LIB=1
+# (functions only, no action) instead of cutting line ranges out of it. Keeps the caller's PATH (mocks) and "set +u",
+# English texts; the files it would write on this system stay untouched – a test sets its own.
+SETUPLIB=$(mktemp)
+cat > "$SETUPLIB" <<'SLIB'
+_sl_path=$PATH
+SIMPLEOS_SETUP_LIB=1
+. /usr/local/sbin/simpleos-system-setup
+PATH=$_sl_path; set +u; unset SIMPLEOS_SETUP_LIB _sl_path
+APT_STAMP= REBOOT_FLAG=
+_t() { printf '%s' "$1"; }
+SLIB
 # set -e ends the hook at any failing command outside check() – without a word in build.log (1.2.2: twice). Say so.
 verify_done=0
 trap 'rc=$?; [ "$verify_done" = 1 ] || echo "SIMPLEOS VERIFY FAILED: the hook stopped early (exit $rc) – a command outside check() failed; run it with sh -x to find it" >&2' EXIT
@@ -133,7 +145,7 @@ check "journald is not limited (/etc/systemd/journald.conf.d/10-simpleos.conf)" 
 check "Firefox policies.json: invalid JSON" "python3 -c 'import json,sys; json.load(open(sys.argv[1]))' /usr/share/firefox-esr/distribution/policies.json"
 check "Firefox policies.json forces en-US (RequestedLocales) – a language pack would never be used" "! grep -q RequestedLocales /usr/share/firefox-esr/distribution/policies.json"
 # Language packs (simpleos-system-setup --language): which packages belong to which system language. apt-cache mock = list of
-# known packages; the functions are cut out of the script
+# known packages; the functions come from $SETUPLIB
 LT=$(mktemp -d)
 mkdir -p "$LT/bin"
 printf '#!/bin/sh\ngrep -qx "$2" "$LT/known"\n' > "$LT/bin/apt-cache"
@@ -141,11 +153,11 @@ chmod 0755 "$LT/bin/apt-cache"
 printf '%s\n' hunspell-de-de firefox-esr-l10n-de libreoffice-l10n-de hunspell-fr firefox-esr-l10n-fr libreoffice-l10n-fr \
     hunspell-pt-br firefox-esr-l10n-pt-br libreoffice-l10n-pt-br libreoffice-l10n-pt hunspell-en-us hunspell-en-gb firefox-esr-l10n-en-gb \
     libreoffice-l10n-en-gb libreoffice-l10n-en-us firefox-esr-l10n-zh-cn libreoffice-l10n-zh-cn chromium-l10n > "$LT/known"
-awk '/^sys_locale\(\)/ { p = 1 } p { print } /^language_install\(\)/ { q = 1 } q && /^}/ { exit }' /usr/local/sbin/simpleos-system-setup > "$LT/lang.sh"
+cp "$SETUPLIB" "$LT/lang.sh"
 cat > "$LT/run.sh" <<'LSH'
+. "$LT/lang.sh"
 step() { :; }
 installed() { case "$1" in firefox-esr|libreoffice-common|chromium) return 0 ;; esac; return 1; }
-. "$LT/lang.sh"
 echo "LANG=$1" > "$LT/locale"
 SIMPLEOS_LOCALE_FILE=$LT/locale lang_pkgs | tr '\n' ' '
 LSH
@@ -158,7 +170,7 @@ for t in 'de_DE.UTF-8|hunspell-de-de firefox-esr-l10n-de libreoffice-l10n-de chr
     check "language packs for $lt_loc: got [$lt_got] instead of [$lt_want]" "[ '$lt_got' = '$lt_want' ]"
 done
 # During the installation (chroot) systemctl says "active" to everything: apt_wait must not wait for apt-daily there
-awk '/^apt_busy\(\)/ { p = 1 } p { print } p && /^}/ { exit }' /usr/local/sbin/simpleos-system-setup > "$LT/busy.sh"
+cp "$SETUPLIB" "$LT/busy.sh"
 printf '#!/bin/sh\nexit 0\n' > "$LT/bin/systemctl"; printf '#!/bin/sh\nexit 1\n' > "$LT/bin/pgrep"
 printf '#!/bin/sh\n[ "$LT_CHROOT" = 1 ]\n' > "$LT/bin/systemd-detect-virt"; chmod 0755 "$LT/bin/"*
 check "simpleos-system-setup: apt_wait waits for apt-daily inside a chroot (language packs never installed)" \
@@ -1012,9 +1024,7 @@ check "helper: the update could remove packages (upgrade --with-new-pkgs, full-u
 # Choice of the apt command, held-back updates, restart marker and driver success: functions of the helper
 # with an apt-get dummy (APTSIM: simulation with removal = "remove"; APTRC = exit code of the installation)
 uw=$(mktemp -d)
-sed -n '/^REBOOT_PKGS=/p;/^mark_reboot() {/,/^}/p;/^sim_pkgs() /p;/^step() /p;/^upgrade_mode() {/,/^}/p;/^report_held() {/,/^}/p;/^upgrade_sim() {/,/^}/p;/^install_drivers() {/,/^}/p;/^SPACE_[A-Z_]*=/p;/^apt_need_mb() {/,/^}/p;/^free_mb() /p;/^is_mb() /p;/^space_ok() {/,/^}/p;/^space_still_ok() {/,/^}/p' \
-    /usr/local/sbin/simpleos-system-setup > "$uw/fn.sh"
-echo '_t() { printf "%s" "$1"; }   # translations (#43): English in the test' >> "$uw/fn.sh"
+cp "$SETUPLIB" "$uw/fn.sh"
 cat > "$uw/apt-get" <<'MOCK'
 #!/bin/sh
 case "$*" in -s*) [ "$APTSIM" = none ] && exit 0 ;; esac
@@ -1127,8 +1137,7 @@ check "simpleos-progress: the helper's final text DONE: is not taken over" \
 # and tries once more; gaming does not go on installing with outdated lists (":i386" unknown)
 aw=$(mktemp -d)
 mkdir -p "$aw/bin"
-sed -n '/^apt_busy() {/,/^}/p;/^apt_wait() {/,/^}/p;/^apt_get_update() {/,/^}/p;/^SOS_SOURCE=/p;/^apt_update_once() {/,/^}/p' /usr/local/sbin/simpleos-system-setup > "$aw/fn.sh"
-echo '_t() { printf "%s" "$1"; }   # translations (#43): English in the test' >> "$aw/fn.sh"
+cp "$SETUPLIB" "$aw/fn.sh"
 printf '#!/bin/sh\nn=$(cat $T/sc 2>/dev/null || echo 0); echo $((n+1)) > $T/sc; [ "$n" -lt "${BUSY:-0}" ]\n' > "$aw/bin/systemctl"
 printf '#!/bin/sh\nexit 1\n' > "$aw/bin/systemd-detect-virt"   # an installed system, not the installer's chroot
 printf '#!/bin/sh\nexit 1\n' > "$aw/bin/pgrep"
@@ -5696,8 +5705,7 @@ check "helper: new packages of an edition not installed after the upgrade" \
       "grep -q '^            install_edition_pkgs\$' /usr/local/sbin/simpleos-system-setup && grep -q 'edition_todo)\" ] && apt_pending=1' /usr/local/sbin/simpleos-system-setup"
 # A failing Simple OS source (GitHub) must not stop Debian's updates; any other error still counts
 ew=$(mktemp -d)
-sed -n '/^SOS_SOURCE=/p;/^apt_update_once() {/,/^}/p' /usr/local/sbin/simpleos-system-setup > "$ew/fn.sh"
-echo '_t() { printf "%s" "$1"; }   # translations (#43): English in the test' >> "$ew/fn.sh"
+cp "$SETUPLIB" "$ew/fn.sh"
 printf 'URIs: https://github.com/x/y/releases/latest/download/\n' > "$ew/src"
 cat > "$ew/apt-get" <<'MOCK'
 #!/bin/sh
@@ -5874,6 +5882,7 @@ check "Users: a new account takes over an existing folder in /home (it could nev
        printf 'pw\\n' | env SIMPLEOS_USERS_TEST=1 SIMPLEOS_USERS_ETC=$uh_home/etc SIMPLEOS_USERS_CALLER=pax /usr/local/sbin/simpleos-users-helper --create max Max standard >/dev/null 2>&1"
 rm -rf "${uh_home:?}"
 
+rm -f "$SETUPLIB"
 verify_done=1
 [ "$fail" -eq 0 ]
 echo "Simple OS verify: OK"
