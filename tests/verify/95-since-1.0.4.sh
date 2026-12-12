@@ -138,6 +138,25 @@ wn = load('wn', '/usr/local/bin/simpleos-whats-new'); import sys; sys.path.inser
 from simpleos.paths import wizard_done
 assert wn.WIZARD_DONE == wizard_done() and wizard_done().is_file() and wizard_done('/x') == __import__('pathlib').Path('/x/.config/simpleos/wizard-done')\""
 rm -rf "$xc"
+# #192: the Apps launcher (rofi -show drun) finds the file manager under "files" / "Dateien" / "fichiers" (hook 07:
+# a copy of Thunar's launcher with one more keyword, otherwise unchanged), and Enter on text without a matching program
+# opens the Simple OS search with that text (Rofi patch 0003, simpleos-search --query) instead of "Failed to execute"
+th=/usr/local/share/applications/thunar.desktop
+check "Apps launcher: \"Dateien\"/\"files\"/\"fichiers\" does not find the file manager (#192)" \
+      "(for l in en_US:files de_DE:Dateien fr_FR:fichiers; do
+           env -i LANG=\${l%%:*}.UTF-8 python3 -B -c \"import sys; sys.path.insert(0, '/usr/local/lib/simpleos/python')
+from simpleos.desktop import read_desktop
+assert '\${l#*:}' in read_desktop('$th', localized=True).get('Keywords', '').split(';')\" || exit 1
+       done)"
+check "Apps launcher: the Thunar copy differs from Thunar's own launcher in more than the keywords (#192)" \
+      "[ \"\$(grep -v '^Keywords\\|^X-SimpleOS-Override=' $th)\" = \"\$(grep -v '^Keywords' /usr/share/applications/thunar.desktop)\" ]"
+check "Rofi: text without a matching program is run as a command instead of opening the search (patch 0003, #192)" \
+      "grep -aq '/usr/local/bin/simpleos-search' /usr/bin/rofi"   # the program, not Simple OS's wrapper in /usr/local/bin
+qr=$(mktemp -d); printf '#!/bin/sh\nfor a in "$@"; do printf "%%s\\n" "$a"; done > %s/args\n' "$qr" > "$qr/rofi"; chmod 0755 "$qr/rofi"
+check "Search: --query TEXT does not open the window with the text typed in (#192)" \
+      "env -i HOME=$qr PATH=$qr:/usr/bin:/bin python3 -B /usr/local/bin/simpleos-search --query 'xyzzy dateien' &&
+       grep -A1 -x -- -filter $qr/args | tail -1 | grep -qx 'xyzzy dateien'"
+rm -rf "$qr"
 check "a Python tool calls notify-send without category x-simpleos (the battery filter may hide it, #198)" \
       "! for f in \$(grep -rl 'notify-send' /usr/local/bin /usr/local/sbin /usr/local/lib/simpleos); do
            head -1 \$f | grep -q python || case \$f in *.py) ;; *) continue ;; esac

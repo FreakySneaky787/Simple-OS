@@ -15,6 +15,8 @@ every selection (ROFI_RETV 0 = start, 1 = row selected, 2 = own text), the answe
 the window stays open until something is started.
   simpleos-search             open the window (Rofi missing -> notification, grab error -> new attempt)
   simpleos-search --calc EXPRESSION   only calculate (tests), exit 1 = not a calculation
+  simpleos-search --query TEXT        open the window with TEXT already typed (Enter searches files): the Apps
+                                      launcher's text that matched no program (patched Rofi, tools/rofi, #192)
 Tests: SIMPLEOS_SEARCH_ROOT replaces the searched folder ($HOME).
 """
 import ast
@@ -548,7 +550,7 @@ def selected(info, text):
         start_page()
 
 
-def open_window():
+def open_window(query=""):
     if not shutil.which("rofi"):
         notify(_("Search is not available (rofi missing). Press Super+Space again later."), "critical")
         return 0
@@ -557,6 +559,8 @@ def open_window():
              _("Search apps, files, or calculate").replace('"', "'") + "\"; }")
     cmd = ["rofi", "-show", "search", "-modi", f"search:{os.path.abspath(sys.argv[0])}", "-show-icons",
            "-i", "-matching", "normal", "-sort", "-sorting-method", "fzf", "-theme-str", theme]
+    if query:
+        cmd += ["-filter", query]   # the Apps launcher hands over text that matched no program (#192)
     for _attempt in range(40):
         proc = subprocess.run(cmd, stderr=subprocess.PIPE, text=True)
         err = proc.stderr.lower()
@@ -579,7 +583,7 @@ def main(argv):
         return 0
     retv = os.environ.get("ROFI_RETV")
     if retv is None:
-        return open_window()
+        return open_window(" ".join(argv[2:]) if len(argv) > 2 and argv[1] == "--query" else "")
     text = argv[1] if len(argv) > 1 else ""
     info = os.environ.get("ROFI_INFO", "")
     if retv == "0":

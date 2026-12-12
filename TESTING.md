@@ -18,7 +18,7 @@ Problem** – that tests the tool at the same time.
 - [ ] `cd output && sha256sum -c Simple-OS.iso.sha256` reports `Simple-OS.iso: OK`.
 - [ ] `./tools/qemu-test.sh` (since 1.2, #124): BIOS and UEFI both PASS (`output/.qemu-test`); otherwise look at
       `output/qemu-test/<mode>.png` and `.serial`. `publish` refuses an ISO without it.
-- [ ] `output/repo` also contains `rofi_1.7.3-0.1-simpleos1_amd64.deb` (#144, `tools/build_rofi.sh`).
+- [ ] `output/repo` also contains `rofi_1.7.3-0.1-simpleos2_amd64.deb` (#144, #192, `tools/build_rofi.sh`).
 - [ ] `./tools/i18n.py check` reports OK (#43) – `publish` refuses missing translations.
 
 ## 1. In the VM (no extra hardware)

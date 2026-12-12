@@ -23,4 +23,24 @@ for id in arandr lxappearance obconf tint2 tint2conf picom feh pcmanfm blueman-a
     [ -f "$src" ] || continue
     sed -e '/^NoDisplay=/d' -e '/^\[Desktop Entry\]/a NoDisplay=true' "$src" > "$DEST/$id.desktop"
 done
+# 1.2.3 (#192): the file manager under the word a beginner types – "Dateien" found nothing (Thunar is the
+# "Dateiverwaltung"), "files" neither ("File Manager"). A copy with one more keyword per language; the hook re-runs
+# with every Simple OS update and takes Thunar's current file again.
+src=/usr/share/applications/thunar.desktop
+if [ -f "$src" ]; then
+    awk 'BEGIN { add["Keywords"] = "files;"; add["Keywords[de]"] = "Dateien;"; add["Keywords[fr]"] = "fichiers;" }
+         /^\[/ { if (sec == "[Desktop Entry]") for (k in add) if (!(k in done)) print k "=" add[k]
+                 sec = $0 }
+         sec == "[Desktop Entry]" && /^X-SimpleOS-Override=/ { next }
+         sec == "[Desktop Entry]" && match($0, /^Keywords(\[(de|fr)\])?=/) {
+             k = substr($0, 1, RLENGTH - 1); done[k] = 1
+             if (index(";" $0, ";" add[k]) == 0 && index("=" substr($0, RLENGTH + 1), "=" add[k]) == 0) {
+                 if ($0 !~ /;$/) $0 = $0 ";"
+                 $0 = $0 add[k]
+             }
+         }
+         { print }
+         $0 == "[Desktop Entry]" { print "X-SimpleOS-Override=192" }
+         END { if (sec == "[Desktop Entry]") for (k in add) if (!(k in done)) print k "=" add[k] }' "$src" > "$DEST/thunar.desktop"
+fi
 update-desktop-database -q "$DEST" 2>/dev/null || true

@@ -5,25 +5,27 @@
 # Why our own build: with hover-select (1.1.2, #137) Rofi made the row under a resting mouse pointer the selection as
 # soon as a menu opened, and typing kept that row instead of the best match – "display settings" + Enter opened Control
 # Center when the pointer happened to rest where its row appeared. Rofi has no option for either (also not 1.7.8 in
-# Debian 13), so the two small patches go into Debian's own source package:
+# Debian 13), so the small patches go into Debian's own source package:
 #   0001  opening a menu does not select the row under the pointer (the first real motion still does)
 #   0002  every change of the typed text selects the first row (the best match) again
-# The package keeps Debian's version plus "+simpleos1" (1.7.3-0.1+simpleos1 > Debian's 1.7.3-0.1+b1), so apt prefers
+#   0003  (#192) in the Apps launcher, Enter on text without a matching program opens the Simple OS search with it
+#         instead of running it as a command ("Failed to execute"); rofi has no option for that in drun
+# The package keeps Debian's version plus "+simpleosN" (1.7.3-0.1+simpleos2 > Debian's 1.7.3-0.1+b1), so apt prefers
 # it: live-build installs it from config/packages.chroot, installed systems get it from the Simple OS repository
 # (output/repo, tools/build_deb.sh) with the next update. A new patch -> raise SUFFIX.
 # Cached in build/downloads/rofi/<hash of this script + patches>: only a change rebuilds it (a few minutes).
-# Output: config/packages.chroot/rofi_1.7.3-0.1-simpleos1_amd64.deb
+# Output: config/packages.chroot/rofi_1.7.3-0.1-simpleos2_amd64.deb
 set -euo pipefail
 TOOLS=$(cd "$(dirname "$0")" && pwd)
 DEBIAN_VERSION=1.7.3-0.1          # Debian bookworm's source package (apt-cache showsrc rofi)
-SUFFIX=+simpleos1
+SUFFIX=+simpleos2
 VERSION=$DEBIAN_VERSION$SUFFIX
 PATCHES=("$TOOLS"/rofi/*.patch)
 
 hash=$(cat "$0" "${PATCHES[@]}" | sha256sum | cut -c1-16)
 CACHE=downloads/rofi/$hash
 # The file name without "+": GitHub renames release assets with a "+" (apt would not find the file) – the version in
-# the package stays 1.7.3-0.1+simpleos1
+# the package stays 1.7.3-0.1+simpleos2
 DEB=$CACHE/rofi_${DEBIAN_VERSION}-${SUFFIX#+}_amd64.deb
 mkdir -p config/packages.chroot
 rm -f config/packages.chroot/rofi_*.deb
@@ -61,7 +63,8 @@ done
 {
     printf 'rofi (%s) bookworm; urgency=medium\n\n' "$VERSION"
     printf '  * Simple OS: opening a menu does not select the row under the mouse pointer,\n'
-    printf '    and typing selects the best match again (#144).\n\n'
+    printf '    and typing selects the best match again (#144); text without a matching program\n'
+    printf '    opens the Simple OS search (#192).\n\n'
     printf ' -- Simple OS <noreply@simpleos.invalid>  %s\n\n' "$(date -R -u -d @"${SOURCE_DATE_EPOCH:-$(date +%s)}")"
     cat "$S/debian/changelog"
 } > "$WORK/changelog" && mv "$WORK/changelog" "$S/debian/changelog"
