@@ -54,6 +54,7 @@ from pathlib import Path
 sys.dont_write_bytecode = True  # the shared module (#198): no __pycache__ in /usr/local (#99)
 sys.path.insert(0, "/usr/local/lib/simpleos/python")
 from simpleos.i18n import _  # noqa: E402  translations (#43): the system language, else English
+from simpleos.os_release import version as os_version  # noqa: E402
 
 # rfkill and iw live in /usr/sbin, which a normal user's PATH on Debian does not contain
 os.environ["PATH"] = os.environ.get("PATH", "") + ":" + os.environ.get("SIMPLEOS_SBIN", "/usr/sbin:/sbin")
@@ -733,18 +734,6 @@ def power_action(what):
     if opt and os.access(LOCK_NOW[0], os.X_OK):
         return cmd(LOCK_NOW[0], opt).returncode == 0
     return cmd("systemctl", verb).returncode == 0 or cmd("loginctl", verb).returncode == 0
-
-
-def os_version():
-    """Simple OS version from os-release ("1.0.5"), "" if unknown"""
-    for f in (os.environ.get("SIMPLEOS_OS_RELEASE", "/etc/os-release"), "/usr/lib/os-release"):
-        try:
-            m = re.search(r'^VERSION_ID="?([^"\n]*)"?$', Path(f).read_text(), re.M)
-            if m:
-                return m.group(1)
-        except OSError:
-            continue
-    return ""
 
 
 # ------------------------------------------------------------------ Apps: default apps, startup apps
