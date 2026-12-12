@@ -52,6 +52,7 @@ from pathlib import Path
 sys.dont_write_bytecode = True  # the shared module (#198): no __pycache__ in /usr/local (#99)
 sys.path.insert(0, "/usr/local/lib/simpleos/python")
 from simpleos.i18n import _  # noqa: E402  translations (#43): the system language, else English
+from simpleos.desktop import app_dirs, read_desktop  # noqa: E402  .desktop files: folders (Flatpak included) and keys
 from simpleos.live import is_live as live_session  # noqa: E402  same rule as simpleos-live --check, no process
 from simpleos.os_release import version as os_version  # noqa: E402
 from simpleos import network  # noqa: E402  Wi-Fi page (#199)
@@ -721,33 +722,8 @@ def power_action(what):
 
 
 # ------------------------------------------------------------------ Apps: default apps, startup apps
-def read_desktop(path):
-    """Keys of the [Desktop Entry] group of a .desktop file ({} if unreadable); not localized"""
-    entry, inside = {}, False
-    try:
-        lines = Path(path).read_text(errors="replace").splitlines()
-    except OSError:
-        return {}
-    for line in lines:
-        line = line.strip()
-        if line.startswith("["):
-            inside = line == "[Desktop Entry]"
-        elif inside and "=" in line and not line.startswith("#"):
-            k, _, v = line.partition("=")
-            entry.setdefault(k.strip(), v.strip())
-    return entry
-
-
 def _true(entry, key):
     return entry.get(key, "").lower() == "true"
-
-
-def app_dirs():
-    """applications folders in XDG order (user first), Flatpak exports included"""
-    home = os.environ.get("XDG_DATA_HOME") or str(Path.home() / ".local/share")
-    dirs = [home] + (os.environ.get("XDG_DATA_DIRS") or "/usr/local/share:/usr/share").split(":")
-    dirs += [home + "/flatpak/exports/share", "/var/lib/flatpak/exports/share"]
-    return [Path(d) / "applications" for d in dict.fromkeys(dirs) if d]
 
 
 def installed_apps():

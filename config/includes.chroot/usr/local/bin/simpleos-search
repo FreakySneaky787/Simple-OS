@@ -34,6 +34,7 @@ from pathlib import Path
 sys.dont_write_bytecode = True  # the shared module (#198): no __pycache__ in /usr/local (#99)
 sys.path.insert(0, "/usr/local/lib/simpleos/python")
 from simpleos.i18n import _  # noqa: E402  translations (#43): the system language, else English
+from simpleos.desktop import app_dirs, read_desktop  # noqa: E402  .desktop files: folders (Flatpak included) and keys
 from simpleos.live import is_live  # noqa: E402  same rule as simpleos-live --check, no process
 from simpleos.notify import notify as send  # noqa: E402  category x-simpleos (dunst battery filter)
 
@@ -282,48 +283,18 @@ def calculate(text):
 
 
 # ------------------------------------------------------------------ Apps (.desktop files)
-def data_dirs():
-    home = os.environ.get("XDG_DATA_HOME") or str(Path.home() / ".local/share")
-    dirs = os.environ.get("XDG_DATA_DIRS") or "/usr/local/share:/usr/share"
-    return [home] + [d for d in dirs.split(":") if d]
-
-
-def read_desktop(path):
-    """Keys of the [Desktop Entry] section; Name/GenericName/Keywords in the language of $LANG."""
-    entry, section = {}, None
-    try:
-        lines = path.read_text(encoding="utf-8", errors="replace").splitlines()
-    except OSError:
-        return None
-    for line in lines:
-        line = line.strip()
-        if line.startswith("["):
-            section = line
-        elif section == "[Desktop Entry]" and "=" in line and not line.startswith("#"):
-            key, value = (x.strip() for x in line.split("=", 1))
-            entry.setdefault(key, value)
-    lang = (os.environ.get("LANG") or "").split(".")[0].split("@")[0]
-    for key in ("Name", "GenericName", "Keywords"):
-        for variant in (f"{key}[{lang}]", f"{key}[{lang.split('_')[0]}]"):
-            if lang and variant in entry:
-                entry[key] = entry[variant]
-                break
-    return entry
-
-
 def apps():
     """[(desktop_id, path, entry)] – visible programs sorted by name; the first location wins."""
     found = {}
     desktop = (os.environ.get("XDG_CURRENT_DESKTOP") or "openbox").lower().split(":")
-    for d in data_dirs():
-        base = Path(d) / "applications"
+    for base in app_dirs():
         if not base.is_dir():
             continue
         for path in sorted(base.rglob("*.desktop")):
             did = str(path.relative_to(base)).replace("/", "-")
             if did in found:
                 continue
-            e = read_desktop(path)
+            e = read_desktop(path, localized=True)
             found[did] = (path, e)
     result = []
     for did, (path, e) in found.items():
@@ -344,13 +315,12 @@ def apps():
 def launch_app(path):
     did = path.name
     if shutil.which("gtk-launch"):
-        base = next((Path(d) / "applications" for d in data_dirs()
-                     if str(path).startswith(str(Path(d) / "applications") + "/")), None)
+        base = next((d for d in app_dirs() if str(path).startswith(str(d) + "/")), None)
         if base:
             did = str(path.relative_to(base)).replace("/", "-")
         if spawn(["gtk-launch", did]):
             return True
-    e = read_desktop(path) or {}
+    e = read_desktop(path, localized=True)
     try:
         argv = [a for a in shlex.split(e.get("Exec", "")) if not re.fullmatch(r"%[fFuUdDnNickvm]", a)]
     except ValueError:

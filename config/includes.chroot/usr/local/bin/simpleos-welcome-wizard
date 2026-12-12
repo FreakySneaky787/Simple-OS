@@ -28,6 +28,7 @@ from pathlib import Path
 sys.dont_write_bytecode = True  # the shared module (#198): no __pycache__ in /usr/local (#99)
 sys.path.insert(0, "/usr/local/lib/simpleos/python")
 from simpleos.i18n import _, N_  # noqa: E402  translations (#43): the system language, else English
+from simpleos.desktop import app_dirs  # noqa: E402  .desktop files: folders (Flatpak included) and keys
 from simpleos.live import is_live  # noqa: E402  same rule as simpleos-live --check, no process
 
 CONFIG_DIR = Path.home() / ".config/simpleos"
@@ -173,14 +174,8 @@ def system_info():
 
 
 # ------------------------------------------------------- Current state
-def data_dirs():
-    home = os.environ.get("XDG_DATA_HOME", str(Path.home() / ".local/share"))
-    dirs = os.environ.get("XDG_DATA_DIRS", "/usr/local/share:/usr/share").split(":")
-    return [home, *dirs, "/var/lib/flatpak/exports/share"]
-
-
 def is_installed(desktop_id):
-    return any(Path(d, "applications", desktop_id).is_file() for d in data_dirs())
+    return any((d / desktop_id).is_file() for d in app_dirs())
 
 
 def current_browser():

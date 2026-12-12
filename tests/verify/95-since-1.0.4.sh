@@ -116,6 +116,18 @@ check "simpleos.live: boot=live not recognized (#198)" \
       "env -i SIMPLEOS_CMDLINE=$lc/live python3 -B -c \"import sys; sys.path.insert(0, '/usr/local/lib/simpleos/python')
 from simpleos.live import is_live; assert is_live()\""
 rm -rf "$lc"
+# #198: the Search finds Flatpak programs also when XDG_DATA_DIRS lacks Flatpak's exports (simpleos.desktop.app_dirs),
+# with the name in the person's language; the user's own copy of a launcher hides the system one
+fd=$(mktemp -d); mkdir -p "$fd/data/flatpak/exports/share/applications" "$fd/data/applications"
+printf '[Desktop Entry]\nType=Application\nName=Test Flat\nName[de]=Testflach\nExec=true\n' > "$fd/data/flatpak/exports/share/applications/org.test.Flat.desktop"
+printf '[Desktop Entry]\nType=Application\nName=Own Copy\nExec=true\n' > "$fd/data/applications/org.test.Flat2.desktop"
+cp "$fd/data/applications/org.test.Flat2.desktop" "$fd/data/flatpak/exports/share/applications/"
+sed -i 's/Own Copy/System Copy/' "$fd/data/flatpak/exports/share/applications/org.test.Flat2.desktop"
+check "Search: a Flatpak program missing, its name not translated or the user's copy not first (#198)" \
+      "env -i HOME=$fd XDG_DATA_HOME=$fd/data XDG_DATA_DIRS=/usr/share LANG=de_DE.UTF-8 PATH=/usr/bin:/bin python3 -B -c \"$PYLOAD
+names = {d: e['Name'] for d, _p, e in load('s', '/usr/local/bin/simpleos-search').apps()}
+assert names.get('org.test.Flat.desktop') == 'Testflach' and names.get('org.test.Flat2.desktop') == 'Own Copy', names\""
+rm -rf "$fd"
 check "a Python tool calls notify-send without category x-simpleos (the battery filter may hide it, #198)" \
       "! for f in \$(grep -rl 'notify-send' /usr/local/bin /usr/local/sbin /usr/local/lib/simpleos); do
            head -1 \$f | grep -q python || case \$f in *.py) ;; *) continue ;; esac
