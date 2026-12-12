@@ -25,15 +25,10 @@ import subprocess
 import sys
 import threading
 import time
-import gettext
 
-# Translations (#43): the system language from /usr/share/locale/<lang>/LC_MESSAGES/simpleos.mo, else English
-_ = gettext.translation("simpleos", fallback=True).gettext
-
-
-def N_(text):
-    """marks a text for translation (tools/i18n.py) that is translated later, where it is shown"""
-    return text
+sys.dont_write_bytecode = True  # the shared module (#198): no __pycache__ in /usr/local (#99)
+sys.path.insert(0, "/usr/local/lib/simpleos/python")
+from simpleos.i18n import _, N_  # noqa: E402  translations (#43): the system language, else English
 
 HELPER = "/usr/local/sbin/simpleos-system-setup"
 FP_PROGRESS = "/usr/local/lib/simpleos/flatpak-progress"

@@ -37,10 +37,10 @@ import time
 import os
 import re
 import sys
-import gettext
 
-# Translations (#43): the system language from /usr/share/locale/<lang>/LC_MESSAGES/simpleos.mo, else English
-_ = gettext.translation("simpleos", fallback=True).gettext
+sys.dont_write_bytecode = True  # the shared module (#198): no __pycache__ in /usr/local (#99)
+sys.path.insert(0, "/usr/local/lib/simpleos/python")
+from simpleos.i18n import _  # noqa: E402  translations (#43): the system language, else English
 
 UNIT = {"": 1, "k": 1e3, "m": 1e6, "g": 1e9}
 # Speed only together with Flatpak's own estimate ("00:12"): it only appears once the speed has settled

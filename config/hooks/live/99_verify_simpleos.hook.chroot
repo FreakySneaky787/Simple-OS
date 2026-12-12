@@ -5865,6 +5865,15 @@ rm -rf "${rz:?}"
 find /usr/local/bin /usr/local/lib/simpleos -name __pycache__ -type d -prune -exec rm -rf {} + 2>/dev/null || true
 check "Python bytecode of the tests left in the image (#99)" \
       "[ -z \"\$(find /usr/local/bin /usr/local/lib/simpleos -name '*.pyc' 2>/dev/null | head -n 1)\" ]"
+# #198: the Python tools share /usr/local/lib/simpleos/python/simpleos – it must load without any environment, translate,
+# and a root helper that imports it (progress-filter under simpleos-system-setup) must not leave __pycache__ there
+check "shared Python module: does not load or does not translate (#198)" \
+      "env -i LANGUAGE=de PATH=/usr/bin:/bin python3 -B -c \"import sys; sys.path.insert(0, '/usr/local/lib/simpleos/python')
+from simpleos.i18n import _, N_
+assert _('Users') == 'Benutzer' and N_('Users') == 'Users', _('Users')\" &&
+       [ \$(grep -rlx 'sys.path.insert(0, \"/usr/local/lib/simpleos/python\")' /usr/local/bin /usr/local/sbin /usr/local/lib/simpleos | wc -l) -ge 16 ]"
+check "shared Python module: a root helper leaves __pycache__ in /usr/local (#198, #99)" \
+      "printf 'pmstatus:x:50:x\\n' | /usr/local/lib/simpleos/progress-filter apt >/dev/null 2>&1; [ -z \"\$(find /usr/local/lib/simpleos/python -name __pycache__)\" ]"
 pb=$(mktemp -d); mkdir -p "$pb/bin/__pycache__" "$pb/lib/simpleos/__pycache__"
 touch "$pb/bin/simpleos-calendar" "$pb/bin/__pycache__/simpleos-calendar.cpython-311.pyc" "$pb/lib/simpleos/__pycache__/x.pyc"
 env -i SIMPLEOS_LOCAL="$pb" sh /usr/share/simpleos/edition/migrations/system/090-python-bytecode >/dev/null 2>&1 || true

@@ -24,15 +24,10 @@ import sys
 import threading
 import time
 from pathlib import Path
-import gettext
 
-# Translations (#43): the system language from /usr/share/locale/<lang>/LC_MESSAGES/simpleos.mo, else English
-_ = gettext.translation("simpleos", fallback=True).gettext
-
-
-def N_(text):
-    """marks a text for translation (tools/i18n.py) that is translated later, where it is shown"""
-    return text
+sys.dont_write_bytecode = True  # the shared module (#198): no __pycache__ in /usr/local (#99)
+sys.path.insert(0, "/usr/local/lib/simpleos/python")
+from simpleos.i18n import _, N_  # noqa: E402  translations (#43): the system language, else English
 
 CONFIG_DIR = Path.home() / ".config/simpleos"
 FLAG = CONFIG_DIR / "wizard-done"
@@ -790,7 +785,7 @@ class Wizard(Gtk.Window):
         """Card with radio options (key, name, description, ...)."""
         card = self.card()
         group = None
-        for key, name, desc, *_ in options:
+        for key, name, desc, *_rest in options:
             radio = Gtk.RadioButton.new_from_widget(group)
             group = group or radio
             text = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
