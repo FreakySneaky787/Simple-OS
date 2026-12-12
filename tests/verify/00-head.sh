@@ -1,0 +1,64 @@
+#!/bin/sh
+set -e
+fail=0
+check() { if ! eval "$2"; then echo "SIMPLEOS VERIFY FAILED: $1" >&2; fail=1; fi; }
+# Load a Python tool as a module (#197): python3 -c "$PYLOAD; c = load('c', '/usr/local/bin/simpleos-control-center')".
+# Same as the old SourceFileLoader(...).load_module() (also in sys.modules), which is deprecated and gone in Python 3.15.
+PYLOAD="import sys, importlib.util as _u, importlib.machinery as _m; load = lambda n, p: [s := _u.spec_from_loader(n, _m.SourceFileLoader(n, p)), mod := _u.module_from_spec(s), sys.modules.__setitem__(n, mod), s.loader.exec_module(mod), mod][-1]"
+# The functions of simpleos-system-setup for tests (#197): ". $SETUPLIB" sources the script with SIMPLEOS_SETUP_LIB=1
+# (functions only, no action) instead of cutting line ranges out of it. Keeps the caller's PATH (mocks) and "set +u",
+# English texts; the files it would write on this system stay untouched – a test sets its own.
+SETUPLIB=$(mktemp)
+cat > "$SETUPLIB" <<'SLIB'
+_sl_path=$PATH
+SIMPLEOS_SETUP_LIB=1
+. /usr/local/sbin/simpleos-system-setup
+PATH=$_sl_path; set +u; unset SIMPLEOS_SETUP_LIB _sl_path
+APT_STAMP= REBOOT_FLAG=
+_t() { printf '%s' "$1"; }
+SLIB
+# set -e ends the hook at any failing command outside check() – without a word in build.log (1.2.2: twice). Say so.
+verify_done=0
+trap 'rc=$?; [ "$verify_done" = 1 ] || echo "SIMPLEOS VERIFY FAILED: the hook stopped early (exit $rc) – a command outside check() failed; run it with sh -x to find it" >&2' EXIT
+
+for f in /usr/local/bin/simpleos-powermenu /usr/local/bin/simpleos-screenshot /usr/local/bin/simpleos-keybindings \
+         /usr/local/bin/simpleos-help /usr/local/bin/simpleos-update /usr/local/bin/simpleos-usb-notify \
+         /usr/local/bin/simpleos-welcome /usr/local/bin/simpleos-software /usr/local/bin/simpleos-browser \
+         /usr/local/bin/simpleos-browser-select /usr/local/bin/simpleos-theme \
+         /usr/local/bin/simpleos-welcome-wizard /usr/local/bin/simpleos-netinfo /usr/local/bin/simpleos-taskbar-select /usr/local/bin/simpleos-wifi \
+         /usr/local/bin/simpleos-battery /usr/local/lib/simpleos/rofi-retry /usr/local/lib/simpleos/office-menu \
+         /usr/local/bin/simpleos-dunst /usr/local/bin/simpleos-volume /usr/local/bin/simpleos-display \
+         /usr/local/bin/simpleos-clipboard /usr/local/bin/simpleos-control-center /usr/local/bin/simpleos-software-center \
+         /usr/local/bin/simpleos-bluetooth /usr/local/bin/simpleos-nightlight /usr/local/bin/simpleos-power \
+         /usr/local/bin/simpleos-wallpaper /usr/local/bin/simpleos-admin-open /usr/local/bin/simpleos-copy-file \
+         /usr/local/bin/simpleos-live /usr/local/bin/simpleos-install /usr/local/bin/simpleos-screensaver \
+         /usr/local/lib/simpleos/greeter-screen /usr/local/sbin/simpleos-regdom \
+         /usr/local/bin/simpleos-snap /usr/local/bin/simpleos-search /usr/local/bin/simpleos-dnd \
+         /usr/local/bin/simpleos-picom /usr/local/bin/simpleos-backup /usr/local/bin/simpleos-cleaner \
+         /usr/local/bin/simpleos-wallpaper-schedule /usr/local/bin/simpleos-progress /usr/local/bin/simpleos-taskmanager \
+         /usr/local/sbin/simpleos-backup-helper /usr/local/sbin/simpleos-cleaner-helper /usr/local/sbin/simpleos-taskmanager-helper \
+         /usr/local/bin/simpleos-drivers /usr/local/bin/simpleos-osd /usr/local/sbin/simpleos-live-tune /usr/local/bin/simpleos-keyboard-setup \
+         /usr/local/bin/simpleos-setup /usr/local/bin/simpleos-camera /usr/local/lib/simpleos/locale-enable \
+         /usr/local/bin/simpleos-scale /usr/local/bin/rofi /usr/local/lib/simpleos/greeter-wrapper \
+         /usr/local/sbin/simpleos-post-install /usr/local/sbin/simpleos-efi-refresh \
+         /usr/local/sbin/simpleos-system-setup; do
+    chmod 0755 "$f" 2>/dev/null || true
+    check "$f missing or not executable" "[ -x '$f' ]"
+done
+for c in maim pactl rofi dm-tool notify-send flatpak gnome-software xdg-mime fastfetch pcmanfm kitty \
+         pkexec lxpolkit debconf-set-selections ip nmcli nm-connection-editor lxrandr pavucontrol python3 \
+         pkill setsid udiskie thunar systemctl loginctl apt xclip xrandr arandr timeout systemd-detect-virt dunst \
+         viewnior atril mpv file-roller mousepad lspci lsusb lscpu gammastep rfkill file bluetoothctl blueman-manager xset \
+         dbus-run-session findmnt udiskie-umount broadwayd xdotool wmctrl xprop xwininfo timeshift dunstctl \
+         gtk-launch journalctl glxinfo ufw earlyoom powerprofilesctl fwupdmgr gnome-disks lpstat lpadmin system-config-printer simple-scan scanimage ipp-usb xdg-user-dirs-update git xss-lock systemd-inhibit; do
+    check "program $c missing" "command -v $c >/dev/null"
+done
+for rc in /etc/skel/.config/openbox/rc.xml /home/simple/.config/openbox/rc.xml; do
+    for key in W-x Print S-Print W-v W-a W-p W-i C-S-Escape XF86AudioRaiseVolume XF86AudioLowerVolume XF86AudioMute W-h W-S-question W-b W-n W-l XF86AudioPlay XF86AudioPause XF86AudioNext XF86AudioPrev XF86PowerOff; do
+        check "keybinding $key missing in $rc" "grep -q 'keybind key=\"$key\"' '$rc'"
+    done
+done
+check "Flathub remote missing" "flatpak remotes --system --columns=name | grep -qx flathub"
+for f in /etc/xdg/mimeapps.list /usr/share/applications/defaults.list; do
+    check "browser default missing in $f" "grep -q 'x-scheme-handler/https=firefox-esr.desktop' '$f'"
+done

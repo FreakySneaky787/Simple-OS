@@ -15,7 +15,7 @@ Last updated 2026-12-10. Released versions are not listed here: they are in `REL
 | **New ISO** | with every release (#114, since 1.1.1) | the newest release is the download for new users – README and website point to "latest", so it must always have an ISO; installed systems get the update through Software Updates either way |
 
 Rules that keep it small: no new always-running process without a good reason (the image is built without Recommends
-on purpose); every fix gets a test in `config/hooks/live/99_verify_simpleos.hook.chroot`; anything that mocks can hide
+on purpose); every fix gets a test in the verify hook (`tests/verify/`); anything that mocks can hide
 (night light in 1.0.3!) is run for real once, e.g. in a container with Xvfb; nothing is published untested on hardware.
 
 ## Next releases

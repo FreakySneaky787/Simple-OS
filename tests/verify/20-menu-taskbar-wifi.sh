@@ -1,0 +1,359 @@
+# Menu: slim, all settings under "Settings"; raw/duplicate tools hidden in the launcher
+for home in /etc/skel /home/simple; do
+    menu=$home/.config/openbox/menu.xml
+    check "menu.xml: XML invalid in $home" "python3 -c 'import sys, xml.dom.minidom as m; m.parse(sys.argv[1])' '$menu' 2>/dev/null"
+    check "menu.xml: Settings category missing in $home" "grep -q '<menu id=\"simpleos-settings\" label=\"Settings\"' '$menu'"
+    # 1.0.5: every Settings entry opens its Control Center page (one window to learn instead of a mix of flyouts)
+    for cmd in '/usr/local/bin/simpleos-control-center display' '/usr/local/bin/simpleos-control-center sound' \
+               '/usr/local/bin/simpleos-control-center wifi' '/usr/local/bin/simpleos-control-center appearance' \
+               '/usr/local/bin/simpleos-control-center printers' '/usr/local/bin/simpleos-control-center apps' \
+               simpleos-netinfo simpleos-welcome-wizard /usr/local/bin/simpleos-whats-new \
+               /usr/local/bin/simpleos-powermenu /usr/local/bin/simpleos-help /usr/local/bin/simpleos-update \
+               /usr/local/bin/simpleos-camera; do
+        check "menu.xml: '$cmd' missing in $home" "grep -qF '<command>$cmd</command>' '$menu'"
+    done
+    for cmd in obconf lxappearance arandr gnome-software nm-connection-editor; do
+        check "menu.xml: '$cmd' still in the menu in $home" "! grep -qF '<command>$cmd</command>' '$menu'"
+    done
+    check "menu.xml: Reconfigure still in the menu in $home" "! grep -q 'name=\"Reconfigure\"' '$menu'"
+    check "menu.xml: installer marker missing in $home" "grep -q 'simpleos-installer-begin' '$menu' && grep -q 'simpleos-installer-end' '$menu'"
+done
+for id in arandr lxappearance obconf tint2conf pcmanfm org.gnome.Software; do
+    [ -f /usr/share/applications/$id.desktop ] || continue
+    check "launcher: $id not hidden" "grep -qx 'NoDisplay=true' /usr/local/share/applications/$id.desktop"
+done
+
+# Taskbar: power button on the far right, tooltips, taskbar designer, keyboard shortcut overview
+for home in /etc/skel /home/simple; do
+    tint2rc=$home/.config/tint2/tint2rc
+    check "tint2: panel_items does not end with the power button in $home" "grep -qE '^panel_items = P[A-Z]*P\$' '$tint2rc'"
+    check "tint2: not exactly two buttons in $home" "[ \"\$(grep -cx 'button = new' '$tint2rc')\" -eq 2 ]"
+    check "tint2: the power button does not start simpleos-powermenu in $home" "grep -qx 'button_lclick_command = /usr/local/bin/simpleos-powermenu' '$tint2rc'"
+    check "tint2: power tooltip missing in $home" "grep -qx 'button_tooltip = Shut down / Restart (Super+X)' '$tint2rc'"
+    check "tint2: app button tooltip missing in $home" "grep -qx 'button_tooltip = Apps (Super)' '$tint2rc'"
+done
+check "taskbar launcher missing" "grep -qx 'Exec=simpleos-taskbar-select' /usr/share/applications/simpleos-taskbar.desktop"
+check "Control Center → Appearance: Taskbar button missing" "grep -qF 'spawn(\"simpleos-taskbar-select\")' /usr/local/bin/simpleos-control-center"
+check "simpleos-taskbar-select: shell syntax error" "sh -n /usr/local/bin/simpleos-taskbar-select"
+check "simpleos-theme does not pull the taskbar along (Match theme)" "grep -q 'simpleos-taskbar-select --apply' /usr/local/bin/simpleos-theme"
+check "keyboard shortcut overview without groups" "grep -q -- '-markup-rows' /usr/local/bin/simpleos-help"
+# Monospace list: every description starts in column 29 (#80: "Software Updates" / "Files: right-click" were off)
+check "keyboard shortcut overview: a row is out of line" "python3 -c 'import sys; t = open(sys.argv[1]).read()
+rows = [l for part in t.split(\"<<\\x27LIST\\x27\\n\")[1:] for l in part.split(\"\\nLIST\\n\", 1)[0].splitlines() if not l.startswith(\"<b>\")]
+bad = [l for l in rows if not (len(l) > 28 and l[27] == \" \" and l[28] != \" \")]
+print(bad) if bad else None; sys.exit(1 if bad or len(rows) < 20 else 0)' /usr/local/bin/simpleos-help"
+# Since 1.0.5 there is no "System" menu or Control Center page (Tools, System & Updates, Storage & Backups …)
+check "help/docs: old paths 'Menu → System' / 'Control Center → System →' / 'Settings → Software Updates' (#80)" \
+      "! grep -rqsE 'Menu → System|Control Center → System( →|\\)|,)|Settings → Software Updates|Tools → Updates ' /usr/local/bin /usr/local/sbin /usr/local/lib/simpleos"
+check "keyboard shortcut overview: Super+N missing" "grep -q '^Super+N ' /usr/local/bin/simpleos-help"
+check "simpleos-keybindings does not forward to simpleos-help" "grep -q 'exec /usr/local/bin/simpleos-help' /usr/local/bin/simpleos-keybindings"
+# Designer on a copy of the skel configuration: changes end up in tint2rc, the defaults restore the
+# original exactly, invalid values are rejected
+tb=$(mktemp -d)
+mkdir -p "$tb/.config/tint2"
+cp /etc/skel/.config/tint2/tint2rc "$tb/.config/tint2/"
+# a fixed, empty battery folder: the build machine (laptop) must not influence the result
+# SIMPLEOS_DATE_FMT empty = the US date order of /etc/skel's tint2rc, whatever language the build runs in (#81)
+TB="env -u DISPLAY HOME=$tb SIMPLEOS_POWER_SUPPLY=$tb/no-power-supply SIMPLEOS_DATE_FMT= /usr/local/bin/simpleos-taskbar-select"
+check "designer: --set fails" "$TB --set position=top --set size=compact --set tasks=icons --set clock=off --set network=off >/dev/null 2>&1"
+check "designer: position top not set" "grep -qx 'panel_position = top center horizontal' '$tb/.config/tint2/tint2rc'"
+check "designer: clock/network not hidden" "grep -qx 'panel_items = PTEESP' '$tb/.config/tint2/tint2rc'"
+check "designer: icons only not set" "grep -qx 'task_text = 0' '$tb/.config/tint2/tint2rc'"
+check "designer: invalid value not rejected" "! $TB --set style=evil >/dev/null 2>&1"
+check "designer: reset does not restore the default" "$TB --set position=bottom --set size=full --set tasks=text --set style=dark --set network=on --set clock=on >/dev/null 2>&1 && cmp -s /etc/skel/.config/tint2/tint2rc '$tb/.config/tint2/tint2rc'"
+check "designer: German clock date still in US order ('Di, Okt 20', #81)" \
+      "env -u DISPLAY HOME=$tb SIMPLEOS_POWER_SUPPLY=$tb/no-power-supply LANG=de_DE.UTF-8 SIMPLEOS_DATE_FMT='%a %-d. %b %H:%M:%S %Z %Y' SIMPLEOS_D_FMT=%d.%m.%Y \
+           /usr/local/bin/simpleos-taskbar-select --apply >/dev/null 2>&1 &&
+       grep -qx 'time2_format = %a, %-d. %b' '$tb/.config/tint2/tint2rc' && grep -qx 'clock_tooltip = %A, %-d. %B %Y' '$tb/.config/tint2/tint2rc' &&
+       grep -qx 'time1_format = %H:%M' '$tb/.config/tint2/tint2rc'"
+rm -rf "${tb:?}"
+
+# Sound icon (1.1.1, #104): --panel prints one line of markup (no sound server in the build: the dimmed "off" icon);
+# an older tint2rc without the block gets exactly one, also after several --apply; migration 110 for changed files
+check "simpleos-volume --panel: no taskbar line" \
+      "SIMPLEOS_VOLUME_ONCE=1 /usr/local/bin/simpleos-volume --panel 2>/dev/null | grep -q \"^<span font_desc='FontAwesome 12'\""
+tb=$(mktemp -d)
+mkdir -p "$tb/.config/tint2"
+awk '/^#---- Sound \(/ { s = 1 } s { if (/^#---- Sound End/) { s = 0; e = 1 } next } e { e = 0; if ($0 == "") next } { print }' \
+    /etc/skel/.config/tint2/tint2rc | sed 's/^panel_items = .*/panel_items = PTEESCP/' > "$tb/.config/tint2/tint2rc"
+check "taskbar: the sound block is not added to an older tint2rc (exactly once, after two --apply)" \
+      "! grep -q 'simpleos-volume --panel' '$tb/.config/tint2/tint2rc' &&
+       env -u DISPLAY HOME=$tb SIMPLEOS_POWER_SUPPLY=$tb/no-power-supply SIMPLEOS_DATE_FMT= /usr/local/bin/simpleos-taskbar-select --apply >/dev/null 2>&1 &&
+       env -u DISPLAY HOME=$tb SIMPLEOS_POWER_SUPPLY=$tb/no-power-supply SIMPLEOS_DATE_FMT= /usr/local/bin/simpleos-taskbar-select --apply >/dev/null 2>&1 &&
+       [ \$(grep -cx 'execp_command = /usr/local/bin/simpleos-volume --panel' '$tb/.config/tint2/tint2rc') -eq 1 ] &&
+       grep -qx 'panel_items = PTEEESCP' '$tb/.config/tint2/tint2rc' && cmp -s /etc/skel/.config/tint2/tint2rc '$tb/.config/tint2/tint2rc'"
+rm -rf "${tb:?}"
+MIG11=/usr/share/simpleos/edition/migrations/user/110-menus-and-sound-icon
+mt=$(mktemp -d)
+mkdir -p "$mt/c/openbox"
+sed 's|<hideDelay>1500</hideDelay>|<hideDelay>200</hideDelay>|' /etc/skel/.config/openbox/rc.xml > "$mt/c/openbox/rc.xml"
+{ cat /etc/skel/.config/openbox/autostart; echo 'volumeicon &'; echo '# own line'; } > "$mt/c/openbox/autostart"
+check "migration 110: old hideDelay/volumeicon not changed, or own lines lost (#104)" \
+      "[ -x $MIG11 ] && env -i HOME=$mt XDG_CONFIG_HOME=$mt/c PATH=/usr/bin:/bin sh $MIG11 &&
+       grep -q '<hideDelay>1500</hideDelay>' $mt/c/openbox/rc.xml && ! grep -qx 'volumeicon &' $mt/c/openbox/autostart &&
+       grep -qx '# own line' $mt/c/openbox/autostart && cmp -s /etc/skel/.config/openbox/rc.xml $mt/c/openbox/rc.xml"
+sed -i 's|<hideDelay>1500</hideDelay>|<hideDelay>700</hideDelay>|' "$mt/c/openbox/rc.xml"
+check "migration 110: a hideDelay chosen by the user is overwritten" \
+      "env -i HOME=$mt XDG_CONFIG_HOME=$mt/c PATH=/usr/bin:/bin sh $MIG11 && grep -q '<hideDelay>700</hideDelay>' $mt/c/openbox/rc.xml"
+rm -rf "${mt:?}"
+# #116: no empty photo file; Language & Region hands the helper Debian's own spelling of LANG
+check "camera: an empty photo would be saved (#116)" "grep -q 'if not data:' /usr/local/bin/simpleos-camera"
+check "Language & Region: LANG not mapped to its SUPPORTED name before the helper (#116)" \
+      "grep -q 'lang, fmt = known(lang), known(fmt)' /usr/local/bin/simpleos-control-center"
+
+# Network: nm-applet in the tray (left click = Wi-Fi list), Rofi menu (status, Wi-Fi networks, details), password via Rofi,
+# nmcli; no terminals/TUI (nmtui)
+check "package network-manager-gnome (nm-applet) not installed" "dpkg-query -W -f='\${Status}' network-manager-gnome 2>/dev/null | grep -q 'install ok installed'"
+for home in /etc/skel /home/simple; do
+    check "autostart: nm-applet missing in $home" "grep -qx 'nm-applet &' '$home/.config/openbox/autostart'"
+done
+W=/usr/local/bin/simpleos-wifi
+check "simpleos-wifi: syntax error (dash)" "sh -n $W"
+check "simpleos-wifi: syntax error (bash)" "bash -n $W"
+check "simpleos-wifi: set -e/-u (aborts silently)" "! grep -qE '^[[:space:]]*set -[a-z]*[eu]' $W"
+check "simpleos-wifi: does not use nmcli wifi list" "grep -q 'device wifi list' $W"
+check "simpleos-wifi: no password prompt" "grep -q 'rofi -dmenu -password' $W"
+check "simpleos-wifi: does not check rofi/nmcli" "grep -q 'command -v rofi' $W && grep -q 'command -v nmcli' $W"
+check "simpleos-wifi: nm-connection-editor without a check" "grep -q 'command -v nm-connection-editor' $W"
+check "simpleos-wifi: starts a terminal (only Rofi/GUI allowed)" "! grep -qE 'kitty|x-terminal-emulator|xterm' $W"
+# nmtui (terminal forms) no longer exists anywhere: own scripts, Welcome page, menus, taskbar,
+# autostart, launchers
+check "nmtui call in own scripts" "! grep -q nmtui /usr/local/bin/simpleos-* /usr/local/sbin/simpleos-*"
+check "nmtui on the Welcome page" "! grep -q nmtui /usr/share/simpleos/welcome.html"
+for home in /etc/skel /home/simple; do
+    check "nmtui call in $home/.config (menu, taskbar, shortcuts)" "! grep -rqs nmtui '$home/.config'"
+done
+check "nmtui launcher in the app launcher" "! grep -lqs '^Exec=.*nmtui' /usr/share/applications/*.desktop /usr/local/share/applications/*.desktop"
+
+# Simulate all click paths of simpleos-wifi – each must end with exit 0, and menus/notifications must not show
+# interface names (wlan0, eth0, enp…). An isolated environment: $wt/sys = only the needed
+# system tools (sleep as a dummy), $wt/mock = dummies for nmcli, ip, rofi, notify-send,
+# nm-connection-editor. Per case dummies can be left out ("missing"), NET chooses the network:
+#   eth (cable connected) | eth-down (cable unplugged, connecting works) | eth-fail (connecting fails)
+#   offline (no network hardware) | wifi (connected to "Home"; "Office" WPA2, "Cafe" open)
+#   wifi-down (Wi-Fi present, not connected) | wifi-eth (online via cable, Wi-Fi free) | wifi-off | wifi-empty
+# ROFI=broken (never starts) | grab (first start: keyboard cannot be grabbed). PICKS = Rofi answers in
+# order ("-" = Esc). Results in $S: calls (nmcli calls), notify, rofi.N (menu rows), out, editor
+wt=$(mktemp -d)
+S=$wt/st
+mkdir -p "$wt/sys" "$wt/mock" "$wt/home"
+for t in sh bash awk sed grep sort cut mktemp cat rm mkdir wc touch date head timeout hostname tr env; do
+    p=$(command -v "$t") && ln -s "$p" "$wt/sys/$t"
+done
+printf '#!/bin/sh\nexit 0\n' > "$wt/sys/sleep"
+cat > "$wt/mock/nmcli" <<'MOCK'
+#!/bin/sh
+echo "nmcli $*" >> "$WT/calls"
+echo "${LC_ALL:-unset}" >> "$WT/nmcli-locale"
+# the password is read from stdin with --ask (never from the command line)
+case "$*" in *--ask*) cat > "$WT/stdin-pw" ;; esac
+case "$*" in
+    "-t -f DEVICE,TYPE,STATE,CONNECTION device")
+        case "$NET" in
+            wifi) printf 'wlan0:wifi:connected:Home\neth0:ethernet:unavailable:\n' ;;
+            wifi-eth) printf 'eth0:ethernet:connected:Wired connection 1\nwlan0:wifi:disconnected:\n' ;;
+            wifi-*) printf 'wlan0:wifi:disconnected:\neth0:ethernet:unavailable:\n' ;;
+            eth) echo "eth0:ethernet:connected:Wired connection 1" ;;
+            eth-*) [ -e "$WT/eth-up" ] && echo "eth0:ethernet:connected:Wired connection 1" || echo "eth0:ethernet:unavailable:" ;;
+        esac ;;
+    "radio wifi") if [ "$NET" = wifi-off ] && [ ! -e "$WT/radio-on" ]; then echo disabled; else echo enabled; fi ;;
+    "radio wifi on") touch "$WT/radio-on" ;;
+    *"device wifi list"*)
+        case "$NET" in
+            wifi-empty) ;;
+            wifi) printf '*:80:WPA2:Home\n :60:WPA2:Office\n :30::Cafe\n' ;;
+            *) printf ' :80:WPA2:Home\n :60:WPA2:Office\n :30::Cafe\n' ;;
+        esac ;;
+    "-t -f NAME connection show") echo "Home" ;;
+    *"connection modify"*) touch "$WT/modified" ;;
+    *"connection up"*) [ "$UPFAIL" = 1 ] && [ ! -e "$WT/modified" ] && { echo "Error: Secrets were required" >&2; exit 4; } ;;
+    *"device connect eth0"*) [ "$NET" = eth-fail ] && { echo "Error: no carrier" >&2; exit 4; }; touch "$WT/eth-up" ;;
+    *"device wifi connect"*) [ "$BADPW" = 1 ] && { echo "Error: Secrets were required" >&2; exit 4; } ;;
+esac
+exit 0
+MOCK
+cat > "$wt/mock/ip" <<'MOCK'
+#!/bin/sh
+case "$*" in
+    *"route show default"*)
+        # ROUTES=multi: a simulated extra network + Wi-Fi + cable – the lowest metric (cable, 100) must win
+        if [ "$ROUTES" = multi ]; then
+            printf 'default via 10.0.3.1 dev virbr9 metric 700\ndefault via 192.168.0.1 dev wlan0 proto dhcp metric 600\ndefault via 10.0.2.2 dev eth0 proto dhcp metric 100\n'
+            exit 0
+        fi
+        case "$NET" in eth|wifi-eth) echo "default via 10.0.2.2 dev eth0" ;; wifi) echo "default via 192.168.0.1 dev wlan0" ;; esac ;;
+    *"addr show dev wlan0"*) [ "$NET" = wifi ] && echo "3: wlan0    inet 192.168.0.5/24 scope global wlan0" ;;
+    *"addr show dev eth0"*)
+        { [ "$NET" = eth ] || [ "$NET" = wifi-eth ] || [ -e "$WT/eth-up" ]; } && echo "2: eth0    inet 10.0.2.15/24 scope global eth0" ;;
+esac
+exit 0
+MOCK
+cat > "$wt/mock/rofi" <<'MOCK'
+#!/bin/sh
+[ "$ROFI" = broken ] && { echo "Cannot open display" >&2; exit 1; }
+if [ "$ROFI" = grab ] && [ ! -e "$WT/grabbed" ]; then
+    touch "$WT/grabbed"; echo "Failed to grab keyboard, even after 25 attempts." >&2; exit 1
+fi
+n=$(cat "$WT/n" 2>/dev/null || echo 0); echo $((n + 1)) > "$WT/n"
+echo "$*" >> "$WT/rofi.args"
+cat > "$WT/rofi.$n"
+set -- $PICKS
+shift "$n" 2>/dev/null || exit 1
+[ $# -gt 0 ] && [ "$1" != "-" ] || exit 1
+echo "$1"
+MOCK
+printf '#!/bin/sh\necho "$*" >> "$WT/notify"\n' > "$wt/mock/notify-send"
+printf '#!/bin/sh\ntouch "$WT/editor"\n' > "$wt/mock/nm-connection-editor"
+chmod 0755 "$wt/sys/sleep" "$wt/mock/"*
+ENV=$(command -v env)
+# Menu row N (from 1) of Rofi call M without icons: row M N
+# Remove icons (FontAwesome spans), reduce the other markup (<b>, quiet additions) to its text
+row() { sed -n "${2}p" "$S/rofi.$1" | sed "s/<span font_desc=[^>]*>[^<]*<\/span>//g; s/<[^>]*>//g; s/^ *//; s/ *\$//"; }
+# wcase description "missing dummies" "variables" "PICKS" "condition (in $S)"
+wcase() {
+    rm -rf "${wt:?}/run" "${S:?}"
+    mkdir -p "$wt/run" "$S"
+    for m in "$wt/mock/"*; do
+        case " $2 " in *" ${m##*/} "*) ;; *) ln -s "$m" "$wt/run/" ;; esac
+    done
+    rc=0
+    # shellcheck disable=SC2086
+    $ENV -i HOME="$wt/home" WT="$S" PATH="$wt/run:$wt/sys" $3 PICKS="$4" "$wt/sys/sh" "$W" >"$S/out" 2>&1 || rc=$?
+    check "simpleos-wifi [$1]: exit code $rc instead of 0" "[ $rc -eq 0 ]"
+    check "simpleos-wifi [$1]: interface name in the menu/in notifications" \
+          "! cat $S/rofi.[0-9]* $S/rofi.args $S/notify 2>/dev/null | grep -qE 'wlan[0-9]|eth[0-9]|enp[0-9]|wlp[0-9]'"
+    check "simpleos-wifi [$1]" "$5"
+}
+# Wi-Fi (connected to Home): first row the active network, then sorted by signal without the active one, then actions
+wcase "Wi-Fi: flyout layout" "" "NET=wifi" "-" \
+    '[ "$(row 0 1)" = "Connected: Home" ] && row 0 2 | grep -q "^Office  Good" && row 0 3 | grep -q "^Cafe  Weak" &&
+     [ "$(row 0 4)" = "Turn off Wi-Fi" ] && [ "$(row 0 5)" = "Network Details" ] && [ $(grep -c . $S/rofi.0) -eq 5 ] &&
+     grep -q "<b>Select network</b>" $S/rofi.args && ! grep -q "Wi-Fi Hardware" $S/rofi.0'
+wcase "Wi-Fi: nmcli always runs with English messages (a German system prints verbunden/aktiviert)" "" "NET=wifi LANG=de_DE.UTF-8" "-" \
+    '[ -s $S/nmcli-locale ] && ! grep -qv "^C.UTF-8$" $S/nmcli-locale'
+check "simpleos-netinfo/-welcome-wizard: nmcli without English messages (LC_ALL=C.UTF-8)" \
+      "! grep -n 'nmcli' /usr/local/bin/simpleos-netinfo | grep -v 'LC_ALL=C.UTF-8 nmcli' | grep -v '^[0-9]*:#' | grep -q 'nmcli -t' &&
+       grep -q 'LC_ALL=\"C.UTF-8\"' /usr/local/bin/simpleos-welcome-wizard"
+wcase "Wi-Fi: active network -> Disconnect" "" "NET=wifi" "0 0" \
+    '[ "$(row 1 1)" = "Disconnect" ] && [ "$(row 1 2)" = "Network Details" ] && [ "$(row 1 3)" = "Back" ] &&
+     grep -q "device disconnect wlan0" $S/calls && grep -q "Disconnected from Home" $S/notify'
+wcase "Wi-Fi: active network -> Details" "" "NET=wifi" "0 1" 'grep -q "^LAN IP  *192.168.0.5" $S/out'
+wcase "Wi-Fi: active network -> Back" "" "NET=wifi" "0 2 -" '[ -s $S/rofi.2 ] && ! grep -q "disconnect" $S/calls'
+wcase "Wi-Fi: switch (password via Rofi)" "" "NET=wifi" "1 secret" \
+    'grep -q "\-password" $S/rofi.args && grep -q "nmcli --ask --wait 30 device wifi connect Office ifname wlan0$" $S/calls &&
+     ! grep -q "secret" $S/calls && grep -qx "secret" $S/stdin-pw && grep -q "Connected to Office" $S/notify'
+wcase "Wi-Fi: wrong password" "" "NET=wifi BADPW=1" "1 wrong" \
+    'grep -q "password may be wrong" $S/notify && grep -q "connection delete id Office" $S/calls'
+wcase "Wi-Fi: password cancelled" "" "NET=wifi" "1 -" '! grep -q "device wifi connect" $S/calls'
+wcase "Wi-Fi: saved network, wrong password -> old profile deleted, connected with the new password (stdin)" "" "NET=wifi-down UPFAIL=1" "1 new" \
+    'grep -q "connection delete id Home" $S/calls && grep -q "nmcli --ask --wait 30 device wifi connect Home ifname wlan0$" $S/calls &&
+     ! grep -q "wifi-sec.psk" $S/calls && ! grep -qw "new" $S/calls && grep -qx "new" $S/stdin-pw && grep -q "Connected to Home" $S/notify'
+wcase "Wi-Fi: open network without a password" "" "NET=wifi" "2" \
+    '! grep -q "\-password" $S/rofi.args && grep -q "device wifi connect Cafe ifname wlan0$" $S/calls'
+wcase "Wi-Fi: Turn Off Wi-Fi" "" "NET=wifi" "3" 'grep -q "radio wifi off" $S/calls && grep -q "Wi-Fi is off" $S/notify'
+wcase "Wi-Fi: Network Details" "" "NET=wifi" "4" 'grep -q "^LAN IP  *192.168.0.5" $S/out'
+wcase "Wi-Fi not connected: all networks" "" "NET=wifi-down" "-" \
+    '[ "$(row 0 1)" = "Not connected" ] && row 0 2 | grep -q "^Home  Strong" &&
+     row 0 3 | grep -q "^Office" && row 0 4 | grep -q "^Cafe" && [ "$(row 0 5)" = "Turn off Wi-Fi" ]'
+wcase "cable + Wi-Fi free: the list stays" "" "NET=wifi-eth" "-" \
+    '[ "$(row 0 1)" = "Connected: Ethernet" ] && row 0 2 | grep -q "^Home" && [ $(grep -c . $S/rofi.0) -eq 6 ] &&
+     ! grep -q "Wi-Fi Hardware" $S/rofi.0'
+wcase "Wi-Fi off: switch on" "" "NET=wifi-off" "1 -" \
+    '[ "$(row 0 2)" = "Turn on Wi-Fi" ] && grep -q "radio wifi on" $S/calls && grep -q "Turn off Wi-Fi" $S/rofi.1 &&
+     head -n 1 $S/rofi.args | grep -q "<b>Select network</b>.*Wi-Fi is off"'
+wcase "Wi-Fi: nothing found, search again" "" "NET=wifi-empty" "1 -" \
+    '[ "$(row 0 2)" = "Search again" ] && grep -q "device wifi rescan" $S/calls'
+wcase "Wi-Fi: invalid Rofi output" "" "NET=wifi" "abc" '! grep -qE "connect|disconnect|radio wifi o" $S/calls'
+# Cable / offline (without a Wi-Fi device, e.g. VM): hint row "Wi-Fi Hardware: Not found / Disabled"
+wcase "cable: menu" "" "NET=eth" "-" \
+    '[ "$(row 0 1)" = "Connected: Ethernet" ] && [ "$(row 0 2)" = "Wi-Fi Hardware: Not found / Disabled" ] &&
+     [ "$(row 0 3)" = "Network Details" ] && [ $(grep -c . $S/rofi.0) -eq 3 ] && grep -q "<b>Select network</b>" $S/rofi.args'
+wcase "cable: the Wi-Fi hint opens the menu again" "" "NET=eth" "1 -" \
+    '[ -s $S/rofi.1 ] && ! grep -qE "connect|radio wifi" $S/calls'
+wcase "cable: active network -> Disconnect" "" "NET=eth" "0 0" 'grep -q "device disconnect eth0" $S/calls && grep -q "Disconnected from Ethernet" $S/notify'
+wcase "cable: Network Details" "" "NET=eth" "2" 'grep -q "^LAN IP  *10.0.2.15" $S/out'
+wcase "cable unplugged: a click connects" "" "NET=eth-down" "0" \
+    '[ "$(row 0 1)" = "Ethernet  Cable unplugged" ] && grep -q "device connect eth0" $S/calls && grep -q "online (Ethernet)" $S/notify'
+wcase "cable unplugged: connecting fails" "" "NET=eth-fail" "0" 'grep -q "Check that the network cable" $S/notify'
+wcase "offline: menu + click" "" "NET=offline" "0" \
+    '[ "$(row 0 1)" = "No network adapter" ] && [ "$(row 0 2)" = "Wi-Fi Hardware: Not found / Disabled" ] &&
+     [ "$(row 0 3)" = "Network Details" ] && ! grep -q "connect" $S/calls'
+wcase "offline: Network Details" "" "NET=offline" "2" 'grep -q "^LAN IP  *not connected" $S/out'
+# Missing or broken GUI tools
+wcase "rofi missing -> nm-connection-editor" "rofi" "NET=wifi" "" '[ -e $S/editor ]'
+wcase "rofi + nm-connection-editor missing -> notification" "rofi nm-connection-editor" "NET=eth" "" 'grep -q "could not open" $S/notify'
+wcase "rofi does not start -> nm-connection-editor" "" "NET=wifi ROFI=broken" "" '[ -e $S/editor ]'
+wcase "rofi grab error -> new attempt" "" "NET=wifi ROFI=grab" "-" '[ -s $S/rofi.0 ] && [ ! -e $S/editor ]'
+wcase "notify-send missing" "notify-send" "NET=eth-fail" "0" 'grep -q "device connect eth0" $S/calls'
+wcase "nmcli missing" "nmcli" "NET=wifi" "" 'grep -q "NetworkManager missing" $S/notify'
+wcase "log writable" "" "NET=wifi BADPW=1" "1 wrong" 'grep -q "connect failed" $wt/home/.cache/simpleos-wifi.log'
+
+for home in /etc/skel /home/simple; do
+    check "Rofi theme shows no hint line (-mesg) in $home" \
+          "grep -qE '^ *children: \\[ inputbar, message, listview \\];' '$home/.config/rofi/config.rasi'"
+done
+
+# Setup Wizard, step "Internet" (#63): skipped when the PC is online at the start; online on the page = only
+# "You're online" + Next, the Wi-Fi list only after "Use a different network"; offline = list with numbered steps,
+# no "Disconnect" in the wizard. The same dummies, call the functions without a screen.
+WIZ=/usr/local/bin/simpleos-welcome-wizard
+check "wizard: step Internet missing" "grep -q 'STEPS = \[N_(\"Welcome\"), N_(\"Internet\")' $WIZ"
+check "wizard: 'You're all set' without a list" "! grep -q \"You're all set\" $WIZ"
+WZ="$PYLOAD; w = load('w', '$WIZ')"
+mkdir -p "$wt/py" && ln -s "$(command -v python3)" "$wt/py/python3"   # only python3, no real nmcli
+wiz() { rm -rf "${S:?}"; mkdir -p "$S"; $ENV -i HOME="$wt/home" WT="$S" PATH="$wt/mock:$wt/py:$wt/sys" "$@" 2>/dev/null; }
+check "wizard: Wi-Fi list read incorrectly" "[ \"\$(wiz NET=wifi python3 -c \"$WZ; print(w.wifi_networks('wlan0'))\")\" = \"[('Home', 80, True, True), ('Office', 60, True, False), ('Cafe', 30, False, False)]\" ]"
+check "wizard: online via Wi-Fi -> list shown or no 'Use a different network'" "wiz NET=wifi python3 -c \"$WZ
+s = w.network_state(); n = w.wifi_networks(s['wifi']); v = w.network_view(s, n)
+assert 'Connected to Home'.lower() in v['status'].lower() and v['online'] and not v['show_list'], v
+assert v['action'] == 'Use a different network' and 'Next' in v['hint'], v
+v = w.network_view(s, n, True)
+assert v['show_list'] and [r[0] for r in v['rows']] == ['Home', 'Office', 'Cafe'] and v['rows'][0][1] == 'Connected', v
+assert not any(x in str(v) for x in ('wlan0', 'eth0', 'Disconnect')), v\""
+check "wizard: offline -> no list with numbered steps" "wiz NET=wifi-down python3 -c \"$WZ
+s = w.network_state(); v = w.network_view(s, [('Home', 80, True, False)])
+assert not v['online'] and v['show_list'] and v['hint'].startswith('1.') and 'needs password' in v['rows'][0][1], v\""
+check "wizard: online via cable -> wrong status" "wiz NET=wifi-eth python3 -c \"$WZ
+s = w.network_state(); v = w.network_view(s, w.wifi_networks(s['wifi']))
+assert 'network cable' in v['status'] and v['online'] and not v['show_list'], v\""
+check "wizard: Internet step not skipped when already online (#63)" \
+      "grep -q 'self.skip_network = True' $WIZ && grep -q 'self.skip_network and self.page + 1 == NETWORK_PAGE' $WIZ"
+check "wizard: Next with a typed Wi-Fi password does not connect first" \
+      "grep -q 'self.net_then_next = True' $WIZ && grep -q 'if then_next and self.page == NETWORK_PAGE' $WIZ"
+check "wizard: Wi-Fi off -> no 'Turn on Wi-Fi'" "wiz NET=wifi-off python3 -c \"$WZ
+s = w.network_state(); v = w.network_view(s, [])
+assert v['action'] == 'Turn on Wi-Fi' and not v['show_list'], v\""
+check "wizard: wrong status without Wi-Fi hardware" "wiz NET=eth python3 -c \"$WZ
+s = w.network_state(); v = w.network_view(s, [])
+assert s['wifi'] is None and s['kind'] == 'ethernet' and v['online'] and v['action'] is None, v\""
+check "wizard: switching networks (connected to Home -> Office) does not work" "wiz NET=wifi python3 -c \"$WZ; ok, msg = w.connect_wifi('wlan0', 'Office', 'secret'); assert ok and 'Office' in msg, msg\" && grep -q 'nmcli --ask --wait 30 device wifi connect Office ifname wlan0$' $S/calls && ! grep -q 'secret' $S/calls && grep -qx 'secret' $S/stdin-pw"
+check "wizard: wrong password without a clear message" "wiz NET=wifi BADPW=1 python3 -c \"$WZ; ok, msg = w.connect_wifi('wlan0', 'Office', 'x'); assert not ok and 'password may be wrong' in msg, msg\" && grep -q 'connection delete id Office' $S/calls"
+check "wizard: saved network, the new password does not replace the profile (stdin, not the command line)" "wiz NET=wifi-down UPFAIL=1 python3 -c \"$WZ; ok, msg = w.connect_wifi('wlan0', 'Home', 'new', True); assert ok, msg\" && grep -q 'connection delete id Home' $S/calls && grep -q 'nmcli --ask --wait 30 device wifi connect Home ifname wlan0$' $S/calls && ! grep -qw 'new' $S/calls && grep -qx 'new' $S/stdin-pw"
+check "wizard: saved password wrong -> misleading message" "wiz NET=wifi-down UPFAIL=1 BADPW=1 python3 -c \"$WZ; ok, msg = w.connect_wifi('wlan0', 'Home', '', True); assert not ok and 'saved password may be wrong' in msg, msg\""
+check "wizard: crash without nmcli instead of 'not connected'" "$ENV -i HOME=$wt/home PATH=$wt/py:$wt/sys python3 -c \"$WZ; s = w.network_state(); assert s['kind'] is None and s['wifi'] is None, s\" 2>/dev/null"
+
+# Browser Selector installs a missing browser with the progress window (#83: in a kitty terminal, closing it stopped
+# apt/dpkg halfway); a cancelled password is said plainly. pkexec dummy: "installs" Chromium into XDG_DATA_HOME
+bs=$wt/bsel
+rm -rf "$bs"; mkdir -p "$bs/mock" "$bs/data/applications" "$bs/home"
+cat > "$bs/mock/pkexec" <<'MOCK'
+#!/bin/sh
+echo "$*" >> "$WT/pkexec"
+[ -n "$PKEXEC_RC" ] && exit "$PKEXEC_RC"
+echo "STEP: Installing Chromium"
+printf '[Desktop Entry]\nType=Application\nName=Chromium\nExec=chromium %%U\n' > "$XDG_DATA_HOME/applications/chromium.desktop"
+MOCK
+printf '#!/bin/sh\necho "xdg-mime $*" >> "$WT/xdgmime"\n' > "$bs/mock/xdg-mime"
+chmod 0755 "$bs/mock/pkexec" "$bs/mock/xdg-mime"
+bsel() { rm -rf "${S:?}"; mkdir -p "$S"; $ENV -i HOME="$bs/home" WT="$S" XDG_DATA_HOME="$bs/data" XDG_DATA_DIRS="$bs/none" \
+         PATH="$bs/mock:$wt/mock:/usr/bin:/bin" "$@" sh /usr/local/bin/simpleos-browser-select --set chromium.desktop >/dev/null 2>&1; }
+brc=0; bsel PKEXEC_RC=126 || brc=$?
+check "Browser Selector: cancelled password without a plain message or still set as default (#83)" \
+      "[ $brc -eq 1 ] && grep -q 'No password entered – Chromium was not installed' $S/notify && ! grep -q 'xdg-mime default' $S/xdgmime"
+brc=0; bsel || brc=$?
+check "Browser Selector: missing browser not installed through pkexec with the progress window (#83)" \
+      "[ $brc -eq 0 ] && grep -qx '/usr/local/sbin/simpleos-system-setup --browser chromium' $S/pkexec &&
+       grep -q 'stack-tag:simpleos-progress' $S/notify && grep -q 'Chromium is now your default browser' $S/notify &&
+       grep -q 'xdg-mime default chromium.desktop' $S/xdgmime && grep -qx 'x-scheme-handler/https=chromium.desktop' $bs/data/applications/defaults.list"
+rm -rf "$bs"
+

@@ -1,0 +1,287 @@
+# ---- Dual boot with Windows (#46): clock in local time like Windows, fast-startup hint
+printf "menuentry 'Windows Boot Manager (on /dev/sda1)' --class windows --class os \$menuentry_id_option 'osprober-efi' {\n}\n" > "$wt/grub-win.cfg"
+printf "menuentry 'Debian GNU/Linux' --class debian --class gnu-linux --class os {\n}\n" > "$wt/grub-lin.cfg"
+# GRUB's menu is 0600 on installed systems (Calamares): also UEFI boot entries and NTFS on an internal disk count
+mkdir -p "$wt/efivars-win" "$wt/efivars-lin"
+printf '\007\000\000\000\001\000\000\000\074\000' > "$wt/efivars-win/Boot0000-8be4df61-93ca-11d2-aa0d-00e098032b8c"
+python3 -c "import sys; open(sys.argv[1], 'ab').write('Windows Boot Manager'.encode('utf-16-le') + b'\0\0')" "$wt/efivars-win/Boot0000-8be4df61-93ca-11d2-aa0d-00e098032b8c"
+python3 -c "import sys; open(sys.argv[1], 'wb').write(b'\7\0\0\0' + 'Simple OS'.encode('utf-16-le'))" "$wt/efivars-lin/Boot0001-8be4df61-93ca-11d2-aa0d-00e098032b8c"
+lsblk_mock() {  # internal NTFS (Windows on a BIOS PC) | usb NTFS (a USB drive) | none
+    case "$1" in
+        internal) j='{"blockdevices":[{"name":"sda","fstype":null,"rm":false,"tran":"sata","type":"disk","children":[{"name":"sda1","fstype":"ntfs","rm":false,"tran":null,"type":"part"},{"name":"sda2","fstype":"ext4","rm":false,"tran":null,"type":"part"}]}]}' ;;
+        usb) j='{"blockdevices":[{"name":"sda","fstype":null,"rm":false,"tran":"sata","type":"disk","children":[{"name":"sda1","fstype":"ext4","rm":false,"tran":null,"type":"part"}]},{"name":"sdb","fstype":null,"rm":true,"tran":"usb","type":"disk","children":[{"name":"sdb1","fstype":"ntfs","rm":true,"tran":null,"type":"part"}]}]}' ;;
+        *) j='{"blockdevices":[]}' ;;
+    esac
+    printf '#!/bin/sh\necho %s\n' "'$j'" > "$wt/mock/lsblk"; chmod 0755 "$wt/mock/lsblk"
+}
+wp() {  # GRUB_CFG EFIVARS LSBLK -> True/False
+    lsblk_mock "$3"
+    ccpy SIMPLEOS_GRUB_CFG="$1" SIMPLEOS_EFIVARS="$2" python3 -c "$CCL; print(c.windows_present())"
+}
+check "Control Center: Windows not recognized (dual-boot clock) – boot menu, UEFI entry or internal NTFS" \
+      "[ \"\$(wp $wt/grub-win.cfg /nonexistent none)\" = True ] && [ \"\$(wp /nonexistent $wt/efivars-win none)\" = True ] &&
+       [ \"\$(wp /nonexistent /nonexistent internal)\" = True ]"
+check "Control Center: Windows found where there is none (Linux only, NTFS USB drive)" \
+      "[ \"\$(wp $wt/grub-lin.cfg $wt/efivars-lin none)\" = False ] && [ \"\$(wp /nonexistent /nonexistent usb)\" = False ]"
+rm -rf "$wt/efivars-win" "$wt/efivars-lin" "$wt/mock/lsblk"
+check "Control Center: dual-boot clock switch / fast-startup hint missing" \
+      "grep -qF 'cmd(\"timedatectl\", \"set-local-rtc\"' $CC && grep -qF 'Turn on fast startup' $CC"
+check "post-install: no local-time clock with Windows on the disk" \
+      "grep -qF -- \"grep -qs -- '--class windows' /boot/grub/grub.cfg\" /usr/local/sbin/simpleos-post-install &&
+       grep -qF 'hwclock --systohc --localtime' /usr/local/sbin/simpleos-post-install"
+# Installed offline, the live session's time is Windows' local time read as UTC: hwclock must not write it back
+check "post-install: writes the hardware clock without knowing the time is right (offline dual-boot install)" \
+      "grep -q 'clock_synced && hwclock --systohc --localtime' /usr/local/sbin/simpleos-post-install"
+# the sync test itself runs: 0 = synchronized, 1 = not – never a Python error
+cs=$(sed -n "s/^    \(python3 -c '.*adjtimex.*'\) 2>.*/\1/p" /usr/local/sbin/simpleos-post-install)
+check "post-install: clock sync test (adjtimex) broken" "[ -n \"\$cs\" ] && { sh -c \"\$cs\"; [ \$? -le 1 ]; }"
+rm -f "$wt/grub-win.cfg" "$wt/grub-lin.cfg"
+
+# ---- Calendar of the taskbar clock (#45)
+CAL=/usr/local/bin/simpleos-calendar
+check "calendar: Python syntax error" "python3 -c 'import ast, sys; ast.parse(open(sys.argv[1]).read())' $CAL"
+check "calendar: popup outside the work area (taskbar bottom/top, screen edges)" "python3 -c \"
+$PYLOAD; k = load('k', '$CAL')
+assert k.place(1900, 1060, 300, 320, (0, 0, 1920, 1030)) == (1612, 702), k.place(1900, 1060, 300, 320, (0, 0, 1920, 1030))
+assert k.place(1900, 10, 300, 320, (0, 40, 1920, 1040)) == (1612, 48)
+assert k.place(5, 1060, 300, 320, (0, 0, 1366, 728)) == (8, 400)
+assert k.place(2500, 1060, 300, 320, (1920, 0, 1280, 1000))[0] == 2350\""
+# #81: dates in the order of the language (calendar header, clock tooltip, second line of the clock) – before, every
+# language got the US order with translated names ("Oktober 20, 2026")
+DF=/usr/local/lib/simpleos/date-formats
+check "date formats: missing/syntax error" "[ -x $DF ] && sh -n $DF"
+dfm() {   # LANG date_fmt d_fmt -> "short=…|long=…|full=…|"
+    env -i LANG="$1" SIMPLEOS_DATE_FMT="$2" SIMPLEOS_D_FMT="$3" PATH=/usr/bin:/bin sh $DF | tr '\n' '|'
+}
+check "date formats: US English changed" \
+      '[ "$(dfm en_US.UTF-8 "%a %b %e %r %Z %Y" "%m/%d/%Y")" = "short=%a, %b %-d|long=%B %-d, %Y|full=%A, %B %-d, %Y|" ]'
+check "date formats: C/unknown language not the US forms of before" '[ "$(dfm "" "" "")" = "short=%a, %b %-d|long=%B %-d, %Y|full=%A, %B %-d, %Y|" ]'
+check "date formats: German not '20. Oktober 2026'" \
+      '[ "$(dfm de_DE.UTF-8 "%a %-d. %b %H:%M:%S %Z %Y" "%d.%m.%Y")" = "short=%a, %-d. %b|long=%-d. %B %Y|full=%A, %-d. %B %Y|" ]'
+check "date formats: Swiss German without the dot after the day (glibc's de_CH date_fmt lacks it)" \
+      '[ "$(dfm de_CH.UTF-8 "%a %d %b %Y %T %Z" "%d.%m.%Y")" = "short=%a, %-d. %b|long=%-d. %B %Y|full=%A, %-d. %B %Y|" ]'
+check "date formats: British/French not day first" \
+      '[ "$(dfm en_GB.UTF-8 "%a %e %b %H:%M:%S %Z %Y" "%d/%m/%y")" = "short=%a, %-d %b|long=%-d %B %Y|full=%A, %-d %B %Y|" ] &&
+       [ "$(dfm fr_FR.UTF-8 "%a %d %b %Y %T %Z" "%d/%m/%Y")" = "short=%a, %-d %b|long=%-d %B %Y|full=%A, %-d %B %Y|" ]'
+check "date formats: Japanese without 年月日" \
+      '[ "$(dfm ja_JP.UTF-8 "%Y年 %b %e日 %A %H:%M:%S %Z" "%Y年%m月%d日")" = "short=%-m月%-d日 (%a)|long=%Y年%-m月%-d日|full=%Y年%-m月%-d日 %A|" ]'
+check "date formats: Hungarian not year first" \
+      '[ "$(dfm hu_HU.UTF-8 "%Y. %b. %-e., %A, %H:%M:%S %Z" "%Y-%m-%d")" = "short=%a, %b %-d.|long=%Y. %B %-d.|full=%Y. %B %-d., %A|" ]'
+printf '#!/bin/sh\necho short=x\necho "long=%%-d. %%B %%Y"\n' > "$wt/date-formats"; chmod 0755 "$wt/date-formats"
+check "calendar: header not in the order of the language (#81)" \
+      "SIMPLEOS_DATE_FORMATS=$wt/date-formats python3 -c \"
+$PYLOAD; k = load('k', '$CAL')
+assert k.long_date_format() == '%-d. %B %Y', k.long_date_format()\""
+check "calendar: without the helper no US fallback" \
+      "SIMPLEOS_DATE_FORMATS=$wt/missing python3 -c \"
+$PYLOAD; k = load('k', '$CAL')
+assert k.long_date_format() == '%B %-d, %Y', k.long_date_format()\""
+rm -f "$wt/date-formats"
+for home in /etc/skel /home/simple; do
+    check "tint2: a click on the clock does not open the calendar in $home" \
+          "grep -qx 'clock_lclick_command = /usr/local/bin/simpleos-calendar' '$home/.config/tint2/tint2rc'"
+done
+
+# ---- "What's new" window after an update (simpleos-whats-new, 1.0.5)
+WN=/usr/local/bin/simpleos-whats-new
+VID=$(sed -n 's/^VERSION_ID="\{0,1\}\([^"]*\)"\{0,1\}$/\1/p' /usr/lib/os-release)
+check "whats-new: notes are not for this version ($VID)" "[ \"\$(head -n1 /usr/share/simpleos/whats-new)\" = '# Simple OS $VID' ]"
+check "whats-new: notes without bullets" "[ \"\$($WN --print | grep -c '^- ')\" -ge 2 ]"
+check "whats-new: not started at sign-in" "grep -qx '(sleep 8; simpleos-whats-new --login) &' /etc/skel/.config/openbox/autostart"
+check "whats-new: missing in Menu → Help" "grep -A1 'label=\"What&apos;s New\"' /etc/skel/.config/openbox/menu.xml | grep -qF '<command>$WN</command>'"
+wn() {  # expected (show|skip) – the account's config folder in $wt/wn
+    r=$($ENV -i HOME="$wt/home" XDG_CONFIG_HOME="$wt/wn" PATH="$wt/mock:/usr/bin:/bin" SIMPLEOS_OS_RELEASE="$wt/wn-osr" \
+        SIMPLEOS_WHATS_NEW="$wt/wn-notes" SIMPLEOS_WHATS_NEW_DRY=1 python3 $WN --login 2>&1)
+    [ "$r" = "$1" ]
+}
+printf '# Simple OS 2.0.1\n- **New** thing\n' > "$wt/wn-notes"
+printf 'VERSION_ID="2.0.1"\n' > "$wt/wn-osr"
+printf '#!/bin/sh\nexit 1\n' > "$wt/mock/simpleos-live"; chmod 0755 "$wt/mock/simpleos-live"
+rm -rf "$wt/wn"
+check "whats-new: shown on a fresh account" "wn skip && wn skip"
+rm -rf "$wt/wn"; mkdir -p "$wt/wn/simpleos"; touch "$wt/wn/simpleos/wizard-done"
+check "whats-new: not shown once after the update (or shown twice)" "wn show && wn skip"
+printf 'VERSION_ID="2.0.2"\n' > "$wt/wn-osr"
+check "whats-new: shown without notes for the version" "wn skip"
+printf '# Simple OS 2.0.2\n- x\n' > "$wt/wn-notes"
+printf 'seen=2.0.1\nshow=no\n' > "$wt/wn/simpleos/whats-new"
+check "whats-new: shown although switched off" "wn skip && grep -qx 'seen=2.0.2' $wt/wn/simpleos/whats-new"
+# #79: an account from before 1.0.5 with the Setup Wizard closed by its X (no wizard-done, no state) – the user
+# migration (runs only for accounts that existed before the edition) makes it show "What's new" once
+MIG7=/usr/share/simpleos/edition/migrations/user/070-whats-new-existing-account
+rm -rf "$wt/wn"
+check "migration 070-whats-new-existing-account: account from before 1.0.5 never gets 'What's new' (#79)" \
+      "[ -x $MIG7 ] && $ENV -i HOME=$wt/home XDG_CONFIG_HOME=$wt/wn PATH=/usr/bin:/bin sh $MIG7 && wn show && wn skip"
+mkdir -p "$wt/wn/simpleos"; printf 'seen=2.0.2\nshow=no\n' > "$wt/wn/simpleos/whats-new"
+check "migration 070-whats-new-existing-account: changes an existing What's new state" \
+      "$ENV -i HOME=$wt/home XDG_CONFIG_HOME=$wt/wn PATH=/usr/bin:/bin sh $MIG7 && grep -qx 'seen=2.0.2' $wt/wn/simpleos/whats-new &&
+       grep -qx 'show=no' $wt/wn/simpleos/whats-new && [ \$(wc -l < $wt/wn/simpleos/whats-new) -eq 2 ]"
+rm -rf "$wt/wn" "$wt/wn-notes" "$wt/wn-osr" "$wt/mock/simpleos-live"
+
+# ---- Background loops after signing out and in again (KillUserProcesses=no keeps the old session's loop alive):
+#      the new session's loop must take over, a second one in the same session must quit
+cat > "$wt/single.sh" <<'SINGLE'
+SOS_NAME=single-test; . /usr/local/lib/simpleos/common.sh
+sos_single_instance "$1" || exit 3
+sleep 30
+SINGLE
+check "common.sh: a loop of a signed-out session blocks the new session (night light, wallpaper, update check)" \
+      "rm -f $wt/single.pid; XDG_SESSION_ID=3 dash $wt/single.sh $wt/single.pid & a=\$!; sleep 0.5
+       XDG_SESSION_ID=3 dash $wt/single.sh $wt/single.pid; r=\$?
+       XDG_SESSION_ID=7 dash $wt/single.sh $wt/single.pid & b=\$!; sleep 0.5
+       ok=0; [ \$r -eq 3 ] && ! kill -0 \$a 2>/dev/null && kill -0 \$b 2>/dev/null && [ \"\$(cat $wt/single.pid)\" = \"\$b 7\" ] && ok=1
+       kill \$a \$b 2>/dev/null; [ \$ok -eq 1 ]"
+for t in simpleos-nightlight simpleos-wallpaper-schedule simpleos-update; do
+    check "$t: background loop without the session check (keeps running after signing out)" \
+          "grep -q 'sos_single_instance ' /usr/local/bin/$t && grep -q 'sos_session_alive || exit 0' /usr/local/bin/$t"
+done
+rm -f "$wt/single.sh" "$wt/single.pid"
+
+# ---- edition: merging the menu into an installed account (no installer block) whose base/new still have it. diff3
+#      lined up that same deletion differently on both sides -> conflict -> the account kept its old menu (1.0.5)
+mm=$wt/menumerge; mkdir -p "$mm"
+sed -n '/^merge_file()/,/^}/p' /usr/local/lib/simpleos/edition > "$mm/f.sh"
+# new = the installed /etc/skel (block removed); base = an older edition that still had the block and the 1.0.4 order
+# (Terminal right after Search) – the exact case that conflicted
+sed '/simpleos-installer-begin/,/simpleos-installer-end/d' /etc/skel/.config/openbox/menu.xml > "$mm/new"
+python3 - "$mm" <<'PY'
+import re, sys
+s = open('/etc/skel/.config/openbox/menu.xml').read()
+term = re.search(r'    <item label="Terminal".*?</item>\n', s, re.S).group(0)
+s = s.replace(term, '')
+i = s.index('    <item label="Files"')
+open(sys.argv[1] + '/base', 'w').write(s[:i] + term + s[i:])
+PY
+sed '/simpleos-installer-begin/,/simpleos-installer-end/d' "$mm/base" > "$mm/user"
+SIMPLEOS_OFFICE_APPS="writer calc" sh /usr/local/lib/simpleos/office-menu "$mm/user"
+check "edition: the menu does not merge into an installed account (installer block removed, office entries)" \
+      "(. $mm/f.sh; merge_file $mm/user $mm/base $mm/new) &&
+       [ \$(grep -n 'label=\"Terminal\"' $mm/user | cut -d: -f1) -gt \$(grep -n 'label=\"Files\"' $mm/user | cut -d: -f1) ] &&
+       grep -q 'LibreOffice Calc' $mm/user && ! grep -q 'simpleos-installer-begin' $mm/user &&
+       python3 -c 'import sys, xml.dom.minidom as m; m.parse(sys.argv[1])' $mm/user"
+rm -rf "$mm"
+
+# ---- Bluetooth: battery level of headphones needs BlueZ's experimental interfaces (#37)
+check "bluetoothd without --experimental (no headphone battery level)" \
+      "systemctl cat bluetooth.service 2>/dev/null | grep -qx 'ExecStart=/usr/libexec/bluetooth/bluetoothd --experimental' ||
+       grep -qx 'ExecStart=/usr/libexec/bluetooth/bluetoothd --experimental' /etc/systemd/system/bluetooth.service.d/10-simpleos-experimental.conf"
+check "bluetoothd binary moved (drop-in starts nothing)" "[ -x /usr/libexec/bluetooth/bluetoothd ]"
+# The drop-in only works after bluetoothd starts again: an update to 1.0.5 must ask for a restart (migration 060)
+MIG6=/usr/share/simpleos/edition/migrations/system/060-bluetooth-restart
+br=$(mktemp -d)
+check "migration 060-bluetooth-restart: no restart asked for while bluetoothd runs without --experimental" \
+      "[ -x $MIG6 ] && SIMPLEOS_BLUETOOTHD_CMDLINE='/usr/libexec/bluetooth/bluetoothd' SIMPLEOS_REBOOT_FLAG=$br/flag sh $MIG6 >/dev/null &&
+       [ -e $br/flag ] && grep -qx simpleos $br/flag.pkgs"
+check "migration 060-bluetooth-restart: asks for a restart although bluetoothd already has --experimental (or is not running)" \
+      "rm -f $br/flag && SIMPLEOS_BLUETOOTHD_CMDLINE='/usr/libexec/bluetooth/bluetoothd --experimental' SIMPLEOS_REBOOT_FLAG=$br/flag sh $MIG6 &&
+       SIMPLEOS_BLUETOOTHD_CMDLINE= SIMPLEOS_REBOOT_FLAG=$br/flag sh $MIG6 && [ ! -e $br/flag ]"
+# Ctrl+Alt+F7 at the lock screen went back to the unlocked desktop (the lock is LightDM's greeter on its own VT)
+check "Xorg: VT switching on – Ctrl+Alt+F7 leaves the lock screen to the unlocked desktop" \
+      "grep -qE '^ *Option +\"DontVTSwitch\" +\"true\"' /etc/X11/xorg.conf.d/50-simpleos-no-vt-switch.conf && grep -q '^Section \"ServerFlags\"' /etc/X11/xorg.conf.d/50-simpleos-no-vt-switch.conf"
+MIG13=/usr/share/simpleos/edition/migrations/system/130-lock-vt-restart
+check "migration 130-lock-vt-restart: no restart asked for while an X server runs without the VT switch lock" \
+      "[ -x $MIG13 ] && SIMPLEOS_XORG_RUNNING=1 SIMPLEOS_REBOOT_FLAG=$br/flag sh $MIG13 >/dev/null && [ -e $br/flag ] && grep -qx simpleos $br/flag.pkgs"
+check "migration 130-lock-vt-restart: asks for a restart without an X server" \
+      "rm -f $br/flag && SIMPLEOS_XORG_RUNNING=0 SIMPLEOS_REBOOT_FLAG=$br/flag sh $MIG13 && [ ! -e $br/flag ]"
+rm -rf "${br:?}"
+SCL="$PYLOAD; s = load('s', '$SC')"
+printf '#!/bin/sh\n[ "$1 $2" = "list --app" ] && printf "com.discordapp.Discord\\tsystem\\nus.zoom.Zoom\\tuser\\n"\nexit 0\n' > "$wt/mock/flatpak"
+printf '#!/bin/sh\ncase "$*" in *libreoffice-writer*) echo "install ok installed" ;; esac\n' > "$wt/mock/dpkg-query"
+chmod 0755 "$wt/mock/flatpak" "$wt/mock/dpkg-query"
+check "Software Center: status/commands wrong" "ccpy python3 -c \"$SCL
+by = {a[0]: a for a in s.CATALOG}
+for k in ('steam', 'libreoffice', 'discord', 'spotify', 'vlc'):
+    assert k in by, k
+assert s.status(by['discord']) == 'installed' and s.status(by['spotify']) == 'available'
+assert s.status(by['libreoffice']) == 'installed' and s.status(by['steam']) == 'available'
+assert s.install_cmd(by['steam']) == ['pkexec', '/usr/local/sbin/simpleos-system-setup', '--gaming']
+assert s.install_cmd(by['devtools']) == ['pkexec', '/usr/local/sbin/simpleos-system-setup', '--devtools']
+assert by['steam'][1] == 'Gaming Support' and by['bottles'][1] == 'SOS Bridge' and by['devtools'][1] == 'Developer Tools'
+assert s.install_cmd(by['libreoffice']) == ['pkexec', '/usr/local/sbin/simpleos-system-setup', '--office', 'libreoffice']
+assert s.install_cmd(by['spotify']) == ['flatpak', 'install', '--system', '-y', 'flathub', 'com.spotify.Client']
+assert s.remove_cmd(by['discord'])[:2] == ['flatpak', 'uninstall'] and s.remove_cmd(by['steam']) is None
+fl = s.flatpak_installed()
+assert fl == {'com.discordapp.Discord': 'system', 'us.zoom.Zoom': 'user'}, fl
+assert s.status(by['zoom'], fl) == 'installed'
+assert s.remove_cmd(by['discord'], fl['com.discordapp.Discord'])[2] == '--system'
+assert s.remove_cmd(by['zoom'], fl['us.zoom.Zoom'])[2] == '--user'
+assert s.matches(by['discord'], 'chat', 'All') and not s.matches(by['discord'], '', 'Games')
+assert 'password' in s.explain(126, '') and 'internet' in s.explain(1, 'Could not resolve host')
+perm = 'org.onlyoffice.desktopeditors permissions:\\n    ipc  network  pulseaudio\\nerror: something else'
+assert 'internet' not in s.explain(1, perm), s.explain(1, perm)
+assert 'space' in s.explain(1, 'error: min-free-space-size 500MB would be exceeded')
+assert s.remaining(1, 0) == '' and 'min left' in s.remaining(10, __import__('time').monotonic() - 120)
+assert len({a[0] for a in s.CATALOG}) == len(s.CATALOG)\""
+# The helper must know every system action (otherwise it rejects it)
+for a in $(python3 -c "$PYLOAD; s = load('s', '$SC'); print(' '.join(a[6].split('|')[0].split()[0] for a in s.CATALOG if a[5] == 'system'))"); do
+    check "Software Center: the helper does not know $a" "grep -q -- '        $a)' /usr/local/sbin/simpleos-system-setup"
+done
+rm -f "$wt/mock/flatpak" "$wt/mock/dpkg-query"
+if command -v broadwayd >/dev/null && command -v dbus-run-session >/dev/null; then
+    # the real one by its path: $wt/mock has a dbus-run-session dummy (Thunar actions above) that comes first in PATH –
+    # up to 1.0.5 it answered every self-test below with exit 0 and no window was ever built (#76 went through that way)
+    DRS=$(command -v dbus-run-session)
+    # NET=…: the Control Center once more with a Wi-Fi device (nmcli dummy), online and offline – the build has no
+    # Wi-Fi, so the plain run never fills the Wi-Fi page's list (#76 slipped through that way)
+    for app in "$CC|SIMPLEOS_CC_SELFTEST" "$CC|SIMPLEOS_CC_SELFTEST|NET=wifi" "$CC|SIMPLEOS_CC_SELFTEST|NET=wifi-down" \
+               "$SC|SIMPLEOS_SC_SELFTEST" "/usr/local/bin/simpleos-taskmanager|SIMPLEOS_TM_SELFTEST" \
+               "/usr/local/bin/simpleos-calendar|SIMPLEOS_CALENDAR_SELFTEST" "/usr/local/bin/simpleos-whats-new|SIMPLEOS_WHATS_NEW_SELFTEST" \
+               "/usr/local/bin/simpleos-camera|SIMPLEOS_CAMERA_SELFTEST" \
+               "/usr/local/bin/simpleos-camera|SIMPLEOS_CAMERA_SELFTEST|SIMPLEOS_CAMERA_TEST_SOURCE=videotestsrc is-live=true"; do
+        prog=${app%%|*}; rest=${app#*|}; var=${rest%%|*}; net=; [ "$rest" = "$var" ] || net=${rest#*|}
+        mkdir -p "$wt/bw"; chmod 0700 "$wt/bw"
+        # server and program with the same XDG_RUNTIME_DIR (the Broadway socket lives there)
+        env XDG_RUNTIME_DIR="$wt/bw" HOME="$wt/home" broadwayd :17 >/dev/null 2>&1 &
+        bwpid=$!
+        sleep 1
+        rc=0
+        $ENV -i HOME="$wt/home" WT="$S" XDG_RUNTIME_DIR="$wt/bw" PATH="$wt/mock:$wt/py:$wt/sys:/usr/bin:/bin" \
+            GDK_BACKEND=broadway BROADWAY_DISPLAY=:17 DISPLAY=:17 "$var=1" ${net:+"$net"} \
+            timeout 90 "$DRS" -- python3 "$prog" >"$S/gui" 2>&1 || rc=$?
+        kill "$bwpid" 2>/dev/null || true
+        wait "$bwpid" 2>/dev/null || true
+        check "$prog${net:+ ($net)}: GUI self-test (Broadway) exit $rc – $(grep -m1 -E 'Error|error' "$S/gui" 2>/dev/null)" "[ $rc -eq 0 ]"
+    done
+    # #83: Software Center installs Steam, the window is closed at once -> the installation runs to its end (up to
+    # 1.0.5 the helper died at its next output line: SIGPIPE), a notification, then the program ends by itself
+    rm -rf "${S:?}" "$wt/scmock"; mkdir -p "$S" "$wt/scmock"
+    printf '#!/bin/sh\necho "$*" >> "$WT/pkexec"\necho "STEP: Enabling 32-bit support"\n/bin/sleep 2\necho "STEP: Installing Steam"\ntouch "$WT/sc-finished"\n' > "$wt/scmock/pkexec"
+    chmod 0755 "$wt/scmock/pkexec"
+    env XDG_RUNTIME_DIR="$wt/bw" HOME="$wt/home" broadwayd :17 >/dev/null 2>&1 &
+    bwpid=$!
+    sleep 1
+    rc=0
+    $ENV -i HOME="$wt/home" WT="$S" XDG_RUNTIME_DIR="$wt/bw" PATH="$wt/scmock:$wt/mock:$wt/py:$wt/sys:/usr/bin:/bin" \
+        GDK_BACKEND=broadway BROADWAY_DISPLAY=:17 DISPLAY=:17 SIMPLEOS_SC_SELFTEST=close \
+        timeout 60 "$DRS" -- python3 "$SC" >"$S/gui" 2>&1 || rc=$?
+    kill "$bwpid" 2>/dev/null || true
+    wait "$bwpid" 2>/dev/null || true
+    check "Software Center: closed during an installation -> installation stopped halfway or program never ends (#83, exit $rc)" \
+          "[ $rc -eq 0 ] && [ -e $S/sc-finished ] && grep -q -- '--gaming' $S/pkexec &&
+           grep -q 'Installing Gaming Support continues in the background' $S/notify && grep -q 'Gaming Support is installed' $S/notify"
+    rm -rf "$wt/scmock"
+else
+    check "broadwayd/dbus-run-session missing (libgtk-3-bin) – GUI self-test not possible" "false"
+fi
+for home in /etc/skel /home/simple; do
+    rc=$home/.config/openbox/rc.xml
+    for kc in 'W-i|/usr/local/bin/simpleos-control-center' 'C-S-Escape|/usr/local/bin/simpleos-taskmanager'; do
+        check "rc.xml: ${kc%%|*} does not start ${kc#*|} in $home" \
+              "grep -A1 'keybind key=\"${kc%%|*}\"' '$rc' | grep -qF '<command>${kc#*|}</command>'"
+    done
+    menu=$home/.config/openbox/menu.xml
+    for cmd in /usr/local/bin/simpleos-control-center '/usr/local/bin/simpleos-control-center bluetooth' /usr/local/bin/simpleos-nightlight \
+               /usr/local/bin/simpleos-software-center /usr/local/bin/simpleos-taskmanager; do
+        check "menu.xml: '$cmd' missing in $home" "grep -qF '<command>$cmd</command>' '$menu'"
+    done
+    auto=$home/.config/openbox/autostart
+    check "autostart: night light missing in $home" "grep -qx 'simpleos-nightlight --daemon &' '$auto'"
+    check "autostart: power setting missing in $home" "grep -qx 'simpleos-power --apply' '$auto'"
+done
+for k in "Super+I" "Ctrl+Shift+Esc"; do
+    check "keyboard shortcut overview: $k missing" "grep -q '^$k ' /usr/local/bin/simpleos-help"
+done
+for id in simpleos-control-center simpleos-software-center simpleos-bluetooth simpleos-nightlight; do
+    check "launcher $id.desktop missing" "grep -q '^Exec=/usr/local/bin/$id' /usr/share/applications/$id.desktop"
+done
+

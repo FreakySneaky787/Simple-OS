@@ -1,0 +1,126 @@
+# ---- 1.0.4: power button, idle lock, screen blanking defaults, Wi-Fi country, git
+for home in /etc/skel /home/simple; do
+    rc=$home/.config/openbox/rc.xml; auto=$home/.config/openbox/autostart
+    check "rc.xml: XF86PowerOff does not open the power menu in $home" \
+          "grep -A1 'keybind key=\"XF86PowerOff\"' '$rc' | grep -qF '<command>/usr/local/bin/simpleos-powermenu</command>'"
+    check "autostart: the power button inhibitor (logind) missing in $home" \
+          "grep -q '^systemd-inhibit --what=handle-power-key ' '$auto'"
+    check "autostart: the power button inhibitor outlives the session (blocks the button at the login screen) in $home" \
+          "grep -A1 '^systemd-inhibit --what=handle-power-key ' '$auto' | grep -qF -- '--mode=block xprop -root -spy ' &&
+           ! grep -q 'sleep infinity' '$auto'"
+    check "autostart: D-Bus activation environment (DISPLAY for simpleos-screensaver) missing in $home" \
+          "grep -qx 'dbus-update-activation-environment --systemd DISPLAY XAUTHORITY 2>/dev/null' '$auto'"
+done
+check "xfce4-power-manager: screen-off defaults (10 minutes, DPMS on) or 'lock before sleep' off missing" \
+      "python3 -c 'import sys, xml.etree.ElementTree as E; r = E.parse(sys.argv[1]).getroot()
+want = {\"dpms-enabled\": \"true\", \"lock-screen-suspend-hibernate\": \"false\"}
+for k in (\"blank-on-ac\", \"blank-on-battery\", \"dpms-on-ac-sleep\", \"dpms-on-ac-off\", \"dpms-on-battery-sleep\", \"dpms-on-battery-off\"):
+    want[k] = \"10\"
+for k, v in want.items():
+    p = r.find(\"./property[@name=\x27xfce4-power-manager\x27]/property[@name=\x27%s\x27]\" % k); assert p is not None and p.get(\"value\") == v, k' $XFPM"
+GS=/usr/local/lib/simpleos/greeter-screen
+check "LightDM: the lock screen is not turned off (display-setup-script missing)" \
+      "grep -qx 'display-setup-script=$GS' /etc/lightdm/lightdm.conf.d/10_simpleos.conf && sh -n $GS && grep -q 'xset s 120' $GS"
+gk=$(mktemp -d)
+check "greeter-screen: error exit stops the login" "env -i PATH=/nonexistent SIMPLEOS_GREETER_CONFD=$gk/confd /bin/sh $GS"
+# #81: the login/lock screen's clock in the order of the system language. The greeter reads its main file last – a
+# clock-format there would win over the generated one
+printf '#!/bin/sh\ncase "$LC_TIME" in de_CH*) echo "short=%%a, %%-d. %%b" ;; *) echo "short=%%a, %%b %%-d" ;; esac\n' > "$gk/df"
+chmod 0755 "$gk/df"
+printf 'LANG=en_US.UTF-8\nLC_TIME="de_CH.UTF-8"\n' > "$gk/locale"
+gsrun() { rm -rf "$gk/confd"; env -i SIMPLEOS_GREETER_CONFD="$gk/confd" SIMPLEOS_DEFAULT_LOCALE="$1" SIMPLEOS_DATE_FORMATS="${2:-$gk/df}" /bin/sh $GS; }
+check "greeter-screen: the login screen's clock not in the order of the system language (LC_TIME de_CH)" \
+      "gsrun $gk/locale && grep -qx 'clock-format=%a, %-d. %b   %H:%M' $gk/confd/50-simpleos-clock.conf && grep -qx '\[greeter\]' $gk/confd/50-simpleos-clock.conf"
+check "greeter-screen: without a system language / without the helper no clock (US form of before)" \
+      "gsrun $gk/missing && grep -qx 'clock-format=%a, %b %-d   %H:%M' $gk/confd/50-simpleos-clock.conf &&
+       gsrun $gk/locale $gk/missing && grep -qx 'clock-format=%a, %b %-d   %H:%M' $gk/confd/50-simpleos-clock.conf"
+check "greeter-screen: the clock file is rewritten at every start although nothing changed" \
+      "gsrun $gk/locale && touch -d '2020-01-01' $gk/confd/50-simpleos-clock.conf &&
+       env -i SIMPLEOS_GREETER_CONFD=$gk/confd SIMPLEOS_DEFAULT_LOCALE=$gk/locale SIMPLEOS_DATE_FORMATS=$gk/df /bin/sh $GS &&
+       [ \$(stat -c %Y $gk/confd/50-simpleos-clock.conf) -lt 1600000000 ]"
+check "LightDM: clock-format in lightdm-gtk-greeter.conf (read last, it beats the language order of greeter-screen)" \
+      "! grep -q '^clock-format' /etc/lightdm/lightdm-gtk-greeter.conf && [ ! -e /etc/xdg/lightdm/lightdm-gtk-greeter.conf.d/50-simpleos-clock.conf ]"
+rm -rf "${gk:?}"
+check "Control Center: lock switch missing" "grep -q '\"--lock\"' /usr/local/bin/simpleos-control-center"
+for pkg in git xss-lock; do
+    check "package $pkg missing (package list)" "dpkg -s $pkg >/dev/null 2>&1"
+done
+# Wi-Fi regulatory country from the time zone
+RD=/usr/local/sbin/simpleos-regdom
+check "simpleos-regdom: missing/syntax error" "[ -x $RD ] && sh -n $RD"
+check "simpleos-regdom: service/path/udev rule missing or not enabled" \
+      "grep -qx 'ExecStart=$RD' /etc/systemd/system/simpleos-regdom.service &&
+       grep -qx 'PathChanged=/etc/localtime' /etc/systemd/system/simpleos-regdom.path &&
+       [ -L /etc/systemd/system/multi-user.target.wants/simpleos-regdom.service ] &&
+       [ -L /etc/systemd/system/multi-user.target.wants/simpleos-regdom.path ] &&
+       grep -q 'SUBSYSTEM==\"ieee80211\".*SYSTEMD_WANTS}+=\"simpleos-regdom.service\"' /etc/udev/rules.d/61-simpleos-regdom.rules"
+# ($wt of the tests above is gone by now: own directory with the few tools the script needs)
+rz=$(mktemp -d); mkdir -p "$rz/sys"
+for t in sh awk head sed readlink env; do p=$(command -v "$t") && ln -s "$p" "$rz/sys/$t"; done
+printf 'CH\t+4723+00832\tEurope/Zurich\nDE\t+5230+01322\tEurope/Berlin\n' > "$rz/zone.tab"
+printf 'CH,DE,LI\t+4723+00832\tEurope/Zurich\nUS\t+4042-07400\tAmerica/New_York\n' > "$rz/zone1970.tab"
+printf '#!/bin/sh\necho "$*" > "%s/iw.out"\n' "$rz" > "$rz/iw"; chmod 0755 "$rz/iw"
+rd() {   # time zone -> what "iw" was called with
+    echo "$1" > "$rz/tz"; rm -f "$rz/iw.out"
+    env -i PATH="$rz/sys" SIMPLEOS_ZONEINFO="$rz" SIMPLEOS_TIMEZONE_FILE="$rz/tz" SIMPLEOS_LOCALTIME=/nonexistent SIMPLEOS_IW="$rz/iw" \
+        "$rz/sys/sh" $RD; cat "$rz/iw.out" 2>/dev/null
+}
+check "simpleos-regdom: Europe/Zurich -> CH"  '[ "$(rd Europe/Zurich)" = "reg set CH" ]'
+check "simpleos-regdom: America/New_York (only in zone1970.tab shape) -> US" '[ "$(rd America/New_York)" = "reg set US" ]'
+check "simpleos-regdom: UTC sets no country" '[ -z "$(rd UTC)" ]'
+check "simpleos-regdom: odd time zone text reaches iw" '[ -z "$(rd "Europe/Zu;rich")" ]'
+# The link wins over a stale /etc/timezone (timedatectl only changes /etc/localtime)
+mkdir -p "$rz/zoneinfo/Europe"; ln -s "$rz/zoneinfo/Europe/Berlin" "$rz/localtime"
+check "simpleos-regdom: a stale /etc/timezone beats the time zone set in Date & Time" \
+      '[ "$(echo Europe/Zurich > "$rz/tz"; rm -f "$rz/iw.out"; env -i PATH="$rz/sys" SIMPLEOS_ZONEINFO="$rz" SIMPLEOS_TIMEZONE_FILE="$rz/tz" \
+           SIMPLEOS_LOCALTIME="$rz/localtime" SIMPLEOS_IW="$rz/iw" "$rz/sys/sh" $RD; cat "$rz/iw.out" 2>/dev/null)" = "reg set DE" ]'
+rm -rf "${rz:?}"
+
+# #99: the tests above import Python tools with SourceFileLoader, which leaves bytecode next to them
+# (/usr/local/bin/__pycache__, ~450 KB) – no package owns it, updates never remove it, running the tools never uses it
+find /usr/local/bin /usr/local/lib/simpleos -name __pycache__ -type d -prune -exec rm -rf {} + 2>/dev/null || true
+check "Python bytecode of the tests left in the image (#99)" \
+      "[ -z \"\$(find /usr/local/bin /usr/local/lib/simpleos -name '*.pyc' 2>/dev/null | head -n 1)\" ]"
+# #198: the Python tools share /usr/local/lib/simpleos/python/simpleos – it must load without any environment, translate,
+# and a root helper that imports it (progress-filter under simpleos-system-setup) must not leave __pycache__ there
+check "shared Python module: does not load or does not translate (#198)" \
+      "env -i LANGUAGE=de PATH=/usr/bin:/bin python3 -B -c \"import sys; sys.path.insert(0, '/usr/local/lib/simpleos/python')
+from simpleos.i18n import _, N_
+assert _('Users') == 'Benutzer' and N_('Users') == 'Users', _('Users')\" &&
+       [ \$(grep -rlx 'sys.path.insert(0, \"/usr/local/lib/simpleos/python\")' /usr/local/bin /usr/local/sbin /usr/local/lib/simpleos | wc -l) -ge 16 ]"
+check "shared Python module: a root helper leaves __pycache__ in /usr/local (#198, #99)" \
+      "printf 'pmstatus:x:50:x\\n' | /usr/local/lib/simpleos/progress-filter apt >/dev/null 2>&1; [ -z \"\$(find /usr/local/lib/simpleos/python -name __pycache__)\" ]"
+pb=$(mktemp -d); mkdir -p "$pb/bin/__pycache__" "$pb/lib/simpleos/__pycache__"
+touch "$pb/bin/simpleos-calendar" "$pb/bin/__pycache__/simpleos-calendar.cpython-311.pyc" "$pb/lib/simpleos/__pycache__/x.pyc"
+env -i SIMPLEOS_LOCAL="$pb" sh /usr/share/simpleos/edition/migrations/system/090-python-bytecode >/dev/null 2>&1 || true
+check "Update to 1.0.7 keeps the bytecode of older images, or removes more (migration 090)" \
+      "[ -x /usr/share/simpleos/edition/migrations/system/090-python-bytecode ] && [ ! -e $pb/bin/__pycache__ ] &&
+       [ ! -e $pb/lib/simpleos/__pycache__ ] && [ -e $pb/bin/simpleos-calendar ]"
+rm -rf "${pb:?}"
+
+# Nothing of the tests in a home folder of the image: /home holds only the live account (a test once left /home/aaron,
+# and an account of that name could never sign in); the tests' logs in /root/.cache are removed
+rm -f /root/.cache/simpleos-*.log 2>/dev/null || true
+check "A test left a folder in /home of the image (only the live account 'simple' belongs there)" \
+      "[ \"\$(ls -A /home)\" = simple ]"
+sh_home=$(mktemp -d); mkdir -p "$sh_home/home/aaron/.cache" "$sh_home/skel/.config"
+touch "$sh_home/home/aaron/.cache/simpleos-report.log" "$sh_home/skel/.bashrc"
+printf 'root:x:0:0::/root:/bin/bash\n' > "$sh_home/passwd"
+env -i SIMPLEOS_HOME="$sh_home/home" SIMPLEOS_PASSWD="$sh_home/passwd" SIMPLEOS_SKEL="$sh_home/skel" SIMPLEOS_TEST=1 \
+    sh /usr/share/simpleos/edition/migrations/system/110-stray-home >/dev/null 2>&1 || true
+check "Update: the image's /home/aaron is not removed (migration 110)" "[ ! -e $sh_home/home/aaron ]"
+mkdir -p "$sh_home/home/aaron/.cache" && touch "$sh_home/home/aaron/.cache/simpleos-report.log"
+printf 'aaron:x:1001:1001:Aaron,,,:%s/home/aaron:/bin/bash\n' "$sh_home" > "$sh_home/passwd"
+out=$(env -i SIMPLEOS_HOME="$sh_home/home" SIMPLEOS_PASSWD="$sh_home/passwd" SIMPLEOS_SKEL="$sh_home/skel" SIMPLEOS_TEST=1 \
+      sh /usr/share/simpleos/edition/migrations/system/110-stray-home 2>&1)
+check "Update: an account 'aaron' with root's home is not repaired (migration 110)" \
+      "printf '%s' \"\$out\" | grep -q 'RUN: chown -R 1001:1001' && [ -e $sh_home/home/aaron/.bashrc ] && [ ! -e $sh_home/home/aaron/.cache/simpleos-report.log ]"
+rm -rf "${sh_home:?}"
+uh_home=$(mktemp -d); mkdir -p "$uh_home/etc/home/olga"
+printf 'root:x:0:0::/root:/bin/bash\npax:x:1000:1000:Pax:/home/pax:/bin/bash\n' > "$uh_home/etc/passwd"
+printf 'sudo:x:27:pax\n' > "$uh_home/etc/group"; printf 'UID_MIN 1000\nUID_MAX 60000\n' > "$uh_home/etc/login.defs"
+check "Users: a new account takes over an existing folder in /home (it could never sign in)" \
+      "printf 'pw\\n' | env SIMPLEOS_USERS_TEST=1 SIMPLEOS_USERS_ETC=$uh_home/etc SIMPLEOS_USERS_CALLER=pax /usr/local/sbin/simpleos-users-helper --create olga Olga standard >/dev/null 2>&1; [ \$? -eq 6 ] &&
+       printf 'pw\\n' | env SIMPLEOS_USERS_TEST=1 SIMPLEOS_USERS_ETC=$uh_home/etc SIMPLEOS_USERS_CALLER=pax /usr/local/sbin/simpleos-users-helper --create max Max standard >/dev/null 2>&1"
+rm -rf "${uh_home:?}"
+
