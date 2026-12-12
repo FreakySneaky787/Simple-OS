@@ -8,6 +8,40 @@
 > [ROADMAP](ROADMAP.md#123--cleanup-before-the-port) and the
 > [milestone 1.2.3](https://github.com/FreakySneaky787/Simple-OS/milestone/15). Pull requests go here.
 
+<!-- simpleos-next-branch: the progress of 1.2.3 on this branch – remove it together with the notice above. -->
+<details>
+<summary><b>1.2.3 so far – what is already done on <code>next</code></b> (updated 2026-12-12)</summary>
+
+A cleanup release: the same behavior, except the few points marked *visible*. One commit per item, each one checked
+with `tools/verify-local.sh` (the whole verify hook in about 3 minutes, without an ISO build) and with a broken copy of
+the change that the new checks must catch.
+
+**Tests and tools**
+- #222 (part 1): the verify hook (about 5,900 lines) is split into `tests/verify/NN-topic.sh`, joined at build time;
+  the program list check can fail again, checks that repeated another one are gone.
+- `tools/verify-local.sh`: run the verify hook against the last build's system, optionally compared with another
+  commit (`--baseline HEAD`) – see [DEVELOPING](docs/DEVELOPING.md).
+- #197, #205: Python tools are loaded with `exec_module` (`load_module` is gone in Python 3.15); the hook uses the
+  functions of `simpleos-system-setup` instead of cutting out line ranges.
+
+**One shared Python module** (`lib/simpleos/python/simpleos`, #198, #199) instead of copies in 16 tools:
+translations, the version, Wi-Fi (the Control Center no longer loads the whole Setup Wizard), running a program,
+notifications, the live-session test, the `.desktop` folders, the settings folder. *Visible:* SOS Bridge's
+notifications are no longer hidden by the battery filter, the Search finds Flatpak apps in every session, one rule
+for "is this the live session?" everywhere, the Setup Wizard follows `XDG_CONFIG_HOME` like the other tools.
+
+**Fixes**
+- #195: no more CSS error message from every GTK app (the accent colors).
+- #196: the Setup Wizard's buttons are greyed out while it installs.
+- #206: English texts in the shell tools without one `gettext` process each (300 texts: 355 ms → 24 ms).
+- #210: Control Center → Display names the screens the same way in German and French as in English.
+- #192 (*visible*): in the Apps launcher, "Dateien" / "files" / "fichiers" find the file manager, and Enter on text
+  that matches no program opens the search with it instead of the error "Failed to execute" (a small Rofi patch).
+
+**Still to do:** the rest of #222 (each part in its own sandbox, faster), the
+other issues of the milestone, then a test ISO with tests in a VM and on real hardware.
+</details>
+
 <p align="center"><img src="docs/sos-banner.png" alt="SOS – Simple Operating System. Keep it Simple." width="100%"></p>
 
 **A fast, calm Linux desktop based on Debian 12. It sets itself up, updates itself, and you never need a terminal.**

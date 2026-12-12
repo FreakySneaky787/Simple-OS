@@ -133,8 +133,9 @@ every release – and only after `publish`, because the links point to the new r
   - Docs that are already true for the published edition (website links, issue forms) may go to `main` directly.
   - `next` says what it is: it carries the version of the coming release (`./tools/release.sh version 1.1.1`, with its
     "What's new" notes – test ISOs from `next` show "Simple OS 1.1.1"), and a notice at the top of `README.md`
-    (marker `simpleos-next-branch`). Before the release: write `RELEASE_NOTES.md` for it and remove the notice –
-    `./tools/release.sh publish` refuses otherwise. When `next` starts the following release, both come back.
+    with a list of what is already done (marker `simpleos-next-branch`; update the list with the work). Before the
+    release: write `RELEASE_NOTES.md` for it (the list helps) and remove both – `./tools/release.sh publish` refuses
+    otherwise. When `next` starts the following release, both come back.
   - Merging a hotfix (`main`) into `next` conflicts in `usr/lib/os-release`, the installer branding and `whats-new`:
     keep `next`'s version, and add the hotfix's notes to its "What's new" if they matter.
 - `trixie` – Simple OS 2.0 "Rigi" on Debian 13 (ROADMAP "2.0"). Merge `main` into it regularly so fixes are not lost.
