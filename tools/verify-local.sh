@@ -10,7 +10,8 @@
 # or no failure at all. --rebuild makes the image again from build/chroot (after a new ISO build).
 # Logs: build/verify-local/{current,baseline}.log.
 #
-# Limits: the image is the last build's, not the new one – a check of something only a hook (00–17) or a new package
+# The hooks an update runs again ("Re-run on Simple OS updates": 00 07 09 10 11 14 17) run first, from the tree.
+# Limits: the image is the last build's, not the new one – a check of something only another hook or a new package
 # would put there fails here, and these always fail because the edition package is not rebuilt and the container has
 # no EFI: "edition: …" (3 checks) and "Secure Boot: …" (2). Do not run two at once: once, under load, the hook died
 # with a shell syntax error that never came back without load.
@@ -49,6 +50,9 @@ run() {
     sed -i 's/^set -e$/set +e/' "$tree/hook"   # go on after a failed command, report every check
     podman run --rm --network=none -v "$tree:/src:ro,Z" "$IMAGE" /bin/sh -c '
         cp -a /src/config/includes.chroot/. / 2>/dev/null
+        for h in /src/config/hooks/live/*.hook.chroot; do   # the hooks an update runs again (idempotent, HOOK_MARK)
+            grep -q "Re-run on Simple OS updates" "$h" && sh "$h" >/dev/null 2>&1
+        done
         find /usr/local -name __pycache__ -prune -exec rm -rf {} + 2>/dev/null
         cd /tmp && timeout 1200 sh /src/hook' > "$out/$1.log" 2>&1 || true
     grep -a '^SIMPLEOS VERIFY FAILED' "$out/$1.log" | sort > "$work/$1.fail" || true
