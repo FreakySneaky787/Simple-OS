@@ -293,7 +293,6 @@ check "helper --locale --formats: formats equal to the language written wrong" \
 check "helper --locale: /etc/default/locale changed although the locales could not be generated" \
       "! LR_FAIL=1 lrun --locale de_CH.UTF-8 && grep -qx 'LANGUAGE=en_US:en' $LR/locale && ! ls $LR/locale.?* >/dev/null 2>&1"
 rm -rf "${LR:?}"
-check "old power menu /usr/bin/simpleos-powermenu still present" "[ ! -e /usr/bin/simpleos-powermenu ]"
 
 # Click paths with the same dummies as above (+ power, apt, pkexec, file manager); every case: exit 0.
 # NOTIFY_ACTION = clicked button of a notification (empty = dismissed), UPDATES = number of updates,

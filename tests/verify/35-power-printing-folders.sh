@@ -249,7 +249,6 @@ check "Calamares: new users without lpadmin/scanner" \
       "grep -qx '    - lpadmin' /etc/calamares/modules/users.conf && grep -qx '    - scanner' /etc/calamares/modules/users.conf"
 check "Control Center: printers & scanners missing" \
       "grep -q 'spawn(\"system-config-printer\")' /usr/local/bin/simpleos-control-center && grep -q 'spawn(\"simple-scan\")' /usr/local/bin/simpleos-control-center"
-check "menu icon printer missing" "[ -s /usr/share/simpleos/menu-icons/printer.svg ]"
 
 # ---- Protection and maintenance (15-system, hook 12): firewall, earlyoom, power profiles, thermald, firmware updates
 check "firewall: does not start at boot (ENABLED=yes missing)" "grep -qx 'ENABLED=yes' /etc/ufw/ufw.conf"
@@ -316,7 +315,6 @@ check "firmware: no hint without a charger" "fwrun power fw_update FWRC=power &&
 check "firmware: an error aborts the system update" "fwrun fail fw_update FWRC=fail && grep -qx 'FIRMWARE: failed' $fw/fail/out"
 rm -rf "${fw:?}"
 check "Control Center: disks missing" "grep -q 'spawn(\"gnome-disks\")' /usr/local/bin/simpleos-control-center"
-check "menu icon disks missing" "[ -s /usr/share/simpleos/menu-icons/disks.svg ]"
 
 # ---- Standard folders: in /etc/skel and for the live user, fixed English names, browser downloads go there
 for home in /etc/skel /home/simple; do

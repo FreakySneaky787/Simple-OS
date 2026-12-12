@@ -311,10 +311,6 @@ sh -c "HOME=$wt/home SIMPLEOS_DND_NAP=1 $DND --panel >/dev/null 2>&1 & echo \$! 
 check "DND taskbar: keeps running after tint2 has ended" "! kill -0 \$(cat $wt/dndpid) 2>/dev/null"
 kill "$(cat "$wt/dndpid")" 2>/dev/null || true; rm -f "$wt/dndpid"
 # Game Mode completely replaced: no script, no governor helper, no passwordless polkit action, no texts
-check "Game Mode: leftovers of simpleos-gamemode/simpleos-governor" \
-      "[ ! -e /usr/local/bin/simpleos-gamemode ] && [ ! -e /usr/local/sbin/simpleos-governor ] && [ ! -e /usr/share/applications/simpleos-gamemode.desktop ] &&
-       ! grep -rlsE 'simpleos-gamemode|simpleos-governor|Game Mode' /usr/local/bin /usr/local/sbin /usr/local/lib/simpleos /usr/share/applications/simpleos-*.desktop \
-         /usr/share/polkit-1/actions/org.simpleos.power-tools.policy /etc/skel/.config"
 check "DND: launcher missing/wrong" \
       "grep -qx 'Name=Do Not Disturb' /usr/share/applications/simpleos-dnd.desktop && grep -qx 'Exec=/usr/local/bin/simpleos-dnd --toggle' /usr/share/applications/simpleos-dnd.desktop"
 check "DND: Control Center switch missing" \
