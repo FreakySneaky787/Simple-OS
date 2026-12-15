@@ -374,7 +374,7 @@ install_edition_pkgs() {
 # the Noto CJK font. Nothing for plain English (en_US).
 # Debian names the packages <prefix>-<language>-<country> (hunspell-de-de, firefox-esr-l10n-pt-br) or <prefix>-<language>.
 sys_locale() {
-    _l=$(sed -n 's/^LANG=//p' "${SIMPLEOS_LOCALE_FILE:-/etc/default/locale}" 2>/dev/null | head -n 1 | tr -d "\"'")
+    _l=$(sos_locale_var LANG)
     _l=${_l%%.*}
     _l=${_l%%@*}
     case "$_l" in ""|C|POSIX) return 1 ;; esac

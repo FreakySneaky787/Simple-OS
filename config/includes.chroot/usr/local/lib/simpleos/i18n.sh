@@ -8,9 +8,16 @@
 # the texts by "_t".
 TEXTDOMAIN=simpleos
 export TEXTDOMAIN
+# sos_locale_var KEY [FILE]: one value of /etc/default/locale (test: SIMPLEOS_LOCALE_FILE) without quotes; the last
+# line wins, like pam_env and ". /etc/default/locale" (#206: the one reader for i18n.sh, the root helper and the login
+# screen)
+# (sed alone: i18n.sh runs at the start of every shell tool, also where PATH has nothing else)
+sos_locale_var() {
+    sed -n -e "/^$1=/{s/^$1=//;h;}" -e "\${x;s/[\"']//g;p;}" "${2:-${SIMPLEOS_LOCALE_FILE:-/etc/default/locale}}" 2>/dev/null
+}
 SOS_LANG=${LANG:-}
 case "$SOS_LANG" in
-    ""|C|C.*|POSIX) SOS_LANG=$(sed -n 's/^LANG="\{0,1\}\([^"]*\)"\{0,1\}$/\1/p' "${SIMPLEOS_LOCALE_FILE:-/etc/default/locale}" 2>/dev/null | head -n 1) ;;
+    ""|C|C.*|POSIX) SOS_LANG=$(sos_locale_var LANG) ;;
 esac
 # Root helpers (no LANG): our Python filters (progress-filter) find the language through LANGUAGE; C programs ignore it
 # without a LANG, so apt's and dpkg's output – which the helpers read – stays English

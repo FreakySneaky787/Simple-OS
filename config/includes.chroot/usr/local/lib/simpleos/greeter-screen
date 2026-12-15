@@ -10,16 +10,16 @@
 # Scale of the login/lock screen on screens with many pixels (#41): the automatic value of simpleos-scale (nobody is
 # signed in yet, so no personal setting) as the greeter's xft-dpi and cursor size, in its own conf.d file – none at 100 %.
 # Never an error: a failing script must not stop the login.
-# Tests: SIMPLEOS_DEFAULT_LOCALE (instead of /etc/default/locale), SIMPLEOS_GREETER_CONFD (the conf.d folder),
+# Tests: SIMPLEOS_LOCALE_FILE (instead of /etc/default/locale), SIMPLEOS_GREETER_CONFD (the conf.d folder),
 # SIMPLEOS_DATE_FORMATS (the helper), SIMPLEOS_SCALE (simpleos-scale).
 PATH=/usr/bin:/bin
 command -v xset >/dev/null && xset s 120 120 +dpms dpms 120 120 120 2>/dev/null
 
-LOCALE_FILE=${SIMPLEOS_DEFAULT_LOCALE:-/etc/default/locale}
 CONFD=${SIMPLEOS_GREETER_CONFD:-/etc/xdg/lightdm/lightdm-gtk-greeter.conf.d}
 DATE_FORMATS=${SIMPLEOS_DATE_FORMATS:-/usr/local/lib/simpleos/date-formats}
 SCALE=${SIMPLEOS_SCALE:-/usr/local/bin/simpleos-scale}
-locale_var() { sed -n "s/^$1=\"\{0,1\}\([^\"]*\)\"\{0,1\}\$/\1/p" "$LOCALE_FILE" 2>/dev/null | tail -n 1; }
+# sos_locale_var of i18n.sh (#206), in a subshell: sourcing it as root without LANG would export LANGUAGE here
+locale_var() { (. /usr/local/lib/simpleos/i18n.sh 2>/dev/null && sos_locale_var "$1"); }
 clock() {
     lang=$(locale_var LANG) lc_time=$(locale_var LC_TIME)
     short=$(env -i PATH="$PATH" LANG="${lang:-C}" LC_TIME="${lc_time:-${lang:-C}}" "$DATE_FORMATS" 2>/dev/null |

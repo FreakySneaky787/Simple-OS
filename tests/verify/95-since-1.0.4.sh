@@ -28,7 +28,7 @@ check "greeter-screen: error exit stops the login" "env -i PATH=/nonexistent SIM
 printf '#!/bin/sh\ncase "$LC_TIME" in de_CH*) echo "short=%%a, %%-d. %%b" ;; *) echo "short=%%a, %%b %%-d" ;; esac\n' > "$gk/df"
 chmod 0755 "$gk/df"
 printf 'LANG=en_US.UTF-8\nLC_TIME="de_CH.UTF-8"\n' > "$gk/locale"
-gsrun() { rm -rf "$gk/confd"; env -i SIMPLEOS_GREETER_CONFD="$gk/confd" SIMPLEOS_DEFAULT_LOCALE="$1" SIMPLEOS_DATE_FORMATS="${2:-$gk/df}" /bin/sh $GS; }
+gsrun() { rm -rf "$gk/confd"; env -i SIMPLEOS_GREETER_CONFD="$gk/confd" SIMPLEOS_LOCALE_FILE="$1" SIMPLEOS_DATE_FORMATS="${2:-$gk/df}" /bin/sh $GS; }
 check "greeter-screen: the login screen's clock not in the order of the system language (LC_TIME de_CH)" \
       "gsrun $gk/locale && grep -qx 'clock-format=%a, %-d. %b   %H:%M' $gk/confd/50-simpleos-clock.conf && grep -qx '\[greeter\]' $gk/confd/50-simpleos-clock.conf"
 check "greeter-screen: without a system language / without the helper no clock (US form of before)" \
@@ -36,11 +36,21 @@ check "greeter-screen: without a system language / without the helper no clock (
        gsrun $gk/locale $gk/missing && grep -qx 'clock-format=%a, %b %-d   %H:%M' $gk/confd/50-simpleos-clock.conf"
 check "greeter-screen: the clock file is rewritten at every start although nothing changed" \
       "gsrun $gk/locale && touch -d '2020-01-01' $gk/confd/50-simpleos-clock.conf &&
-       env -i SIMPLEOS_GREETER_CONFD=$gk/confd SIMPLEOS_DEFAULT_LOCALE=$gk/locale SIMPLEOS_DATE_FORMATS=$gk/df /bin/sh $GS &&
+       env -i SIMPLEOS_GREETER_CONFD=$gk/confd SIMPLEOS_LOCALE_FILE=$gk/locale SIMPLEOS_DATE_FORMATS=$gk/df /bin/sh $GS &&
        [ \$(stat -c %Y $gk/confd/50-simpleos-clock.conf) -lt 1600000000 ]"
 check "LightDM: clock-format in lightdm-gtk-greeter.conf (read last, it beats the language order of greeter-screen)" \
       "! grep -q '^clock-format' /etc/lightdm/lightdm-gtk-greeter.conf && [ ! -e /etc/xdg/lightdm/lightdm-gtk-greeter.conf.d/50-simpleos-clock.conf ]"
 rm -rf "${gk:?}"
+# #206: one reader of /etc/default/locale – the last line wins (like pam_env), quotes go, LANGUAGE= is not LANG=; the
+# shell (i18n.sh) and the Python tools (simpleos.syslocale) agree
+lf=$(mktemp); printf 'LANG="de_DE.UTF-8"\nLANGUAGE=de\nLANG='"'"'fr_FR.UTF-8'"'"'\nLC_TIME=de_CH.UTF-8\n' > "$lf"
+check "i18n.sh / simpleos.syslocale: /etc/default/locale read differently (#206)" \
+      "[ \"\$(env -i sh -c '. /usr/local/lib/simpleos/i18n.sh; echo \"\$(sos_locale_var LANG $lf)|\$(SIMPLEOS_LOCALE_FILE=$lf sos_locale_var LC_TIME)|\$(sos_locale_var LC_PAPER $lf)\"')\" = 'fr_FR.UTF-8|de_CH.UTF-8|' ] &&
+       env -i SIMPLEOS_LOCALE_FILE=$lf python3 -B -c \"import sys; sys.path.insert(0, '/usr/local/lib/simpleos/python')
+from simpleos.syslocale import value
+assert (value('LANG'), value('LC_TIME', '$lf'), value('LC_PAPER')) == ('fr_FR.UTF-8', 'de_CH.UTF-8', ''), value('LANG')\" &&
+       [ \"\$(env -i SIMPLEOS_LOCALE_FILE=$lf sh -c '. /usr/local/lib/simpleos/i18n.sh; echo \$SOS_LANG')\" = fr_FR.UTF-8 ]"
+rm -f "$lf"
 check "Control Center: lock switch missing" "grep -q '\"--lock\"' /usr/local/bin/simpleos-control-center"
 for pkg in git xss-lock; do
     check "package $pkg missing (package list)" "dpkg -s $pkg >/dev/null 2>&1"

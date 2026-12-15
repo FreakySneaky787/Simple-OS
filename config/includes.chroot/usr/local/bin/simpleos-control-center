@@ -55,6 +55,7 @@ from simpleos.i18n import _  # noqa: E402  translations (#43): the system langua
 from simpleos.desktop import app_dirs, read_desktop  # noqa: E402  .desktop files: folders (Flatpak included) and keys
 from simpleos.live import is_live as live_session  # noqa: E402  same rule as simpleos-live --check, no process
 from simpleos.log import log_path  # noqa: E402  ~/.cache/<tool>.log, XDG_CACHE_HOME honoured
+from simpleos import syslocale  # noqa: E402  /etc/default/locale, read like i18n.sh
 from simpleos.os_release import version as os_version  # noqa: E402
 from simpleos import network  # noqa: E402  Wi-Fi page (#199)
 from simpleos.run import run as cmd  # noqa: E402  a command, never an exception
@@ -626,14 +627,7 @@ def locales():
 def system_locale():
     """(language, formats) of the system (/etc/default/locale): LANG and LC_TIME (the installer and the helper write
     all format variables alike); nothing set -> en_US.UTF-8 like the image"""
-    vals = {}
-    try:
-        for line in LOCALE_FILE.read_text(errors="replace").splitlines():
-            k, sep, v = line.partition("=")
-            if sep and re.fullmatch(r"[A-Z_]+", k.strip()):
-                vals[k.strip()] = v.strip().strip("\"'")
-    except OSError:
-        pass
+    vals = syslocale.read(LOCALE_FILE)
     lang = vals.get("LANG") or "en_US.UTF-8"
     return lang, vals.get("LC_TIME") or lang
 

@@ -16,6 +16,8 @@ SIMPLEOS_SETUP_LIB=1
 PATH=$_sl_path; set +u; unset SIMPLEOS_SETUP_LIB _sl_path
 APT_STAMP= REBOOT_FLAG=
 _t() { printf '%s' "$1"; }
+# the real one from i18n.sh (sourced in a subshell: as root without LANG it would export LANGUAGE into the hook)
+sos_locale_var() { (. /usr/local/lib/simpleos/i18n.sh && sos_locale_var "$@"); }
 SLIB
 # set -e ends the hook at any failing command outside check() – without a word in build.log (1.2.2: twice). Say so.
 verify_done=0

@@ -203,7 +203,7 @@ check "taskbar: size Large not higher with a bigger clock, or not exactly back w
        HOME=$HS/tb sh -c '. /usr/local/lib/simpleos/common.sh; SOS_CORNER=1 sos_position' | grep -q 'y-offset: -60px'"
 # Login/lock screen: the automatic value (greeter-screen), at 200 % GTK twice as big (greeter-wrapper)
 printf '#!/bin/sh\necho "$HS_P"\n' > "$HS/bin/rec"; chmod 0755 "$HS/bin/rec"
-gsx() { HS_P=$1 SIMPLEOS_SCALE=$HS/bin/rec SIMPLEOS_GREETER_CONFD=$HS/gconf SIMPLEOS_DEFAULT_LOCALE=/nonexistent \
+gsx() { HS_P=$1 SIMPLEOS_SCALE=$HS/bin/rec SIMPLEOS_GREETER_CONFD=$HS/gconf SIMPLEOS_LOCALE_FILE=/nonexistent \
        SIMPLEOS_DATE_FORMATS=/bin/true /usr/local/lib/simpleos/greeter-screen; }
 check "login screen: text not bigger at 200 % or the file left at 100 % (greeter-screen)" \
       "gsx 200 && grep -qx 'xft-dpi=192' $HS/gconf/50-simpleos-scale.conf && grep -qx 'cursor-theme-size=48' $HS/gconf/50-simpleos-scale.conf &&
