@@ -260,6 +260,25 @@ SPT
 check "sos_progress_run: runs a shell function into the window, its exit code, output and stderr (log) come back" \
       "rm -rf $wt/prog/o; mkdir -p $wt/prog/o; OUT=$wt/prog/o WIN=$wt/prog/win sh $wt/prog/sp.sh"
 
+# simpleos.failure (#204): the one list "why did the installation fail" of Software Store, Software Center, SOS Bridge,
+# Software Updates and the Setup Wizard – every phrase the five old lists knew, case ignored, space before network,
+# and Flatpak's permission list ("network") is no failure
+check "simpleos.failure.reason: a phrase of the old lists is not recognized (or the permission list counts)" "python3 -B -c \"import sys; sys.path.insert(0, '/usr/local/lib/simpleos/python'); from simpleos.failure import reason
+cases = {'error: min-free-space': 'space', 'No space left on device': 'space', 'Not enough space': 'space',
+         'E: You don\\\\'t have enough free space in /var/cache/apt/archives/.': 'space', 'not enough disk space': 'space',
+         'Could not resolve host: dl.flathub.org': 'network', 'Temporary failure resolving deb.debian.org': 'network',
+         'E: Failed to fetch http://deb.debian.org/x': 'network', 'Unable to connect to x': 'network',
+         'Failed to connect to y': 'network', 'Timeout was reached': 'network', 'Network is unreachable': 'network',
+         'Error executing command as another user: Request dismissed': 'auth', 'Not authorized': 'auth',
+         'E: Could not get lock /var/lib/dpkg/lock-frontend': 'lock', 'error: No remote refs found for flathub': 'flathub',
+         'Permissions: ipc, network, wayland\nerror: something else': None, '': None}
+bad = {t: (reason(t), w) for t, w in cases.items() if reason(t) != w}
+assert not bad, bad
+assert reason('Permissions: network\nerror: No space left on device') == 'space'\""
+check "progress-filter --reason: the shell tools get the same answer" \
+      "[ \"\$(printf 'E: Failed to fetch x\n' | /usr/local/lib/simpleos/progress-filter --reason)\" = network ] &&
+       [ -z \"\$(printf 'all fine\n' | /usr/local/lib/simpleos/progress-filter --reason)\" ]"
+
 # ---- Refresh rate: without an own setting, at login the highest rate of the current resolution (otherwise Xorg
 #      takes the preferred mode, 60 Hz on many 120/144/165 Hz monitors); an own setting takes precedence
 DSP=/usr/local/bin/simpleos-display

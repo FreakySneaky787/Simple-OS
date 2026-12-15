@@ -249,9 +249,14 @@ install_updates() {
                 sos_notify "$(_t 'Your system is up to date.')"
             fi ;;
         126|127) sos_notify "$(_t 'No password entered – nothing was changed.')" ;;
-        *)  # the cause instead of always "internet": space, network, otherwise the log
+        *)  # the cause instead of always "internet": space, network, otherwise the log. The keywords: the one list
+            # of all tools (simpleos/failure.py, #204)
             case "$log" in
-                *"NOSPACE: "*)   # checked before installing (#91): "NOSPACE: <path> <needed MB> <free MB>"
+                *"NOSPACE: "*) why=nospace ;;
+                *) why=$(printf '%s\n' "$log" | /usr/local/lib/simpleos/progress-filter --reason 2>/dev/null) ;;
+            esac
+            case "$why" in
+                nospace)   # checked before installing (#91): "NOSPACE: <path> <needed MB> <free MB>"
                     # shellcheck disable=SC2046
                     set -- $(printf '%s\n' "$log" | sed -n 's/^NOSPACE: //p' | head -n 1)
                     if [ "${1:-}" = /boot ]; then
@@ -262,11 +267,11 @@ install_updates() {
                     if sos_ask "$SOS_TITLE" "$text" "$(_t 'Open Storage Cleaner')"; then
                         command -v simpleos-cleaner >/dev/null && simpleos-cleaner >/dev/null 2>&1 &
                     fi ;;
-                *"No space left"*|*"not enough free space"*|*"min-free-space"*|*"You don't have enough free space"*)
+                space)
                     sos_notify "$(_t 'Some updates could not be installed: not enough free disk space. Free up space with the Storage Cleaner and try again.')" critical ;;
-                *"Temporary failure resolving"*|*"Could not resolve"*|*"Failed to fetch"*|*"Could not connect"*|*"Network is unreachable"*)
+                network)
                     sos_notify "$(_t 'Some updates could not be installed: no internet connection. Check your network and try again from Menu → Tools → Software Updates.')" critical ;;
-                *"Could not get lock"*|*"Unable to acquire"*|*"is locked by another process"*)
+                lock)
                     sos_notify "$(_t 'Some updates could not be installed: another installation was still running. Try again in a few minutes.')" critical ;;
                 *)  # send the first apt/dpkg error line along instead of only pointing to the log; if a restart is
                     # pending (new kernel), often only a restart helps

@@ -31,6 +31,7 @@ from simpleos.i18n import _, N_  # noqa: E402  translations (#43): the system la
 from simpleos.paths import config_dir, wizard_done  # noqa: E402  $XDG_CONFIG_HOME/simpleos, else ~/.config/simpleos
 from simpleos.desktop import app_dirs  # noqa: E402  .desktop files: folders (Flatpak included) and keys
 from simpleos.live import is_live  # noqa: E402  same rule as simpleos-live --check, no process
+from simpleos import failure  # noqa: E402  why an installation failed: one keyword list (#204)
 
 CONFIG_DIR = config_dir()
 FLAG = wizard_done()
@@ -991,14 +992,12 @@ def remaining_text(pct, t0):
 
 def failure_text(lines):
     """Error message by the actual cause – before, every error was "Check your internet connection"."""
-    text = "\n".join(lines).lower()
+    why = failure.reason("\n".join(lines))     # the one keyword list (#204)
     again = _(" Run the wizard again from Menu → Help → Setup Wizard.")
-    if ("not enough free space" in text or "min-free-space" in text or "no space left" in text
-            or "not enough disk space" in text):
+    if why == "space":
         return (_("Some software could not be installed: not enough free space. In Live mode, apps are kept in "
                 "memory – install Simple OS first.") + again)
-    if any(k in text for k in ("could not resolve", "temporary failure resolving", "failed to fetch",
-                               "could not connect", "network is unreachable", "timeout was reached")):
+    if why == "network":
         return _("Some software could not be installed: no internet connection. Check your network.") + again
     return _("Some software could not be installed (details below).") + again
 

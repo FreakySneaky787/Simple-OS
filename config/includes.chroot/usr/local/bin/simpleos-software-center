@@ -31,6 +31,7 @@ sys.path.insert(0, "/usr/local/lib/simpleos/python")
 from simpleos.i18n import _, N_  # noqa: E402  translations (#43): the system language, else English
 from simpleos.notify import notify as send  # noqa: E402  category x-simpleos (dunst battery filter)
 from simpleos.run import run  # noqa: E402  a command, never an exception
+from simpleos import failure  # noqa: E402  why an installation failed: one keyword list (#204)
 
 HELPER = "/usr/local/sbin/simpleos-system-setup"
 FP_PROGRESS = "/usr/local/lib/simpleos/flatpak-progress"
@@ -182,19 +183,16 @@ def free_mb(path="/var/lib/flatpak"):
 
 def explain(rc, output):
     """Errors in plain language"""
-    text = output.lower()
-    if rc == 126 or "dismissed" in text or "not authorized" in text:
+    why = failure.reason(output)       # the one keyword list (#204)
+    if rc == 126 or why == "auth":
         return _("No password entered – nothing was installed.")
     if rc == 127:
         return _("This could not start (a required program is missing).")
-    # Space first; do NOT search for "network" – Flatpak lists the app's permissions on every installation
-    # (almost always "network"), otherwise every error would be "no internet"
-    if "min-free-space" in text or "no space left" in text or ("space" in text and "not enough" in text):
+    if why == "space":
         return _("Not enough free space. In Live mode, apps are kept in memory – install Simple OS first.")
-    if any(k in text for k in ("could not resolve", "unable to connect", "could not connect", "temporary failure",
-                               "network is unreachable", "timeout was reached")):
+    if why == "network":
         return _("No internet connection. Check your network and try again.")
-    if "no remote" in text or "flathub" in text and "not found" in text:
+    if why == "flathub":
         return _("Flathub is not set up on this computer.")
     return _("Something went wrong. Please try again later.")
 

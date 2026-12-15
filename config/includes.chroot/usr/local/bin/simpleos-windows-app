@@ -58,6 +58,7 @@ from simpleos.notify import ask as notify_ask, notify  # noqa: E402  category x-
 from simpleos.live import is_live  # noqa: E402  same rule as simpleos-live --check, no process
 from simpleos import log as _log  # noqa: E402  ~/.cache/<tool>.log, XDG_CACHE_HOME honoured
 from simpleos import progress  # noqa: E402  the progress window, fed through a file (#203)
+from simpleos import failure  # noqa: E402  why an installation failed: one keyword list (#204)
 
 APP = "com.usebottles.bottles"
 EXPORTS = "/var/lib/flatpak/exports/share/applications"
@@ -690,13 +691,12 @@ def install():
         feed.exit(rc)
     if rc == 0 and bottles_installed():
         return True, ""
-    joined = "".join(text)
-    if any(k in joined for k in ("min-free-space", "No space left", "not enough space", "Not enough space")):
+    why = failure.reason("".join(text))      # the one keyword list (#204)
+    if why == "space":
         return False, _("Not enough free space to install SOS Bridge.")
-    if any(k in joined for k in ("Could not resolve", "Could not connect", "Timeout was reached",
-                                 "Network is unreachable", "Failed to connect")):
+    if why == "network":
         return False, _("Flathub can't be reached. Check your internet connection and try again.")
-    if "Not authorized" in joined or "not allowed" in joined:
+    if why == "auth":
         return False, _("Installing apps needs an administrator's password.")
     return False, _('SOS Bridge could not be installed. Details: {LOG}').format(LOG=LOG)
 

@@ -4,6 +4,8 @@
     flatpak install --system -y flathub APP 2>&1 | progress-filter flatpak
     apt-get -o APT::Status-Fd=3 … 3>&1 1>&2   | progress-filter apt [--dl FROM TO] [--inst FROM TO] [--updates N]
     timeshift --create … 2>&1                 | progress-filter timeshift
+    printf '%s' "$output"                     | progress-filter --reason   (space, network, auth, lock, flathub or
+                                                                           an empty line: simpleos/failure.py, #204)
 
 Output: "PROGRESS: <percent> [<rest>]" and "STAGE: <text>", immediately and one by one (flush). All other lines pass
 through unchanged (error texts!), repetitions only once.
@@ -287,8 +289,13 @@ class Filter:
 
 
 def main(argv):
+    if argv[1:2] == ["--reason"]:     # why it failed (simpleos/failure.py) – for the shell tools, #204
+        from simpleos.failure import reason
+        print(reason(sys.stdin.read()) or "")
+        return 0
     if len(argv) < 2 or argv[1] not in ("flatpak", "apt", "timeshift"):
-        print("Usage: progress-filter flatpak|apt|timeshift [--dl A B] [--inst A B] [--updates N]", file=sys.stderr)
+        print("Usage: progress-filter flatpak|apt|timeshift [--dl A B] [--inst A B] [--updates N] | --reason",
+              file=sys.stderr)
         return 2
     f = Filter(argv[1], argv[2:])
     rest = b""

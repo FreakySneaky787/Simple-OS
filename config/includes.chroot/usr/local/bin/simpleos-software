@@ -106,10 +106,9 @@ if [ "$rc" -eq 0 ] && flatpak info "$APP" >/dev/null 2>&1; then
     setsid -f flatpak run "$APP" "$@" >/dev/null 2>&1
     exit 0
 fi
-case "$out" in
-    *min-free-space*|*"No space left"*|*"not enough space"*|*"Not enough space"*)
-        fail "$(_t 'Not enough free space to install the Software Store. In Live mode, install Simple OS first.')" ;;
-    *"Could not resolve"*|*"Could not connect"*|*"Timeout was reached"*|*"Network is unreachable"*|*"Failed to connect"*)
-        fail "$(_t "Flathub can't be reached. Check your internet connection and try again.")" ;;
+# why: the one keyword list (simpleos/failure.py, #204)
+case "$(printf '%s\n' "$out" | /usr/local/lib/simpleos/progress-filter --reason 2>/dev/null)" in
+    space)   fail "$(_t 'Not enough free space to install the Software Store. In Live mode, install Simple OS first.')" ;;
+    network) fail "$(_t "Flathub can't be reached. Check your internet connection and try again.")" ;;
 esac
 fail "$(_t 'The Software Store could not be installed. Details: ~/.cache/simpleos-software.log')"
