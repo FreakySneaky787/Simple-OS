@@ -19,17 +19,14 @@ the window stays open until something is started.
                                       launcher's text that matched no program (patched Rofi, tools/rofi, #192)
 Tests: SIMPLEOS_SEARCH_ROOT replaces the searched folder ($HOME).
 """
-import ast
 import math
 import operator
 import os
 import re
-import shlex
 import shutil
 import subprocess
 import sys
 import time
-from decimal import ROUND_HALF_UP, Decimal
 from pathlib import Path
 
 sys.dont_write_bytecode = True  # the shared module (#198): no __pycache__ in /usr/local (#99)
@@ -83,11 +80,22 @@ SETTINGS = [
 
 
 # ------------------------------------------------------------------ Calculations (safe, without eval)
-_BIN = {ast.Add: operator.add, ast.Sub: operator.sub, ast.Mult: operator.mul, ast.Div: operator.truediv,
-        ast.FloorDiv: operator.floordiv, ast.Mod: operator.mod, ast.Pow: operator.pow}
-_UNARY = {ast.UAdd: operator.pos, ast.USub: operator.neg}
+# ast and decimal are imported only for a calculation (#216: the start page – every Super tap – does not need them)
+_BIN = _UNARY = None
+
+
+def _ops():
+    global _BIN, _UNARY
+    if _BIN is None:
+        import ast
+        _BIN = {ast.Add: operator.add, ast.Sub: operator.sub, ast.Mult: operator.mul, ast.Div: operator.truediv,
+                ast.FloorDiv: operator.floordiv, ast.Mod: operator.mod, ast.Pow: operator.pow}
+        _UNARY = {ast.UAdd: operator.pos, ast.USub: operator.neg}
+
+
 def _round(x, digits=0):
     """Rounds half up like a pocket calculator (Python's round() gives round(2.5) = 2)."""
+    from decimal import ROUND_HALF_UP, Decimal
     digits = int(digits)
     r = Decimal(repr(x)).quantize(Decimal(1).scaleb(-digits), rounding=ROUND_HALF_UP)
     return int(r) if digits <= 0 else float(r)
@@ -118,6 +126,8 @@ def _check(value):
 
 
 def _eval(node):
+    import ast
+    _ops()
     if isinstance(node, ast.Expression):
         return _eval(node.body)
     if isinstance(node, ast.Constant) and isinstance(node.value, (int, float)) and not isinstance(node.value, bool):
@@ -257,6 +267,7 @@ def calculate(text):
         return None
     py = _decimal_commas(expr).replace("^", "**").replace("×", "*").replace("÷", "/")
     try:
+        import ast
         value = _eval(ast.parse(py, mode="eval"))
     except ZeroDivisionError:
         return _("{expr} – can't divide by zero").format(expr=expr), None
@@ -321,6 +332,7 @@ def launch_app(path):
         if spawn(["gtk-launch", did]):
             return True
     e = read_desktop(path, localized=True)
+    import shlex   # only here: gtk-launch is the usual way (#216: not loaded for every Super tap)
     try:
         argv = [a for a in shlex.split(e.get("Exec", "")) if not re.fullmatch(r"%[fFuUdDnNickvm]", a)]
     except ValueError:

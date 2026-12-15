@@ -128,6 +128,10 @@ check "Rofi: -normal-window (then the always-on-top guarantee would no longer ho
 # ---- 2. Search (simpleos-search): Rofi script protocol directly (ROFI_RETV 0/1/2), apps from test launcher files
 SR=/usr/local/bin/simpleos-search
 check "simpleos-search: Python syntax error" "python3 -c 'import ast, sys; ast.parse(open(sys.argv[1]).read())' $SR"
+check "simpleos-search: the start page (every Super tap) loads the calculator's or the fallback launcher's modules (#216)" \
+      "env -i HOME=$wt/home PATH=/usr/bin:/bin ROFI_RETV=0 python3 -X importtime $SR 2>$wt/imports >/dev/null &&
+       grep -q '| simpleos.desktop\$' $wt/imports && ! grep -qE '\| (ast|decimal|shlex)\$' $wt/imports"
+rm -f "$wt/imports"
 st=$wt/search
 mkdir -p "$st/share/applications" "$st/home/Documents/.secret" "$st/home/Music" "$st/home/Projects/report-site" "$st/home/Pictures"
 printf '[Desktop Entry]\nType=Application\nName=Calculator\nName[de]=Rechner\nKeywords=math;calc;\nIcon=accessories-calculator\nExec=galculator %%F\n' > "$st/share/applications/galculator.desktop"
