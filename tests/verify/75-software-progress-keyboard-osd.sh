@@ -204,6 +204,62 @@ assert 'internet' not in w.failure_text(['org.onlyoffice.desktopeditors permissi
 assert w.remaining_text(2, time.monotonic()) == '' and 'min left' in w.remaining_text(20, time.monotonic() - 240)
 \" 2>/dev/null"
 
+# ---- simpleos.progress (#203): the one way the Python tools start, feed and end the progress window. A dummy window
+#      notes its arguments and, once "EXIT:" arrives, the whole feed
+mkdir -p "$wt/prog"
+cat > "$wt/prog/win" <<'MOCK'
+#!/bin/sh
+printf '%s\n' "$@" > "$OUT/args"
+f=$2
+i=0; while [ $i -lt 100 ] && ! grep -q '^EXIT:' "$f" 2>/dev/null; do sleep 0.05; i=$((i + 1)); done
+cp "$f" "$OUT/feed"
+MOCK
+chmod 0755 "$wt/prog/win"
+PROGPY="import os, sys, subprocess; sys.path.insert(0, '/usr/local/lib/simpleos/python'); from simpleos import progress; progress.PROGRESS = '$wt/prog/win'"
+check "simpleos.progress.run: the command's lines and EXIT reach the window, its exit code comes back, the file is gone" \
+      "rm -rf $wt/prog/o; mkdir -p $wt/prog/o; OUT=$wt/prog/o python3 -c \"$PROGPY
+rc = progress.run(['sh', '-c', 'echo STEP: Working; exit 3'], 'T', 'D', hint='H', app='A', icon='I', prefix='sos-test.')
+assert rc == 3, rc
+feed = open('$wt/prog/o/feed').read().splitlines()
+assert feed == ['STEP: Working', 'EXIT: 3'], feed
+args = open('$wt/prog/o/args').read().splitlines()
+assert args[0] == '--follow' and os.path.basename(args[1]).startswith('sos-test.') and not os.path.exists(args[1]), args
+assert args[2:12] == ['--title', 'T', '--done', 'D', '--hint', 'H', '--app', 'A', '--icon-name', 'I'] and args[12:] == ['--pid', str(os.getpid())], args\""
+check "simpleos.progress.Feed: an error on the way ends the window as failed and removes the file" \
+      "rm -rf $wt/prog/o; mkdir -p $wt/prog/o; OUT=$wt/prog/o python3 -c \"$PROGPY
+try:
+    with progress.Feed('T', 'D') as feed:
+        feed.write('MESSAGE: one')
+        path = feed.path
+        raise OSError('pkexec missing')
+except OSError:
+    pass
+assert open('$wt/prog/o/feed').read().splitlines() == ['MESSAGE: one', 'EXIT: 1'] and not os.path.exists(path)\""
+check "simpleos.progress: without the progress tool no window, the command runs all the same" \
+      "python3 -c \"$PROGPY; progress.PROGRESS = '$wt/none/win'
+with progress.Feed('T', 'D') as feed:
+    rc = subprocess.call(['sh', '-c', 'echo hi'], stdout=feed.file)
+    assert not feed.shown and open(feed.path).read() == 'hi\n'
+    feed.exit(rc)
+assert rc == 0\""
+
+# sos_progress_run (common.sh, #203): the same for the shell tools (Backups, Software Store, Software Updates) – a shell
+# function as the command, empty title = no --title, stderr into the log, the window gets "EXIT: rc"
+cat > "$wt/prog/sp.sh" <<'SPT'
+. /usr/local/lib/simpleos/common.sh
+SOS_PROGRESS_BIN=$WIN SOS_TITLE=App SOS_ICON=ic SOS_LOG=$OUT/log
+f() { echo "STEP: Working"; echo oops >&2; seen=1; return 3; }
+sos_progress_run "" D H f; rc=$?
+[ "$rc" = 3 ] && [ "$SOS_OUT" = "STEP: Working" ] && [ "$SOS_SHOWN" = 1 ] && [ "$seen" = 1 ] || exit 1
+[ "$(cat "$OUT/feed")" = "$(printf 'STEP: Working\nEXIT: 3')" ] && grep -qx oops "$OUT/log" || exit 1
+[ "$(sed -n '1p;3,$p' "$OUT/args" | tr '\n' ' ')" = "--follow --done D --hint H --app App --icon-name ic --pid $$ " ] || exit 1
+[ ! -e "$(sed -n 2p "$OUT/args")" ] || exit 1
+SOS_PROGRESS_BIN=$OUT/none
+sos_progress_run T D H sh -c 'echo hi; exit 0' && [ "$SOS_OUT" = hi ] && [ "$SOS_SHOWN" = 0 ] && ! sos_progress_ok
+SPT
+check "sos_progress_run: runs a shell function into the window, its exit code, output and stderr (log) come back" \
+      "rm -rf $wt/prog/o; mkdir -p $wt/prog/o; OUT=$wt/prog/o WIN=$wt/prog/win sh $wt/prog/sp.sh"
+
 # ---- Refresh rate: without an own setting, at login the highest rate of the current resolution (otherwise Xorg
 #      takes the preferred mode, 60 Hz on many 120/144/165 Hz monitors); an own setting takes precedence
 DSP=/usr/local/bin/simpleos-display

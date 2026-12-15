@@ -58,6 +58,7 @@ from simpleos.log import log_path  # noqa: E402  ~/.cache/<tool>.log, XDG_CACHE_
 from simpleos import syslocale  # noqa: E402  /etc/default/locale, read like i18n.sh
 from simpleos.os_release import version as os_version  # noqa: E402
 from simpleos import network  # noqa: E402  Wi-Fi page (#199)
+from simpleos import progress  # noqa: E402  the progress window, fed through a file (#203)
 from simpleos.run import run as cmd  # noqa: E402  a command, never an exception
 
 # rfkill and iw live in /usr/sbin, which a normal user's PATH on Debian does not contain
@@ -2065,27 +2066,12 @@ def main(argv):
             args = ["--locale", lang] + (["--formats", fmt] if locale_key(fmt) != locale_key(lang) else [])
 
             def work():
-                import tempfile
                 log = log_path("simpleos-language")
                 log.parent.mkdir(parents=True, exist_ok=True)
-                with tempfile.NamedTemporaryFile("w", prefix="simpleos-language.", delete=False) as out:
-                    feed = out.name
-                prog = None
-                if os.access("/usr/local/bin/simpleos-progress", os.X_OK):
-                    prog = subprocess.Popen(["/usr/local/bin/simpleos-progress", "--follow", feed, "--title",
-                                             _("Changing the language"), "--done", _("Language changed"),
-                                             "--hint", _("Sign out to use it"), "--app", _("Control Center"),
-                                             "--icon-name", "preferences-desktop-locale", "--pid", str(os.getpid())],
-                                            stderr=subprocess.DEVNULL)
-                try:
-                    with open(feed, "a") as fo, open(log, "a") as fl:
-                        rc = subprocess.call(["pkexec", HELPER, *args], stdout=fo, stderr=fl)
-                        fo.write(f"EXIT: {rc}\n")
-                finally:
-                    if prog:
-                        prog.wait()
-                    os.unlink(feed)
-                return rc
+                with open(log, "a") as fl:
+                    return progress.run(["pkexec", HELPER, *args], _("Changing the language"), _("Language changed"),
+                                        hint=_("Sign out to use it"), app=_("Control Center"),
+                                        icon="preferences-desktop-locale", stderr=fl, prefix="simpleos-language.")
 
             def done(rc):
                 self.refresh()

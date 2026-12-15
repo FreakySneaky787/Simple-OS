@@ -416,7 +416,8 @@ hcase "$U" "installation fails: the apt error on stderr is in the notification" 
     "UPDATES=1 PKEXEC_RC=1 PKEXEC_ERR=E:_Sub-process_/usr/bin/dpkg_returned_an_error_code_(1)" "0" \
     'grep -q "could not be installed: Sub-process /usr/bin/dpkg returned an error code (1). Details" $S/notify'
 check "simpleos-update: apt/dpkg's stderr goes into the progress window (#120)" \
-      "grep -q 'pkexec \"\$HELPER\" --upgrade >\"\$out\" 2>\"\$err\"' $U && grep -q 'log=\$(cat \"\$out\" \"\$err\"' $U"
+      "grep -qF 'upgrade() { pkexec \"\$HELPER\" --upgrade 2>\"\$err\"; }' $U && grep -qF 'sos_progress_run \"\" ' $U &&
+       grep -qF 'log=\$(printf '\''%s\\n'\'' \"\$SOS_OUT\"; cat \"\$err\"' $U"
 hcase "$U" "installation fails: error line with <, & escaped" "" \
     "UPDATES=1 PKEXEC_RC=1 PKEXEC_OUT=E:_a<b&c" "0" 'grep -q "could not be installed: a&lt;b&amp;c" $S/notify'
 hcase "$U" "installation fails: another installation running" "" \

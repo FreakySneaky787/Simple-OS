@@ -193,25 +193,15 @@ install_updates() {
     # The window follows only the helper's stdout (STEP/STAGE/PROGRESS/…): apt/dpkg write "Unpacking apt (2.6.2) over
     # (2.6.1) ...", "(Reading database ... 45%" to stderr – shown in the window they flickered as the description and moved
     # the bar (#120). stderr goes to its own file; both end up in the log and in $log (error texts for the notification).
-    out=$(mktemp) || out=/dev/null
     err=$(mktemp) || err=/dev/null
-    PROGRESS=/usr/local/bin/simpleos-progress
-    ppid=
-    if [ -x "$PROGRESS" ] && [ "$out" != /dev/null ]; then
-        "$PROGRESS" --follow "$out" --done "$(_t 'Updates installed')" \
-            --hint "$(_t "You can keep working – don't turn off the computer")" --app "$(_t Updates)" \
-            --icon-name system-software-update --pid $$ 2>>"$SOS_LOG" &
-        ppid=$!
-    else
-        sos_notify "$(_t "Installing updates … You can keep working. Don't turn off the computer.")"
-    fi
-    pkexec "$HELPER" --upgrade >"$out" 2>"$err"
+    sos_progress_ok || sos_notify "$(_t "Installing updates … You can keep working. Don't turn off the computer.")"
+    upgrade() { pkexec "$HELPER" --upgrade 2>"$err"; }
+    SOS_PROGRESS_APP=$(_t Updates)
+    sos_progress_run "" "$(_t 'Updates installed')" "$(_t "You can keep working – don't turn off the computer")" upgrade
     rc=$?
-    [ "$out" != /dev/null ] && { cat "$out" >>"$SOS_LOG"; echo "EXIT: $rc" >>"$out"; }
+    printf '%s\n' "$SOS_OUT" >>"$SOS_LOG"
     [ "$err" != /dev/null ] && { echo "--- apt/dpkg output:"; cat "$err"; } >>"$SOS_LOG" 2>/dev/null
-    [ -n "$ppid" ] && wait "$ppid" 2>/dev/null
-    log=$(cat "$out" "$err" 2>/dev/null)
-    [ "$out" != /dev/null ] && rm -f "$out"
+    log=$(printf '%s\n' "$SOS_OUT"; cat "$err" 2>/dev/null)
     [ "$err" != /dev/null ] && rm -f "$err"
     sos_log "helper exit $rc"
     case "$rc" in

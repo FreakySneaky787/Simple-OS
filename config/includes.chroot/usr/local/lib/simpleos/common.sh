@@ -81,6 +81,37 @@ sos_volume_step() {
     echo "$_sos_v"
     pactl set-sink-volume @DEFAULT_SINK@ "$_sos_v%" >&2 2>&1
 }
+# Progress window (#203: started, fed and ended by hand in Backups, Software Store and Software Updates).
+# sos_progress_run TITLE DONE HINT CMD [ARG…] runs CMD – a program or a shell function, in this shell – with its
+# stdout into simpleos-progress --follow (the window appears with the first line, so after a password dialog) and
+# its stderr into the log. Empty TITLE: CMD's STEP lines are the heading; empty HINT: none. The window's app name and
+# icon: $SOS_PROGRESS_APP (else $SOS_TITLE), $SOS_ICON. Afterwards: exit code = CMD's, SOS_OUT = its output,
+# SOS_SHOWN = 1 if there was a window. "EXIT: rc" ends the window; it waits for it (on success the full bar stands
+# briefly, only then the caller's notification). Without the progress tool (sos_progress_ok) or a temp file CMD runs
+# without a window – the caller says so itself.
+SOS_PROGRESS_BIN=/usr/local/bin/simpleos-progress
+sos_progress_ok() { [ -x "$SOS_PROGRESS_BIN" ]; }
+sos_progress_run() {
+    _sp_title=$1 _sp_done=$2 _sp_hint=$3; shift 3
+    SOS_OUT= SOS_SHOWN=0 _sp_pid=
+    if ! _sp_feed=$(mktemp 2>/dev/null); then
+        SOS_OUT=$("$@" 2>>"${SOS_LOG:-/dev/null}")
+        return
+    fi
+    if sos_progress_ok; then
+        "$SOS_PROGRESS_BIN" --follow "$_sp_feed" ${_sp_title:+--title "$_sp_title"} --done "$_sp_done" \
+            ${_sp_hint:+--hint "$_sp_hint"} --app "${SOS_PROGRESS_APP:-$SOS_TITLE}" --icon-name "$SOS_ICON" --pid $$ \
+            2>>"${SOS_LOG:-/dev/null}" &
+        _sp_pid=$! SOS_SHOWN=1
+    fi
+    "$@" >>"$_sp_feed" 2>>"${SOS_LOG:-/dev/null}"
+    _sp_rc=$?
+    SOS_OUT=$(cat "$_sp_feed")
+    echo "EXIT: $_sp_rc" >> "$_sp_feed"
+    [ -n "$_sp_pid" ] && wait "$_sp_pid" 2>/dev/null
+    rm -f "$_sp_feed"
+    return "$_sp_rc"
+}
 # sos_notify "text" [low|normal|critical]
 # Category x-simpleos: the dunst battery filter (simpleos-dunst) lets our own notifications like "Power" through
 sos_notify() {

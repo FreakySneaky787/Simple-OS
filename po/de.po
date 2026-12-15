@@ -9,11 +9,11 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 
-#: usr/local/bin/rofi:17 usr/local/bin/simpleos-control-center:1575 usr/local/bin/simpleos-control-center:1596 usr/local/bin/simpleos-search:389 usr/local/bin/simpleos-search:389 usr/local/bin/simpleos-search:406
+#: usr/local/bin/rofi:17 usr/local/bin/simpleos-control-center:1521 usr/local/bin/simpleos-control-center:1542 usr/local/bin/simpleos-search:389 usr/local/bin/simpleos-search:389 usr/local/bin/simpleos-search:406
 msgid "Search"
 msgstr "Suche"
 
-#: usr/local/bin/simpleos-admin-open:9 usr/local/bin/simpleos-control-center:2322 usr/local/bin/simpleos-control-center:2457
+#: usr/local/bin/simpleos-admin-open:9 usr/local/bin/simpleos-control-center:2253 usr/local/bin/simpleos-control-center:2388
 msgid "Administrator"
 msgstr "Administrator"
 
@@ -37,7 +37,7 @@ msgstr "Du darfst das nicht als Administrator öffnen."
 msgid "“%s” could not be opened as administrator."
 msgstr "„%s“ konnte nicht als Administrator geöffnet werden."
 
-#: usr/local/bin/simpleos-backup:30 usr/local/bin/simpleos-control-center:2176
+#: usr/local/bin/simpleos-backup:30 usr/local/bin/simpleos-control-center:2107
 msgid "Backups can only be created on an installed system."
 msgstr "Sicherungen gehen nur auf einem installierten System."
 
@@ -45,199 +45,199 @@ msgstr "Sicherungen gehen nur auf einem installierten System."
 msgid "Backups are not available (pkexec missing)."
 msgstr "Sicherungen sind nicht verfügbar (pkexec fehlt)."
 
-#: usr/local/bin/simpleos-backup:73 usr/local/bin/simpleos-drivers:358 usr/local/bin/simpleos-update:262
+#: usr/local/bin/simpleos-backup:65 usr/local/bin/simpleos-drivers:347 usr/local/bin/simpleos-update:251
 msgid "No password entered – nothing was changed."
 msgstr "Kein Passwort eingegeben – nichts wurde geändert."
 
-#: usr/local/bin/simpleos-backup:74
+#: usr/local/bin/simpleos-backup:66
 msgid "Backups need the program Timeshift, which is missing."
 msgstr "Sicherungen brauchen das Programm Timeshift, und das fehlt."
 
-#: usr/local/bin/simpleos-backup:76
+#: usr/local/bin/simpleos-backup:68
 msgid "No backup location is set up: the system partition could not be found. Restore points need Simple OS installed on a disk."
 msgstr "Es ist kein Sicherungsort eingerichtet: Die Systempartition wurde nicht gefunden. Wiederherstellungspunkte brauchen ein auf einer Festplatte installiertes Simple OS."
 
-#: usr/local/bin/simpleos-backup:80
+#: usr/local/bin/simpleos-backup:72
 msgid "Not enough free space for a restore point: %s free, at least %s needed. Free up space with the Storage Cleaner."
 msgstr "Nicht genug freier Speicherplatz für einen Wiederherstellungspunkt: %s frei, mindestens %s nötig. Mach mit der Speicherbereinigung Platz."
 
-#: usr/local/bin/simpleos-backup:82
+#: usr/local/bin/simpleos-backup:74
 msgid "Not enough free space for a restore point: %s free, but Timeshift needs more for this one. Free up space with the Storage Cleaner."
 msgstr "Nicht genug freier Speicherplatz für einen Wiederherstellungspunkt: %s frei, aber Timeshift braucht für diesen mehr. Mach mit der Speicherbereinigung Platz."
 
-#: usr/local/bin/simpleos-backup:84
+#: usr/local/bin/simpleos-backup:76
 msgid "Not enough free space for a restore point – Timeshift reports the backup disk is too full. Free up space with the Storage Cleaner."
 msgstr "Nicht genug freier Speicherplatz für einen Wiederherstellungspunkt – Timeshift meldet, dass das Sicherungslaufwerk zu voll ist. Mach mit der Speicherbereinigung Platz."
 
-#: usr/local/bin/simpleos-backup:86
+#: usr/local/bin/simpleos-backup:78
 msgid "%s Details: ~/.cache/simpleos-backup.log"
 msgstr "%s Details: ~/.cache/simpleos-backup.log"
 
-#: usr/local/bin/simpleos-backup:98 usr/local/bin/simpleos-backup:102
+#: usr/local/bin/simpleos-backup:90 usr/local/bin/simpleos-backup:94
 msgid "The restore point could not be created."
 msgstr "Der Wiederherstellungspunkt konnte nicht erstellt werden."
 
-#: usr/local/bin/simpleos-backup:99
+#: usr/local/bin/simpleos-backup:91
 msgid "Creating a restore point"
 msgstr "Wiederherstellungspunkt wird erstellt"
 
-#: usr/local/bin/simpleos-backup:99
+#: usr/local/bin/simpleos-backup:91
 msgid "Restore point created"
 msgstr "Wiederherstellungspunkt erstellt"
 
-#: usr/local/bin/simpleos-backup:100
+#: usr/local/bin/simpleos-backup:92
 msgid "The first one takes 10–20 minutes · you can keep working"
 msgstr "Der erste dauert 10–20 Minuten · du kannst weiterarbeiten"
 
-#: usr/local/bin/simpleos-backup:100 usr/local/bin/simpleos-backup:161
+#: usr/local/bin/simpleos-backup:92 usr/local/bin/simpleos-backup:153
 msgid "Restore point"
 msgstr "Wiederherstellungspunkt"
 
-#: usr/local/bin/simpleos-backup:101
+#: usr/local/bin/simpleos-backup:93
 msgid "Creating a restore point. The first one copies the whole system and can take 10–20 minutes."
 msgstr "Wiederherstellungspunkt wird erstellt. Der erste kopiert das ganze System und kann 10–20 Minuten dauern."
 
-#: usr/local/bin/simpleos-backup:103
+#: usr/local/bin/simpleos-backup:95
 msgid "Restore point created."
 msgstr "Wiederherstellungspunkt erstellt."
 
-#: usr/local/bin/simpleos-backup:115
+#: usr/local/bin/simpleos-backup:107
 msgid "Restore this point…"
 msgstr "Diesen Punkt wiederherstellen…"
 
-#: usr/local/bin/simpleos-backup:116
+#: usr/local/bin/simpleos-backup:108
 msgid "Check"
 msgstr "Prüfen"
 
-#: usr/local/bin/simpleos-backup:117 usr/local/bin/simpleos-control-center:2556
+#: usr/local/bin/simpleos-backup:109 usr/local/bin/simpleos-control-center:2487
 msgid "Delete"
 msgstr "Löschen"
 
-#: usr/local/bin/simpleos-backup:118 usr/local/bin/simpleos-bluetooth:122 usr/local/bin/simpleos-bluetooth:134 usr/local/bin/simpleos-cleaner:193 usr/local/bin/simpleos-control-center:1597 usr/local/bin/simpleos-control-center:1597 usr/local/bin/simpleos-search:433 usr/local/bin/simpleos-search:438 usr/local/bin/simpleos-search:449 usr/local/bin/simpleos-volume:187 usr/local/bin/simpleos-welcome-wizard:305 usr/local/bin/simpleos-wifi:143
+#: usr/local/bin/simpleos-backup:110 usr/local/bin/simpleos-bluetooth:146 usr/local/bin/simpleos-bluetooth:158 usr/local/bin/simpleos-cleaner:193 usr/local/bin/simpleos-control-center:1543 usr/local/bin/simpleos-control-center:1543 usr/local/bin/simpleos-search:433 usr/local/bin/simpleos-search:438 usr/local/bin/simpleos-search:449 usr/local/bin/simpleos-volume:200 usr/local/bin/simpleos-welcome-wizard:305 usr/local/bin/simpleos-wifi:143
 msgid "Back"
 msgstr "Zurück"
 
-#: usr/local/bin/simpleos-backup:122
+#: usr/local/bin/simpleos-backup:114
 msgid "Yes, restore and restart"
 msgstr "Ja, wiederherstellen und neu starten"
 
-#: usr/local/bin/simpleos-backup:123 usr/local/bin/simpleos-cleaner:203 usr/local/bin/simpleos-control-center:1899 usr/local/bin/simpleos-control-center:1981 usr/local/bin/simpleos-control-center:2064 usr/local/bin/simpleos-control-center:2243 usr/local/bin/simpleos-control-center:2384 usr/local/bin/simpleos-control-center:2497 usr/local/bin/simpleos-control-center:2532 usr/local/bin/simpleos-control-center:2556 usr/local/bin/simpleos-control-center:2708 usr/local/bin/simpleos-powermenu:125 usr/local/bin/simpleos-report:287 usr/local/bin/simpleos-search:486 usr/local/bin/simpleos-windows-app:777 usr/local/bin/simpleos-windows-app:896
+#: usr/local/bin/simpleos-backup:115 usr/local/bin/simpleos-cleaner:203 usr/local/bin/simpleos-control-center:1845 usr/local/bin/simpleos-control-center:1927 usr/local/bin/simpleos-control-center:2010 usr/local/bin/simpleos-control-center:2174 usr/local/bin/simpleos-control-center:2315 usr/local/bin/simpleos-control-center:2428 usr/local/bin/simpleos-control-center:2463 usr/local/bin/simpleos-control-center:2487 usr/local/bin/simpleos-control-center:2639 usr/local/bin/simpleos-powermenu:124 usr/local/bin/simpleos-report:287 usr/local/bin/simpleos-search:486 usr/local/bin/simpleos-windows-app:747 usr/local/bin/simpleos-windows-app:866
 msgid "Cancel"
 msgstr "Abbrechen"
 
-#: usr/local/bin/simpleos-backup:124
+#: usr/local/bin/simpleos-backup:116
 msgid "Restore %s?"
 msgstr "%s wiederherstellen?"
 
-#: usr/local/bin/simpleos-backup:124
+#: usr/local/bin/simpleos-backup:116
 msgid "System files go back to that point · your personal files stay · the computer restarts"
 msgstr "Die Systemdateien gehen auf diesen Punkt zurück · deine persönlichen Dateien bleiben · der Computer startet neu"
 
-#: usr/local/bin/simpleos-backup:126
+#: usr/local/bin/simpleos-backup:118
 msgid "Restoring %s"
 msgstr "%s wird wiederhergestellt"
 
-#: usr/local/bin/simpleos-backup:126
+#: usr/local/bin/simpleos-backup:118
 msgid "Restored – restarting"
 msgstr "Wiederhergestellt – Neustart"
 
-#: usr/local/bin/simpleos-backup:127
+#: usr/local/bin/simpleos-backup:119
 msgid "Don't turn off the computer – it restarts by itself when done"
 msgstr "Schalte den Computer nicht aus – er startet von selbst neu, wenn alles fertig ist"
 
-#: usr/local/bin/simpleos-backup:128
+#: usr/local/bin/simpleos-backup:120
 msgid "Restoring… Don't turn off the computer. It restarts by itself when done."
 msgstr "Wird wiederhergestellt… Schalte den Computer nicht aus. Er startet von selbst neu, wenn es fertig ist."
 
-#: usr/local/bin/simpleos-backup:129
+#: usr/local/bin/simpleos-backup:121
 msgid "The restore point could not be restored. Nothing was changed."
 msgstr "Der Wiederherstellungspunkt konnte nicht wiederhergestellt werden. Nichts wurde geändert."
 
-#: usr/local/bin/simpleos-backup:132
+#: usr/local/bin/simpleos-backup:124
 msgid "This restore point is damaged or incomplete. Create a new one."
 msgstr "Dieser Wiederherstellungspunkt ist beschädigt oder unvollständig. Erstelle einen neuen."
 
-#: usr/local/bin/simpleos-backup:134
+#: usr/local/bin/simpleos-backup:126
 msgid "This restore point is complete."
 msgstr "Dieser Wiederherstellungspunkt ist vollständig."
 
-#: usr/local/bin/simpleos-backup:135
+#: usr/local/bin/simpleos-backup:127
 msgid "This restore point is listed by Timeshift (stored on another disk)."
 msgstr "Timeshift führt diesen Wiederherstellungspunkt (er liegt auf einem anderen Laufwerk)."
 
-#: usr/local/bin/simpleos-backup:138 usr/local/sbin/simpleos-backup-helper:302
+#: usr/local/bin/simpleos-backup:130 usr/local/sbin/simpleos-backup-helper:302
 msgid "Deleting %s"
 msgstr "%s wird gelöscht"
 
-#: usr/local/bin/simpleos-backup:138
+#: usr/local/bin/simpleos-backup:130
 msgid "Restore point deleted"
 msgstr "Wiederherstellungspunkt gelöscht"
 
-#: usr/local/bin/simpleos-backup:138
+#: usr/local/bin/simpleos-backup:130
 msgid "Only this restore point is removed"
 msgstr "Nur dieser Wiederherstellungspunkt wird entfernt"
 
-#: usr/local/bin/simpleos-backup:139
+#: usr/local/bin/simpleos-backup:131
 msgid "The restore point could not be deleted."
 msgstr "Der Wiederherstellungspunkt konnte nicht gelöscht werden."
 
-#: usr/local/bin/simpleos-backup:139
+#: usr/local/bin/simpleos-backup:131
 msgid "Restore point deleted."
 msgstr "Wiederherstellungspunkt gelöscht."
 
-#: usr/local/bin/simpleos-backup:146
+#: usr/local/bin/simpleos-backup:138
 msgid "The restore points could not be read."
 msgstr "Die Wiederherstellungspunkte konnten nicht gelesen werden."
 
-#: usr/local/bin/simpleos-backup:150
+#: usr/local/bin/simpleos-backup:142
 msgid "Create restore point now"
 msgstr "Jetzt einen Wiederherstellungspunkt erstellen"
 
-#: usr/local/bin/simpleos-backup:152 usr/local/bin/simpleos-backup:154
+#: usr/local/bin/simpleos-backup:144 usr/local/bin/simpleos-backup:146
 msgid "Restore point before updates"
 msgstr "Wiederherstellungspunkt vor Updates"
 
-#: usr/local/bin/simpleos-backup:152 usr/local/bin/simpleos-bluetooth:169 usr/local/bin/simpleos-control-center:1373 usr/local/bin/simpleos-control-center:1560 usr/local/bin/simpleos-nightlight:122
+#: usr/local/bin/simpleos-backup:144 usr/local/bin/simpleos-bluetooth:199 usr/local/bin/simpleos-control-center:1319 usr/local/bin/simpleos-control-center:1506 usr/local/bin/simpleos-nightlight:122
 msgid "On"
 msgstr "An"
 
-#: usr/local/bin/simpleos-backup:154 usr/local/bin/simpleos-bluetooth:172 usr/local/bin/simpleos-control-center:1335 usr/local/bin/simpleos-control-center:1373 usr/local/bin/simpleos-control-center:1560 usr/local/bin/simpleos-control-center:2340 usr/local/bin/simpleos-display:360 usr/local/bin/simpleos-nightlight:122
+#: usr/local/bin/simpleos-backup:146 usr/local/bin/simpleos-bluetooth:202 usr/local/bin/simpleos-control-center:1281 usr/local/bin/simpleos-control-center:1319 usr/local/bin/simpleos-control-center:1506 usr/local/bin/simpleos-control-center:2271 usr/local/bin/simpleos-display:360 usr/local/bin/simpleos-nightlight:122
 msgid "Off"
 msgstr "Aus"
 
-#: usr/local/bin/simpleos-backup:165
+#: usr/local/bin/simpleos-backup:157
 msgid "No restore points yet"
 msgstr "Noch keine Wiederherstellungspunkte"
 
-#: usr/local/bin/simpleos-backup:166
+#: usr/local/bin/simpleos-backup:158
 msgid "1 restore point"
 msgstr "1 Wiederherstellungspunkt"
 
-#: usr/local/bin/simpleos-backup:166
+#: usr/local/bin/simpleos-backup:158
 msgid "%s restore points"
 msgstr "%s Wiederherstellungspunkte"
 
-#: usr/local/bin/simpleos-backup:167 usr/local/bin/simpleos-control-center:2174 config/i18n/extra.txt:6 config/i18n/extra.txt:59
+#: usr/local/bin/simpleos-backup:159 usr/local/bin/simpleos-control-center:2105 config/i18n/extra.txt:6 config/i18n/extra.txt:59
 msgid "Backups"
 msgstr "Sicherungen"
 
-#: usr/local/bin/simpleos-backup:167
+#: usr/local/bin/simpleos-backup:159
 msgid "system files only, not your personal files"
 msgstr "nur Systemdateien, nicht deine persönlichen Dateien"
 
-#: usr/local/bin/simpleos-backup:170 usr/local/bin/simpleos-control-center:2401 usr/local/bin/simpleos-taskmanager:208
+#: usr/local/bin/simpleos-backup:162 usr/local/bin/simpleos-control-center:2332 usr/local/bin/simpleos-taskmanager:208
 msgid "Name"
 msgstr "Name"
 
-#: usr/local/bin/simpleos-backup:170
+#: usr/local/bin/simpleos-backup:162
 msgid "Name for the restore point"
 msgstr "Name für den Wiederherstellungspunkt"
 
-#: usr/local/bin/simpleos-backup:170
+#: usr/local/bin/simpleos-backup:162
 msgid "optional, e.g. Before installing drivers"
 msgstr "optional, z. B. Vor der Treiberinstallation"
 
-#: usr/local/bin/simpleos-backup:175 usr/local/bin/simpleos-control-center:1955 usr/local/bin/simpleos-control-center:1969
+#: usr/local/bin/simpleos-backup:167 usr/local/bin/simpleos-control-center:1901 usr/local/bin/simpleos-control-center:1915
 msgid "The setting could not be changed."
 msgstr "Die Einstellung konnte nicht geändert werden."
 
@@ -249,151 +249,151 @@ msgstr "Akku fast leer"
 msgid "Plug in your charger soon."
 msgstr "Schließ bald dein Ladegerät an."
 
-#: usr/local/bin/simpleos-bluetooth:26
+#: usr/local/bin/simpleos-bluetooth:31
 msgid "The Bluetooth settings are not installed."
 msgstr "Die Bluetooth-Einstellungen sind nicht installiert."
 
-#: usr/local/bin/simpleos-bluetooth:30
+#: usr/local/bin/simpleos-bluetooth:35
 msgid "The Bluetooth menu could not open. Opening the Bluetooth settings instead."
 msgstr "Das Bluetooth-Menü konnte nicht geöffnet werden. Stattdessen öffnen sich die Bluetooth-Einstellungen."
 
-#: usr/local/bin/simpleos-bluetooth:34 usr/local/bin/simpleos-control-center:1541
+#: usr/local/bin/simpleos-bluetooth:39 usr/local/bin/simpleos-control-center:1487
 msgid "Bluetooth is not available (bluez missing)."
 msgstr "Bluetooth ist nicht verfügbar (bluez fehlt)."
 
-#: usr/local/bin/simpleos-bluetooth:49
+#: usr/local/bin/simpleos-bluetooth:56
 msgid " · Battery %s %%"
 msgstr " · Akku %s %%"
 
-#: usr/local/bin/simpleos-bluetooth:54 usr/local/bin/simpleos-control-center:366 usr/local/bin/simpleos-control-center:366
+#: usr/local/bin/simpleos-bluetooth:72
 msgid "Headphones"
 msgstr "Kopfhörer"
 
-#: usr/local/bin/simpleos-bluetooth:55 usr/local/bin/simpleos-control-center:366 usr/local/bin/simpleos-control-center:367
+#: usr/local/bin/simpleos-bluetooth:73
 msgid "Speaker"
 msgstr "Lautsprecher"
 
-#: usr/local/bin/simpleos-bluetooth:56 usr/local/bin/simpleos-control-center:367 usr/local/bin/simpleos-control-center:1700
+#: usr/local/bin/simpleos-bluetooth:74 usr/local/bin/simpleos-control-center:1646
 msgid "Mouse"
 msgstr "Maus"
 
-#: usr/local/bin/simpleos-bluetooth:57 usr/local/bin/simpleos-control-center:71 usr/local/bin/simpleos-control-center:367 usr/local/bin/simpleos-control-center:1796 config/i18n/extra.txt:11 config/i18n/extra.txt:51
+#: usr/local/bin/simpleos-bluetooth:75 usr/local/bin/simpleos-control-center:72 usr/local/bin/simpleos-control-center:1742 config/i18n/extra.txt:11 config/i18n/extra.txt:51
 msgid "Keyboard"
 msgstr "Tastatur"
 
-#: usr/local/bin/simpleos-bluetooth:58 usr/local/bin/simpleos-control-center:368
+#: usr/local/bin/simpleos-bluetooth:76
 msgid "Gamepad"
 msgstr "Gamepad"
 
-#: usr/local/bin/simpleos-bluetooth:59 usr/local/bin/simpleos-control-center:368
+#: usr/local/bin/simpleos-bluetooth:77
 msgid "Tablet"
 msgstr "Tablet"
 
-#: usr/local/bin/simpleos-bluetooth:60 usr/local/bin/simpleos-control-center:368
+#: usr/local/bin/simpleos-bluetooth:78
 msgid "Phone"
 msgstr "Telefon"
 
-#: usr/local/bin/simpleos-bluetooth:61 usr/local/bin/simpleos-control-center:368 usr/local/bin/simpleos-welcome-wizard:169
+#: usr/local/bin/simpleos-bluetooth:79 usr/local/bin/simpleos-welcome-wizard:169
 msgid "Computer"
 msgstr "Computer"
 
-#: usr/local/bin/simpleos-bluetooth:62
+#: usr/local/bin/simpleos-bluetooth:80
 msgid "Device"
 msgstr "Gerät"
 
-#: usr/local/bin/simpleos-bluetooth:70
+#: usr/local/bin/simpleos-bluetooth:88
 msgid "Bluetooth could not be turned on."
 msgstr "Bluetooth konnte nicht eingeschaltet werden."
 
-#: usr/local/bin/simpleos-bluetooth:74 usr/local/bin/simpleos-wifi:175 usr/local/bin/simpleos-wifi:196
+#: usr/local/bin/simpleos-bluetooth:92 usr/local/bin/simpleos-wifi:175 usr/local/bin/simpleos-wifi:196
 msgid "Connected to %s."
 msgstr "Mit %s verbunden."
 
-#: usr/local/bin/simpleos-bluetooth:75
+#: usr/local/bin/simpleos-bluetooth:93
 msgid "Could not connect to %s. Make sure it is turned on and nearby."
 msgstr "Konnte nicht mit %s verbinden. Achte darauf, dass es eingeschaltet und in der Nähe ist."
 
-#: usr/local/bin/simpleos-bluetooth:91
+#: usr/local/bin/simpleos-bluetooth:118
 msgid "Pairing with %s…"
 msgstr "Kopple mit %s…"
 
-#: usr/local/bin/simpleos-bluetooth:93
+#: usr/local/bin/simpleos-bluetooth:120
 msgid "If %s asks for a code, a window with the code or a field for it opens."
 msgstr "Wenn %s nach einem Code fragt, öffnet sich ein Fenster mit dem Code oder einem Feld dafür."
 
-#: usr/local/bin/simpleos-bluetooth:95 usr/local/bin/simpleos-bluetooth:99
+#: usr/local/bin/simpleos-bluetooth:123
 msgid "Could not pair with %s. Put it in pairing mode and try again."
 msgstr "Konnte nicht mit %s koppeln. Versetze es in den Kopplungsmodus und versuche es noch einmal."
 
-#: usr/local/bin/simpleos-bluetooth:107
+#: usr/local/bin/simpleos-bluetooth:136
 msgid "Searching for devices. Put your device in pairing mode…"
 msgstr "Suche nach Geräten. Versetze dein Gerät in den Kopplungsmodus…"
 
-#: usr/local/bin/simpleos-bluetooth:121
+#: usr/local/bin/simpleos-bluetooth:145
 msgid "Nothing found – search again"
 msgstr "Nichts gefunden – erneut suchen"
 
-#: usr/local/bin/simpleos-bluetooth:123 usr/local/bin/simpleos-control-center:1574
+#: usr/local/bin/simpleos-bluetooth:147 usr/local/bin/simpleos-control-center:1520
 msgid "Add device"
 msgstr "Gerät hinzufügen"
 
-#: usr/local/bin/simpleos-bluetooth:123
+#: usr/local/bin/simpleos-bluetooth:147
 msgid "Click a device to pair"
 msgstr "Klicke ein Gerät an, um es zu koppeln"
 
-#: usr/local/bin/simpleos-bluetooth:131 usr/local/bin/simpleos-control-center:332 usr/local/bin/simpleos-control-center:1565 usr/local/bin/simpleos-wifi:141
+#: usr/local/bin/simpleos-bluetooth:155 usr/local/bin/simpleos-control-center:298 usr/local/bin/simpleos-control-center:1511 usr/local/bin/simpleos-wifi:141
 msgid "Disconnect"
 msgstr "Trennen"
 
-#: usr/local/bin/simpleos-bluetooth:132 usr/local/bin/simpleos-control-center:332 usr/local/bin/simpleos-control-center:1565 usr/local/bin/simpleos-control-center:2708 usr/local/bin/simpleos-welcome-wizard:424
+#: usr/local/bin/simpleos-bluetooth:156 usr/local/bin/simpleos-control-center:298 usr/local/bin/simpleos-control-center:1511 usr/local/bin/simpleos-control-center:2639 usr/local/bin/simpleos-welcome-wizard:424
 msgid "Connect"
 msgstr "Verbinden"
 
-#: usr/local/bin/simpleos-bluetooth:133
+#: usr/local/bin/simpleos-bluetooth:157
 msgid "Remove device"
 msgstr "Gerät entfernen"
 
-#: usr/local/bin/simpleos-bluetooth:139 usr/local/bin/simpleos-wifi:149
+#: usr/local/bin/simpleos-bluetooth:163 usr/local/bin/simpleos-wifi:149
 msgid "Disconnected from %s."
 msgstr "Von %s getrennt."
 
-#: usr/local/bin/simpleos-bluetooth:140 usr/local/bin/simpleos-wifi:150
+#: usr/local/bin/simpleos-bluetooth:164 usr/local/bin/simpleos-wifi:150
 msgid "Could not disconnect from %s. Please try again."
 msgstr "Konnte nicht von %s trennen. Bitte versuche es noch einmal."
 
-#: usr/local/bin/simpleos-bluetooth:141
+#: usr/local/bin/simpleos-bluetooth:165
 msgid "%s was removed."
 msgstr "%s wurde entfernt."
 
-#: usr/local/bin/simpleos-bluetooth:142
+#: usr/local/bin/simpleos-bluetooth:166
 msgid "%s could not be removed."
 msgstr "%s konnte nicht entfernt werden."
 
-#: usr/local/bin/simpleos-bluetooth:152 usr/local/bin/simpleos-control-center:1553
+#: usr/local/bin/simpleos-bluetooth:182 usr/local/bin/simpleos-control-center:1499
 msgid "No Bluetooth adapter found. Virtual machines and many desktop PCs have none – a USB Bluetooth stick adds it."
 msgstr "Kein Bluetooth-Adapter gefunden. Virtuelle Maschinen und viele Desktop-PCs haben keinen – ein USB-Bluetooth-Stick rüstet ihn nach."
 
-#: usr/local/bin/simpleos-bluetooth:157
+#: usr/local/bin/simpleos-bluetooth:187
 msgid "Turn off Bluetooth"
 msgstr "Bluetooth ausschalten"
 
-#: usr/local/bin/simpleos-bluetooth:161 usr/local/bin/simpleos-control-center:331 usr/local/bin/simpleos-wifi:145 usr/local/lib/simpleos/python/simpleos/network.py:97
+#: usr/local/bin/simpleos-bluetooth:191 usr/local/bin/simpleos-control-center:297 usr/local/bin/simpleos-wifi:145 usr/local/lib/simpleos/python/simpleos/network.py:97
 msgid "Connected"
 msgstr "Verbunden"
 
-#: usr/local/bin/simpleos-bluetooth:168
+#: usr/local/bin/simpleos-bluetooth:198
 msgid "Add device…"
 msgstr "Gerät hinzufügen…"
 
-#: usr/local/bin/simpleos-bluetooth:171
+#: usr/local/bin/simpleos-bluetooth:201
 msgid "Turn on Bluetooth"
 msgstr "Bluetooth einschalten"
 
-#: usr/local/bin/simpleos-bluetooth:174 usr/local/bin/simpleos-control-center:1576
+#: usr/local/bin/simpleos-bluetooth:204 usr/local/bin/simpleos-control-center:1522
 msgid "More Bluetooth settings"
 msgstr "Weitere Bluetooth-Einstellungen"
 
-#: usr/local/bin/simpleos-bluetooth:175 usr/local/bin/simpleos-control-center:67 usr/local/bin/simpleos-control-center:1536 usr/local/bin/simpleos-control-center:1560 config/i18n/extra.txt:7 config/i18n/extra.txt:47
+#: usr/local/bin/simpleos-bluetooth:205 usr/local/bin/simpleos-control-center:68 usr/local/bin/simpleos-control-center:1482 usr/local/bin/simpleos-control-center:1506 config/i18n/extra.txt:7 config/i18n/extra.txt:47
 msgid "Bluetooth"
 msgstr "Bluetooth"
 
@@ -409,7 +409,7 @@ msgstr "%s   (aktuell)"
 msgid "Find more browsers in the Software Store ..."
 msgstr "Weitere Browser im Software-Store finden …"
 
-#: usr/local/bin/simpleos-browser-select:58 usr/local/bin/simpleos-browser-select:85 usr/local/bin/simpleos-browser-select:89 usr/local/bin/simpleos-browser-select:97 usr/local/bin/simpleos-browser-select:99 usr/local/bin/simpleos-browser-select:117 config/i18n/extra.txt:8
+#: usr/local/bin/simpleos-browser-select:58 usr/local/bin/simpleos-browser-select:85 usr/local/bin/simpleos-browser-select:89 usr/local/bin/simpleos-browser-select:99 usr/local/bin/simpleos-browser-select:101 usr/local/bin/simpleos-browser-select:119 config/i18n/extra.txt:8
 msgid "Browser Selector"
 msgstr "Browser-Auswahl"
 
@@ -433,15 +433,15 @@ msgstr "%s installiert"
 msgid "Installing %s – this can take a few minutes."
 msgstr "%s wird installiert – das kann ein paar Minuten dauern."
 
-#: usr/local/bin/simpleos-browser-select:97
+#: usr/local/bin/simpleos-browser-select:99
 msgid "No password entered – %s was not installed."
 msgstr "Kein Passwort eingegeben – %s wurde nicht installiert."
 
-#: usr/local/bin/simpleos-browser-select:100
+#: usr/local/bin/simpleos-browser-select:102
 msgid "%s could not be installed. Details: ~/.cache/simpleos-browser-select.log"
 msgstr "%s konnte nicht installiert werden. Details: ~/.cache/simpleos-browser-select.log"
 
-#: usr/local/bin/simpleos-browser-select:117
+#: usr/local/bin/simpleos-browser-select:119
 msgid "%s is now your default browser."
 msgstr "%s ist jetzt dein Standardbrowser."
 
@@ -645,1491 +645,1491 @@ msgstr "Der Text konnte nicht kopiert werden (xclip fehlt)."
 msgid "The clipboard history ran into a problem: {e}"
 msgstr "Beim Verlauf der Zwischenablage ist ein Fehler aufgetreten: {e}"
 
-#: usr/local/bin/simpleos-control-center:67 usr/local/bin/simpleos-control-center:1449
+#: usr/local/bin/simpleos-control-center:68 usr/local/bin/simpleos-control-center:1395
 msgid "Wi-Fi"
 msgstr "WLAN"
 
-#: usr/local/bin/simpleos-control-center:68 usr/local/bin/simpleos-control-center:1296 usr/local/bin/simpleos-display:357 usr/local/bin/simpleos-display:370 config/i18n/extra.txt:9 config/i18n/extra.txt:49
+#: usr/local/bin/simpleos-control-center:69 usr/local/bin/simpleos-control-center:1242 usr/local/bin/simpleos-display:357 usr/local/bin/simpleos-display:370 config/i18n/extra.txt:9 config/i18n/extra.txt:49
 msgid "Display"
 msgstr "Bildschirm"
 
-#: usr/local/bin/simpleos-control-center:68 usr/local/bin/simpleos-control-center:1239 usr/local/bin/simpleos-volume:156 usr/local/bin/simpleos-volume:162 config/i18n/extra.txt:22 config/i18n/extra.txt:48
+#: usr/local/bin/simpleos-control-center:69 usr/local/bin/simpleos-control-center:1185 usr/local/bin/simpleos-volume:169 usr/local/bin/simpleos-volume:175 config/i18n/extra.txt:22 config/i18n/extra.txt:48
 msgid "Sound"
 msgstr "Ton"
 
-#: usr/local/bin/simpleos-control-center:69 usr/local/bin/simpleos-control-center:1601 usr/local/bin/simpleos-theme:74 usr/local/bin/simpleos-welcome-wizard:86 config/i18n/extra.txt:5
+#: usr/local/bin/simpleos-control-center:70 usr/local/bin/simpleos-control-center:1547 usr/local/bin/simpleos-theme:74 usr/local/bin/simpleos-welcome-wizard:86 config/i18n/extra.txt:5
 msgid "Appearance"
 msgstr "Aussehen"
 
-#: usr/local/bin/simpleos-control-center:70 usr/local/bin/simpleos-control-center:1779
+#: usr/local/bin/simpleos-control-center:71 usr/local/bin/simpleos-control-center:1725
 msgid "Notifications"
 msgstr "Benachrichtigungen"
 
-#: usr/local/bin/simpleos-control-center:71 usr/local/bin/simpleos-control-center:1657 config/i18n/extra.txt:14
+#: usr/local/bin/simpleos-control-center:72 usr/local/bin/simpleos-control-center:1603 config/i18n/extra.txt:14
 msgid "Mouse & Touchpad"
 msgstr "Maus & Touchpad"
 
-#: usr/local/bin/simpleos-control-center:72 usr/local/bin/simpleos-control-center:1708 usr/local/bin/simpleos-control-center:1750 config/i18n/extra.txt:17
+#: usr/local/bin/simpleos-control-center:73 usr/local/bin/simpleos-control-center:1654 usr/local/bin/simpleos-control-center:1696 config/i18n/extra.txt:17
 msgid "Power"
 msgstr "Energie"
 
-#: usr/local/bin/simpleos-control-center:72 usr/local/bin/simpleos-control-center:1815 config/i18n/extra.txt:52
+#: usr/local/bin/simpleos-control-center:73 usr/local/bin/simpleos-control-center:1761 config/i18n/extra.txt:52
 msgid "Printers & Scanners"
 msgstr "Drucker & Scanner"
 
-#: usr/local/bin/simpleos-control-center:73 usr/local/bin/simpleos-control-center:1624 usr/local/bin/simpleos-control-center:1826 usr/local/bin/simpleos-welcome-wizard:86 usr/local/bin/simpleos-welcome-wizard:591 config/i18n/extra.txt:37
+#: usr/local/bin/simpleos-control-center:74 usr/local/bin/simpleos-control-center:1570 usr/local/bin/simpleos-control-center:1772 usr/local/bin/simpleos-welcome-wizard:86 usr/local/bin/simpleos-welcome-wizard:591 config/i18n/extra.txt:37
 msgid "Apps"
 msgstr "Apps"
 
-#: usr/local/bin/simpleos-control-center:74 usr/local/bin/simpleos-control-center:1923
+#: usr/local/bin/simpleos-control-center:75 usr/local/bin/simpleos-control-center:1869
 msgid "Date & Time"
 msgstr "Datum & Uhrzeit"
 
-#: usr/local/bin/simpleos-control-center:75 usr/local/bin/simpleos-control-center:2017
+#: usr/local/bin/simpleos-control-center:76 usr/local/bin/simpleos-control-center:1963
 msgid "Language & Region"
 msgstr "Sprache & Region"
 
-#: usr/local/bin/simpleos-control-center:76 usr/local/bin/simpleos-control-center:2185
+#: usr/local/bin/simpleos-control-center:77 usr/local/bin/simpleos-control-center:2116
 msgid "Password & Security"
 msgstr "Passwort & Sicherheit"
 
-#: usr/local/bin/simpleos-control-center:76 usr/local/bin/simpleos-control-center:2162
+#: usr/local/bin/simpleos-control-center:77 usr/local/bin/simpleos-control-center:2093
 msgid "Storage & Backups"
 msgstr "Speicher & Sicherungen"
 
-#: usr/local/bin/simpleos-control-center:77 usr/local/bin/simpleos-control-center:2573
+#: usr/local/bin/simpleos-control-center:78 usr/local/bin/simpleos-control-center:2504
 msgid "System & Updates"
 msgstr "System & Updates"
 
-#: usr/local/bin/simpleos-control-center:77 usr/local/bin/simpleos-control-center:2192 usr/local/bin/simpleos-control-center:2293
+#: usr/local/bin/simpleos-control-center:78 usr/local/bin/simpleos-control-center:2123 usr/local/bin/simpleos-control-center:2224
 msgid "Users"
 msgstr "Benutzer"
 
-#: usr/local/bin/simpleos-control-center:87
+#: usr/local/bin/simpleos-control-center:88
 msgid "Longer battery life, a bit slower"
 msgstr "Längere Akkulaufzeit, etwas langsamer"
 
-#: usr/local/bin/simpleos-control-center:87
+#: usr/local/bin/simpleos-control-center:88
 msgid "Power saver"
 msgstr "Energiesparen"
 
-#: usr/local/bin/simpleos-control-center:88
+#: usr/local/bin/simpleos-control-center:89
 msgid "Balanced"
 msgstr "Ausgewogen"
 
-#: usr/local/bin/simpleos-control-center:88
+#: usr/local/bin/simpleos-control-center:89
 msgid "Recommended"
 msgstr "Empfohlen"
 
-#: usr/local/bin/simpleos-control-center:89
+#: usr/local/bin/simpleos-control-center:90
 msgid "Fastest – uses more power, fans get louder"
 msgstr "Am schnellsten – braucht mehr Strom, die Lüfter werden lauter"
 
-#: usr/local/bin/simpleos-control-center:89
+#: usr/local/bin/simpleos-control-center:90
 msgid "Performance"
 msgstr "Leistung"
 
-#: usr/local/bin/simpleos-control-center:92
+#: usr/local/bin/simpleos-control-center:93
 msgid "10 minutes"
 msgstr "10 Minuten"
 
-#: usr/local/bin/simpleos-control-center:92
+#: usr/local/bin/simpleos-control-center:93
 msgid "15 minutes"
 msgstr "15 Minuten"
 
-#: usr/local/bin/simpleos-control-center:92
+#: usr/local/bin/simpleos-control-center:93
 msgid "30 minutes"
 msgstr "30 Minuten"
 
-#: usr/local/bin/simpleos-control-center:92
+#: usr/local/bin/simpleos-control-center:93
 msgid "5 minutes"
 msgstr "5 Minuten"
 
-#: usr/local/bin/simpleos-control-center:92
+#: usr/local/bin/simpleos-control-center:93
 msgid "Never"
 msgstr "Nie"
 
-#: usr/local/bin/simpleos-control-center:93
+#: usr/local/bin/simpleos-control-center:94
 msgid "1 hour"
 msgstr "1 Stunde"
 
-#: usr/local/bin/simpleos-control-center:235 usr/local/bin/simpleos-display:107
+#: usr/local/bin/simpleos-control-center:201 usr/local/bin/simpleos-display:107
 msgid "Built-in display"
 msgstr "Eingebauter Bildschirm"
 
-#: usr/local/bin/simpleos-control-center:238 usr/local/bin/simpleos-display:112
+#: usr/local/bin/simpleos-control-center:204 usr/local/bin/simpleos-display:112
 msgid "Screen"
 msgstr "Bildschirm"
 
-#: usr/local/bin/simpleos-control-center:322
+#: usr/local/bin/simpleos-control-center:288
 msgid "Connected to {network}"
 msgstr "Verbunden mit {network}"
 
-#: usr/local/bin/simpleos-control-center:324
+#: usr/local/bin/simpleos-control-center:290
 msgid "Connected with a network cable"
 msgstr "Über ein Netzwerkkabel verbunden"
 
-#: usr/local/bin/simpleos-control-center:326 usr/local/bin/simpleos-wifi:100
+#: usr/local/bin/simpleos-control-center:292 usr/local/bin/simpleos-wifi:100
 msgid "Not connected"
 msgstr "Nicht verbunden"
 
-#: usr/local/bin/simpleos-control-center:331 usr/local/lib/simpleos/python/simpleos/network.py:97
+#: usr/local/bin/simpleos-control-center:297 usr/local/lib/simpleos/python/simpleos/network.py:97
 msgid " · needs password"
 msgstr " · braucht ein Passwort"
 
-#: usr/local/bin/simpleos-control-center:331 usr/local/lib/simpleos/python/simpleos/network.py:97
+#: usr/local/bin/simpleos-control-center:297 usr/local/lib/simpleos/python/simpleos/network.py:97
 msgid " · open"
 msgstr " · offen"
 
-#: usr/local/bin/simpleos-control-center:334
+#: usr/local/bin/simpleos-control-center:300
 msgid "This computer has no Wi-Fi."
 msgstr "Dieser Computer hat kein WLAN."
 
-#: usr/local/bin/simpleos-control-center:335 usr/local/lib/simpleos/python/simpleos/network.py:105
+#: usr/local/bin/simpleos-control-center:301 usr/local/lib/simpleos/python/simpleos/network.py:105
 msgid "This computer has no Wi-Fi. Plug in a network cable – it connects by itself."
 msgstr "Dieser Computer hat kein WLAN. Schließ ein Netzwerkkabel an – er verbindet sich dann von selbst."
 
-#: usr/local/bin/simpleos-control-center:337
+#: usr/local/bin/simpleos-control-center:303
 msgid "Wi-Fi is turned off. Turn it on with the switch to see the networks around you."
 msgstr "WLAN ist ausgeschaltet. Schalte es mit dem Schalter ein, um die Netzwerke in deiner Nähe zu sehen."
 
-#: usr/local/bin/simpleos-control-center:339
+#: usr/local/bin/simpleos-control-center:305
 msgid "No Wi-Fi networks found nearby. Move closer to your router and click Refresh."
 msgstr "Keine WLAN-Netzwerke in der Nähe gefunden. Geh näher an deinen Router und klicke auf Aktualisieren."
 
-#: usr/local/bin/simpleos-control-center:341
+#: usr/local/bin/simpleos-control-center:307
 msgid "To switch, click Connect next to another network."
 msgstr "Zum Wechseln klickst du neben einem anderen Netzwerk auf Verbinden."
 
-#: usr/local/bin/simpleos-control-center:343
+#: usr/local/bin/simpleos-control-center:309
 msgid "Click Connect next to your network and type its password if it asks for one (often on a sticker on your router)."
 msgstr "Klicke neben deinem Netzwerk auf Verbinden und gib sein Passwort ein, falls es danach fragt (oft auf einem Aufkleber am Router)."
 
-#: usr/local/bin/simpleos-control-center:351
+#: usr/local/bin/simpleos-control-center:317
 msgid "Could not disconnect. Please try again."
 msgstr "Konnte nicht trennen. Bitte versuche es noch einmal."
 
-#: usr/local/bin/simpleos-control-center:351
+#: usr/local/bin/simpleos-control-center:317
 msgid "Disconnected."
 msgstr "Getrennt."
 
-#: usr/local/bin/simpleos-control-center:392
+#: usr/local/bin/simpleos-control-center:355
 msgid " · Battery {battery} %"
 msgstr " · Akku {battery} %"
 
-#: usr/local/bin/simpleos-control-center:392
+#: usr/local/bin/simpleos-control-center:355
 msgid " · Connected"
 msgstr " · Verbunden"
 
-#: usr/local/bin/simpleos-control-center:691
+#: usr/local/bin/simpleos-control-center:637
 msgid "Charging"
 msgstr "Wird geladen"
 
-#: usr/local/bin/simpleos-control-center:691 usr/local/bin/simpleos-taskbar-select:251
+#: usr/local/bin/simpleos-control-center:637 usr/local/bin/simpleos-taskbar-select:251
 msgid "Full"
 msgstr "Voll"
 
-#: usr/local/bin/simpleos-control-center:691
+#: usr/local/bin/simpleos-control-center:637
 msgid "On battery"
 msgstr "Akkubetrieb"
 
-#: usr/local/bin/simpleos-control-center:692
+#: usr/local/bin/simpleos-control-center:638
 msgid "Plugged in"
 msgstr "Am Strom"
 
-#: usr/local/bin/simpleos-control-center:752
+#: usr/local/bin/simpleos-control-center:698
 msgid "Links and web pages"
 msgstr "Links und Webseiten"
 
-#: usr/local/bin/simpleos-control-center:752
+#: usr/local/bin/simpleos-control-center:698
 msgid "Web browser"
 msgstr "Webbrowser"
 
-#: usr/local/bin/simpleos-control-center:753
+#: usr/local/bin/simpleos-control-center:699
 msgid "Email"
 msgstr "E-Mail"
 
-#: usr/local/bin/simpleos-control-center:753
+#: usr/local/bin/simpleos-control-center:699
 msgid "Opens “send an email” links"
 msgstr "Öffnet „E-Mail senden“-Links"
 
-#: usr/local/bin/simpleos-control-center:754
+#: usr/local/bin/simpleos-control-center:700
 msgid "PDF documents"
 msgstr "PDF-Dokumente"
 
-#: usr/local/bin/simpleos-control-center:755 usr/local/bin/simpleos-control-center:1628 usr/local/bin/simpleos-control-center:2499
+#: usr/local/bin/simpleos-control-center:701 usr/local/bin/simpleos-control-center:1574 usr/local/bin/simpleos-control-center:2430
 msgid "Pictures"
 msgstr "Bilder"
 
-#: usr/local/bin/simpleos-control-center:756
+#: usr/local/bin/simpleos-control-center:702
 msgid "Music"
 msgstr "Musik"
 
-#: usr/local/bin/simpleos-control-center:757
+#: usr/local/bin/simpleos-control-center:703
 msgid "Videos"
 msgstr "Videos"
 
-#: usr/local/bin/simpleos-control-center:758
+#: usr/local/bin/simpleos-control-center:704
 msgid "Text files"
 msgstr "Textdateien"
 
-#: usr/local/bin/simpleos-control-center:759
+#: usr/local/bin/simpleos-control-center:705
 msgid "Documents"
 msgstr "Dokumente"
 
-#: usr/local/bin/simpleos-control-center:759
+#: usr/local/bin/simpleos-control-center:705
 msgid "Word and Writer files (.docx, .odt, .doc …)"
 msgstr "Word- und Writer-Dateien (.docx, .odt, .doc …)"
 
-#: usr/local/bin/simpleos-control-center:761
+#: usr/local/bin/simpleos-control-center:707
 msgid "Excel and Calc files (.xlsx, .ods, .csv …)"
 msgstr "Excel- und Calc-Dateien (.xlsx, .ods, .csv …)"
 
-#: usr/local/bin/simpleos-control-center:761
+#: usr/local/bin/simpleos-control-center:707
 msgid "Spreadsheets"
 msgstr "Tabellen"
 
-#: usr/local/bin/simpleos-control-center:763
+#: usr/local/bin/simpleos-control-center:709
 msgid "PowerPoint and Impress files (.pptx, .odp …)"
 msgstr "PowerPoint- und Impress-Dateien (.pptx, .odp …)"
 
-#: usr/local/bin/simpleos-control-center:763
+#: usr/local/bin/simpleos-control-center:709
 msgid "Presentations"
 msgstr "Präsentationen"
 
-#: usr/local/bin/simpleos-control-center:1062
+#: usr/local/bin/simpleos-control-center:1008
 msgid "The current password is wrong."
 msgstr "Das aktuelle Passwort ist falsch."
 
-#: usr/local/bin/simpleos-control-center:1064
+#: usr/local/bin/simpleos-control-center:1010
 msgid "The new password is too short – please use at least 8 characters."
 msgstr "Das neue Passwort ist zu kurz – bitte nimm mindestens 8 Zeichen."
 
-#: usr/local/bin/simpleos-control-center:1067
+#: usr/local/bin/simpleos-control-center:1013
 msgid "The new password is too simple or too close to the old one – please choose another one."
 msgstr "Das neue Passwort ist zu einfach oder dem alten zu ähnlich – bitte wähle ein anderes."
 
-#: usr/local/bin/simpleos-control-center:1069
+#: usr/local/bin/simpleos-control-center:1015
 msgid "The two new passwords don't match."
 msgstr "Die beiden neuen Passwörter stimmen nicht überein."
 
-#: usr/local/bin/simpleos-control-center:1070 usr/local/bin/simpleos-control-center:2280
+#: usr/local/bin/simpleos-control-center:1016 usr/local/bin/simpleos-control-center:2211
 msgid "The password could not be changed."
 msgstr "Das Passwort konnte nicht geändert werden."
 
-#: usr/local/bin/simpleos-control-center:1244 usr/local/bin/simpleos-volume:86
+#: usr/local/bin/simpleos-control-center:1190 usr/local/bin/simpleos-volume:87
 msgid "Sound control is not available (pactl missing)."
 msgstr "Die Tonsteuerung ist nicht verfügbar (pactl fehlt)."
 
-#: usr/local/bin/simpleos-control-center:1287 usr/local/bin/simpleos-volume:166
+#: usr/local/bin/simpleos-control-center:1233 usr/local/bin/simpleos-volume:179
 msgid "Mute"
 msgstr "Stumm"
 
-#: usr/local/bin/simpleos-control-center:1287
+#: usr/local/bin/simpleos-control-center:1233
 msgid "Volume"
 msgstr "Lautstärke"
 
-#: usr/local/bin/simpleos-control-center:1288 usr/local/bin/simpleos-volume:179
+#: usr/local/bin/simpleos-control-center:1234 usr/local/bin/simpleos-volume:192
 msgid "No sound output found"
 msgstr "Keine Tonausgabe gefunden"
 
-#: usr/local/bin/simpleos-control-center:1288
+#: usr/local/bin/simpleos-control-center:1234
 msgid "Output"
 msgstr "Ausgabe"
 
-#: usr/local/bin/simpleos-control-center:1288
+#: usr/local/bin/simpleos-control-center:1234
 msgid "Speakers, headphones, HDMI, Bluetooth"
 msgstr "Lautsprecher, Kopfhörer, HDMI, Bluetooth"
 
-#: usr/local/bin/simpleos-control-center:1290
+#: usr/local/bin/simpleos-control-center:1236
 msgid "Microphone"
 msgstr "Mikrofon"
 
-#: usr/local/bin/simpleos-control-center:1291 usr/local/bin/simpleos-volume:181
+#: usr/local/bin/simpleos-control-center:1237 usr/local/bin/simpleos-volume:194
 msgid "Advanced Audio Settings"
 msgstr "Erweiterte Toneinstellungen"
 
-#: usr/local/bin/simpleos-control-center:1291
+#: usr/local/bin/simpleos-control-center:1237
 msgid "Per-app volume, inputs, profiles"
 msgstr "Lautstärke pro App, Eingänge, Profile"
 
-#: usr/local/bin/simpleos-control-center:1292 usr/local/bin/simpleos-control-center:1398 usr/local/bin/simpleos-control-center:1498 usr/local/bin/simpleos-control-center:1576 usr/local/bin/simpleos-control-center:1653 usr/local/bin/simpleos-control-center:1820 usr/local/bin/simpleos-control-center:2052 usr/local/bin/simpleos-control-center:2173 usr/local/bin/simpleos-control-center:2179 usr/local/bin/simpleos-control-center:2193 usr/local/bin/simpleos-control-center:2199 usr/local/bin/simpleos-control-center:2581 usr/local/bin/simpleos-control-center:2590 usr/local/bin/simpleos-control-center:2592 usr/local/bin/simpleos-software-center:339 usr/local/bin/simpleos-usb-notify:78 usr/local/bin/simpleos-usb-notify:79
+#: usr/local/bin/simpleos-control-center:1238 usr/local/bin/simpleos-control-center:1344 usr/local/bin/simpleos-control-center:1444 usr/local/bin/simpleos-control-center:1522 usr/local/bin/simpleos-control-center:1599 usr/local/bin/simpleos-control-center:1766 usr/local/bin/simpleos-control-center:1998 usr/local/bin/simpleos-control-center:2104 usr/local/bin/simpleos-control-center:2110 usr/local/bin/simpleos-control-center:2124 usr/local/bin/simpleos-control-center:2130 usr/local/bin/simpleos-control-center:2512 usr/local/bin/simpleos-control-center:2521 usr/local/bin/simpleos-control-center:2523 usr/local/bin/simpleos-software-center:339 usr/local/bin/simpleos-usb-notify:78 usr/local/bin/simpleos-usb-notify:79
 msgid "Open"
 msgstr "Öffnen"
 
-#: usr/local/bin/simpleos-control-center:1304
+#: usr/local/bin/simpleos-control-center:1250
 msgid "Automatic ({percent} %)"
 msgstr "Automatisch ({percent} %)"
 
-#: usr/local/bin/simpleos-control-center:1309
+#: usr/local/bin/simpleos-control-center:1255
 msgid "Scale"
 msgstr "Skalierung"
 
-#: usr/local/bin/simpleos-control-center:1309
+#: usr/local/bin/simpleos-control-center:1255
 msgid "Size of text, taskbar, menus and the mouse pointer"
 msgstr "Größe von Text, Taskleiste, Menüs und Mauszeiger"
 
-#: usr/local/bin/simpleos-control-center:1312
+#: usr/local/bin/simpleos-control-center:1258
 msgid "No display found (xrandr missing or not running in a desktop session)."
 msgstr "Kein Bildschirm gefunden (xrandr fehlt oder läuft nicht in einer Desktop-Sitzung)."
 
-#: usr/local/bin/simpleos-control-center:1335
+#: usr/local/bin/simpleos-control-center:1281
 msgid "Main · "
 msgstr "Hauptbildschirm · "
 
-#: usr/local/bin/simpleos-control-center:1338 usr/local/bin/simpleos-display:292 usr/local/bin/simpleos-display:298 usr/local/bin/simpleos-display:356
+#: usr/local/bin/simpleos-control-center:1284 usr/local/bin/simpleos-display:292 usr/local/bin/simpleos-display:298 usr/local/bin/simpleos-display:356
 msgid "Refresh rate"
 msgstr "Bildwiederholrate"
 
-#: usr/local/bin/simpleos-control-center:1338 usr/local/bin/simpleos-display:281 usr/local/bin/simpleos-display:297 usr/local/bin/simpleos-display:355
+#: usr/local/bin/simpleos-control-center:1284 usr/local/bin/simpleos-display:281 usr/local/bin/simpleos-display:297 usr/local/bin/simpleos-display:355
 msgid "Resolution"
 msgstr "Auflösung"
 
-#: usr/local/bin/simpleos-control-center:1339 usr/local/bin/simpleos-control-center:1348
+#: usr/local/bin/simpleos-control-center:1285 usr/local/bin/simpleos-control-center:1294
 msgid "Apply"
 msgstr "Anwenden"
 
-#: usr/local/bin/simpleos-control-center:1343 usr/local/bin/simpleos-display:364
+#: usr/local/bin/simpleos-control-center:1289 usr/local/bin/simpleos-display:364
 msgid "Duplicate"
 msgstr "Duplizieren"
 
-#: usr/local/bin/simpleos-control-center:1343 usr/local/bin/simpleos-display:366
+#: usr/local/bin/simpleos-control-center:1289 usr/local/bin/simpleos-display:366
 msgid "Extend left"
 msgstr "Links erweitern"
 
-#: usr/local/bin/simpleos-control-center:1343 usr/local/bin/simpleos-display:365
+#: usr/local/bin/simpleos-control-center:1289 usr/local/bin/simpleos-display:365
 msgid "Extend right"
 msgstr "Rechts erweitern"
 
-#: usr/local/bin/simpleos-control-center:1344
+#: usr/local/bin/simpleos-control-center:1290
 msgid "Only {screen}"
 msgstr "Nur {screen}"
 
-#: usr/local/bin/simpleos-control-center:1347
+#: usr/local/bin/simpleos-control-center:1293
 msgid "Like Windows+P"
 msgstr "Wie Windows+P"
 
-#: usr/local/bin/simpleos-control-center:1347
+#: usr/local/bin/simpleos-control-center:1293
 msgid "Multiple displays"
 msgstr "Mehrere Bildschirme"
 
-#: usr/local/bin/simpleos-control-center:1368
+#: usr/local/bin/simpleos-control-center:1314
 msgid "Brightness"
 msgstr "Helligkeit"
 
-#: usr/local/bin/simpleos-control-center:1369
+#: usr/local/bin/simpleos-control-center:1315
 msgid "Screen brightness"
 msgstr "Bildschirmhelligkeit"
 
-#: usr/local/bin/simpleos-control-center:1369
+#: usr/local/bin/simpleos-control-center:1315
 msgid "The brightness keys do the same"
 msgstr "Die Helligkeitstasten machen dasselbe"
 
-#: usr/local/bin/simpleos-control-center:1373 usr/local/bin/simpleos-nightlight:125
+#: usr/local/bin/simpleos-control-center:1319 usr/local/bin/simpleos-nightlight:125
 msgid "Automatic (20:00–07:00)"
 msgstr "Automatisch (20:00–07:00)"
 
-#: usr/local/bin/simpleos-control-center:1394
+#: usr/local/bin/simpleos-control-center:1340
 msgid "<b>Night light</b>"
 msgstr "<b>Nachtlicht</b>"
 
-#: usr/local/bin/simpleos-control-center:1395 usr/local/bin/simpleos-nightlight:130 config/i18n/extra.txt:16
+#: usr/local/bin/simpleos-control-center:1341 usr/local/bin/simpleos-nightlight:130 config/i18n/extra.txt:16
 msgid "Night light"
 msgstr "Nachtlicht"
 
-#: usr/local/bin/simpleos-control-center:1395
+#: usr/local/bin/simpleos-control-center:1341
 msgid "Warmer colors in the evening"
 msgstr "Wärmere Farben am Abend"
 
-#: usr/local/bin/simpleos-control-center:1396
+#: usr/local/bin/simpleos-control-center:1342
 msgid "Right = warmer"
 msgstr "Rechts = wärmer"
 
-#: usr/local/bin/simpleos-control-center:1396
+#: usr/local/bin/simpleos-control-center:1342
 msgid "Warmth"
 msgstr "Wärme"
 
-#: usr/local/bin/simpleos-control-center:1397 usr/local/bin/simpleos-display:372
+#: usr/local/bin/simpleos-control-center:1343 usr/local/bin/simpleos-display:372
 msgid "Advanced Display Settings"
 msgstr "Erweiterte Bildschirmeinstellungen"
 
-#: usr/local/bin/simpleos-control-center:1397
+#: usr/local/bin/simpleos-control-center:1343
 msgid "Drag screens into place"
 msgstr "Bildschirme an ihren Platz ziehen"
 
-#: usr/local/bin/simpleos-control-center:1404 usr/local/bin/simpleos-display:255
+#: usr/local/bin/simpleos-control-center:1350 usr/local/bin/simpleos-display:255
 msgid "This display setting is not supported."
 msgstr "Diese Bildschirmeinstellung wird nicht unterstützt."
 
-#: usr/local/bin/simpleos-control-center:1407 usr/local/bin/simpleos-display:238
+#: usr/local/bin/simpleos-control-center:1353 usr/local/bin/simpleos-display:238
 msgid "Keep these display settings?"
 msgstr "Diese Bildschirmeinstellungen behalten?"
 
-#: usr/local/bin/simpleos-control-center:1408 usr/local/bin/simpleos-display:237
+#: usr/local/bin/simpleos-control-center:1354 usr/local/bin/simpleos-display:237
 msgid "Keep changes"
 msgstr "Änderungen behalten"
 
-#: usr/local/bin/simpleos-control-center:1408 usr/local/bin/simpleos-display:237
+#: usr/local/bin/simpleos-control-center:1354 usr/local/bin/simpleos-display:237
 msgid "Revert"
 msgstr "Zurücksetzen"
 
-#: usr/local/bin/simpleos-control-center:1416
+#: usr/local/bin/simpleos-control-center:1362
 msgid "Reverting in {seconds} seconds…"
 msgstr "Wird in {seconds} Sekunden zurückgesetzt…"
 
-#: usr/local/bin/simpleos-control-center:1418
+#: usr/local/bin/simpleos-control-center:1364
 msgid "Reverting in 15 seconds…"
 msgstr "Wird in 15 Sekunden zurückgesetzt…"
 
-#: usr/local/bin/simpleos-control-center:1437
+#: usr/local/bin/simpleos-control-center:1383
 msgid "The scale could not be changed."
 msgstr "Die Skalierung konnte nicht geändert werden."
 
-#: usr/local/bin/simpleos-control-center:1439
+#: usr/local/bin/simpleos-control-center:1385
 msgid "The scale has changed"
 msgstr "Die Skalierung wurde geändert"
 
-#: usr/local/bin/simpleos-control-center:1440
+#: usr/local/bin/simpleos-control-center:1386
 msgid "Apps that are open, like Firefox or the Terminal, use the new size after you close and open them again. Signing out applies it everywhere."
 msgstr "Offene Apps wie Firefox oder das Terminal nutzen die neue Größe, nachdem du sie geschlossen und wieder geöffnet hast. Abmelden wendet sie überall an."
 
-#: usr/local/bin/simpleos-control-center:1442 usr/local/bin/simpleos-control-center:2155 usr/local/bin/simpleos-powermenu:92 usr/local/bin/simpleos-search:51
+#: usr/local/bin/simpleos-control-center:1388 usr/local/bin/simpleos-control-center:2086 usr/local/bin/simpleos-powermenu:91 usr/local/bin/simpleos-search:51
 msgid "Sign out"
 msgstr "Abmelden"
 
-#: usr/local/bin/simpleos-control-center:1456
+#: usr/local/bin/simpleos-control-center:1402
 msgid "Searching for networks…"
 msgstr "Suche nach Netzwerken…"
 
-#: usr/local/bin/simpleos-control-center:1471
+#: usr/local/bin/simpleos-control-center:1417
 msgid "Wi-Fi could not be read: {res}"
 msgstr "WLAN konnte nicht gelesen werden: {res}"
 
-#: usr/local/bin/simpleos-control-center:1484
+#: usr/local/bin/simpleos-control-center:1430
 msgid "2.4 GHz only"
 msgstr "Nur 2,4 GHz"
 
-#: usr/local/bin/simpleos-control-center:1484
+#: usr/local/bin/simpleos-control-center:1430
 msgid "5 GHz only"
 msgstr "Nur 5 GHz"
 
-#: usr/local/bin/simpleos-control-center:1484
+#: usr/local/bin/simpleos-control-center:1430
 msgid "Automatic"
 msgstr "Automatisch"
 
-#: usr/local/bin/simpleos-control-center:1488
+#: usr/local/bin/simpleos-control-center:1434
 msgid "If downloads keep dropping to a crawl although the signal is strong, try 2.4 GHz – the 5 GHz channel of some routers is unstable"
 msgstr "Wenn Downloads immer wieder fast stehen bleiben, obwohl der Empfang gut ist, versuche 2,4 GHz – der 5-GHz-Kanal mancher Router ist instabil"
 
-#: usr/local/bin/simpleos-control-center:1488
+#: usr/local/bin/simpleos-control-center:1434
 msgid "Wi-Fi band"
 msgstr "WLAN-Band"
 
-#: usr/local/bin/simpleos-control-center:1496
+#: usr/local/bin/simpleos-control-center:1442
 msgid "Refresh"
 msgstr "Aktualisieren"
 
-#: usr/local/bin/simpleos-control-center:1496 usr/local/bin/simpleos-control-center:1596 usr/local/bin/simpleos-welcome-wizard:427 usr/local/bin/simpleos-wifi:125 usr/local/lib/simpleos/python/simpleos/network.py:112 usr/local/lib/simpleos/python/simpleos/network.py:115 usr/local/lib/simpleos/python/simpleos/network.py:119
+#: usr/local/bin/simpleos-control-center:1442 usr/local/bin/simpleos-control-center:1542 usr/local/bin/simpleos-welcome-wizard:427 usr/local/bin/simpleos-wifi:125 usr/local/lib/simpleos/python/simpleos/network.py:112 usr/local/lib/simpleos/python/simpleos/network.py:115 usr/local/lib/simpleos/python/simpleos/network.py:119
 msgid "Search again"
 msgstr "Erneut suchen"
 
-#: usr/local/bin/simpleos-control-center:1497
+#: usr/local/bin/simpleos-control-center:1443
 msgid "More network options"
 msgstr "Weitere Netzwerkoptionen"
 
-#: usr/local/bin/simpleos-control-center:1497
+#: usr/local/bin/simpleos-control-center:1443
 msgid "Wired, VPN, hidden networks"
 msgstr "Kabel, VPN, versteckte Netzwerke"
 
-#: usr/local/bin/simpleos-control-center:1510
+#: usr/local/bin/simpleos-control-center:1456
 msgid "The Wi-Fi band could not be changed."
 msgstr "Das WLAN-Band konnte nicht geändert werden."
 
-#: usr/local/bin/simpleos-control-center:1549
+#: usr/local/bin/simpleos-control-center:1495
 msgid "Bluetooth could not be read: {res}"
 msgstr "Bluetooth konnte nicht gelesen werden: {res}"
 
-#: usr/local/bin/simpleos-control-center:1568 usr/local/bin/simpleos-control-center:1878 usr/local/bin/simpleos-software-center:343
+#: usr/local/bin/simpleos-control-center:1514 usr/local/bin/simpleos-control-center:1824 usr/local/bin/simpleos-software-center:343
 msgid "Remove"
 msgstr "Entfernen"
 
-#: usr/local/bin/simpleos-control-center:1572
+#: usr/local/bin/simpleos-control-center:1518
 msgid "<b>Your devices</b>"
 msgstr "<b>Deine Geräte</b>"
 
-#: usr/local/bin/simpleos-control-center:1574
+#: usr/local/bin/simpleos-control-center:1520
 msgid "Put your device in pairing mode first"
 msgstr "Versetze dein Gerät zuerst in den Kopplungsmodus"
 
-#: usr/local/bin/simpleos-control-center:1582
+#: usr/local/bin/simpleos-control-center:1528
 msgid "Searching for devices (10 seconds)…"
 msgstr "Suche nach Geräten (10 Sekunden)…"
 
-#: usr/local/bin/simpleos-control-center:1590
+#: usr/local/bin/simpleos-control-center:1536
 msgid "Nothing found. Make sure the device is in pairing mode and nearby."
 msgstr "Nichts gefunden. Achte darauf, dass das Gerät im Kopplungsmodus und in der Nähe ist."
 
-#: usr/local/bin/simpleos-control-center:1592
+#: usr/local/bin/simpleos-control-center:1538
 msgid "Pair"
 msgstr "Koppeln"
 
-#: usr/local/bin/simpleos-control-center:1594
+#: usr/local/bin/simpleos-control-center:1540
 msgid "Could not pair with {n}. Put it in pairing mode and try again."
 msgstr "Konnte nicht mit {n} koppeln. Versetze es in den Kopplungsmodus und versuche es noch einmal."
 
-#: usr/local/bin/simpleos-control-center:1607 usr/local/bin/simpleos-taskbar-select:253 usr/local/bin/simpleos-taskbar-select:275 usr/local/bin/simpleos-welcome-wizard:595
+#: usr/local/bin/simpleos-control-center:1553 usr/local/bin/simpleos-taskbar-select:253 usr/local/bin/simpleos-taskbar-select:275 usr/local/bin/simpleos-welcome-wizard:595
 msgid "Dark"
 msgstr "Dunkel"
 
-#: usr/local/bin/simpleos-control-center:1608 usr/local/bin/simpleos-welcome-wizard:596
+#: usr/local/bin/simpleos-control-center:1554 usr/local/bin/simpleos-welcome-wizard:596
 msgid "Light"
 msgstr "Hell"
 
-#: usr/local/bin/simpleos-control-center:1611 usr/local/bin/simpleos-welcome-wizard:59
+#: usr/local/bin/simpleos-control-center:1557 usr/local/bin/simpleos-welcome-wizard:59
 msgid "Blue"
 msgstr "Blau"
 
-#: usr/local/bin/simpleos-control-center:1611 usr/local/bin/simpleos-welcome-wizard:59
+#: usr/local/bin/simpleos-control-center:1557 usr/local/bin/simpleos-welcome-wizard:59
 msgid "Green"
 msgstr "Grün"
 
-#: usr/local/bin/simpleos-control-center:1611 usr/local/bin/simpleos-welcome-wizard:59
+#: usr/local/bin/simpleos-control-center:1557 usr/local/bin/simpleos-welcome-wizard:59
 msgid "Mauve"
 msgstr "Mauve"
 
-#: usr/local/bin/simpleos-control-center:1611 usr/local/bin/simpleos-welcome-wizard:59
+#: usr/local/bin/simpleos-control-center:1557 usr/local/bin/simpleos-welcome-wizard:59
 msgid "Pink"
 msgstr "Rosa"
 
-#: usr/local/bin/simpleos-control-center:1612 usr/local/bin/simpleos-welcome-wizard:60
+#: usr/local/bin/simpleos-control-center:1558 usr/local/bin/simpleos-welcome-wizard:60
 msgid "Peach"
 msgstr "Pfirsich"
 
-#: usr/local/bin/simpleos-control-center:1612 usr/local/bin/simpleos-welcome-wizard:60
+#: usr/local/bin/simpleos-control-center:1558 usr/local/bin/simpleos-welcome-wizard:60
 msgid "Teal"
 msgstr "Türkis"
 
-#: usr/local/bin/simpleos-control-center:1624
+#: usr/local/bin/simpleos-control-center:1570
 msgid "Dark or light windows"
 msgstr "Dunkle oder helle Fenster"
 
-#: usr/local/bin/simpleos-control-center:1625 usr/local/bin/simpleos-welcome-wizard:605
+#: usr/local/bin/simpleos-control-center:1571 usr/local/bin/simpleos-welcome-wizard:605
 msgid "Accent color"
 msgstr "Akzentfarbe"
 
-#: usr/local/bin/simpleos-control-center:1625
+#: usr/local/bin/simpleos-control-center:1571
 msgid "Menus, taskbar, window borders"
 msgstr "Menüs, Taskleiste, Fensterrahmen"
 
-#: usr/local/bin/simpleos-control-center:1626 usr/local/bin/simpleos-control-center:2495
+#: usr/local/bin/simpleos-control-center:1572 usr/local/bin/simpleos-control-center:2426
 msgid "Choose a picture"
 msgstr "Bild auswählen"
 
-#: usr/local/bin/simpleos-control-center:1638
+#: usr/local/bin/simpleos-control-center:1584
 msgid "Or right-click a picture in Files → Set as Wallpaper"
 msgstr "Oder klicke im Dateimanager mit rechts auf ein Bild → Als Hintergrundbild setzen"
 
-#: usr/local/bin/simpleos-control-center:1638 usr/local/bin/simpleos-wallpaper:10
+#: usr/local/bin/simpleos-control-center:1584 usr/local/bin/simpleos-wallpaper:10
 msgid "Wallpaper"
 msgstr "Hintergrundbild"
 
-#: usr/local/bin/simpleos-control-center:1639
+#: usr/local/bin/simpleos-control-center:1585
 msgid "Default wallpaper"
 msgstr "Standard-Hintergrundbild"
 
-#: usr/local/bin/simpleos-control-center:1640
+#: usr/local/bin/simpleos-control-center:1586
 msgid "Restore"
 msgstr "Wiederherstellen"
 
-#: usr/local/bin/simpleos-control-center:1649
+#: usr/local/bin/simpleos-control-center:1595
 msgid "Dynamic wallpaper (day/night)"
 msgstr "Dynamisches Hintergrundbild (Tag/Nacht)"
 
-#: usr/local/bin/simpleos-control-center:1650
+#: usr/local/bin/simpleos-control-center:1596
 msgid "Light during the day, dark in the evening and whenever night light is on"
 msgstr "Hell am Tag, dunkel am Abend und immer, wenn das Nachtlicht an ist"
 
-#: usr/local/bin/simpleos-control-center:1651
+#: usr/local/bin/simpleos-control-center:1597
 msgid "Apps, menus and taskbar follow the wallpaper"
 msgstr "Apps, Menüs und Taskleiste folgen dem Hintergrundbild"
 
-#: usr/local/bin/simpleos-control-center:1651
+#: usr/local/bin/simpleos-control-center:1597
 msgid "Switch light/dark mode with it"
 msgstr "Hell/Dunkel-Modus mitwechseln"
 
-#: usr/local/bin/simpleos-control-center:1652
+#: usr/local/bin/simpleos-control-center:1598
 msgid "Position, size, style"
 msgstr "Position, Größe, Stil"
 
-#: usr/local/bin/simpleos-control-center:1652 usr/local/bin/simpleos-taskbar-select:245 config/i18n/extra.txt:25
+#: usr/local/bin/simpleos-control-center:1598 usr/local/bin/simpleos-taskbar-select:245 config/i18n/extra.txt:25
 msgid "Taskbar"
 msgstr "Taskleiste"
 
-#: usr/local/bin/simpleos-control-center:1662
+#: usr/local/bin/simpleos-control-center:1608
 msgid "Mouse and touchpad settings are not available (simpleos-input missing)."
 msgstr "Maus- und Touchpad-Einstellungen sind nicht verfügbar (simpleos-input fehlt)."
 
-#: usr/local/bin/simpleos-control-center:1666
+#: usr/local/bin/simpleos-control-center:1612
 msgid "No mouse or touchpad found. Settings for a device appear here once it is connected."
 msgstr "Keine Maus und kein Touchpad gefunden. Einstellungen für ein Gerät erscheinen hier, sobald es angeschlossen ist."
 
-#: usr/local/bin/simpleos-control-center:1694
+#: usr/local/bin/simpleos-control-center:1640
 msgid "Touchpad"
 msgstr "Touchpad"
 
-#: usr/local/bin/simpleos-control-center:1695
+#: usr/local/bin/simpleos-control-center:1641
 msgid "Tap the touchpad instead of pressing it"
 msgstr "Auf das Touchpad tippen statt es zu drücken"
 
-#: usr/local/bin/simpleos-control-center:1695
+#: usr/local/bin/simpleos-control-center:1641
 msgid "Tap to click"
 msgstr "Tippen zum Klicken"
 
-#: usr/local/bin/simpleos-control-center:1696
+#: usr/local/bin/simpleos-control-center:1642
 msgid "Content follows your fingers, like on a phone – turn off for the Windows/classic direction"
 msgstr "Der Inhalt folgt deinen Fingern wie am Handy – ausschalten für die Windows-/klassische Richtung"
 
-#: usr/local/bin/simpleos-control-center:1696 usr/local/bin/simpleos-control-center:1702
+#: usr/local/bin/simpleos-control-center:1642 usr/local/bin/simpleos-control-center:1648
 msgid "Natural scrolling"
 msgstr "Natürliches Scrollen"
 
-#: usr/local/bin/simpleos-control-center:1698 usr/local/bin/simpleos-control-center:1701
+#: usr/local/bin/simpleos-control-center:1644 usr/local/bin/simpleos-control-center:1647
 msgid "Pointer speed"
 msgstr "Zeigergeschwindigkeit"
 
-#: usr/local/bin/simpleos-control-center:1702
+#: usr/local/bin/simpleos-control-center:1648
 msgid "Scroll wheel in the opposite direction"
 msgstr "Mausrad in die andere Richtung"
 
-#: usr/local/bin/simpleos-control-center:1704
+#: usr/local/bin/simpleos-control-center:1650
 msgid "Your settings are kept for every device you connect later."
 msgstr "Deine Einstellungen gelten auch für jedes Gerät, das du später anschließt."
 
-#: usr/local/bin/simpleos-control-center:1714
+#: usr/local/bin/simpleos-control-center:1660
 msgid "Battery"
 msgstr "Akku"
 
-#: usr/local/bin/simpleos-control-center:1721
+#: usr/local/bin/simpleos-control-center:1667
 msgid "{cur_off} minutes"
 msgstr "{cur_off} Minuten"
 
-#: usr/local/bin/simpleos-control-center:1724
+#: usr/local/bin/simpleos-control-center:1670
 msgid "Turn off the screen after"
 msgstr "Bildschirm ausschalten nach"
 
-#: usr/local/bin/simpleos-control-center:1724
+#: usr/local/bin/simpleos-control-center:1670
 msgid "When the computer is not used"
 msgstr "Wenn der Computer nicht benutzt wird"
 
-#: usr/local/bin/simpleos-control-center:1728
+#: usr/local/bin/simpleos-control-center:1674
 msgid "Lock when the screen turns off"
 msgstr "Sperren, wenn der Bildschirm ausgeht"
 
-#: usr/local/bin/simpleos-control-center:1728
+#: usr/local/bin/simpleos-control-center:1674
 msgid "Your password is asked when you come back"
 msgstr "Wenn du zurückkommst, wird dein Passwort abgefragt"
 
-#: usr/local/bin/simpleos-control-center:1739
+#: usr/local/bin/simpleos-control-center:1685
 msgid "Power mode"
 msgstr "Energiemodus"
 
-#: usr/local/bin/simpleos-control-center:1744
+#: usr/local/bin/simpleos-control-center:1690
 msgid "Battery protection"
 msgstr "Akkuschutz"
 
-#: usr/local/bin/simpleos-control-center:1744
+#: usr/local/bin/simpleos-control-center:1690
 msgid "Stop charging at about 80 % – the battery lasts longer if the laptop is mostly plugged in"
 msgstr "Bei etwa 80 % aufhören zu laden – der Akku hält länger, wenn der Laptop meist am Strom hängt"
 
-#: usr/local/bin/simpleos-control-center:1747 usr/local/bin/simpleos-powermenu:86 usr/local/bin/simpleos-search:46
+#: usr/local/bin/simpleos-control-center:1693 usr/local/bin/simpleos-powermenu:85 usr/local/bin/simpleos-search:46
 msgid "Lock"
 msgstr "Sperren"
 
-#: usr/local/bin/simpleos-control-center:1747 usr/local/bin/simpleos-powermenu:87 usr/local/bin/simpleos-search:47
+#: usr/local/bin/simpleos-control-center:1693 usr/local/bin/simpleos-powermenu:86 usr/local/bin/simpleos-search:47
 msgid "Sleep"
 msgstr "Energie sparen"
 
-#: usr/local/bin/simpleos-control-center:1748 usr/local/bin/simpleos-powermenu:88 usr/local/bin/simpleos-search:48
+#: usr/local/bin/simpleos-control-center:1694 usr/local/bin/simpleos-powermenu:87 usr/local/bin/simpleos-search:48
 msgid "Restart"
 msgstr "Neu starten"
 
-#: usr/local/bin/simpleos-control-center:1748 usr/local/bin/simpleos-powermenu:89 usr/local/bin/simpleos-search:49
+#: usr/local/bin/simpleos-control-center:1694 usr/local/bin/simpleos-powermenu:88 usr/local/bin/simpleos-search:49
 msgid "Shut down"
 msgstr "Herunterfahren"
 
-#: usr/local/bin/simpleos-control-center:1756
+#: usr/local/bin/simpleos-control-center:1702
 msgid "The power mode could not be changed."
 msgstr "Der Energiemodus konnte nicht geändert werden."
 
-#: usr/local/bin/simpleos-control-center:1762
+#: usr/local/bin/simpleos-control-center:1708
 msgid "Battery protection could not be changed."
 msgstr "Der Akkuschutz konnte nicht geändert werden."
 
-#: usr/local/bin/simpleos-control-center:1769 usr/local/bin/simpleos-update:164
+#: usr/local/bin/simpleos-control-center:1715 usr/local/bin/simpleos-update:163
 msgid "Restart now?"
 msgstr "Jetzt neu starten?"
 
-#: usr/local/bin/simpleos-control-center:1769
+#: usr/local/bin/simpleos-control-center:1715
 msgid "Shut down now?"
 msgstr "Jetzt herunterfahren?"
 
-#: usr/local/bin/simpleos-control-center:1770 usr/local/bin/simpleos-search:484
+#: usr/local/bin/simpleos-control-center:1716 usr/local/bin/simpleos-search:484
 msgid "Save your work first."
 msgstr "Speichere zuerst deine Arbeit."
 
-#: usr/local/bin/simpleos-control-center:1776 usr/local/bin/simpleos-search:459
+#: usr/local/bin/simpleos-control-center:1722 usr/local/bin/simpleos-search:459
 msgid "That did not work. Please try again."
 msgstr "Das hat nicht geklappt. Bitte versuche es noch einmal."
 
-#: usr/local/bin/simpleos-control-center:1789 config/i18n/extra.txt:10
+#: usr/local/bin/simpleos-control-center:1735 config/i18n/extra.txt:10
 msgid "Do Not Disturb"
 msgstr "Nicht stören"
 
-#: usr/local/bin/simpleos-control-center:1789
+#: usr/local/bin/simpleos-control-center:1735
 msgid "Pause notifications until you turn it off"
 msgstr "Benachrichtigungen pausieren, bis du es ausschaltest"
 
-#: usr/local/bin/simpleos-control-center:1790
+#: usr/local/bin/simpleos-control-center:1736
 msgid "Also turn off window effects"
 msgstr "Auch Fenstereffekte ausschalten"
 
-#: usr/local/bin/simpleos-control-center:1790
+#: usr/local/bin/simpleos-control-center:1736
 msgid "No shadows or transparency while it is on"
 msgstr "Keine Schatten und keine Transparenz, solange es an ist"
 
-#: usr/local/bin/simpleos-control-center:1791
+#: usr/local/bin/simpleos-control-center:1737
 msgid "While Do Not Disturb is on, the taskbar shows a crossed-out bell – click it to turn Do Not Disturb off again."
 msgstr "Solange „Nicht stören“ an ist, zeigt die Taskleiste eine durchgestrichene Glocke – klicke sie an, um „Nicht stören“ wieder auszuschalten."
 
-#: usr/local/bin/simpleos-control-center:1805 usr/local/bin/simpleos-control-center:1934
+#: usr/local/bin/simpleos-control-center:1751 usr/local/bin/simpleos-control-center:1880
 msgid "Unknown"
 msgstr "Unbekannt"
 
-#: usr/local/bin/simpleos-control-center:1809
+#: usr/local/bin/simpleos-control-center:1755
 msgid "Applies right away – also on the login screen"
 msgstr "Gilt sofort – auch auf dem Anmeldebildschirm"
 
-#: usr/local/bin/simpleos-control-center:1809 usr/local/bin/simpleos-control-center:2051 usr/local/bin/simpleos-keyboard-setup:134 config/i18n/extra.txt:12
+#: usr/local/bin/simpleos-control-center:1755 usr/local/bin/simpleos-control-center:1997 usr/local/bin/simpleos-keyboard-setup:134 config/i18n/extra.txt:12
 msgid "Keyboard layout"
 msgstr "Tastaturlayout"
 
-#: usr/local/bin/simpleos-control-center:1810 config/i18n/extra.txt:13
+#: usr/local/bin/simpleos-control-center:1756 config/i18n/extra.txt:13
 msgid "Keyboard shortcuts"
 msgstr "Tastenkürzel"
 
-#: usr/local/bin/simpleos-control-center:1810
+#: usr/local/bin/simpleos-control-center:1756
 msgid "Super+H shows them at any time"
 msgstr "Super+H zeigt sie jederzeit an"
 
-#: usr/local/bin/simpleos-control-center:1811
+#: usr/local/bin/simpleos-control-center:1757
 msgid "Show"
 msgstr "Anzeigen"
 
-#: usr/local/bin/simpleos-control-center:1819
+#: usr/local/bin/simpleos-control-center:1765
 msgid "Most printers on your network or USB are found automatically"
 msgstr "Die meisten Drucker im Netzwerk oder per USB werden automatisch gefunden"
 
-#: usr/local/bin/simpleos-control-center:1819
+#: usr/local/bin/simpleos-control-center:1765
 msgid "Printers"
 msgstr "Drucker"
 
-#: usr/local/bin/simpleos-control-center:1821
+#: usr/local/bin/simpleos-control-center:1767
 msgid "Scan a document"
 msgstr "Dokument scannen"
 
-#: usr/local/bin/simpleos-control-center:1821
+#: usr/local/bin/simpleos-control-center:1767
 msgid "Scanners and printers with a scanner"
 msgstr "Scanner und Drucker mit Scanner"
 
-#: usr/local/bin/simpleos-control-center:1822
+#: usr/local/bin/simpleos-control-center:1768
 msgid "Scan"
 msgstr "Scannen"
 
-#: usr/local/bin/simpleos-control-center:1837
+#: usr/local/bin/simpleos-control-center:1783
 msgid "The apps could not be read: {res}"
 msgstr "Die Apps konnten nicht gelesen werden: {res}"
 
-#: usr/local/bin/simpleos-control-center:1840
+#: usr/local/bin/simpleos-control-center:1786
 msgid "<b>Default apps</b>"
 msgstr "<b>Standard-Apps</b>"
 
-#: usr/local/bin/simpleos-control-center:1841
+#: usr/local/bin/simpleos-control-center:1787
 msgid "Which app opens a file when you double-click it, or a link."
 msgstr "Welche App eine Datei oder einen Link öffnet, wenn du doppelklickst."
 
-#: usr/local/bin/simpleos-control-center:1848
+#: usr/local/bin/simpleos-control-center:1794
 msgid "No app installed for this yet"
 msgstr "Dafür ist noch keine App installiert"
 
-#: usr/local/bin/simpleos-control-center:1849
+#: usr/local/bin/simpleos-control-center:1795
 msgid "Get one…"
 msgstr "Eine holen…"
 
-#: usr/local/bin/simpleos-control-center:1860
+#: usr/local/bin/simpleos-control-center:1806
 msgid "Choose an app…"
 msgstr "App auswählen…"
 
-#: usr/local/bin/simpleos-control-center:1865
+#: usr/local/bin/simpleos-control-center:1811
 msgid "Install Chromium or Mullvad Browser"
 msgstr "Chromium oder Mullvad Browser installieren"
 
-#: usr/local/bin/simpleos-control-center:1865
+#: usr/local/bin/simpleos-control-center:1811
 msgid "More browsers"
 msgstr "Weitere Browser"
 
-#: usr/local/bin/simpleos-control-center:1866
+#: usr/local/bin/simpleos-control-center:1812
 msgid "Choose…"
 msgstr "Auswählen…"
 
-#: usr/local/bin/simpleos-control-center:1868
+#: usr/local/bin/simpleos-control-center:1814
 msgid "<b>Startup apps</b>"
 msgstr "<b>Autostart-Apps</b>"
 
-#: usr/local/bin/simpleos-control-center:1869
+#: usr/local/bin/simpleos-control-center:1815
 msgid "Apps that start by themselves when you sign in. Fewer startup apps = a faster start."
 msgstr "Apps, die beim Anmelden von selbst starten. Weniger Autostart-Apps = schnellerer Start."
 
-#: usr/local/bin/simpleos-control-center:1874
+#: usr/local/bin/simpleos-control-center:1820
 msgid "This could not be changed."
 msgstr "Das konnte nicht geändert werden."
 
-#: usr/local/bin/simpleos-control-center:1882
+#: usr/local/bin/simpleos-control-center:1828
 msgid "Apps like Steam or Discord add themselves here when you allow it"
 msgstr "Apps wie Steam oder Discord tragen sich hier ein, wenn du es erlaubst"
 
-#: usr/local/bin/simpleos-control-center:1882
+#: usr/local/bin/simpleos-control-center:1828
 msgid "No startup apps"
 msgstr "Keine Autostart-Apps"
 
-#: usr/local/bin/simpleos-control-center:1883
+#: usr/local/bin/simpleos-control-center:1829
 msgid "Add an app"
 msgstr "App hinzufügen"
 
-#: usr/local/bin/simpleos-control-center:1883
+#: usr/local/bin/simpleos-control-center:1829
 msgid "Add…"
 msgstr "Hinzufügen…"
 
-#: usr/local/bin/simpleos-control-center:1883
+#: usr/local/bin/simpleos-control-center:1829
 msgid "Start an app every time you sign in"
 msgstr "Eine App bei jeder Anmeldung starten"
 
-#: usr/local/bin/simpleos-control-center:1885
+#: usr/local/bin/simpleos-control-center:1831
 msgid "Changes count from the next sign-in."
 msgstr "Änderungen gelten ab der nächsten Anmeldung."
 
-#: usr/local/bin/simpleos-control-center:1895
+#: usr/local/bin/simpleos-control-center:1841
 msgid "The default app could not be changed."
 msgstr "Die Standard-App konnte nicht geändert werden."
 
-#: usr/local/bin/simpleos-control-center:1898
+#: usr/local/bin/simpleos-control-center:1844
 msgid "Add a startup app"
 msgstr "Autostart-App hinzufügen"
 
-#: usr/local/bin/simpleos-control-center:1899 usr/local/bin/simpleos-control-center:2384
+#: usr/local/bin/simpleos-control-center:1845 usr/local/bin/simpleos-control-center:2315
 msgid "Add"
 msgstr "Hinzufügen"
 
-#: usr/local/bin/simpleos-control-center:1911
+#: usr/local/bin/simpleos-control-center:1857
 msgid "Which app should start when you sign in?"
 msgstr "Welche App soll beim Anmelden starten?"
 
-#: usr/local/bin/simpleos-control-center:1919
+#: usr/local/bin/simpleos-control-center:1865
 msgid "The app could not be added."
 msgstr "Die App konnte nicht hinzugefügt werden."
 
-#: usr/local/bin/simpleos-control-center:1931
+#: usr/local/bin/simpleos-control-center:1877
 msgid "Clock synchronized"
 msgstr "Uhr ist synchronisiert"
 
-#: usr/local/bin/simpleos-control-center:1931
+#: usr/local/bin/simpleos-control-center:1877
 msgid "Set by hand"
 msgstr "Von Hand gestellt"
 
-#: usr/local/bin/simpleos-control-center:1931
+#: usr/local/bin/simpleos-control-center:1877
 msgid "Waiting for the internet…"
 msgstr "Warte auf das Internet…"
 
-#: usr/local/bin/simpleos-control-center:1932
+#: usr/local/bin/simpleos-control-center:1878
 msgid "From the internet · {state}"
 msgstr "Aus dem Internet · {state}"
 
-#: usr/local/bin/simpleos-control-center:1932
+#: usr/local/bin/simpleos-control-center:1878
 msgid "Set the time automatically"
 msgstr "Uhrzeit automatisch einstellen"
 
-#: usr/local/bin/simpleos-control-center:1933
+#: usr/local/bin/simpleos-control-center:1879
 msgid "Not available on this system"
 msgstr "Auf diesem System nicht verfügbar"
 
-#: usr/local/bin/simpleos-control-center:1934 usr/local/bin/simpleos-control-center:1980
+#: usr/local/bin/simpleos-control-center:1880 usr/local/bin/simpleos-control-center:1926
 msgid "Time zone"
 msgstr "Zeitzone"
 
-#: usr/local/bin/simpleos-control-center:1935 usr/local/bin/simpleos-control-center:2039 usr/local/bin/simpleos-control-center:2041 usr/local/bin/simpleos-control-center:2191 usr/local/bin/simpleos-control-center:2328
+#: usr/local/bin/simpleos-control-center:1881 usr/local/bin/simpleos-control-center:1985 usr/local/bin/simpleos-control-center:1987 usr/local/bin/simpleos-control-center:2122 usr/local/bin/simpleos-control-center:2259
 msgid "Change…"
 msgstr "Ändern…"
 
-#: usr/local/bin/simpleos-control-center:1939
+#: usr/local/bin/simpleos-control-center:1885
 msgid "<b>Windows on this computer</b>"
 msgstr "<b>Windows auf diesem Computer</b>"
 
-#: usr/local/bin/simpleos-control-center:1940
+#: usr/local/bin/simpleos-control-center:1886
 msgid "Keep the clock like Windows does"
 msgstr "Die Uhr wie Windows führen"
 
-#: usr/local/bin/simpleos-control-center:1940
+#: usr/local/bin/simpleos-control-center:1886
 msgid "Turn this on if the time is off by an hour or more after you used Windows (Windows keeps the computer's clock in local time)"
 msgstr "Schalte das ein, wenn die Uhrzeit nach der Nutzung von Windows eine Stunde oder mehr falsch ist (Windows führt die Uhr des Computers in Ortszeit)"
 
-#: usr/local/bin/simpleos-control-center:1942
+#: usr/local/bin/simpleos-control-center:1888
 msgid "Can't open or change your files on the Windows drive? Windows was not shut down completely. In Windows: Control Panel → Power Options → \"Choose what the power buttons do\" → switch off \"Turn on fast startup\", then shut Windows down once."
 msgstr "Du kannst deine Dateien auf dem Windows-Laufwerk nicht öffnen oder ändern? Windows wurde nicht vollständig heruntergefahren. In Windows: Systemsteuerung → Energieoptionen → „Auswählen, was beim Drücken von Netzschaltern geschehen soll“ → „Schnellstart aktivieren“ ausschalten, dann Windows einmal herunterfahren."
 
-#: usr/local/bin/simpleos-control-center:1976
+#: usr/local/bin/simpleos-control-center:1922
 msgid "The list of time zones is not available."
 msgstr "Die Liste der Zeitzonen ist nicht verfügbar."
 
-#: usr/local/bin/simpleos-control-center:1981
+#: usr/local/bin/simpleos-control-center:1927
 msgid "Set"
 msgstr "Festlegen"
 
-#: usr/local/bin/simpleos-control-center:2000
+#: usr/local/bin/simpleos-control-center:1946
 msgid "Where are you?"
 msgstr "Wo bist du?"
 
-#: usr/local/bin/simpleos-control-center:2012
+#: usr/local/bin/simpleos-control-center:1958
 msgid "The time zone could not be changed."
 msgstr "Die Zeitzone konnte nicht geändert werden."
 
-#: usr/local/bin/simpleos-control-center:2034
+#: usr/local/bin/simpleos-control-center:1980
 msgid "The languages could not be read: {res}"
 msgstr "Die Sprachen konnten nicht gelesen werden: {res}"
 
-#: usr/local/bin/simpleos-control-center:2038 usr/local/bin/simpleos-control-center:2063
+#: usr/local/bin/simpleos-control-center:1984 usr/local/bin/simpleos-control-center:2009
 msgid "Language"
 msgstr "Sprache"
 
-#: usr/local/bin/simpleos-control-center:2038
+#: usr/local/bin/simpleos-control-center:1984
 msgid "{language} · menus and messages of the apps"
 msgstr "{language} · Menüs und Meldungen der Apps"
 
-#: usr/local/bin/simpleos-control-center:2040
+#: usr/local/bin/simpleos-control-center:1986
 msgid "Dates, numbers and currency · "
 msgstr "Datum, Zahlen und Währung · "
 
-#: usr/local/bin/simpleos-control-center:2040 usr/local/bin/simpleos-control-center:2063
+#: usr/local/bin/simpleos-control-center:1986 usr/local/bin/simpleos-control-center:2009
 msgid "Formats"
 msgstr "Formate"
 
-#: usr/local/bin/simpleos-control-center:2040
+#: usr/local/bin/simpleos-control-center:1986
 msgid "same as the language"
 msgstr "wie die Sprache"
 
-#: usr/local/bin/simpleos-control-center:2043
+#: usr/local/bin/simpleos-control-center:1989
 msgid "Example"
 msgstr "Beispiel"
 
-#: usr/local/bin/simpleos-control-center:2045
+#: usr/local/bin/simpleos-control-center:1991
 msgid "Applies after you sign out and back in. When the computer is online, spell checking and the languages for Firefox and LibreOffice are installed with it."
 msgstr "Gilt, nachdem du dich ab- und wieder angemeldet hast. Wenn der Computer online ist, werden die Rechtschreibprüfung und die Sprachen für Firefox und LibreOffice gleich mitinstalliert."
 
-#: usr/local/bin/simpleos-control-center:2047
+#: usr/local/bin/simpleos-control-center:1993
 msgid "Simple OS's own windows, like this one, follow the language too (German and French so far; other languages fall back to English)."
 msgstr "Die eigenen Fenster von Simple OS, wie dieses hier, folgen auch der Sprache (bisher Deutsch und Französisch; andere Sprachen zeigen Englisch)."
 
-#: usr/local/bin/simpleos-control-center:2050
+#: usr/local/bin/simpleos-control-center:1996
 msgid "Live Mode: the change lasts until the computer shuts down."
 msgstr "Live-Modus: Die Änderung gilt, bis der Computer herunterfährt."
 
-#: usr/local/bin/simpleos-control-center:2051
+#: usr/local/bin/simpleos-control-center:1997
 msgid "Set separately, on the Keyboard page"
 msgstr "Wird getrennt eingestellt, auf der Seite Tastatur"
 
-#: usr/local/bin/simpleos-control-center:2057
+#: usr/local/bin/simpleos-control-center:2003
 msgid "The list of languages is not available."
 msgstr "Die Liste der Sprachen ist nicht verfügbar."
 
-#: usr/local/bin/simpleos-control-center:2064 usr/local/bin/simpleos-control-center:2243
+#: usr/local/bin/simpleos-control-center:2010 usr/local/bin/simpleos-control-center:2174
 msgid "Change"
 msgstr "Ändern"
 
-#: usr/local/bin/simpleos-control-center:2083
+#: usr/local/bin/simpleos-control-center:2029
 msgid "Same as the language"
 msgstr "Wie die Sprache"
 
-#: usr/local/bin/simpleos-control-center:2085
+#: usr/local/bin/simpleos-control-center:2031
 msgid "Show dates, numbers and currency like in …"
 msgstr "Datum, Zahlen und Währung anzeigen wie in …"
 
-#: usr/local/bin/simpleos-control-center:2091
+#: usr/local/bin/simpleos-control-center:2037
 msgid "Which language should the apps use?"
 msgstr "Welche Sprache sollen die Apps verwenden?"
 
-#: usr/local/bin/simpleos-control-center:2112
+#: usr/local/bin/simpleos-control-center:2058
 msgid "Changing the language…"
 msgstr "Sprache wird geändert…"
 
-#: usr/local/bin/simpleos-control-center:2131
+#: usr/local/bin/simpleos-control-center:2072
 msgid "Changing the language"
 msgstr "Sprache wird geändert"
 
-#: usr/local/bin/simpleos-control-center:2131
+#: usr/local/bin/simpleos-control-center:2072
 msgid "Language changed"
 msgstr "Sprache geändert"
 
-#: usr/local/bin/simpleos-control-center:2132 usr/local/bin/simpleos-control-center:2636 usr/local/bin/simpleos-control-center:2650
+#: usr/local/bin/simpleos-control-center:2073 usr/local/bin/simpleos-control-center:2567 usr/local/bin/simpleos-control-center:2581
 msgid "Control Center"
 msgstr "Einstellungen"
 
-#: usr/local/bin/simpleos-control-center:2132
+#: usr/local/bin/simpleos-control-center:2073
 msgid "Sign out to use it"
 msgstr "Melde dich ab, um sie zu nutzen"
 
-#: usr/local/bin/simpleos-control-center:2150
+#: usr/local/bin/simpleos-control-center:2081
 msgid "The language could not be changed. Details: ~/.cache/simpleos-language.log"
 msgstr "Die Sprache konnte nicht geändert werden. Details: ~/.cache/simpleos-language.log"
 
-#: usr/local/bin/simpleos-control-center:2152
+#: usr/local/bin/simpleos-control-center:2083
 msgid "Sign out now to use the new formats?"
 msgstr "Jetzt abmelden, um die neuen Formate zu nutzen?"
 
-#: usr/local/bin/simpleos-control-center:2153
+#: usr/local/bin/simpleos-control-center:2084
 msgid "Sign out now to use the new language?"
 msgstr "Jetzt abmelden, um die neue Sprache zu nutzen?"
 
-#: usr/local/bin/simpleos-control-center:2154
+#: usr/local/bin/simpleos-control-center:2085
 msgid "Save your work first – open apps will close."
 msgstr "Speichere zuerst deine Arbeit – offene Apps werden geschlossen."
 
-#: usr/local/bin/simpleos-control-center:2155 usr/local/bin/simpleos-update:163
+#: usr/local/bin/simpleos-control-center:2086 usr/local/bin/simpleos-update:162
 msgid "Later"
 msgstr "Später"
 
-#: usr/local/bin/simpleos-control-center:2169
+#: usr/local/bin/simpleos-control-center:2100
 msgid "System disk"
 msgstr "Systemlaufwerk"
 
-#: usr/local/bin/simpleos-control-center:2169
+#: usr/local/bin/simpleos-control-center:2100
 msgid "{free} free of {total}"
 msgstr "{free} von {total} frei"
 
-#: usr/local/bin/simpleos-control-center:2170
+#: usr/local/bin/simpleos-control-center:2101
 msgid "Free up space"
 msgstr "Speicherplatz freigeben"
 
-#: usr/local/bin/simpleos-control-center:2170
+#: usr/local/bin/simpleos-control-center:2101
 msgid "Package cache, unused apps, old logs, thumbnails"
 msgstr "Paket-Cache, nicht genutzte Apps, alte Protokolle, Vorschaubilder"
 
-#: usr/local/bin/simpleos-control-center:2171
+#: usr/local/bin/simpleos-control-center:2102
 msgid "Clean up"
 msgstr "Aufräumen"
 
-#: usr/local/bin/simpleos-control-center:2172
+#: usr/local/bin/simpleos-control-center:2103
 msgid "Disks & USB sticks"
 msgstr "Laufwerke & USB-Sticks"
 
-#: usr/local/bin/simpleos-control-center:2172
+#: usr/local/bin/simpleos-control-center:2103
 msgid "Format a USB stick, write an ISO image, check disk health"
 msgstr "USB-Stick formatieren, ISO-Abbild schreiben, Laufwerk prüfen"
 
-#: usr/local/bin/simpleos-control-center:2178
+#: usr/local/bin/simpleos-control-center:2109
 msgid "Restore points"
 msgstr "Wiederherstellungspunkte"
 
-#: usr/local/bin/simpleos-control-center:2178
+#: usr/local/bin/simpleos-control-center:2109
 msgid "Undo system changes – your personal files are not touched"
 msgstr "Systemänderungen rückgängig machen – deine persönlichen Dateien bleiben unberührt"
 
-#: usr/local/bin/simpleos-control-center:2180
+#: usr/local/bin/simpleos-control-center:2111
 msgid "Create a restore point now"
 msgstr "Jetzt einen Wiederherstellungspunkt erstellen"
 
-#: usr/local/bin/simpleos-control-center:2180
+#: usr/local/bin/simpleos-control-center:2111
 msgid "The first one can take 10–20 minutes"
 msgstr "Der erste kann 10–20 Minuten dauern"
 
-#: usr/local/bin/simpleos-control-center:2181
+#: usr/local/bin/simpleos-control-center:2112
 msgid "Create"
 msgstr "Erstellen"
 
-#: usr/local/bin/simpleos-control-center:2190 usr/local/bin/simpleos-control-center:2392 usr/local/bin/simpleos-control-center:2402 usr/local/bin/simpleos-wifi:182
+#: usr/local/bin/simpleos-control-center:2121 usr/local/bin/simpleos-control-center:2323 usr/local/bin/simpleos-control-center:2333 usr/local/bin/simpleos-wifi:182
 msgid "Password"
 msgstr "Passwort"
 
-#: usr/local/bin/simpleos-control-center:2190
+#: usr/local/bin/simpleos-control-center:2121
 msgid "The password you sign in with"
 msgstr "Das Passwort, mit dem du dich anmeldest"
 
-#: usr/local/bin/simpleos-control-center:2192
+#: usr/local/bin/simpleos-control-center:2123
 msgid "Add accounts, administrators, automatic sign-in"
 msgstr "Konten hinzufügen, Administratoren, automatische Anmeldung"
 
-#: usr/local/bin/simpleos-control-center:2196
+#: usr/local/bin/simpleos-control-center:2127
 msgid "Blocks connections from other devices to this computer – browsing, printing and games keep working"
 msgstr "Blockiert Verbindungen von anderen Geräten zu diesem Computer – Surfen, Drucken und Spiele funktionieren weiter"
 
-#: usr/local/bin/simpleos-control-center:2196
+#: usr/local/bin/simpleos-control-center:2127
 msgid "Firewall"
 msgstr "Firewall"
 
-#: usr/local/bin/simpleos-control-center:2198
+#: usr/local/bin/simpleos-control-center:2129
 msgid "Lock when the screen turns off: Power"
 msgstr "Sperren, wenn der Bildschirm ausgeht: Energie"
 
-#: usr/local/bin/simpleos-control-center:2198
+#: usr/local/bin/simpleos-control-center:2129
 msgid "Screen lock"
 msgstr "Bildschirmsperre"
 
-#: usr/local/bin/simpleos-control-center:2211
+#: usr/local/bin/simpleos-control-center:2142
 msgid "The firewall could not be changed."
 msgstr "Die Firewall konnte nicht geändert werden."
 
-#: usr/local/bin/simpleos-control-center:2242
+#: usr/local/bin/simpleos-control-center:2173
 msgid "Change your password"
 msgstr "Passwort ändern"
 
-#: usr/local/bin/simpleos-control-center:2248
+#: usr/local/bin/simpleos-control-center:2179
 msgid "Current password"
 msgstr "Aktuelles Passwort"
 
-#: usr/local/bin/simpleos-control-center:2248 usr/local/bin/simpleos-control-center:2537
+#: usr/local/bin/simpleos-control-center:2179 usr/local/bin/simpleos-control-center:2468
 msgid "New password"
 msgstr "Neues Passwort"
 
-#: usr/local/bin/simpleos-control-center:2248 usr/local/bin/simpleos-control-center:2537
+#: usr/local/bin/simpleos-control-center:2179 usr/local/bin/simpleos-control-center:2468
 msgid "Repeat the new password"
 msgstr "Neues Passwort wiederholen"
 
-#: usr/local/bin/simpleos-control-center:2250
+#: usr/local/bin/simpleos-control-center:2181
 msgid "Use at least 8 characters. Your keyring (saved passwords) keeps working with the new one."
 msgstr "Nimm mindestens 8 Zeichen. Dein Schlüsselbund (gespeicherte Passwörter) funktioniert mit dem neuen weiter."
 
-#: usr/local/bin/simpleos-control-center:2258
+#: usr/local/bin/simpleos-control-center:2189
 msgid "<b>Please fill in all fields.</b>"
 msgstr "<b>Bitte fülle alle Felder aus.</b>"
 
-#: usr/local/bin/simpleos-control-center:2261
+#: usr/local/bin/simpleos-control-center:2192
 msgid "<b>The two new passwords don't match.</b>"
 msgstr "<b>Die beiden neuen Passwörter stimmen nicht überein.</b>"
 
-#: usr/local/bin/simpleos-control-center:2264
+#: usr/local/bin/simpleos-control-center:2195
 msgid "Changing the password …"
 msgstr "Passwort wird geändert …"
 
-#: usr/local/bin/simpleos-control-center:2284
+#: usr/local/bin/simpleos-control-center:2215
 msgid "Your password was changed."
 msgstr "Dein Passwort wurde geändert."
 
-#: usr/local/bin/simpleos-control-center:2314
+#: usr/local/bin/simpleos-control-center:2245
 msgid "This is the live session – user accounts can be managed once Simple OS is installed."
 msgstr "Das ist die Live-Sitzung – Benutzerkonten kannst du verwalten, sobald Simple OS installiert ist."
 
-#: usr/local/bin/simpleos-control-center:2321
+#: usr/local/bin/simpleos-control-center:2252
 msgid "{name}  (you)"
 msgstr "{name}  (du)"
 
-#: usr/local/bin/simpleos-control-center:2322 usr/local/bin/simpleos-control-center:2458
+#: usr/local/bin/simpleos-control-center:2253 usr/local/bin/simpleos-control-center:2389
 msgid "Standard user"
 msgstr "Standardbenutzer"
 
-#: usr/local/bin/simpleos-control-center:2324
+#: usr/local/bin/simpleos-control-center:2255
 msgid " · signs in automatically"
 msgstr " · meldet sich automatisch an"
 
-#: usr/local/bin/simpleos-control-center:2335
+#: usr/local/bin/simpleos-control-center:2266
 msgid "Add a user…"
 msgstr "Benutzer hinzufügen…"
 
-#: usr/local/bin/simpleos-control-center:2337 usr/local/bin/simpleos-powermenu:91 usr/local/bin/simpleos-search:50
+#: usr/local/bin/simpleos-control-center:2268 usr/local/bin/simpleos-powermenu:90 usr/local/bin/simpleos-search:50
 msgid "Switch user"
 msgstr "Benutzer wechseln"
 
-#: usr/local/bin/simpleos-control-center:2345
+#: usr/local/bin/simpleos-control-center:2276
 msgid "Sign in automatically"
 msgstr "Automatisch anmelden"
 
-#: usr/local/bin/simpleos-control-center:2345
+#: usr/local/bin/simpleos-control-center:2276
 msgid "Start without the login screen. Anyone who turns on this computer gets in, and the keyring (saved passwords) asks for its password once."
 msgstr "Ohne Anmeldebildschirm starten. Jeder, der diesen Computer einschaltet, kommt hinein, und der Schlüsselbund (gespeicherte Passwörter) fragt einmal nach seinem Passwort."
 
-#: usr/local/bin/simpleos-control-center:2348
+#: usr/local/bin/simpleos-control-center:2279
 msgid "Administrators can install apps and change settings for everyone. Standard users use the computer and change their own settings – for everything else they need an administrator's password."
 msgstr "Administratoren können Apps installieren und Einstellungen für alle ändern. Standardbenutzer nutzen den Computer und ändern ihre eigenen Einstellungen – für alles andere brauchen sie das Passwort eines Administrators."
 
-#: usr/local/bin/simpleos-control-center:2371
+#: usr/local/bin/simpleos-control-center:2302
 msgid "Automatic sign-in could not be changed"
 msgstr "Die automatische Anmeldung konnte nicht geändert werden"
 
-#: usr/local/bin/simpleos-control-center:2380 usr/local/bin/simpleos-powermenu:151
+#: usr/local/bin/simpleos-control-center:2311 usr/local/bin/simpleos-powermenu:150
 msgid "Could not switch to the login screen."
 msgstr "Konnte nicht zum Anmeldebildschirm wechseln."
 
-#: usr/local/bin/simpleos-control-center:2383
+#: usr/local/bin/simpleos-control-center:2314
 msgid "Add a user"
 msgstr "Benutzer hinzufügen"
 
-#: usr/local/bin/simpleos-control-center:2390
+#: usr/local/bin/simpleos-control-center:2321
 msgid "Full name, e.g. Anna Müller"
 msgstr "Vollständiger Name, z. B. Anna Müller"
 
-#: usr/local/bin/simpleos-control-center:2391
+#: usr/local/bin/simpleos-control-center:2322
 msgid "User name"
 msgstr "Benutzername"
 
-#: usr/local/bin/simpleos-control-center:2392
+#: usr/local/bin/simpleos-control-center:2323
 msgid "Repeat the password"
 msgstr "Passwort wiederholen"
 
-#: usr/local/bin/simpleos-control-center:2393
+#: usr/local/bin/simpleos-control-center:2324
 msgid "Standard user – uses the computer, changes own settings"
 msgstr "Standardbenutzer – nutzt den Computer, ändert eigene Einstellungen"
 
-#: usr/local/bin/simpleos-control-center:2394
+#: usr/local/bin/simpleos-control-center:2325
 msgid "Administrator – can install apps and change settings for everyone"
 msgstr "Administrator – kann Apps installieren und Einstellungen für alle ändern"
 
-#: usr/local/bin/simpleos-control-center:2401
+#: usr/local/bin/simpleos-control-center:2332
 msgid "User name (for signing in, small letters)"
 msgstr "Benutzername (zum Anmelden, Kleinbuchstaben)"
 
-#: usr/local/bin/simpleos-control-center:2402 usr/local/bin/simpleos-control-center:2464
+#: usr/local/bin/simpleos-control-center:2333 usr/local/bin/simpleos-control-center:2395
 msgid "Account type"
 msgstr "Kontotyp"
 
-#: usr/local/bin/simpleos-control-center:2407
+#: usr/local/bin/simpleos-control-center:2338
 msgid "Please type a name (without : , =)."
 msgstr "Bitte gib einen Namen ein (ohne : , =)."
 
-#: usr/local/bin/simpleos-control-center:2408
+#: usr/local/bin/simpleos-control-center:2339
 msgid "The user name may only have small letters, digits, - and _, and must start with a letter."
 msgstr "Der Benutzername darf nur Kleinbuchstaben, Ziffern, - und _ enthalten und muss mit einem Buchstaben beginnen."
 
-#: usr/local/bin/simpleos-control-center:2410
+#: usr/local/bin/simpleos-control-center:2341
 msgid "The user name {user} is taken already."
 msgstr "Der Benutzername {user} ist schon vergeben."
 
-#: usr/local/bin/simpleos-control-center:2411
+#: usr/local/bin/simpleos-control-center:2342
 msgid "Please choose a password."
 msgstr "Bitte wähle ein Passwort."
 
-#: usr/local/bin/simpleos-control-center:2412 usr/local/bin/simpleos-control-center:2546
+#: usr/local/bin/simpleos-control-center:2343 usr/local/bin/simpleos-control-center:2477
 msgid "The two passwords don't match."
 msgstr "Die beiden Passwörter stimmen nicht überein."
 
-#: usr/local/bin/simpleos-control-center:2419
+#: usr/local/bin/simpleos-control-center:2350
 msgid "The account could not be created"
 msgstr "Das Konto konnte nicht erstellt werden"
 
-#: usr/local/bin/simpleos-control-center:2427 usr/local/bin/simpleos-welcome-wizard:950 usr/local/bin/simpleos-welcome-wizard:958 usr/local/bin/simpleos-whats-new:175 usr/local/bin/simpleos-windows-app:850 usr/local/bin/simpleos-windows-app:886
+#: usr/local/bin/simpleos-control-center:2358 usr/local/bin/simpleos-welcome-wizard:950 usr/local/bin/simpleos-welcome-wizard:958 usr/local/bin/simpleos-whats-new:175 usr/local/bin/simpleos-windows-app:820 usr/local/bin/simpleos-windows-app:856
 msgid "Close"
 msgstr "Schließen"
 
-#: usr/local/bin/simpleos-control-center:2442
+#: usr/local/bin/simpleos-control-center:2373
 msgid "Choose a picture…"
 msgstr "Bild auswählen…"
 
-#: usr/local/bin/simpleos-control-center:2444
+#: usr/local/bin/simpleos-control-center:2375
 msgid "Remove the picture"
 msgstr "Bild entfernen"
 
-#: usr/local/bin/simpleos-control-center:2449
+#: usr/local/bin/simpleos-control-center:2380
 msgid "Save"
 msgstr "Speichern"
 
-#: usr/local/bin/simpleos-control-center:2453
+#: usr/local/bin/simpleos-control-center:2384
 msgid "Full name"
 msgstr "Vollständiger Name"
 
-#: usr/local/bin/simpleos-control-center:2462
+#: usr/local/bin/simpleos-control-center:2393
 msgid "The account type could not be changed"
 msgstr "Der Kontotyp konnte nicht geändert werden"
 
-#: usr/local/bin/simpleos-control-center:2467
+#: usr/local/bin/simpleos-control-center:2398
 msgid "You can't make your own account a standard user here."
 msgstr "Dein eigenes Konto kannst du hier nicht zum Standardbenutzer machen."
 
-#: usr/local/bin/simpleos-control-center:2468
+#: usr/local/bin/simpleos-control-center:2399
 msgid "This is the only administrator – make another account an administrator first."
 msgstr "Das ist der einzige Administrator – mach zuerst ein anderes Konto zum Administrator."
 
-#: usr/local/bin/simpleos-control-center:2470
+#: usr/local/bin/simpleos-control-center:2401
 msgid "Change password…"
 msgstr "Passwort ändern…"
 
-#: usr/local/bin/simpleos-control-center:2475
+#: usr/local/bin/simpleos-control-center:2406
 msgid "Delete this account…"
 msgstr "Dieses Konto löschen…"
 
-#: usr/local/bin/simpleos-control-center:2489
+#: usr/local/bin/simpleos-control-center:2420
 msgid "Please type a name without : , ="
 msgstr "Bitte gib einen Namen ohne : , = ein"
 
-#: usr/local/bin/simpleos-control-center:2492
+#: usr/local/bin/simpleos-control-center:2423
 msgid "The name could not be changed"
 msgstr "Der Name konnte nicht geändert werden"
 
-#: usr/local/bin/simpleos-control-center:2497
+#: usr/local/bin/simpleos-control-center:2428
 msgid "Choose"
 msgstr "Auswählen"
 
-#: usr/local/bin/simpleos-control-center:2517
+#: usr/local/bin/simpleos-control-center:2448
 msgid "The picture could not be removed"
 msgstr "Das Bild konnte nicht entfernt werden"
 
-#: usr/local/bin/simpleos-control-center:2522
+#: usr/local/bin/simpleos-control-center:2453
 msgid "This picture can't be used. Please choose a PNG or JPEG picture."
 msgstr "Dieses Bild geht nicht. Bitte wähle ein PNG- oder JPEG-Bild."
 
-#: usr/local/bin/simpleos-control-center:2527
+#: usr/local/bin/simpleos-control-center:2458
 msgid "The picture could not be changed"
 msgstr "Das Bild konnte nicht geändert werden"
 
-#: usr/local/bin/simpleos-control-center:2531
+#: usr/local/bin/simpleos-control-center:2462
 msgid "New password for {name}"
 msgstr "Neues Passwort für {name}"
 
-#: usr/local/bin/simpleos-control-center:2532
+#: usr/local/bin/simpleos-control-center:2463
 msgid "Set password"
 msgstr "Passwort festlegen"
 
-#: usr/local/bin/simpleos-control-center:2539
+#: usr/local/bin/simpleos-control-center:2470
 msgid "{name} signs in with this password from now on. Their keyring (passwords saved in the browser and apps) keeps the old password: they will be asked for it once, or can start a new keyring."
 msgstr "{name} meldet sich ab jetzt mit diesem Passwort an. Der Schlüsselbund (im Browser und in Apps gespeicherte Passwörter) behält das alte Passwort: Es wird einmal danach gefragt, oder es kann ein neuer Schlüsselbund angelegt werden."
 
-#: usr/local/bin/simpleos-control-center:2545
+#: usr/local/bin/simpleos-control-center:2476
 msgid "Please type the password twice."
 msgstr "Bitte gib das Passwort zweimal ein."
 
-#: usr/local/bin/simpleos-control-center:2550
+#: usr/local/bin/simpleos-control-center:2481
 msgid "The password could not be changed"
 msgstr "Das Passwort konnte nicht geändert werden"
 
-#: usr/local/bin/simpleos-control-center:2555
+#: usr/local/bin/simpleos-control-center:2486
 msgid "Delete {name}?"
 msgstr "{name} löschen?"
 
-#: usr/local/bin/simpleos-control-center:2561
+#: usr/local/bin/simpleos-control-center:2492
 msgid "Keep their files (in {folder} – only an administrator can open them)"
 msgstr "Die Dateien behalten (in {folder} – nur ein Administrator kann sie öffnen)"
 
-#: usr/local/bin/simpleos-control-center:2562
+#: usr/local/bin/simpleos-control-center:2493
 msgid "Delete their files too – this can't be undone"
 msgstr "Auch die Dateien löschen – das lässt sich nicht rückgängig machen"
 
-#: usr/local/bin/simpleos-control-center:2563
+#: usr/local/bin/simpleos-control-center:2494
 msgid "{name} can no longer sign in to this computer."
 msgstr "{name} kann sich dann nicht mehr an diesem Computer anmelden."
 
-#: usr/local/bin/simpleos-control-center:2570
+#: usr/local/bin/simpleos-control-center:2501
 msgid "The account could not be deleted"
 msgstr "Das Konto konnte nicht gelöscht werden"
 
-#: usr/local/bin/simpleos-control-center:2578
+#: usr/local/bin/simpleos-control-center:2509
 msgid "Based on Debian 12 “bookworm”"
 msgstr "Basiert auf Debian 12 „bookworm“"
 
-#: usr/local/bin/simpleos-control-center:2579
+#: usr/local/bin/simpleos-control-center:2510
 msgid "What's new"
 msgstr "Neuigkeiten"
 
-#: usr/local/bin/simpleos-control-center:2580
+#: usr/local/bin/simpleos-control-center:2511
 msgid "Simple OS, apps and security fixes"
 msgstr "Simple OS, Apps und Sicherheitskorrekturen"
 
-#: usr/local/bin/simpleos-control-center:2580 config/i18n/extra.txt:21 config/i18n/extra.txt:57
+#: usr/local/bin/simpleos-control-center:2511 config/i18n/extra.txt:21 config/i18n/extra.txt:57
 msgid "Software Updates"
 msgstr "Software-Aktualisierung"
 
-#: usr/local/bin/simpleos-control-center:2582
+#: usr/local/bin/simpleos-control-center:2513
 msgid "<b>Hardware &amp; Drivers</b>"
 msgstr "<b>Hardware &amp; Treiber</b>"
 
-#: usr/local/bin/simpleos-control-center:2584
+#: usr/local/bin/simpleos-control-center:2515
 msgid "Checking graphics, Wi-Fi and CPU…"
 msgstr "Grafik, WLAN und CPU werden geprüft…"
 
-#: usr/local/bin/simpleos-control-center:2588 config/i18n/extra.txt:63
+#: usr/local/bin/simpleos-control-center:2519 config/i18n/extra.txt:63
 msgid "Help"
 msgstr "Hilfe"
 
-#: usr/local/bin/simpleos-control-center:2589
+#: usr/local/bin/simpleos-control-center:2520
 msgid "See what slows the computer down · Ctrl+Shift+Esc"
 msgstr "Sieh nach, was den Computer bremst · Strg+Umschalt+Esc"
 
-#: usr/local/bin/simpleos-control-center:2589 usr/local/bin/simpleos-taskmanager:175 usr/local/bin/simpleos-taskmanager:179
+#: usr/local/bin/simpleos-control-center:2520 usr/local/bin/simpleos-taskmanager:175 usr/local/bin/simpleos-taskmanager:179
 msgid "Task Manager"
 msgstr "Task-Manager"
 
-#: usr/local/bin/simpleos-control-center:2591
+#: usr/local/bin/simpleos-control-center:2522
 msgid "Run the first-start setup again (Wi-Fi, browser, apps)"
 msgstr "Die Ersteinrichtung noch einmal ausführen (WLAN, Browser, Apps)"
 
-#: usr/local/bin/simpleos-control-center:2591 config/i18n/extra.txt:67
+#: usr/local/bin/simpleos-control-center:2522 config/i18n/extra.txt:67
 msgid "Setup Wizard"
 msgstr "Einrichtungsassistent"
 
-#: usr/local/bin/simpleos-control-center:2593 usr/local/bin/simpleos-report:288
+#: usr/local/bin/simpleos-control-center:2524 usr/local/bin/simpleos-report:288
 msgid "Report a problem"
 msgstr "Problem melden"
 
-#: usr/local/bin/simpleos-control-center:2593
+#: usr/local/bin/simpleos-control-center:2524
 msgid "Saves details about this computer for a bug report"
 msgstr "Speichert Angaben zu diesem Computer für einen Fehlerbericht"
 
-#: usr/local/bin/simpleos-control-center:2594 config/i18n/extra.txt:18
+#: usr/local/bin/simpleos-control-center:2525 config/i18n/extra.txt:18
 msgid "Report"
 msgstr "Melden"
 
-#: usr/local/bin/simpleos-control-center:2601
+#: usr/local/bin/simpleos-control-center:2532
 msgid "Hardware could not be checked"
 msgstr "Die Hardware konnte nicht geprüft werden"
 
-#: usr/local/bin/simpleos-control-center:2605 usr/local/bin/simpleos-drivers:318
+#: usr/local/bin/simpleos-control-center:2536 usr/local/bin/simpleos-drivers:318
 msgid "No graphics card found"
 msgstr "Keine Grafikkarte gefunden"
 
-#: usr/local/bin/simpleos-control-center:2606
+#: usr/local/bin/simpleos-control-center:2537
 msgid "Graphics · {name}"
 msgstr "Grafik · {name}"
 
-#: usr/local/bin/simpleos-control-center:2607 usr/local/bin/simpleos-drivers:320
+#: usr/local/bin/simpleos-control-center:2538 usr/local/bin/simpleos-drivers:320
 msgid "No Wi-Fi adapter found"
 msgstr "Kein WLAN-Adapter gefunden"
 
-#: usr/local/bin/simpleos-control-center:2608
+#: usr/local/bin/simpleos-control-center:2539
 msgid "Wi-Fi · {name}"
 msgstr "WLAN · {name}"
 
-#: usr/local/bin/simpleos-control-center:2610
+#: usr/local/bin/simpleos-control-center:2541
 msgid "CPU · {name}"
 msgstr "CPU · {name}"
 
-#: usr/local/bin/simpleos-control-center:2613
+#: usr/local/bin/simpleos-control-center:2544
 msgid "Install Recommended Drivers"
 msgstr "Empfohlene Treiber installieren"
 
-#: usr/local/bin/simpleos-control-center:2615
+#: usr/local/bin/simpleos-control-center:2546
 msgid "1 package recommended"
 msgstr "1 Paket empfohlen"
 
-#: usr/local/bin/simpleos-control-center:2616
+#: usr/local/bin/simpleos-control-center:2547
 msgid "{count} packages recommended"
 msgstr "{count} Pakete empfohlen"
 
-#: usr/local/bin/simpleos-control-center:2619
+#: usr/local/bin/simpleos-control-center:2550
 msgid "All recommended drivers are installed"
 msgstr "Alle empfohlenen Treiber sind installiert"
 
-#: usr/local/bin/simpleos-control-center:2707
+#: usr/local/bin/simpleos-control-center:2638
 msgid "Connect to {ssid}"
 msgstr "Mit {ssid} verbinden"
 
-#: usr/local/bin/simpleos-control-center:2710 usr/local/bin/simpleos-welcome-wizard:418
+#: usr/local/bin/simpleos-control-center:2641 usr/local/bin/simpleos-welcome-wizard:418
 msgid "Wi-Fi password"
 msgstr "WLAN-Passwort"
 
-#: usr/local/bin/simpleos-control-center:2714
+#: usr/local/bin/simpleos-control-center:2645
 msgid "Enter the password for “{ssid}”."
 msgstr "Gib das Passwort für „{ssid}“ ein."
 
@@ -2221,19 +2221,19 @@ msgstr "Nur %s"
 msgid "%s displays"
 msgstr "%s Bildschirme"
 
-#: usr/local/bin/simpleos-dnd:89
+#: usr/local/bin/simpleos-dnd:85
 msgid "Do Not Disturb is already on."
 msgstr "„Nicht stören“ ist schon an."
 
-#: usr/local/bin/simpleos-dnd:91
+#: usr/local/bin/simpleos-dnd:87
 msgid "Do Not Disturb is on – notifications are paused until you turn it off."
 msgstr "„Nicht stören“ ist an – Benachrichtigungen sind pausiert, bis du es ausschaltest."
 
-#: usr/local/bin/simpleos-dnd:103
+#: usr/local/bin/simpleos-dnd:99
 msgid "Do Not Disturb is already off."
 msgstr "„Nicht stören“ ist schon aus."
 
-#: usr/local/bin/simpleos-dnd:110
+#: usr/local/bin/simpleos-dnd:106
 msgid "Do Not Disturb is off – notifications are back."
 msgstr "„Nicht stören“ ist aus – Benachrichtigungen kommen wieder."
 
@@ -2373,7 +2373,7 @@ msgstr "Empfohlen: "
 msgid "nothing – all drivers are installed"
 msgstr "nichts – alle Treiber sind installiert"
 
-#: usr/local/bin/simpleos-drivers:330 usr/local/bin/simpleos-drivers:330 usr/local/bin/simpleos-drivers:346
+#: usr/local/bin/simpleos-drivers:330 usr/local/bin/simpleos-drivers:330 usr/local/bin/simpleos-drivers:343
 msgid "Hardware & Drivers"
 msgstr "Hardware & Treiber"
 
@@ -2381,23 +2381,23 @@ msgstr "Hardware & Treiber"
 msgid "All recommended drivers are already installed."
 msgstr "Alle empfohlenen Treiber sind schon installiert."
 
-#: usr/local/bin/simpleos-drivers:344
-msgid "Installing drivers"
-msgstr "Treiber werden installiert"
-
-#: usr/local/bin/simpleos-drivers:345
+#: usr/local/bin/simpleos-drivers:342
 msgid "Drivers installed"
 msgstr "Treiber installiert"
 
-#: usr/local/bin/simpleos-drivers:345
+#: usr/local/bin/simpleos-drivers:342
+msgid "Installing drivers"
+msgstr "Treiber werden installiert"
+
+#: usr/local/bin/simpleos-drivers:342
 msgid "Restart afterwards to use them"
 msgstr "Starte danach neu, um sie zu nutzen"
 
-#: usr/local/bin/simpleos-drivers:356
+#: usr/local/bin/simpleos-drivers:345
 msgid "Drivers installed. Restart the computer to use them."
 msgstr "Treiber installiert. Starte den Computer neu, um sie zu nutzen."
 
-#: usr/local/bin/simpleos-drivers:360
+#: usr/local/bin/simpleos-drivers:349
 msgid "The drivers could not be installed. Details: ~/.cache/simpleos-drivers.log"
 msgstr "Die Treiber konnten nicht installiert werden. Details: ~/.cache/simpleos-drivers.log"
 
@@ -2569,67 +2569,67 @@ msgstr "Leicht"
 msgid "The power menu could not open. Right-click the desktop and choose Power instead."
 msgstr "Das Ein/Aus-Menü konnte nicht geöffnet werden. Klicke stattdessen mit rechts auf den Desktop und wähle Ein/Aus."
 
-#: usr/local/bin/simpleos-powermenu:31
+#: usr/local/bin/simpleos-powermenu:30
 msgid "The screen is not locked in Live Mode – there is nothing to protect, and unlocking would ask for the live password."
 msgstr "Im Live-Modus wird der Bildschirm nicht gesperrt – es gibt nichts zu schützen, und zum Entsperren bräuchtest du das Live-Passwort."
 
-#: usr/local/bin/simpleos-powermenu:74 usr/local/bin/simpleos-powermenu:133
+#: usr/local/bin/simpleos-powermenu:73 usr/local/bin/simpleos-powermenu:132
 msgid "The screen could not be locked."
 msgstr "Der Bildschirm konnte nicht gesperrt werden."
 
-#: usr/local/bin/simpleos-powermenu:93
+#: usr/local/bin/simpleos-powermenu:92
 msgid "Power options"
 msgstr "Ein/Aus"
 
-#: usr/local/bin/simpleos-powermenu:103 usr/local/bin/simpleos-powermenu:121
+#: usr/local/bin/simpleos-powermenu:102 usr/local/bin/simpleos-powermenu:120
 msgid "Restart anyway"
 msgstr "Trotzdem neu starten"
 
-#: usr/local/bin/simpleos-powermenu:104 usr/local/bin/simpleos-powermenu:123
+#: usr/local/bin/simpleos-powermenu:103 usr/local/bin/simpleos-powermenu:122
 msgid "Shut down anyway"
 msgstr "Trotzdem herunterfahren"
 
-#: usr/local/bin/simpleos-powermenu:105
+#: usr/local/bin/simpleos-powermenu:104
 msgid "Sleep anyway"
 msgstr "Trotzdem Energie sparen"
 
-#: usr/local/bin/simpleos-powermenu:106
+#: usr/local/bin/simpleos-powermenu:105
 msgid "Sign out anyway"
 msgstr "Trotzdem abmelden"
 
-#: usr/local/bin/simpleos-powermenu:108
+#: usr/local/bin/simpleos-powermenu:107
 msgid "Keep installing"
 msgstr "Weiter installieren"
 
-#: usr/local/bin/simpleos-powermenu:110
+#: usr/local/bin/simpleos-powermenu:109
 msgid "The installer is still working"
 msgstr "Der Installer arbeitet noch"
 
-#: usr/local/bin/simpleos-powermenu:127
+#: usr/local/bin/simpleos-powermenu:126
 msgid "Also signed in: %s"
 msgstr "Ebenfalls angemeldet: %s"
 
-#: usr/local/bin/simpleos-powermenu:128
+#: usr/local/bin/simpleos-powermenu:127
 msgid "Anything they have not saved is lost."
 msgstr "Was dort nicht gespeichert ist, geht verloren."
 
-#: usr/local/bin/simpleos-powermenu:141
+#: usr/local/bin/simpleos-powermenu:140
 msgid "Sleep is not available on this computer."
 msgstr "Energie sparen ist auf diesem Computer nicht verfügbar."
 
-#: usr/local/bin/simpleos-powermenu:142
+#: usr/local/bin/simpleos-powermenu:141
 msgid "The computer could not restart. Please save your work and try again."
 msgstr "Der Computer konnte nicht neu starten. Speichere deine Arbeit und versuche es noch einmal."
 
-#: usr/local/bin/simpleos-powermenu:143
+#: usr/local/bin/simpleos-powermenu:142
 msgid "The computer could not shut down. Please save your work and try again."
 msgstr "Der Computer konnte nicht herunterfahren. Speichere deine Arbeit und versuche es noch einmal."
 
-#: usr/local/bin/simpleos-powermenu:144
+#: usr/local/bin/simpleos-powermenu:143
 msgid "Could not sign out. Please try again."
 msgstr "Konnte nicht abmelden. Bitte versuche es noch einmal."
 
-#: usr/local/bin/simpleos-powermenu:148
+#: usr/local/bin/simpleos-powermenu:147
 msgid "Switching users is not available in Live Mode."
 msgstr "Benutzer wechseln geht im Live-Modus nicht."
 
@@ -2709,7 +2709,7 @@ msgstr "Bildschirmfoto gespeichert & kopiert"
 msgid "Screenshot saved"
 msgstr "Bildschirmfoto gespeichert"
 
-#: usr/local/bin/simpleos-search:48 usr/local/bin/simpleos-update:162 usr/local/sbin/simpleos-installer-restart:160
+#: usr/local/bin/simpleos-search:48 usr/local/bin/simpleos-update:161 usr/local/sbin/simpleos-installer-restart:160
 msgid "Restart now"
 msgstr "Jetzt neu starten"
 
@@ -2873,7 +2873,7 @@ msgstr "Im Live-Modus liegen Apps im Arbeitsspeicher – nur %s MB sind frei, de
 msgid "Not enough free disk space for the Software Store: %s MB free, about %s MB needed. Free up space with the Storage Cleaner."
 msgstr "Nicht genug freier Speicherplatz für den Software-Store: %s MB frei, etwa %s MB nötig. Mach mit der Speicherbereinigung Platz."
 
-#: usr/local/bin/simpleos-software:83 usr/local/bin/simpleos-software:119 usr/local/bin/simpleos-windows-app:728 usr/local/bin/simpleos-windows-app:802
+#: usr/local/bin/simpleos-software:83 usr/local/bin/simpleos-software:113 usr/local/bin/simpleos-windows-app:698 usr/local/bin/simpleos-windows-app:772
 msgid "Flathub can't be reached. Check your internet connection and try again."
 msgstr "Flathub ist nicht erreichbar. Prüfe deine Internetverbindung und versuche es noch einmal."
 
@@ -2881,27 +2881,27 @@ msgstr "Flathub ist nicht erreichbar. Prüfe deine Internetverbindung und versuc
 msgid "The Software Store could not be installed (no temporary file)."
 msgstr "Der Software-Store konnte nicht installiert werden (keine temporäre Datei)."
 
-#: usr/local/bin/simpleos-software:90 usr/local/bin/simpleos-software:97
-msgid "Installing the Software Store"
-msgstr "Der Software-Store wird installiert"
-
-#: usr/local/bin/simpleos-software:90
-msgid "Software Store installed"
-msgstr "Software-Store installiert"
-
-#: usr/local/bin/simpleos-software:91
-msgid "One time only · about %s MB from Flathub"
-msgstr "Nur einmal · etwa %s MB von Flathub"
-
-#: usr/local/bin/simpleos-software:95
+#: usr/local/bin/simpleos-software:87
 msgid "Installing the Software Store from Flathub – this takes a few minutes, one time only."
 msgstr "Der Software-Store wird von Flathub installiert – das dauert ein paar Minuten, nur beim ersten Mal."
 
-#: usr/local/bin/simpleos-software:117
+#: usr/local/bin/simpleos-software:93 usr/local/bin/simpleos-software:98
+msgid "Installing the Software Store"
+msgstr "Der Software-Store wird installiert"
+
+#: usr/local/bin/simpleos-software:98
+msgid "Software Store installed"
+msgstr "Software-Store installiert"
+
+#: usr/local/bin/simpleos-software:99
+msgid "One time only · about %s MB from Flathub"
+msgstr "Nur einmal · etwa %s MB von Flathub"
+
+#: usr/local/bin/simpleos-software:111
 msgid "Not enough free space to install the Software Store. In Live mode, install Simple OS first."
 msgstr "Nicht genug freier Speicherplatz für den Software-Store. Installiere im Live-Modus zuerst Simple OS."
 
-#: usr/local/bin/simpleos-software:121
+#: usr/local/bin/simpleos-software:115
 msgid "The Software Store could not be installed. Details: ~/.cache/simpleos-software.log"
 msgstr "Der Software-Store konnte nicht installiert werden. Details: ~/.cache/simpleos-software.log"
 
@@ -3129,7 +3129,7 @@ msgstr "Keine Apps gefunden. Unter „Mehr Apps“ findest du den ganzen Katalog
 msgid "Working…"
 msgstr "Läuft…"
 
-#: usr/local/bin/simpleos-software-center:349 usr/local/bin/simpleos-update:325
+#: usr/local/bin/simpleos-software-center:349 usr/local/bin/simpleos-update:314
 msgid "Install"
 msgstr "Installieren"
 
@@ -3417,183 +3417,183 @@ msgstr "Aktuell: %s-Modus, Akzent %s"
 msgid "The update window could not open. Please try again from Menu → Tools → Software Updates."
 msgstr "Das Update-Fenster konnte nicht geöffnet werden. Bitte versuche es noch einmal über Menü → Werkzeuge → Software-Aktualisierung."
 
-#: usr/local/bin/simpleos-update:84
+#: usr/local/bin/simpleos-update:83
 msgid "Updates are already being checked or installed."
 msgstr "Es wird schon nach Updates gesucht oder sie werden installiert."
 
-#: usr/local/bin/simpleos-update:105
+#: usr/local/bin/simpleos-update:104
 msgid "Repair the software installation"
 msgstr "Software-Installation reparieren"
 
-#: usr/local/bin/simpleos-update:155
+#: usr/local/bin/simpleos-update:154
 msgid "The firmware update (%s) was not applied during the restart. Keep the charger plugged in and try again from Menu → Tools → Software Updates. Details: ~/.cache/simpleos-update.log"
 msgstr "Das Firmware-Update (%s) wurde beim Neustart nicht eingespielt. Lass das Ladegerät angeschlossen und versuche es noch einmal über Menü → Werkzeuge → Software-Aktualisierung. Details: ~/.cache/simpleos-update.log"
 
-#: usr/local/bin/simpleos-update:161 usr/local/bin/simpleos-update:202
+#: usr/local/bin/simpleos-update:160 usr/local/bin/simpleos-update:200
 msgid "Updates installed"
 msgstr "Updates installiert"
 
-#: usr/local/bin/simpleos-update:161
+#: usr/local/bin/simpleos-update:160
 msgid "Restart…"
 msgstr "Neu starten…"
 
-#: usr/local/bin/simpleos-update:164
+#: usr/local/bin/simpleos-update:163
 msgid "Save your work first – open windows will close."
 msgstr "Speichere zuerst deine Arbeit – offene Fenster werden geschlossen."
 
-#: usr/local/bin/simpleos-update:169
+#: usr/local/bin/simpleos-update:168
 msgid "Please restart your computer to finish the update."
 msgstr "Bitte starte deinen Computer neu, um das Update abzuschließen."
 
-#: usr/local/bin/simpleos-update:183
+#: usr/local/bin/simpleos-update:182
 msgid "Updates cannot be installed on this system (update helper missing)."
 msgstr "Auf diesem System können keine Updates installiert werden (das Update-Hilfsprogramm fehlt)."
 
-#: usr/local/bin/simpleos-update:203
-msgid "You can keep working – don't turn off the computer"
-msgstr "Du kannst weiterarbeiten – schalte den Computer nicht aus"
-
-#: usr/local/bin/simpleos-update:203 config/i18n/extra.txt:26
-msgid "Updates"
-msgstr "Updates"
-
-#: usr/local/bin/simpleos-update:207
+#: usr/local/bin/simpleos-update:197
 msgid "Installing updates … You can keep working. Don't turn off the computer."
 msgstr "Updates werden installiert … Du kannst weiterarbeiten. Schalte den Computer nicht aus."
 
-#: usr/local/bin/simpleos-update:222
+#: usr/local/bin/simpleos-update:199 config/i18n/extra.txt:26
+msgid "Updates"
+msgstr "Updates"
+
+#: usr/local/bin/simpleos-update:200
+msgid "You can keep working – don't turn off the computer"
+msgstr "Du kannst weiterarbeiten – schalte den Computer nicht aus"
+
+#: usr/local/bin/simpleos-update:211
 msgid "A firmware update (BIOS) is waiting: plug in the charger, then open Software Updates again."
 msgstr "Ein Firmware-Update (BIOS) wartet: Schließ das Ladegerät an und öffne dann noch einmal die Software-Aktualisierung."
 
-#: usr/local/bin/simpleos-update:224
+#: usr/local/bin/simpleos-update:213
 msgid "The firmware update could not be installed. Details: ~/.cache/simpleos-update.log"
 msgstr "Das Firmware-Update konnte nicht installiert werden. Details: ~/.cache/simpleos-update.log"
 
-#: usr/local/bin/simpleos-update:232
+#: usr/local/bin/simpleos-update:221
 msgid "Some apps from the Software Store could not be updated. Try again later from Menu → Tools → Software Updates. Details: ~/.cache/simpleos-update.log"
 msgstr "Manche Apps aus dem Software-Store konnten nicht aktualisiert werden. Versuche es später noch einmal über Menü → Werkzeuge → Software-Aktualisierung. Details: ~/.cache/simpleos-update.log"
 
-#: usr/local/bin/simpleos-update:238 usr/local/bin/simpleos-update:351
+#: usr/local/bin/simpleos-update:227 usr/local/bin/simpleos-update:340
 msgid "1 update could not be installed automatically: it would remove other software. Details: ~/.cache/simpleos-update.log"
 msgstr "1 Update konnte nicht automatisch installiert werden: Es würde andere Software entfernen. Details: ~/.cache/simpleos-update.log"
 
-#: usr/local/bin/simpleos-update:240 usr/local/bin/simpleos-update:353
+#: usr/local/bin/simpleos-update:229 usr/local/bin/simpleos-update:342
 msgid "%s updates could not be installed automatically: they would remove other software. Details: ~/.cache/simpleos-update.log"
 msgstr "%s Updates konnten nicht automatisch installiert werden: Sie würden andere Software entfernen. Details: ~/.cache/simpleos-update.log"
 
-#: usr/local/bin/simpleos-update:243
+#: usr/local/bin/simpleos-update:232
 msgid "Your computer needs a restart to finish the update. Restart when it suits you."
 msgstr "Dein Computer muss neu starten, um das Update abzuschließen. Starte neu, wenn es dir passt."
 
-#: usr/local/bin/simpleos-update:244
+#: usr/local/bin/simpleos-update:233
 msgid "Simple OS %s is installed. Your computer needs a restart to finish the update. Restart when it suits you."
 msgstr "Simple OS %s ist installiert. Dein Computer muss neu starten, um das Update abzuschließen. Starte neu, wenn es dir passt."
 
-#: usr/local/bin/simpleos-update:246
+#: usr/local/bin/simpleos-update:235
 msgid "Your computer needs a restart to finish the update. Firmware is installed during the restart – keep the charger plugged in."
 msgstr "Dein Computer muss neu starten, um das Update abzuschließen. Die Firmware wird beim Neustart installiert – lass das Ladegerät angeschlossen."
 
-#: usr/local/bin/simpleos-update:254
+#: usr/local/bin/simpleos-update:243
 msgid "Simple OS %s is installed. Sign out and back in to see everything that is new."
 msgstr "Simple OS %s ist installiert. Melde dich ab und wieder an, um alles Neue zu sehen."
 
-#: usr/local/bin/simpleos-update:258
+#: usr/local/bin/simpleos-update:247
 msgid "Your system is up to date – there was nothing to install."
 msgstr "Dein System ist aktuell – es gab nichts zu installieren."
 
-#: usr/local/bin/simpleos-update:260 usr/local/bin/simpleos-update:356
+#: usr/local/bin/simpleos-update:249 usr/local/bin/simpleos-update:345
 msgid "Your system is up to date."
 msgstr "Dein System ist aktuell."
 
-#: usr/local/bin/simpleos-update:269
+#: usr/local/bin/simpleos-update:258
 msgid "Not enough free disk space for the updates on the boot partition: about %s MB are needed, %s MB are free. Nothing was changed. Free up space with the Storage Cleaner, then try again."
 msgstr "Nicht genug freier Speicherplatz für die Updates auf der Boot-Partition: etwa %s MB sind nötig, %s MB sind frei. Nichts wurde geändert. Mach mit der Speicherbereinigung Platz und versuche es dann noch einmal."
 
-#: usr/local/bin/simpleos-update:271
+#: usr/local/bin/simpleos-update:260
 msgid "Not enough free disk space for the updates: about %s MB are needed, %s MB are free. Nothing was changed. Free up space with the Storage Cleaner, then try again."
 msgstr "Nicht genug freier Speicherplatz für die Updates: etwa %s MB sind nötig, %s MB sind frei. Nichts wurde geändert. Mach mit der Speicherbereinigung Platz und versuche es dann noch einmal."
 
-#: usr/local/bin/simpleos-update:273
+#: usr/local/bin/simpleos-update:262
 msgid "Open Storage Cleaner"
 msgstr "Speicherbereinigung öffnen"
 
-#: usr/local/bin/simpleos-update:277
+#: usr/local/bin/simpleos-update:266
 msgid "Some updates could not be installed: not enough free disk space. Free up space with the Storage Cleaner and try again."
 msgstr "Manche Updates konnten nicht installiert werden: nicht genug freier Speicherplatz. Mach mit der Speicherbereinigung Platz und versuche es noch einmal."
 
-#: usr/local/bin/simpleos-update:279
+#: usr/local/bin/simpleos-update:268
 msgid "Some updates could not be installed: no internet connection. Check your network and try again from Menu → Tools → Software Updates."
 msgstr "Manche Updates konnten nicht installiert werden: keine Internetverbindung. Prüfe dein Netzwerk und versuche es noch einmal über Menü → Werkzeuge → Software-Aktualisierung."
 
-#: usr/local/bin/simpleos-update:281
+#: usr/local/bin/simpleos-update:270
 msgid "Some updates could not be installed: another installation was still running. Try again in a few minutes."
 msgstr "Manche Updates konnten nicht installiert werden: Eine andere Installation lief noch. Versuche es in ein paar Minuten noch einmal."
 
-#: usr/local/bin/simpleos-update:287
+#: usr/local/bin/simpleos-update:276
 msgid "Restart your computer first, then try again."
 msgstr "Starte zuerst deinen Computer neu und versuche es dann noch einmal."
 
-#: usr/local/bin/simpleos-update:289
+#: usr/local/bin/simpleos-update:278
 msgid "Some updates could not be installed: %s."
 msgstr "Manche Updates konnten nicht installiert werden: %s."
 
-#: usr/local/bin/simpleos-update:291
+#: usr/local/bin/simpleos-update:280
 msgid "Some updates could not be installed."
 msgstr "Manche Updates konnten nicht installiert werden."
 
-#: usr/local/bin/simpleos-update:293
+#: usr/local/bin/simpleos-update:282
 msgid "Details: ~/.cache/simpleos-update.log"
 msgstr "Details: ~/.cache/simpleos-update.log"
 
-#: usr/local/bin/simpleos-update:305
+#: usr/local/bin/simpleos-update:294
 msgid "Checking for updates…"
 msgstr "Suche nach Updates…"
 
-#: usr/local/bin/simpleos-update:321
+#: usr/local/bin/simpleos-update:310
 msgid "1 update is ready to install."
 msgstr "1 Update ist bereit zur Installation."
 
-#: usr/local/bin/simpleos-update:322
+#: usr/local/bin/simpleos-update:311
 msgid "%s updates are ready to install."
 msgstr "%s Updates sind bereit zur Installation."
 
-#: usr/local/bin/simpleos-update:325
+#: usr/local/bin/simpleos-update:314
 msgid "Updates available"
 msgstr "Updates verfügbar"
 
-#: usr/local/bin/simpleos-update:325
+#: usr/local/bin/simpleos-update:314
 msgid "Click to install."
 msgstr "Zum Installieren klicken."
 
-#: usr/local/bin/simpleos-update:331
+#: usr/local/bin/simpleos-update:320
 msgid "Updates can be installed after Simple OS is installed on your computer."
 msgstr "Updates lassen sich installieren, sobald Simple OS auf deinem Computer installiert ist."
 
-#: usr/local/bin/simpleos-update:334
+#: usr/local/bin/simpleos-update:323
 msgid "Updates are not available on this system (apt missing)."
 msgstr "Auf diesem System sind keine Updates verfügbar (apt fehlt)."
 
-#: usr/local/bin/simpleos-update:358
+#: usr/local/bin/simpleos-update:347
 msgid "Updates could not be checked right now – are you connected to the internet? Details: ~/.cache/simpleos-update.log"
 msgstr "Updates konnten gerade nicht geprüft werden – bist du mit dem Internet verbunden? Details: ~/.cache/simpleos-update.log"
 
-#: usr/local/bin/simpleos-update:366
+#: usr/local/bin/simpleos-update:355
 msgid "1 update available"
 msgstr "1 Update verfügbar"
 
-#: usr/local/bin/simpleos-update:366
+#: usr/local/bin/simpleos-update:355
 msgid "%s updates available"
 msgstr "%s Updates verfügbar"
 
-#: usr/local/bin/simpleos-update:367
+#: usr/local/bin/simpleos-update:356
 msgid "(could not check online – last known state)"
 msgstr "(konnte nicht online prüfen – letzter bekannter Stand)"
 
-#: usr/local/bin/simpleos-update:368
+#: usr/local/bin/simpleos-update:357
 msgid "Install now"
 msgstr "Jetzt installieren"
 
-#: usr/local/bin/simpleos-update:369
+#: usr/local/bin/simpleos-update:358
 msgid "Not now"
 msgstr "Jetzt nicht"
 
@@ -3625,67 +3625,67 @@ msgstr "„%s“ kann jetzt sicher entfernt werden."
 msgid "“%s” could not be opened. It may be damaged or use a format Simple OS can't read."
 msgstr "„%s“ konnte nicht geöffnet werden. Vielleicht ist es beschädigt oder hat ein Format, das Simple OS nicht lesen kann."
 
-#: usr/local/bin/simpleos-volume:77
+#: usr/local/bin/simpleos-volume:78
 msgid "The advanced sound settings are not installed (pavucontrol missing)."
 msgstr "Die erweiterten Toneinstellungen sind nicht installiert (pavucontrol fehlt)."
 
-#: usr/local/bin/simpleos-volume:82
+#: usr/local/bin/simpleos-volume:83
 msgid "The sound menu could not open. Opening the advanced sound settings instead."
 msgstr "Das Ton-Menü konnte nicht geöffnet werden. Stattdessen öffnen sich die erweiterten Toneinstellungen."
 
-#: usr/local/bin/simpleos-volume:96
+#: usr/local/bin/simpleos-volume:98 usr/local/bin/simpleos-volume:102
 msgid "The volume could not be changed."
 msgstr "Die Lautstärke konnte nicht geändert werden."
 
-#: usr/local/bin/simpleos-volume:138 usr/local/bin/simpleos-volume:139
+#: usr/local/bin/simpleos-volume:147 usr/local/bin/simpleos-volume:148
 msgid "This output could not be selected."
 msgstr "Diese Ausgabe konnte nicht ausgewählt werden."
 
-#: usr/local/bin/simpleos-volume:144
+#: usr/local/bin/simpleos-volume:150
 msgid "Sound now plays on %s."
 msgstr "Der Ton kommt jetzt aus %s."
 
-#: usr/local/bin/simpleos-volume:161 usr/local/bin/simpleos-volume:184
+#: usr/local/bin/simpleos-volume:174 usr/local/bin/simpleos-volume:197
 msgid "Muted"
 msgstr "Stumm"
 
-#: usr/local/bin/simpleos-volume:162
+#: usr/local/bin/simpleos-volume:175
 msgid "No output"
 msgstr "Keine Ausgabe"
 
-#: usr/local/bin/simpleos-volume:163
+#: usr/local/bin/simpleos-volume:176
 msgid "Volume up"
 msgstr "Lauter"
 
-#: usr/local/bin/simpleos-volume:164
+#: usr/local/bin/simpleos-volume:177
 msgid "Volume down"
 msgstr "Leiser"
 
-#: usr/local/bin/simpleos-volume:165
+#: usr/local/bin/simpleos-volume:178
 msgid "Set volume…"
 msgstr "Lautstärke einstellen…"
 
-#: usr/local/bin/simpleos-volume:166
+#: usr/local/bin/simpleos-volume:179
 msgid "Unmute"
 msgstr "Ton an"
 
-#: usr/local/bin/simpleos-volume:171
+#: usr/local/bin/simpleos-volume:184
 msgid "Active"
 msgstr "Aktiv"
 
-#: usr/local/bin/simpleos-volume:185
+#: usr/local/bin/simpleos-volume:198
 msgid "Set volume"
 msgstr "Lautstärke einstellen"
 
-#: usr/local/bin/simpleos-volume:185
+#: usr/local/bin/simpleos-volume:198
 msgid "now %s"
 msgstr "jetzt %s"
 
-#: usr/local/bin/simpleos-volume:197
+#: usr/local/bin/simpleos-volume:210
 msgid "Mute could not be changed."
 msgstr "Stummschalten konnte nicht geändert werden."
 
-#: usr/local/bin/simpleos-volume:202
+#: usr/local/bin/simpleos-volume:215
 msgid "the selected output"
 msgstr "der gewählten Ausgabe"
 
@@ -4153,171 +4153,171 @@ msgstr "Konnte nicht mit %s verbinden. Vielleicht ist das Passwort falsch – kl
 msgid "Could not connect to %s. Move closer to the router and try again."
 msgstr "Konnte nicht mit %s verbinden. Geh näher an den Router und versuche es noch einmal."
 
-#: usr/local/bin/simpleos-windows-app:72
+#: usr/local/bin/simpleos-windows-app:71
 msgid "about 700 MB"
 msgstr "etwa 700 MB"
 
-#: usr/local/bin/simpleos-windows-app:196
+#: usr/local/bin/simpleos-windows-app:195
 msgid "In Live mode, apps are kept in memory – only {free} MB are free, SOS Bridge needs about {need} MB. Install Simple OS first (icon on the desktop)."
 msgstr "Im Live-Modus liegen Apps im Arbeitsspeicher – nur {free} MB sind frei, SOS Bridge braucht etwa {need} MB. Installiere zuerst Simple OS (Symbol auf dem Desktop)."
 
-#: usr/local/bin/simpleos-windows-app:198
+#: usr/local/bin/simpleos-windows-app:197
 msgid "Not enough free disk space for SOS Bridge: {free} MB free, about {need} MB needed. Free up space with the Storage Cleaner."
 msgstr "Nicht genug freier Speicherplatz für SOS Bridge: {free} MB frei, etwa {need} MB nötig. Mach mit der Speicherbereinigung Platz."
 
-#: usr/local/bin/simpleos-windows-app:336
+#: usr/local/bin/simpleos-windows-app:330
 msgid "Preparing SOS Bridge"
 msgstr "SOS Bridge wird vorbereitet"
 
-#: usr/local/bin/simpleos-windows-app:336
+#: usr/local/bin/simpleos-windows-app:330
 msgid "SOS Bridge is ready"
 msgstr "SOS Bridge ist bereit"
 
-#: usr/local/bin/simpleos-windows-app:337
+#: usr/local/bin/simpleos-windows-app:331
 msgid "One time only · about a minute"
 msgstr "Nur einmalig · etwa eine Minute"
 
-#: usr/local/bin/simpleos-windows-app:340
+#: usr/local/bin/simpleos-windows-app:333
 msgid "Setting up Windows support (Wine) …"
 msgstr "Windows-Unterstützung (Wine) wird eingerichtet …"
 
-#: usr/local/bin/simpleos-windows-app:358
+#: usr/local/bin/simpleos-windows-app:350
 msgid "Setting up Windows support (Wine) – trying again …"
 msgstr "Windows-Unterstützung (Wine) wird eingerichtet – neuer Versuch …"
 
-#: usr/local/bin/simpleos-windows-app:421 usr/local/bin/simpleos-windows-app:651
+#: usr/local/bin/simpleos-windows-app:406 usr/local/bin/simpleos-windows-app:636
 msgid "Starting {program} …"
 msgstr "{program} wird gestartet …"
 
-#: usr/local/bin/simpleos-windows-app:422 usr/local/bin/simpleos-windows-app:651
+#: usr/local/bin/simpleos-windows-app:407 usr/local/bin/simpleos-windows-app:636
 msgid "Windows programs take a few seconds to open."
 msgstr "Windows-Programme brauchen ein paar Sekunden, bis sie sich öffnen."
 
-#: usr/local/bin/simpleos-windows-app:445
+#: usr/local/bin/simpleos-windows-app:430
 msgid "{program} can't run with SOS Bridge. Simple OS has its own version of {name} – install it from the Software Center with one click."
 msgstr "{program} läuft nicht mit SOS Bridge. Simple OS hat eine eigene Version von {name} – installiere sie mit einem Klick im Software-Center."
 
-#: usr/local/bin/simpleos-windows-app:447 usr/local/bin/simpleos-windows-app:897
+#: usr/local/bin/simpleos-windows-app:432 usr/local/bin/simpleos-windows-app:867
 msgid "Open in the Software Center"
 msgstr "Im Software-Center öffnen"
 
-#: usr/local/bin/simpleos-windows-app:449
+#: usr/local/bin/simpleos-windows-app:434
 msgid "{program} did not open. Some Windows programs don't work with SOS Bridge yet – details: {LOG}"
 msgstr "{program} hat sich nicht geöffnet. Manche Windows-Programme funktionieren noch nicht mit SOS Bridge – Details: {LOG}"
 
-#: usr/local/bin/simpleos-windows-app:451 usr/local/bin/simpleos-windows-app:776 usr/local/bin/simpleos-windows-app:885
+#: usr/local/bin/simpleos-windows-app:436 usr/local/bin/simpleos-windows-app:746 usr/local/bin/simpleos-windows-app:855
 msgid "What works?"
 msgstr "Was läuft?"
 
-#: usr/local/bin/simpleos-windows-app:455 usr/local/bin/simpleos-windows-app:641 usr/local/bin/simpleos-windows-app:647 usr/local/bin/simpleos-windows-app:743 usr/local/bin/simpleos-windows-app:847 usr/local/bin/simpleos-windows-app:868 usr/local/bin/simpleos-windows-app:957
+#: usr/local/bin/simpleos-windows-app:440 usr/local/bin/simpleos-windows-app:626 usr/local/bin/simpleos-windows-app:632 usr/local/bin/simpleos-windows-app:713 usr/local/bin/simpleos-windows-app:817 usr/local/bin/simpleos-windows-app:838 usr/local/bin/simpleos-windows-app:927
 msgid "Windows program"
 msgstr "Windows-Programm"
 
-#: usr/local/bin/simpleos-windows-app:531
+#: usr/local/bin/simpleos-windows-app:516
 msgid "Windows program (SOS Bridge)"
 msgstr "Windows-Programm (SOS Bridge)"
 
-#: usr/local/bin/simpleos-windows-app:573
+#: usr/local/bin/simpleos-windows-app:558
 msgid "Windows programs"
 msgstr "Windows-Programme"
 
-#: usr/local/bin/simpleos-windows-app:641
+#: usr/local/bin/simpleos-windows-app:626
 msgid "This program is not installed any more."
 msgstr "Dieses Programm ist nicht mehr installiert."
 
-#: usr/local/bin/simpleos-windows-app:647
+#: usr/local/bin/simpleos-windows-app:632
 msgid "SOS Bridge could not be set up. Check your internet connection and try again."
 msgstr "SOS Bridge konnte nicht eingerichtet werden. Prüfe deine Internetverbindung und versuche es erneut."
 
-#: usr/local/bin/simpleos-windows-app:691
+#: usr/local/bin/simpleos-windows-app:672
 msgid "Installing SOS Bridge"
 msgstr "SOS Bridge wird installiert"
 
-#: usr/local/bin/simpleos-windows-app:692
+#: usr/local/bin/simpleos-windows-app:672
 msgid "SOS Bridge installed"
 msgstr "SOS Bridge ist installiert"
 
-#: usr/local/bin/simpleos-windows-app:693
+#: usr/local/bin/simpleos-windows-app:673
 msgid "One time only · {size} from Flathub"
 msgstr "Nur einmal · {size} von Flathub"
 
-#: usr/local/bin/simpleos-windows-app:697
+#: usr/local/bin/simpleos-windows-app:675
 msgid "Installing SOS Bridge (Bottles)"
 msgstr "SOS Bridge (Bottles) wird installiert"
 
-#: usr/local/bin/simpleos-windows-app:725
+#: usr/local/bin/simpleos-windows-app:695
 msgid "Not enough free space to install SOS Bridge."
 msgstr "Nicht genug freier Speicherplatz, um SOS Bridge zu installieren."
 
-#: usr/local/bin/simpleos-windows-app:730
+#: usr/local/bin/simpleos-windows-app:700
 msgid "Installing apps needs an administrator's password."
 msgstr "Zum Installieren von Apps ist das Passwort eines Administrators nötig."
 
-#: usr/local/bin/simpleos-windows-app:731
+#: usr/local/bin/simpleos-windows-app:701
 msgid "SOS Bridge could not be installed. Details: {LOG}"
 msgstr "SOS Bridge konnte nicht installiert werden. Details: {LOG}"
 
-#: usr/local/bin/simpleos-windows-app:753
+#: usr/local/bin/simpleos-windows-app:723
 msgid "<b><big>{program} needs SOS Bridge</big></b>"
 msgstr "<b><big>{program} braucht SOS Bridge</big></b>"
 
-#: usr/local/bin/simpleos-windows-app:755
+#: usr/local/bin/simpleos-windows-app:725
 msgid "{program} is a Windows program. It runs with SOS Bridge, which is not installed any more. Your Windows programs and their files are still there – install SOS Bridge again and {program} opens."
 msgstr "{program} ist ein Windows-Programm. Es läuft mit SOS Bridge, das nicht mehr installiert ist. Deine Windows-Programme und ihre Dateien sind noch da – installiere SOS Bridge wieder, dann öffnet sich {program}."
 
-#: usr/local/bin/simpleos-windows-app:759
+#: usr/local/bin/simpleos-windows-app:729
 msgid "<b><big>{program} is a Windows program</big></b>"
 msgstr "<b><big>{program} ist ein Windows-Programm</big></b>"
 
-#: usr/local/bin/simpleos-windows-app:761
+#: usr/local/bin/simpleos-windows-app:731
 msgid "Simple OS can try to run it with SOS Bridge – the free app Bottles with Wine, no Windows needed. Many Windows programs work, some don't (for example Microsoft 365, current Adobe apps and games with anti-cheat). Programs made for Windows itself never work: Windows installation media and setup tools, drivers and antivirus programs."
 msgstr "Simple OS kann versuchen, es mit SOS Bridge zu starten – der kostenlosen App Bottles mit Wine, ganz ohne Windows. Viele Windows-Programme laufen, manche nicht (zum Beispiel Microsoft 365, aktuelle Adobe-Apps und Spiele mit Anti-Cheat). Programme für Windows selbst laufen nie: Windows-Installationsmedien und Setup-Werkzeuge, Treiber und Virenscanner."
 
-#: usr/local/bin/simpleos-windows-app:769
+#: usr/local/bin/simpleos-windows-app:739
 msgid "Additional download required: SOS Bridge comes once from Flathub ({DOWNLOAD}). You can also install it later in the Software Center."
 msgstr "Zusätzlicher Download nötig: SOS Bridge kommt einmalig von Flathub ({DOWNLOAD}). Du kannst es auch später im Software-Center installieren."
 
-#: usr/local/bin/simpleos-windows-app:778
+#: usr/local/bin/simpleos-windows-app:748
 msgid "Install SOS Bridge"
 msgstr "SOS Bridge installieren"
 
-#: usr/local/bin/simpleos-windows-app:793 usr/local/bin/simpleos-windows-app:851
+#: usr/local/bin/simpleos-windows-app:763 usr/local/bin/simpleos-windows-app:821
 msgid "Try again"
 msgstr "Noch einmal versuchen"
 
-#: usr/local/bin/simpleos-windows-app:825
+#: usr/local/bin/simpleos-windows-app:795
 msgid "Installing SOS Bridge – this takes a few minutes …"
 msgstr "SOS Bridge wird installiert – das dauert ein paar Minuten …"
 
-#: usr/local/bin/simpleos-windows-app:843
+#: usr/local/bin/simpleos-windows-app:813
 msgid "SOS Bridge could not be set up"
 msgstr "SOS Bridge konnte nicht eingerichtet werden"
 
-#: usr/local/bin/simpleos-windows-app:844
+#: usr/local/bin/simpleos-windows-app:814
 msgid "The first time, SOS Bridge downloads its Windows support (Wine, about a minute). That did not work – usually the internet connection dropped. Check your connection and try again."
 msgstr "Beim ersten Mal lädt SOS Bridge seine Windows-Unterstützung herunter (Wine, etwa eine Minute). Das hat nicht geklappt – meistens war die Internetverbindung kurz weg. Prüfe deine Verbindung und versuche es noch einmal."
 
-#: usr/local/bin/simpleos-windows-app:881
+#: usr/local/bin/simpleos-windows-app:851
 msgid "<b><big>{program} is made for Windows itself</big></b>"
 msgstr "<b><big>{program} ist für Windows selbst gemacht</big></b>"
 
-#: usr/local/bin/simpleos-windows-app:883
+#: usr/local/bin/simpleos-windows-app:853
 msgid "Windows installation media and setup tools only work on a Windows computer – SOS Bridge can't run them, and Simple OS doesn't need them."
 msgstr "Windows-Installationsmedien und Setup-Werkzeuge funktionieren nur auf einem Windows-Computer – SOS Bridge kann sie nicht ausführen, und Simple OS braucht sie nicht."
 
-#: usr/local/bin/simpleos-windows-app:890
+#: usr/local/bin/simpleos-windows-app:860
 msgid "<b><big>{name} has its own version for Simple OS</big></b>"
 msgstr "<b><big>{name} gibt es in einer eigenen Version für Simple OS</big></b>"
 
-#: usr/local/bin/simpleos-windows-app:892
+#: usr/local/bin/simpleos-windows-app:862
 msgid "{program} is the Windows installer of {name}. The version for Simple OS works much better and updates itself – install it from the Software Center with one click."
 msgstr "{program} ist das Windows-Installationsprogramm von {name}. Die Version für Simple OS läuft viel besser und aktualisiert sich selbst – installiere sie mit einem Klick im Software-Center."
 
-#: usr/local/bin/simpleos-windows-app:895
+#: usr/local/bin/simpleos-windows-app:865
 msgid "Run the Windows version anyway"
 msgstr "Trotzdem die Windows-Version starten"
 
-#: usr/local/bin/simpleos-windows-app:957
+#: usr/local/bin/simpleos-windows-app:927
 msgid "The file does not exist."
 msgstr "Die Datei gibt es nicht."
 
@@ -4727,7 +4727,7 @@ msgstr "das Bild konnte nicht gesetzt werden"
 msgid "automatic sign-in could not be changed"
 msgstr "die automatische Anmeldung konnte nicht geändert werden"
 
-#: usr/local/lib/simpleos/common.sh:84
+#: usr/local/lib/simpleos/common.sh:143
 msgid "This window could not open. Please try again."
 msgstr "Dieses Fenster konnte nicht geöffnet werden. Bitte versuche es noch einmal."
 

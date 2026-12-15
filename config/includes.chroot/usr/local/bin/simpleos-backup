@@ -39,23 +39,15 @@ command -v pkexec >/dev/null || { sos_notify "$(_t 'Backups are not available (p
 helper() {
     HOUT=$(pkexec "$HELPER" "$@" 2>>"$SOS_LOG"); hrc=$?
 }
-# helper_live "title" "success title" "hint" ARGS… – like helper, but with a progress window
-# (simpleos-progress reads the helper's live lines STEP/STAGE/PROGRESS from $pout; without a display as a
-# dunst notification with a bar). The window shows no errors – the one result notification comes from explain.
+# helper_live "title" "success title" "hint" ARGS… – like helper, but with a progress window (sos_progress_run:
+# simpleos-progress reads the helper's live lines STEP/STAGE/PROGRESS; without a display as a dunst notification
+# with a bar). The window shows no errors – the one result notification comes from explain.
 # Returns 1 = ran without a progress display (the caller then reports "running…" itself).
-PROGRESS=/usr/local/bin/simpleos-progress
 helper_live() {
     ptitle=$1 pdone=$2 phint=$3; shift 3
-    if [ ! -x "$PROGRESS" ] || ! pout=$(mktemp); then helper "$@"; return 1; fi
-    "$PROGRESS" --follow "$pout" --title "$ptitle" --done "$pdone" --hint "$phint" --app "$SOS_TITLE" --icon-name "$SOS_ICON" \
-        --pid $$ 2>>"$SOS_LOG" &
-    ppid=$!
-    pkexec "$HELPER" "$@" >"$pout" 2>>"$SOS_LOG"; hrc=$?
-    HOUT=$(cat "$pout")
-    echo "EXIT: $hrc" >> "$pout"
-    wait "$ppid" 2>/dev/null   # success: let the full bar stand briefly, only then "Restore point created."
-    rm -f "$pout"
-    return 0
+    sos_progress_run "$ptitle" "$pdone" "$phint" pkexec "$HELPER" "$@"; hrc=$?
+    HOUT=$SOS_OUT
+    [ "$SOS_SHOWN" = 1 ]
 }
 # Bytes -> "3.2 GB" (from 999.5 MB, one decimal place, rounded half up, ".0" dropped) or "480 MB"
 # – never "0.0 GB"

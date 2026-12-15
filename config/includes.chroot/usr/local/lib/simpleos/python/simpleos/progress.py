@@ -1,0 +1,70 @@
+"""The progress window simpleos-progress, fed through a file (#203: started, fed and ended by hand in four places of
+the Python tools – Hardware & Drivers, Control Center → Language, SOS Bridge twice).
+
+    with Feed(_("Installing drivers"), _("Drivers installed"), hint=…, app=…, icon=…) as feed:
+        feed.write("STEP: …")
+        rc = subprocess.call(cmd, stdout=feed.file, stderr=log)
+        feed.exit(rc)
+
+The window appears with the first line (so it does not cover a pkexec password dialog) and follows the file: STEP,
+MESSAGE, PROGRESS … (see simpleos-progress). exit(rc) ends it: 0 -> the full bar stands briefly, otherwise it closes.
+Leaving the block without exit() ends it as failed (an exception on the way). Then the block waits for the window
+(wait seconds, None = until it is closed) and removes the file. Without the progress tool there is no window – the
+file is fed all the same (feed.shown says which)."""
+import os
+import subprocess
+import tempfile
+
+PROGRESS = "/usr/local/bin/simpleos-progress"
+
+
+class Feed:
+    def __init__(self, title, done, hint=None, app=None, icon=None, extra=(), prefix="simpleos-progress.", wait=None):
+        self.args = ["--title", title, "--done", done, *(["--hint", hint] if hint else []),
+                     *(["--app", app] if app else []), *(["--icon-name", icon] if icon else []), *extra]
+        self.prefix, self.wait = prefix, wait
+        self.window = self.file = self.path = None
+        self.ended = False
+
+    @property
+    def shown(self):
+        return self.window is not None
+
+    def __enter__(self):
+        fd, self.path = tempfile.mkstemp(prefix=self.prefix)
+        os.close(fd)
+        # line-buffered: each line reaches the file at once, before a command started with stdout=feed.file writes
+        self.file = open(self.path, "a", buffering=1)
+        if os.access(PROGRESS, os.X_OK):
+            self.window = subprocess.Popen([PROGRESS, "--follow", self.path, *self.args, "--pid", str(os.getpid())],
+                                           stderr=subprocess.DEVNULL)
+        return self
+
+    def write(self, line):
+        self.file.write(line.rstrip("\n") + "\n")
+
+    def exit(self, rc):
+        if not self.ended:
+            self.write(f"EXIT: {rc}")
+            self.ended = True
+
+    def __exit__(self, *_exc):
+        try:
+            self.exit(1)
+            self.file.close()
+            if self.window:
+                try:
+                    self.window.wait(timeout=self.wait)
+                except subprocess.TimeoutExpired:
+                    pass
+        finally:
+            os.unlink(self.path)
+        return False
+
+
+def run(cmd, title, done, hint=None, app=None, icon=None, stderr=None, **kw):
+    """One command into the window (its stdout); its exit code. Hardware & Drivers and Control Center → Language."""
+    with Feed(title, done, hint=hint, app=app, icon=icon, **kw) as feed:
+        rc = subprocess.call(cmd, stdout=feed.file, stderr=stderr)
+        feed.exit(rc)
+    return rc

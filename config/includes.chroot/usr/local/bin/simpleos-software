@@ -83,29 +83,23 @@ fi
 [ "$net" = 1 ] || fail "$(_t "Flathub can't be reached. Check your internet connection and try again.")"
 
 # ---- Installation with a progress window
-feed=$(mktemp) || fail "$(_t 'The Software Store could not be installed (no temporary file).')"
-PROGRESS=/usr/local/bin/simpleos-progress
-ppid=
-if [ -x "$PROGRESS" ]; then
-    "$PROGRESS" --follow "$feed" --title "$(_t 'Installing the Software Store')" --done "$(_t 'Software Store installed')" \
-        --hint "$(printf "$(_t 'One time only · about %s MB from Flathub')" "$(( (need + 99) / 100 * 100 ))")" --app "$SOS_TITLE" \
-        --icon-name "$SOS_ICON" --pid $$ 2>>"$SOS_LOG" &
-    ppid=$!
-else
-    sos_notify "$(_t 'Installing the Software Store from Flathub – this takes a few minutes, one time only.')" low
-fi
-echo "STEP: $(_t 'Installing the Software Store')" >> "$feed"
-rcf=$feed.rc
+rcf=$(mktemp) || fail "$(_t 'The Software Store could not be installed (no temporary file).')"
+sos_progress_ok || sos_notify "$(_t 'Installing the Software Store from Flathub – this takes a few minutes, one time only.')" low
 # without --noninteractive (otherwise no progress; -y answers all questions); the filter turns it into
-# PROGRESS/STAGE for the progress window and passes error texts through
+# PROGRESS/STAGE for the progress window and passes error texts through. Exit code of flatpak through $rcf (a pipe).
 FP_PROGRESS=/usr/local/lib/simpleos/flatpak-progress
 [ -x "$FP_PROGRESS" ] || FP_PROGRESS=cat
-{ LANGUAGE= LC_ALL=C.UTF-8 flatpak install --system -y flathub "$APP" </dev/null 2>&1; echo $? > "$rcf"; } | "$FP_PROGRESS" | tee -a "$SOS_LOG" >> "$feed"
-rc=$(cat "$rcf" 2>/dev/null); rc=${rc:-1}
-echo "EXIT: $rc" >> "$feed"
-[ -n "$ppid" ] && wait "$ppid" 2>/dev/null
-out=$(cat "$feed")
-rm -f "$feed" "$rcf"
+install_store() {
+    echo "STEP: $(_t 'Installing the Software Store')"
+    { LANGUAGE= LC_ALL=C.UTF-8 flatpak install --system -y flathub "$APP" </dev/null 2>&1; echo $? > "$rcf"; } | "$FP_PROGRESS" | tee -a "$SOS_LOG"
+    _rc=$(cat "$rcf" 2>/dev/null)
+    return "${_rc:-1}"
+}
+sos_progress_run "$(_t 'Installing the Software Store')" "$(_t 'Software Store installed')" \
+    "$(printf "$(_t 'One time only · about %s MB from Flathub')" "$(( (need + 99) / 100 * 100 ))")" install_store
+rc=$?
+out=$SOS_OUT
+rm -f "$rcf"
 
 if [ "$rc" -eq 0 ] && flatpak info "$APP" >/dev/null 2>&1; then
     hide_launcher
