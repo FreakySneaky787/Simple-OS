@@ -46,6 +46,14 @@ sound and Bluetooth read once in the menus and the Control Center (a volume key 
 5, the Bluetooth menu asks each device once instead of up to three times); one live-session test and one
 "end with the session" watcher for the taskbar icons in the shell tools.
 
+**Faster on old hardware** (#201, #209, #211, #215, #216): the Control Center shows its window first and loads
+the slow pages in the background, one tool call per answer; signing in skips the menu translation and the folder
+setup when nothing changed and probes the screens once; no taskbar reload when nothing changed (resume, lid, dock);
+fewer wake-ups in the background (no own loop for the dynamic wallpaper, the update check looks at the clock every
+5 minutes, the Do Not Disturb icon every hour, a plugged-in device is set up once); the menus build their rows
+without extra processes, Super+arrows asks X once, the search loads the calculator only when needed.
+*Visible:* the Wi-Fi menu shows NetworkManager's list at once – "Search again" scans for new networks.
+
 **Fixes**
 - #220 (*visible*): the search and the Control Center use the power menu's checks – no screen lock in the live
   session, a question before restarting while the installer runs or someone else is signed in.
