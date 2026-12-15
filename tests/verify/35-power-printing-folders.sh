@@ -287,7 +287,7 @@ check "Control Center: the firewall switch does not use the helper" "grep -q '\"
 # Firmware in the update: functions from the helper with a fwupdmgr dummy (FW=1: update available, FWRC=power|fail), VIRT=1: VM
 fw=$(mktemp -d)
 mkdir -p "$fw/bin"
-sed -n '/^FWUPD_OPTS=/p;/^fw_pending() {/,/^}/p;/^fw_update() {/,/^}/p' $SSU > "$fw/fn.sh"
+sed -n '/^FWUPD_OPTS=/p;/^fw_refresh() {/,/^}/p;/^fw_pending() {/,/^}/p;/^fw_update() {/,/^}/p' $SSU > "$fw/fn.sh"
 echo '_t() { printf "%s" "$1"; }   # translations (#43): English in the test' >> "$fw/fn.sh"
 cat > "$fw/bin/fwupdmgr" <<'MOCK'
 #!/bin/sh
