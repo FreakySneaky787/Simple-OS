@@ -42,7 +42,7 @@ uw=$(mktemp -d)
 cp "$SETUPLIB" "$uw/fn.sh"
 cat > "$uw/apt-get" <<'MOCK'
 #!/bin/sh
-case "$*" in -s*) [ "$APTSIM" = none ] && exit 0 ;; esac
+case "$*" in -s*) [ -n "${SIMLOG:-}" ] && echo "$*" >> "$SIMLOG"; [ "$APTSIM" = none ] && exit 0 ;; esac
 # apt's summary before installing (APTSUM: freed = the new versions take less space, none = apt prints no summary)
 case "$*" in *--assume-no*)
     [ "$APTSUM" = none ] && { echo "E: Could not get lock /var/lib/dpkg/lock-frontend"; exit 100; }
@@ -67,12 +67,17 @@ chmod 0755 "$uw/apt-get"
 urun() { env APTSIM="$1" APTRC="${2:-0}" UPD="${3:-0}" ${URUN_ENV:-} sh -c ". $uw/fn.sh; REBOOT_FLAG=$uw/reboot APT_GET=$uw/apt-get dry=0
     apt_wait() { :; }; apt_get_update() { [ \"\$UPD\" = 0 ]; }; installed() { return 0; }; $4" > "$uw/out" 2>&1; }
 check "helper: updates with new dependencies were left behind (full-upgrade if nothing is removed)" \
-      "urun '' 0 0 upgrade_mode && [ \"\$(cat $uw/out)\" = full ]"
-check "helper: full-upgrade although it would remove packages" "urun remove 0 0 upgrade_mode && [ \"\$(cat $uw/out)\" = safe ]"
+      "urun '' 0 0 'sos_apt_sim; echo \$SOS_SIM_MODE' && [ \"\$(cat $uw/out)\" = full ]"
+check "helper: full-upgrade although it would remove packages" "urun remove 0 0 'sos_apt_sim; echo \$SOS_SIM_MODE' && [ \"\$(cat $uw/out)\" = safe ]"
+# #205: one apt simulation per check (two only when full-upgrade would remove something) – it was up to six
+check "helper: apt simulated more often than needed (#205)" \
+      "rm -f $uw/sims; (URUN_ENV=SIMLOG=$uw/sims; urun '' 0 0 sos_apt_sim) && [ \$(grep -c . $uw/sims) = 1 ] &&
+       rm -f $uw/sims; (URUN_ENV=SIMLOG=$uw/sims; urun remove 0 0 sos_apt_sim) && [ \$(grep -c . $uw/sims) = 2 ]"
 check "helper: held-back updates not reported (HELD:)" \
-      "urun remove 0 0 report_held && grep -qx 'HELD: 2' $uw/out && urun none 0 0 'echo; report_held' && ! grep -q HELD $uw/out"
+      "urun remove 0 0 'sos_apt_sim; report_held' && grep -qx 'HELD: 1' $uw/out && grep -q 'removed): firmware-misc-nonfree\$' $uw/out &&
+       urun none 0 0 'sos_apt_sim; report_held' && ! grep -q HELD $uw/out"
 check "helper: kernel update without a restart marker (/run/reboot-required)" \
-      "rm -f $uw/reboot*; urun '' 0 0 'upgrade_sim full | sim_pkgs | mark_reboot' && [ -e $uw/reboot ] && grep -qx 'linux-image-6.12.57+deb12-amd64' $uw/reboot.pkgs &&
+      "rm -f $uw/reboot*; urun '' 0 0 'sos_apt_sim; printf \"%s\\n\" \"\$SOS_SIM\" | sim_pkgs | mark_reboot' && [ -e $uw/reboot ] && grep -qx 'linux-image-6.12.57+deb12-amd64' $uw/reboot.pkgs &&
        rm -f $uw/reboot*; urun '' 0 0 'printf \"tzdata\\ncurl\\n\" | mark_reboot' && [ ! -e $uw/reboot ]"
 check "drivers: a failed apt-get reports success (linux-image-amd64 is always installed)" \
       "! urun '' 100 0 'install_drivers linux-image-amd64' && ! grep -q 'STEP: Done' $uw/out && grep -q 'apt-get failed' $uw/out"
@@ -139,7 +144,7 @@ check "helper: dpkg --configure -a does not wait for a background apt run" \
 check "helper: a failing Flatpak update makes the whole update fail (no restart offer)" \
       "grep -q 'echo \"APPS: failed\"' $SSU0 && ! grep -q 'fail \"\$(_t .Flatpak apps could not be updated.)\"' $SSU0"
 check "helper: a failing apt simulation counts as 'Already up to date' (no repair)" \
-      "grep -q 'aptget --no-remove -f install' $SSU0 && grep -q 'if ! upgrade_sim \"\$mode\" >/dev/null; then' $SSU0"
+      "grep -q 'aptget --no-remove -f install' $SSU0 && grep -q 'if \[ \"\$SOS_SIM_RC\" -ne 0 \]; then' $SSU0"
 check "simpleos-update: firmware offered in a VM (the helper never installs it there)" \
       "sed -n '/^firmware() {/,/^}/p' /usr/local/bin/simpleos-update | grep -q 'systemd-detect-virt -q --vm'"
 check "helper: --upgrade runs completely with a progress bar even without pending updates" \

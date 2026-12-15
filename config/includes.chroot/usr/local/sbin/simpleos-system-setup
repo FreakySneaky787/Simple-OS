@@ -274,26 +274,18 @@ fw_update() {
     return 0
 }
 
-# Which apt command installs everything without removing anything? "full-upgrade" also pulls in updates that
-# have new or changed dependencies (e.g. split firmware packages from backports) – "upgrade
-# --with-new-pkgs" held them back, but simpleos-update counted them: after the update (and restart) the same
-# updates were pending again. Only if the simulation removes nothing (and to be safe with --no-remove);
-# otherwise "upgrade --with-new-pkgs", which never removes. Output: "full" or "safe".
-upgrade_mode() {
-    _sim=$(LC_ALL=C ${APT_GET:-apt-get} -s full-upgrade 2>/dev/null) || { echo safe; return 0; }
-    if printf '%s\n' "$_sim" | grep -q '^Remv '; then echo safe; else echo full; fi
-}
-# What is still pending afterwards would only work by removing other packages -> "HELD: <count>" (simpleos-update says
-# so honestly instead of reporting "up to date" and offering the same updates again at the next login)
+# Which apt command installs everything without removing anything, and what it would install: sos_apt_sim and the
+# rule full-upgrade / upgrade --with-new-pkgs in lib/simpleos/apt-sim.sh – shared with simpleos-update, so the window
+# and the helper count the same updates (#205)
+. /usr/local/lib/simpleos/apt-sim.sh
+# After sos_apt_sim: what only "full-upgrade" would install – it would remove other packages -> "HELD: <count>"
+# (simpleos-update says so honestly instead of reporting "up to date" and offering the same updates again at the next
+# login)
 report_held() {
-    _held=$(LC_ALL=C ${APT_GET:-apt-get} -s full-upgrade 2>/dev/null | awk '$1 == "Inst" && $3 ~ /^\[/ { print $2 }')
+    _held=$(sos_apt_held)
     [ -n "$_held" ] || return 0
     echo "Held back (would need other packages removed):" $_held >&2
     echo "HELD: $(printf '%s\n' "$_held" | grep -c .)"
-}
-upgrade_sim() {  # $1 full|safe -> simulation on stdout
-    if [ "$1" = full ]; then LC_ALL=C ${APT_GET:-apt-get} -s full-upgrade 2>/dev/null
-    else LC_ALL=C ${APT_GET:-apt-get} -s upgrade --with-new-pkgs 2>/dev/null; fi
 }
 # #91: enough free space before an update? Before, "not enough space" only came when the installation failed halfway
 # (dpkg: "No space left on device") – packages could be left half installed. Needed on "/": the download (into
@@ -598,21 +590,23 @@ if [ "$upgrade" -eq 1 ]; then
     # Check first what is pending: without system and app updates done right away ("UPTODATE: 1", the progress window
     # shows "Already up to date") – before, everything still ran with a progress bar ("Nothing to do").
     # If Flatpak cannot check (network), rather update normally.
-    mode=$(upgrade_mode)
+    # One simulation decides everything below: the apt command (mode), what it installs, what is held back (#205)
+    sos_apt_sim
     # apt cannot even simulate (broken dependencies): repair first without removing anything (apt-get -f install
     # --no-remove), otherwise stop with the error. Before, the failing simulation looked like "nothing to do" and
     # the window said "Already up to date".
-    if ! upgrade_sim "$mode" >/dev/null; then
+    if [ "$SOS_SIM_RC" -ne 0 ]; then
         step "$(_t 'Repairing the software installation')"
         aptget --no-remove -f install || true
-        mode=$(upgrade_mode)
-        if ! upgrade_sim "$mode" >/dev/null; then
+        sos_apt_sim
+        if [ "$SOS_SIM_RC" -ne 0 ]; then
             LC_ALL=C ${APT_GET:-apt-get} -s full-upgrade 2>&1 | grep '^E: ' >&2
             fail "$(_t 'the software installation is damaged and could not be repaired')"
             exit 1
         fi
     fi
-    planned=$(upgrade_sim "$mode" | sim_pkgs)
+    mode=$SOS_SIM_MODE
+    planned=$(printf '%s\n' "$SOS_SIM" | sim_pkgs)
     apt_pending=0
     [ -n "$planned" ] && apt_pending=1
     [ -n "$(edition_todo)" ] && apt_pending=1
@@ -671,6 +665,7 @@ if [ "$upgrade" -eq 1 ]; then
             fail "$(_t 'updates could not be installed')"
         fi
     fi
+    [ "$apt_pending" -eq 1 ] && sos_apt_sim   # the packages changed: held back is what is still pending now
     report_held
     if [ "$fp_pending" -eq 1 ]; then
         step "$(_t 'Updating apps from the Software Store')"

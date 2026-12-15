@@ -38,8 +38,11 @@ SOS_NAME=simpleos-update SOS_TITLE="Software Updates" SOS_ICON=system-software-u
 LIB=/usr/local/lib/simpleos/common.sh
 HELPER=/usr/local/sbin/simpleos-system-setup
 # "." on a missing file would end dash immediately -> check first
+APTSIM=/usr/local/lib/simpleos/apt-sim.sh
 [ -r "$LIB" ] || { notify-send "Software Updates" "Simple OS is incomplete (missing $LIB)." 2>/dev/null; exit 0; }
+[ -r "$APTSIM" ] || { notify-send "Software Updates" "Simple OS is incomplete (missing $APTSIM)." 2>/dev/null; exit 0; }
 . "$LIB"
+. "$APTSIM"   # sos_apt_sim: the same rule and simulation as the helper (#205)
 sos_log_init "$@"
 
 sos_rofi_failed() {
@@ -91,32 +94,23 @@ REBOOT_FLAG=${SIMPLEOS_REBOOT_FLAG:-/var/run/reboot-required}
 FW_MARK=${XDG_CACHE_HOME:-${HOME:-/tmp}/.cache}/simpleos/firmware-installed
 # Last checked: the helper (apt-get update) or apt-daily
 APT_STAMPS=${SIMPLEOS_APT_STAMPS-/var/lib/simpleos/apt-refreshed /var/lib/apt/periodic/update-success-stamp}
-# Package names with updates (one line per package): what the helper would install (see above). "Inst package [old]
-# (new …)" = new version; new packages without "[old]" (e.g. the kernel package behind linux-image-amd64) do not count.
-# apt-get -s needs no root. The edition package comes first as "Simple OS <new version>" (without the build time
-# "+YYYYMMDDHHMMSS" of the package version, #102).
+# Package names with updates (one line per package), after sos_apt_sim (lib/simpleos/apt-sim.sh): what the helper
+# would install – the same simulation and rule. The edition package comes first as "Simple OS <new version>" (without
+# the build time "+YYYYMMDDHHMMSS" of the package version, #102).
 # If apt cannot even simulate (broken dependencies, "E: Unmet dependencies"), one line asks for the repair instead –
 # before, the empty simulation meant "Your system is up to date" while nothing could be updated at all; "Install now"
 # lets the helper repair it (apt-get -f install, never removing) or name the error.
 upgradable() {
-    if ! sim=$(LC_ALL=C apt-get -s full-upgrade 2>/dev/null); then
+    if [ "$SOS_SIM_FULL_RC" -ne 0 ]; then
         _t 'Repair the software installation'; echo
         return 0
     fi
-    printf '%s\n' "$sim" | grep -q '^Remv ' && sim=$(LC_ALL=C apt-get -s upgrade --with-new-pkgs 2>/dev/null)
-    printf '%s\n' "$sim" | awk '$1 == "Inst" && $3 ~ /^\[/ {
+    printf '%s\n' "$SOS_SIM" | awk '$1 == "Inst" && $3 ~ /^\[/ {
         if ($2 == "simpleos") { v = $4; sub(/^\(/, "", v); sub(/\+[0-9]+$/, "", v); print "Simple OS " v } else rest = rest $2 "\n" }
         END { printf "%s", rest }'
 }
-# Updates the helper leaves alone because they would remove other packages (one name per line). They are not in the
-# list above; if nothing else is pending, the window says so instead of "up to date" (before, only installing told).
-held_updates() {
-    full=$(LC_ALL=C apt-get -s full-upgrade 2>/dev/null) || return 0
-    printf '%s\n' "$full" | grep -q '^Remv ' || return 0
-    { LC_ALL=C apt-get -s upgrade --with-new-pkgs 2>/dev/null | awk '$1 == "Inst" && $3 ~ /^\[/ { print "S", $2 }'
-      printf '%s\n' "$full" | awk '$1 == "Inst" && $3 ~ /^\[/ { print "F", $2 }'; } |
-        awk '$1 == "S" { s[$2] = 1; next } !($2 in s) { print $2 }'
-}
+# Updates the helper leaves alone because they would remove other packages: sos_apt_held (one name per line). They are
+# not in the list above; if nothing else is pending, the window says so instead of "up to date".
 # Packages of the installed edition that are still missing (an earlier installation of them failed)
 EDITION=/usr/local/lib/simpleos/edition
 edition_todo() { [ -x "$EDITION" ] && "$EDITION" --todo-packages 2>/dev/null; }
@@ -139,7 +133,8 @@ apps() {
     timeout 60 flatpak remote-ls --updates --system --columns=name 2>/dev/null | sed 's/^[[:space:]]*//; s/[[:space:]]*$//' |
         grep . | sort -u
 }
-# Everything pending: a new Simple OS edition, firmware (with a hint), packages, then apps (with a hint)
+# Everything pending: a new Simple OS edition, firmware (with a hint), packages, then apps (with a hint). Run
+# sos_apt_sim first (not in here: pending runs in a subshell, its variables would be lost)
 pending() {
     up=$(upgradable)
     printf '%s\n' "$up" | grep '^Simple OS '
@@ -321,6 +316,7 @@ if [ "${1:-}" = --check ]; then
     is_live && exit 0
     command -v apt-get >/dev/null || exit 0
     firmware_check
+    sos_apt_sim
     count=$(pending | grep -c . || true)
     sos_is_num "$count" || count=0
     [ "$count" -gt 0 ] || exit 0
@@ -343,14 +339,16 @@ firmware_check
 # Check by itself first (lists older than 30 minutes), then the result right away – one call for everything
 online=1
 lists_fresh || refresh_lists || online=0
+sos_apt_sim
 pkgs=$(pending)
 count=$(printf '%s\n' "$pkgs" | grep -c . || true)
 sos_is_num "$count" || count=0
 if [ "$count" -eq 0 ]; then
-    held=$(held_updates | grep -c . || true)
+    held_names=$(sos_apt_held)
+    held=$(printf '%s\n' "$held_names" | grep -c . || true)
     sos_is_num "$held" || held=0
     if [ "$held" -gt 0 ]; then
-        sos_log "held back (would remove other packages): $(held_updates | tr '\n' ' ')"
+        sos_log "held back (would remove other packages): $(printf '%s\n' "$held_names" | tr '\n' ' ')"
         if [ "$held" -eq 1 ]; then
             sos_notify "$(_t '1 update could not be installed automatically: it would remove other software. Details: ~/.cache/simpleos-update.log')" critical
         else
