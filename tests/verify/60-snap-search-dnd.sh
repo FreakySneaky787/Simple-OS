@@ -317,6 +317,8 @@ sh -c "HOME=$wt/home SIMPLEOS_DND_NAP=1 $DND --panel >/dev/null 2>&1 & echo \$! 
 /bin/sleep 2.5
 check "DND taskbar: keeps running after tint2 has ended" "! kill -0 \$(cat $wt/dndpid) 2>/dev/null"
 kill "$(cat "$wt/dndpid")" 2>/dev/null || true; rm -f "$wt/dndpid"
+check "DND taskbar: wakes up more often than once an hour without a change (#215; it ends through sos_panel_guard)" \
+      "grep -qF 'sleep \"\${SIMPLEOS_DND_NAP:-3600}\" &' $DND"
 # Game Mode completely replaced: no script, no governor helper, no passwordless polkit action, no texts
 check "DND: launcher missing/wrong" \
       "grep -qx 'Name=Do Not Disturb' /usr/share/applications/simpleos-dnd.desktop && grep -qx 'Exec=/usr/local/bin/simpleos-dnd --toggle' /usr/share/applications/simpleos-dnd.desktop"

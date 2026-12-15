@@ -22,8 +22,9 @@ SETTINGS=${XDG_CONFIG_HOME:-${HOME:-/tmp}/.config}/simpleos/dnd
 PANEL=$RUN/simpleos-dnd.panel
 
 # Taskbar: before everything else (no log, no library) – runs permanently as long as tint2 lives.
-# No polling every second: the process sleeps and is woken at once by simpleos-dnd (SIGUSR1 after every change); the
-# long nap only lets it notice that tint2 has ended. FontAwesome 4 bell-slash U+F1F6
+# No polling: the process sleeps and is woken at once by simpleos-dnd (SIGUSR1 after every change). It ends with the
+# session through sos_panel_guard (common.sh), so the nap is an hour (#215: was 30 s – "sh -c", its parent, never
+# ends anyway, see sos_panel_guard). FontAwesome 4 bell-slash U+F1F6
 # At its start (every sign-in, every taskbar reload): DND on -> pause dunst again (dunst of a new session starts
 # unpaused; a few tries while it starts) and, with "--no-effects on", stop picom again. Both do nothing if already so.
 if [ "${1:-}" = --panel ]; then
@@ -61,7 +62,7 @@ if [ "${1:-}" = --panel ]; then
             fi
             last=$now
         fi
-        sleep "${SIMPLEOS_DND_NAP:-30}" &
+        sleep "${SIMPLEOS_DND_NAP:-3600}" &
         wait $!
         kill $! 2>/dev/null
     done
