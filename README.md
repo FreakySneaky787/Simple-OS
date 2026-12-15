@@ -10,7 +10,7 @@
 
 <!-- simpleos-next-branch: the progress of 1.2.3 on this branch – remove it together with the notice above. -->
 <details>
-<summary><b>1.2.3 so far – what is already done on <code>next</code></b> (updated 2026-12-12)</summary>
+<summary><b>1.2.3 so far – what is already done on <code>next</code></b> (updated 2026-12-15)</summary>
 
 A cleanup release: the same behavior, except the few points marked *visible*. One commit per item, each one checked
 with `tools/verify-local.sh` (the whole verify hook in about 3 minutes, without an ISO build) and with a broken copy of
@@ -26,11 +26,19 @@ the change that the new checks must catch.
 
 **One shared Python module** (`lib/simpleos/python/simpleos`, #198, #199) instead of copies in 16 tools:
 translations, the version, Wi-Fi (the Control Center no longer loads the whole Setup Wizard), running a program,
-notifications, the live-session test, the `.desktop` folders, the settings folder. *Visible:* SOS Bridge's
+notifications, the live-session test, the `.desktop` folders, the settings folder, the log files, the system
+language file. *Visible:* SOS Bridge's
 notifications are no longer hidden by the battery filter, the Search finds Flatpak apps in every session, one rule
 for "is this the live session?" everywhere, the Setup Wizard follows `XDG_CONFIG_HOME` like the other tools.
 
+**Shared shell code** (#205, #206, #219): Software Updates simulate apt once per check instead of up to six times
+(seconds on old hardware), with one rule for the update window and the root helper; one reader for
+`/etc/default/locale`; the network info asks for the public IP once per window; dead code for Debian versions before
+bookworm is gone.
+
 **Fixes**
+- #220 (*visible*): the search and the Control Center use the power menu's checks – no screen lock in the live
+  session, a question before restarting while the installer runs or someone else is signed in.
 - #195: no more CSS error message from every GTK app (the accent colors).
 - #196: the Setup Wizard's buttons are greyed out while it installs.
 - #206: English texts in the shell tools without one `gettext` process each (300 texts: 355 ms → 24 ms).
