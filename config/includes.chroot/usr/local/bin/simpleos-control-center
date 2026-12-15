@@ -698,22 +698,18 @@ def battery_text():
     return ""
 
 
-# simpleos-power --lock-now = dm-tool lock, noted so that xss-lock and the sleep hook do not lock a second time (#96)
-LOCK_NOW = ("/usr/local/bin/simpleos-power", "--lock-now")
+POWERMENU = "/usr/local/bin/simpleos-powermenu"
 
 
 def power_action(what):
-    if what == "lock":
-        return cmd(*LOCK_NOW).returncode == 0 or cmd("loginctl", "lock-session").returncode == 0
-    if what == "sleep" and not live_session():   # live session: password unknown -> do not lock
-        cmd(*LOCK_NOW)
-    verb = {"sleep": "suspend", "restart": "reboot", "shutdown": "poweroff"}[what]
-    # restart / shut down with the screen dark first, so no hidden window flashes up (#167); it falls back to
-    # loginctl and asks for a password itself
-    opt = {"restart": "--restart", "shutdown": "--shut-down"}.get(what)
-    if opt and os.access(LOCK_NOW[0], os.X_OK):
-        return cmd(LOCK_NOW[0], opt).returncode == 0
-    return cmd("systemctl", verb).returncode == 0 or cmd("loginctl", verb).returncode == 0
+    """Lock, sleep, restart, shut down through the power menu and all of its checks (#220): the installer still
+    running, others signed in, no lock in Live mode; it asks and reports errors itself. False: it could not start."""
+    try:
+        subprocess.Popen([POWERMENU, "--run", what], start_new_session=True, stdin=subprocess.DEVNULL,
+                         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        return True
+    except OSError:
+        return False
 
 
 # ------------------------------------------------------------------ Apps: default apps, startup apps

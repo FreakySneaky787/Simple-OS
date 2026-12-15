@@ -2,6 +2,10 @@
 # Simple OS – power menu (Super+X, red button on the right of the taskbar, Menu → Power)
 # Rofi flyout: Lock, Sleep, Restart, Shut down, (Switch user,) Sign out. Esc closes without an action.
 #   simpleos-powermenu --lock    lock the screen right away (Super+L)
+#   simpleos-powermenu --run lock|sleep|restart|shutdown|logout|switch
+#                                one action without the menu, with all of its checks below (installer running, others
+#                                signed in, Live mode) – the search, the Control Center and Software Updates use it
+#                                instead of their own copies, which had drifted apart (#220, #213)
 # Robust like simpleos-wifi: no set -e, every path ends with exit 0, errors as a clear notification,
 # details in ~/.cache/simpleos-powermenu.log. If Rofi does not start, a notification explains the way via the menu.
 
@@ -71,15 +75,23 @@ if [ "${1:-}" = --lock ]; then
     exit 0
 fi
 
-# FontAwesome 4: lock U+F023, moon U+F186, refresh U+F021, power-off U+F011, sign-out U+F08B
-sos_add "$(sos_fa '\357\200\243')  $(_t 'Lock')" "lock"
-sos_add "$(sos_fa '\357\206\206')  $(_t 'Sleep')" "sleep"
-sos_add "$(sos_fa '\357\200\241')  $(_t 'Restart')" "restart"
-sos_add "$(sos_fa '\357\200\221')  $(_t 'Shut down')" "shutdown"
-# Switch user (#68, FontAwesome users U+F0C0): only when another person has an account here, never in the live session
-others && ! is_live && sos_add "$(sos_fa '\357\203\200')  $(_t 'Switch user')" "switch"
-sos_add "$(sos_fa '\357\202\213')  $(_t 'Sign out')" "logout"
-sos_pick "<b>$(_t 'Power options')</b>" 300
+if [ "${1:-}" = --run ]; then
+    action=${2:-}
+    case "$action" in
+        lock|sleep|restart|shutdown|logout|switch) sos_log "--run $action" ;;
+        *) echo "Usage: simpleos-powermenu --run lock|sleep|restart|shutdown|logout|switch" >&2; exit 2 ;;
+    esac
+else
+    # FontAwesome 4: lock U+F023, moon U+F186, refresh U+F021, power-off U+F011, sign-out U+F08B
+    sos_add "$(sos_fa '\357\200\243')  $(_t 'Lock')" "lock"
+    sos_add "$(sos_fa '\357\206\206')  $(_t 'Sleep')" "sleep"
+    sos_add "$(sos_fa '\357\200\241')  $(_t 'Restart')" "restart"
+    sos_add "$(sos_fa '\357\200\221')  $(_t 'Shut down')" "shutdown"
+    # Switch user (#68, FontAwesome users U+F0C0): only when another person has an account here, never in the live session
+    others && ! is_live && sos_add "$(sos_fa '\357\203\200')  $(_t 'Switch user')" "switch"
+    sos_add "$(sos_fa '\357\202\213')  $(_t 'Sign out')" "logout"
+    sos_pick "<b>$(_t 'Power options')</b>" 300
+fi
 
 # The installer is working (#62, #64): switching off while it resizes or formats a partition can leave every system
 # on the disk unable to start. logind's inhibitor (simpleos-install) does not stop us – the live user may override
@@ -130,8 +142,13 @@ case "$action" in
     restart)  power reboot "$(_t 'The computer could not restart. Please save your work and try again.')" ;;
     shutdown) power poweroff "$(_t 'The computer could not shut down. Please save your work and try again.')" ;;
     logout)   openbox --exit >&2 2>&1 || sos_notify "$(_t 'Could not sign out. Please try again.')" critical ;;
-    # the login screen next to this session; dm-tool finds LightDM through XDG_SEAT_PATH (only the session has it)
-    switch)   XDG_SEAT_PATH=${XDG_SEAT_PATH:-/org/freedesktop/DisplayManager/Seat0} dm-tool switch-to-greeter >&2 2>&1 ||
-                  sos_notify "$(_t 'Could not switch to the login screen.')" critical ;;
+    # the login screen next to this session; dm-tool finds LightDM through XDG_SEAT_PATH (only the session has it).
+    # Not in the live session (the menu does not offer it there; --run may ask): nobody else can sign in there
+    switch)   if is_live; then
+                  sos_notify "$(_t 'Switching users is not available in Live Mode.')"
+              else
+                  XDG_SEAT_PATH=${XDG_SEAT_PATH:-/org/freedesktop/DisplayManager/Seat0} dm-tool switch-to-greeter >&2 2>&1 ||
+                      sos_notify "$(_t 'Could not switch to the login screen.')" critical
+              fi ;;
 esac
 exit 0

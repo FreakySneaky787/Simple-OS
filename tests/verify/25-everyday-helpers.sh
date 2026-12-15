@@ -373,6 +373,17 @@ hcase "$P" "Switch user with a second account" "" "SIMPLEOS_OTHER_USERS=1 SIMPLE
     '[ "$(row 0 5)" = "Switch user" ] && [ "$(row 0 6)" = "Sign out" ] && grep -qx "dm-tool switch-to-greeter" $S/power'
 hcase "$P" "Switch user in the live session" "" "SIMPLEOS_OTHER_USERS=1 SIMPLEOS_LIVE=1" "-" '! grep -q "Switch user" $S/rofi.0'
 hcase "$P" "Restart fails -> notification" "" "POWER_RC=1" "2" 'grep -q "could not restart" $S/notify'
+# --run ACTION (#220): the same action without the menu, with the same checks (search, Control Center, Software Updates)
+hcase "$P --run restart" "--run: no menu" "" "" "" 'grep -qx "systemctl reboot" $S/power && [ ! -e $S/rofi.0 ]'
+hcase "$P --run lock" "--run lock in the live session: hint instead" "" "SIMPLEOS_LIVE=1" "" \
+    '[ ! -s $S/power ] && grep -q "not locked in Live Mode" $S/notify && [ ! -e $S/rofi.0 ]'
+hcase "$P --run switch" "--run switch in the live session: hint instead" "" "SIMPLEOS_LIVE=1" "" \
+    '[ ! -s $S/power ] && grep -q "not available in Live Mode" $S/notify'
+hcase "$P --run shutdown" "--run asks when someone else is signed in" "" "SIMPLEOS_SIGNED_IN=Max" "0" \
+    '[ "$(row 0 1)" = "Cancel" ] && grep -q "Also signed in: Max" $S/rofi.args && [ ! -s $S/power ]'
+hcase "$P --run shutdown" "--run: shut down anyway" "" "SIMPLEOS_SIGNED_IN=Max" "1" 'grep -qx "systemctl poweroff" $S/power'
+check "simpleos-powermenu --run: an unknown action is not refused" \
+      "env -i HOME=$wt/home PATH=/usr/bin:/bin $P --run reboot-now >/dev/null 2>&1; [ \$? = 2 ]"
 hcase "$P" "Lock without dm-tool -> loginctl" "dm-tool" "SIMPLEOS_LIVE=0" "0" 'grep -qx "loginctl lock-session" $S/power'
 hcase "$P" "rofi missing -> notification" "rofi" "" "" 'grep -q "Right-click the desktop" $S/notify'
 hcase "$P" "rofi grab error -> new attempt" "" "ROFI=grab" "-" '[ -s $S/rofi.0 ] && [ ! -s $S/notify ]'

@@ -107,9 +107,11 @@ xset s 300 300 +dpms dpms 300 300 300" ] && [ "$(cat $S/power)" = "systemctl --n
 systemctl poweroff" ]'
 rc=0; pwr pc POWER_RC=1 -- --restart || rc=$?   # '|| rc=$?': a bare failing call ends the hook silently under set -e
 check "simpleos-power --restart: refused, but exit code 0 (callers would not tell the user)" "[ $rc -ne 0 ]"
+# (since #220 they go through the power menu, which restarts through simpleos-power)
 check "simpleos-power: Control Center, search and update window do not restart through it (#167)" \
-      "grep -q '\"--restart\"' /usr/local/bin/simpleos-control-center && grep -q '\"--restart\"' /usr/local/bin/simpleos-search &&
-       grep -q 'simpleos-power --restart' /usr/local/bin/simpleos-update"
+      "grep -q '\\[POWERMENU, \"--run\", ' /usr/local/bin/simpleos-control-center && grep -q '\\[POWERMENU, \"--run\", key\\]' /usr/local/bin/simpleos-search &&
+       grep -q 'simpleos-powermenu --run restart' /usr/local/bin/simpleos-update &&
+       grep -q 'reboot) p=--restart' /usr/local/bin/simpleos-powermenu && grep -q '/usr/local/bin/simpleos-power \"\$p\"' /usr/local/bin/simpleos-powermenu"
 pwr lap -- --screen-off 5
 check "simpleos-power: laptop sets the times in xfce4-power-manager (xfpm sets DPMS itself at every plug/unplug)" \
       '(for k in blank-on-ac blank-on-battery dpms-on-ac-sleep dpms-on-ac-off dpms-on-battery-sleep dpms-on-battery-off; do

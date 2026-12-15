@@ -147,6 +147,9 @@ What each of Simple OS's own tools does and how (the developer overview: [DEVELO
   errors in plain language. A tray icon for ejecting is shown only while a drive is plugged in. pcmanfm autorun
   is off; dunst: a left click triggers a notification's action (hook 09, dunst 1.9 has no drop-ins).
 - Power menu: `simpleos-powermenu` (Super+X, taskbar button, Menu → Power); Sleep locks the screen first.
+  `simpleos-powermenu --run lock|sleep|restart|shutdown|logout|switch` does one action without the menu but with all of
+  its checks (installer still running, others signed in, no lock in Live mode) – the search, the Control Center and
+  Software Updates use it (#220).
   The power button opens it too (`XF86PowerOff` in `rc.xml`; the Openbox autostart holds a logind inhibitor
   `handle-power-key` for the session). On the lock screen and the login screen `simpleos-power-key` (root, one
   `simpleos-power-key@eventN.service` per ACPI "Power Button", started by udev rule 62) decides: somebody signed in →
