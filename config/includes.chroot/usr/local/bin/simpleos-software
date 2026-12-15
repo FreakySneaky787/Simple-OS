@@ -65,7 +65,7 @@ fi
 free=${SIMPLEOS_SW_FREE_MB:-$(df -Pm /var/lib/flatpak 2>/dev/null | awk 'NR == 2 { print $4 }')}
 sos_is_num "$free" || free=999999
 if [ "$free" -lt "$need" ]; then
-    if [ -x /usr/local/bin/simpleos-live ] && /usr/local/bin/simpleos-live --check; then
+    if sos_is_live; then
         fail "$(printf "$(_t 'In Live mode, apps are kept in memory – only %s MB are free, the Software Store needs about %s MB. Install Simple OS (icon on the desktop), then open the Software Store.')" "$free" "$(( (need + 99) / 100 * 100 ))")"
     fi
     fail "$(printf "$(_t 'Not enough free disk space for the Software Store: %s MB free, about %s MB needed. Free up space with the Storage Cleaner.')" "$free" "$need")"

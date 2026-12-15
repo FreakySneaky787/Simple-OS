@@ -221,3 +221,7 @@ check "Users: a new account takes over an existing folder in /home (it could nev
        printf 'pw\\n' | env SIMPLEOS_USERS_TEST=1 SIMPLEOS_USERS_ETC=$uh_home/etc SIMPLEOS_USERS_CALLER=pax /usr/local/sbin/simpleos-users-helper --create max Max standard >/dev/null 2>&1"
 rm -rf "${uh_home:?}"
 
+# #214: the shell tools that include common.sh ask sos_is_live (the one rule of simpleos-live --check), no own copy
+check "a tool with common.sh checks the live session itself instead of sos_is_live (#214)" \
+      "! grep -l '^[^#]*simpleos-live --check' \$(grep -l 'lib/simpleos/common.sh' /usr/local/bin/simpleos-*) | grep . &&
+       ( . /usr/local/lib/simpleos/common.sh; SIMPLEOS_LIVE=1 sos_is_live && ! SIMPLEOS_LIVE=0 sos_is_live )"

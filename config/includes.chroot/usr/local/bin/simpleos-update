@@ -49,12 +49,11 @@ sos_rofi_failed() {
     sos_notify "$(_t 'The update window could not open. Please try again from Menu → Tools → Software Updates.')" critical
     exit 0
 }
-is_live() { /usr/local/bin/simpleos-live --check; }   # the one rule: boot=live or a mounted live medium
 
 # ---- Background (Openbox autostart): --check after sign-in, then every 12 hours. Before the lock below: this loop runs
 # all session long, the lock is only taken by each --check.
 if [ "${1:-}" = --watch ]; then
-    is_live && exit 0
+    sos_is_live && exit 0
     pidf=${XDG_RUNTIME_DIR:-$SOS_LOG_DIR}/simpleos-update-watch.pid
     sos_single_instance "$pidf" || exit 0
     nap=${SIMPLEOS_UPDATE_NAP:-60} every=${SIMPLEOS_UPDATE_EVERY:-43200} rounds=0
@@ -311,7 +310,7 @@ refresh_lists() {
 
 # ---- Background check (autostart)
 if [ "${1:-}" = --check ]; then
-    is_live && exit 0
+    sos_is_live && exit 0
     command -v apt-get >/dev/null || exit 0
     firmware_check
     sos_apt_sim
@@ -327,7 +326,7 @@ if [ "${1:-}" = --check ]; then
 fi
 
 # ---- Window
-if is_live; then
+if sos_is_live; then
     sos_notify "$(_t 'Updates can be installed after Simple OS is installed on your computer.')"
     exit 0
 fi

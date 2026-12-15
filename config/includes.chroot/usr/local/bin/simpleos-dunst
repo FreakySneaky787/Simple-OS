@@ -13,13 +13,9 @@
 DUNST=${SIMPLEOS_DUNST:-/usr/bin/dunst}
 FILTER=/etc/xdg/dunst/simpleos-battery-filter.conf
 
-in_vm() {
-    if [ -n "${SIMPLEOS_VIRT:-}" ]; then [ "$SIMPLEOS_VIRT" != none ]; return; fi
-    command -v systemd-detect-virt >/dev/null && systemd-detect-virt -q --vm
-}
-# Filter needed: VM, or no real battery (if simpleos-battery is missing, that counts as "no battery")
+# Filter needed: no real battery – simpleos-battery --present also says no in a VM (#214: this script asked
+# systemd-detect-virt a second time). If simpleos-battery is missing, that counts as "no battery".
 need_filter() {
-    in_vm && return 0
     [ -x /usr/local/bin/simpleos-battery ] || return 0
     ! /usr/local/bin/simpleos-battery --present
 }

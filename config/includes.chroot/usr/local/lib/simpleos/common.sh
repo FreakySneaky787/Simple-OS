@@ -73,6 +73,9 @@ sos_ask() {
 }
 
 sos_esc() { printf '%s' "$1" | sed 's/&/\&amp;/g; s/</\&lt;/g; s/>/\&gt;/g'; }
+# Live session (started from the USB stick or ISO)? The one rule is simpleos-live --check: boot=live or a mounted live
+# medium (#214: five tools spelled it themselves). Same package, so no "is it there" test.
+sos_is_live() { /usr/local/bin/simpleos-live --check >/dev/null 2>&1; }
 sos_is_num() { case "$1" in ''|*[!0-9]*) return 1 ;; esac; return 0; }
 # FontAwesome 4 (like the taskbar), $1 = UTF-8 as an octal escape
 sos_fa() { printf "<span font_desc='FontAwesome 11'>%s</span>" "$(printf "$1")"; }

@@ -85,7 +85,7 @@ collect() {
     if [ -d "$SYS/sys/firmware/efi" ]; then boot=UEFI; else boot="BIOS (legacy)"; fi
     sb=$(run mokutil --sb-state | head -n 1)
     echo "Boot mode:    $boot${sb:+ – $sb}"
-    if command -v simpleos-live >/dev/null && simpleos-live --check >/dev/null 2>&1; then
+    if sos_is_live; then
         echo "Session:      live USB"
     else
         echo "Session:      installed"

@@ -21,13 +21,12 @@ sos_rofi_failed() {
     exit 0
 }
 
-is_live() { [ -x /usr/local/bin/simpleos-live ] && /usr/local/bin/simpleos-live --check; }
 # Lock the screen: LightDM (dm-tool), otherwise logind. Not in the live session: hardly anyone knows the live account's
 # password ("live"), the session – maybe with the installer running – would be lost behind the lock screen.
 # Through simpleos-power --lock-now (dm-tool lock): it notes the lock, so xss-lock and the sleep hook do not lock a second
 # time right after it (#96)
 lock_screen() {
-    if is_live; then
+    if sos_is_live; then
         sos_notify "$(_t 'The screen is not locked in Live Mode – there is nothing to protect, and unlocking would ask for the live password.')"
         return 0
     fi
@@ -88,7 +87,7 @@ else
     sos_add "$(sos_fa '\357\200\241')  $(_t 'Restart')" "restart"
     sos_add "$(sos_fa '\357\200\221')  $(_t 'Shut down')" "shutdown"
     # Switch user (#68, FontAwesome users U+F0C0): only when another person has an account here, never in the live session
-    others && ! is_live && sos_add "$(sos_fa '\357\203\200')  $(_t 'Switch user')" "switch"
+    others && ! sos_is_live && sos_add "$(sos_fa '\357\203\200')  $(_t 'Switch user')" "switch"
     sos_add "$(sos_fa '\357\202\213')  $(_t 'Sign out')" "logout"
     sos_pick "<b>$(_t 'Power options')</b>" 300
 fi
@@ -133,7 +132,7 @@ case "$action" in
     lock)     lock_screen || sos_notify "$(_t 'The screen could not be locked.')" critical ;;
     # locked when waking up, like on Windows – but not in the live session: nobody knows the password there
     # (like /usr/lib/systemd/system-sleep/simpleos-lock)
-    sleep)    if is_live; then
+    sleep)    if sos_is_live; then
                   sos_log "Live session: not locked before sleep"
               else
                   lock_screen || sos_log "lock before suspend failed"
@@ -144,7 +143,7 @@ case "$action" in
     logout)   openbox --exit >&2 2>&1 || sos_notify "$(_t 'Could not sign out. Please try again.')" critical ;;
     # the login screen next to this session; dm-tool finds LightDM through XDG_SEAT_PATH (only the session has it).
     # Not in the live session (the menu does not offer it there; --run may ask): nobody else can sign in there
-    switch)   if is_live; then
+    switch)   if sos_is_live; then
                   sos_notify "$(_t 'Switching users is not available in Live Mode.')"
               else
                   XDG_SEAT_PATH=${XDG_SEAT_PATH:-/org/freedesktop/DisplayManager/Seat0} dm-tool switch-to-greeter >&2 2>&1 ||

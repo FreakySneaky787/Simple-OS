@@ -28,7 +28,7 @@ LIB=/usr/local/lib/simpleos/common.sh
 sos_log_init "$@"
 
 LIVE_MSG=$(_t "Backups can only be created on an installed system.")
-if [ -x /usr/local/bin/simpleos-live ] && /usr/local/bin/simpleos-live --check; then
+if sos_is_live; then
     sos_notify "$LIVE_MSG"
     exit 0
 fi
