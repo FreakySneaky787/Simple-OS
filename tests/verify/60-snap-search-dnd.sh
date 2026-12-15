@@ -29,12 +29,15 @@ printf '  Absolute upper-left X:  %s\n  Absolute upper-left Y:  %s\n  Width: %s\
 MOCK
 cat > "$wt/mock/xprop" <<'MOCK'
 #!/bin/sh
-case "$*" in
-    *_NET_WM_WINDOW_TYPE*) echo "_NET_WM_WINDOW_TYPE(ATOM) = ${WTYPE:-_NET_WM_WINDOW_TYPE_NORMAL}" ;;
-    *_NET_FRAME_EXTENTS*)  echo "_NET_FRAME_EXTENTS(CARDINAL) = 1, 1, 30, 1" ;;
-    *_NET_WM_STATE*)       if [ -e "$WT/max" ]; then echo "_NET_WM_STATE(ATOM) = _NET_WM_STATE_MAXIMIZED_VERT, _NET_WM_STATE_MAXIMIZED_HORZ"; else echo "_NET_WM_STATE(ATOM) ="; fi ;;
-    *_NET_WORKAREA*)       echo "_NET_WORKAREA(CARDINAL) = 0, 0, 1920, 1030, 0, 0, 1920, 1030" ;;
-esac
+echo "xprop $*" >> "$WT/xprop-calls"
+for a do
+    case "$a" in
+        _NET_WM_WINDOW_TYPE) echo "_NET_WM_WINDOW_TYPE(ATOM) = ${WTYPE:-_NET_WM_WINDOW_TYPE_NORMAL}" ;;
+        _NET_FRAME_EXTENTS)  echo "_NET_FRAME_EXTENTS(CARDINAL) = 1, 1, 30, 1" ;;
+        _NET_WM_STATE)       if [ -e "$WT/max" ]; then echo "_NET_WM_STATE(ATOM) = _NET_WM_STATE_MAXIMIZED_VERT, _NET_WM_STATE_MAXIMIZED_HORZ"; else echo "_NET_WM_STATE(ATOM) ="; fi ;;
+        _NET_WORKAREA)       echo "_NET_WORKAREA(CARDINAL) = 0, 0, 1920, 1030, 0, 0, 1920, 1030" ;;
+    esac
+done
 exit 0
 MOCK
 cat > "$wt/mock/wmctrl" <<'MOCK'
@@ -69,6 +72,8 @@ SN=$wt/snapseq
 hcase "$SN left" "Super+Left: left half above the taskbar" "" "" "" \
     'grep -qx "wmctrl -i -r 42 -b remove,maximized_vert,maximized_horz" $S/wm && grep -qx "wmctrl -i -r 42 -e 1,0,0,958,999" $S/wm'
 hcase "$SN right" "Super+Right: right half" "" "" "" 'grep -qx "wmctrl -i -r 42 -e 1,960,0,958,999" $S/wm'
+hcase "$SN right" "one xprop for the window per key press (type, frame, state – #216), plus the work area" "" "" "" \
+    '[ "$(grep -c " -id 42 " $S/xprop-calls)" -eq 1 ] && grep -qx "xprop -id 42 _NET_WM_WINDOW_TYPE _NET_FRAME_EXTENTS _NET_WM_STATE" $S/xprop-calls'
 hcase "$SN left right" "docked left + Super+Right: old size/position" "" "" "" \
     'tail -n 1 $S/wm | grep -qx "wmctrl -i -r 42 -e 1,300,200,400,300"'
 hcase "$SN right right" "two monitors: docked right + Super+Right -> next monitor" "" "MONS=dual" "" \

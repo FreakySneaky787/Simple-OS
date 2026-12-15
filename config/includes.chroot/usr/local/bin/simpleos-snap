@@ -29,8 +29,19 @@ done
 
 win=${SIMPLEOS_SNAP_WIN:-$(xdotool getactivewindow 2>/dev/null)}
 case "$win" in ''|*[!0-9]*) log "no active window"; exit 0 ;; esac
+# The window's type, frame and state in one xprop call (#216: was three per key press), one line each
+P_TYPE= P_FRAME= P_STATE=
+while IFS= read -r _l; do
+    case "$_l" in
+        _NET_WM_WINDOW_TYPE\(*) P_TYPE=$_l ;;
+        _NET_FRAME_EXTENTS\(*) P_FRAME=$_l ;;
+        _NET_WM_STATE\(*) P_STATE=$_l ;;
+    esac
+done <<EOF
+$(xprop -id "$win" _NET_WM_WINDOW_TYPE _NET_FRAME_EXTENTS _NET_WM_STATE 2>/dev/null)
+EOF
 # Do not touch the desktop (pcmanfm), taskbar, menus
-case "$(xprop -id "$win" _NET_WM_WINDOW_TYPE 2>/dev/null)" in
+case "$P_TYPE" in
     *DESKTOP*|*DOCK*|*MENU*|*SPLASH*|*NOTIFICATION*|*TOOLTIP*) exit 0 ;;
 esac
 
@@ -43,7 +54,7 @@ eval "$(xwininfo -id "$win" 2>/dev/null | awk -F: '
     /Absolute upper-left X/ { printf "X=%d\n", $2 } /Absolute upper-left Y/ { printf "Y=%d\n", $2 }
     /^ *Width/ { printf "WIDTH=%d\n", $2 }        /^ *Height/ { printf "HEIGHT=%d\n", $2 }')"
 [ -n "${WIDTH:-}" ] || { log "no geometry for $win"; exit 0; }
-set -- $(xprop -id "$win" _NET_FRAME_EXTENTS 2>/dev/null | xnums)
+set -- $(printf '%s\n' "$P_FRAME" | xnums)
 el=${1:-0} er=${2:-0} et=${3:-0} eb=${4:-0}
 fx=$((X - el)) fy=$((Y - et)) fw=$((WIDTH + el + er)) fh=$((HEIGHT + et + eb))
 cx=$((fx + fw / 2)) cy=$((fy + fh / 2))
@@ -89,7 +100,7 @@ if [ -n "$pos" ] && [ "$pos" != max ]; then
         pos= orig=
     fi
 fi
-maximized() { xprop -id "$win" _NET_WM_STATE 2>/dev/null | grep -q '_NET_WM_STATE_MAXIMIZED_HORZ'; }
+maximized() { case "$P_STATE" in *_NET_WM_STATE_MAXIMIZED_HORZ*) return 0 ;; esac; return 1; }
 [ "$pos" = max ] && ! maximized && pos=
 [ -z "$pos" ] && maximized && pos=max
 # Remember the original size only for free windows (Openbox restores windows maximized by hand itself)
