@@ -328,55 +328,35 @@ def bt_state():
     return True, "Powered: yes" in bt("show").stdout
 
 
-BT_KINDS = {"audio-headset": _("Headphones"), "audio-headphones": _("Headphones"), "audio-card": _("Speaker"),
-            "audio-speakers": _("Speaker"), "input-mouse": _("Mouse"), "input-keyboard": _("Keyboard"),
-            "input-gaming": _("Gamepad"), "input-tablet": _("Tablet"), "phone": _("Phone"), "computer": _("Computer")}
+BLUETOOTH = "/usr/local/bin/simpleos-bluetooth"
 
 
-def bt_devices(paired=True):
-    """[(mac, name, connected, kind, paired, battery % or None)]"""
-    out = bt("devices", "Paired").stdout if paired else bt("devices").stdout   # bluez 5.65 and newer (bookworm: 5.66)
+def _bt_rows(out):
+    """Rows of simpleos-bluetooth --devices/--scan -> [(mac, name, connected, kind, paired, battery % or None)]"""
     result = []
-    for mac, name in re.findall(r"^Device ([0-9A-Fa-f:]{17}) (.*)$", out, re.M):
-        info = bt("info", mac).stdout
-        icon = (re.search(r"^\s*Icon: (\S+)", info, re.M) or [None, ""])[1]
-        # headphones report it through PipeWire -> BlueZ's battery provider (bluetoothd --experimental, Simple OS 1.0.5)
-        bat = re.search(r"^\s*Battery Percentage: 0x[0-9A-Fa-f]+ \((\d+)\)", info, re.M)
-        result.append((mac, name, bool(re.search(r"^\s*Connected: yes", info, re.M)),
-                       BT_KINDS.get(icon, "Device"), bool(re.search(r"^\s*Paired: yes", info, re.M)),
-                       int(bat.group(1)) if bat else None))
+    for line in out.splitlines():
+        f = line.split("\t")
+        if len(f) == 6 and f[0]:
+            result.append((f[0], f[1], f[2] == "1", f[3], f[4] == "1", int(f[5]) if f[5].isdigit() else None))
     return result
 
 
+def bt_devices():
+    """The paired devices – the list of the Bluetooth flyout, not a copy of it (#212: one "info" per device there)."""
+    return _bt_rows(cmd(BLUETOOTH, "--devices", timeout=60).stdout)
+
+
 def bt_scan(seconds=10):
-    bt("--timeout", str(seconds), "scan", "on", timeout=seconds + 5)
-    return [d for d in bt_devices(paired=False) if not d[4] and d[1] != d[0].replace(":", "-")]
+    return _bt_rows(cmd(BLUETOOTH, "--scan", str(seconds), timeout=seconds + 60).stdout)
 
 
 def bt_subtitle(kind, connected, battery):
     return kind + (_(" · Connected") if connected else "") + (_(' · Battery {battery} %').format(battery=battery) if connected and battery is not None else "")
 
 
-def _agent_running():
-    """blueman-applet is BlueZ's default agent: it shows the PIN / passkey / confirmation dialogs."""
-    return cmd("pgrep", "-x", "blueman-applet").returncode == 0 and shutil.which("busctl") is not None
-
-
 def bt_pair(mac):
-    if _agent_running():
-        # Device1.Pair via D-Bus: the agent answers keyboards (type a code) and phones (confirm a number); a one-shot
-        # "bluetoothctl pair" has nobody to answer them
-        hcis = sorted(p.name for p in Path("/sys/class/bluetooth").glob("hci[0-9]*"))
-        obj = f"/org/bluez/{hcis[0] if hcis else 'hci0'}/dev_{mac.upper().replace(':', '_')}"
-        out = cmd("busctl", "--system", "call", "org.bluez", obj, "org.bluez.Device1", "Pair", timeout=95)
-        if out.returncode != 0 and "AlreadyExists" not in out.stderr:
-            return False
-    else:
-        out = bt("pair", mac, timeout=40)
-        if not re.search(r"successful|AlreadyExists", out.stdout + out.stderr):
-            return False
-    bt("trust", mac)
-    return "successful" in bt("connect", mac, timeout=30).stdout
+    """Pair, trust, connect like the flyout (BlueZ agent for codes if blueman-applet runs); True = connected."""
+    return cmd(BLUETOOTH, "--pair", mac, timeout=180).returncode == 0
 
 
 # ------------------------------------------------------------------ Appearance / Power

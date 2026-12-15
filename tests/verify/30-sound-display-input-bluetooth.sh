@@ -310,6 +310,8 @@ hcase "$B" "menu" "" "" "-" \
     '[ "$(row 0 1)" = "Turn off Bluetooth" ] && [ "$(row 0 2)" = "WH-1000XM4  Headphones · Connected · Battery 80 %" ] &&
      [ "$(row 0 3)" = "MX Master  Mouse" ] && [ "$(row 0 4)" = "Add device…" ] && [ "$(row 0 5)" = "More Bluetooth settings" ] &&
      ! grep -q "AA:00" $S/rofi.0'
+hcase "$B" "menu with more than one bluetoothctl info per device (#212: 2 devices -> 2)" "" "" "-" \
+    '[ $(grep -c "^bluetoothctl info " $S/bt) -eq 2 ]'
 hcase "$B" "disconnect headphones" "" "" "1 0 -" \
     '[ "$(row 1 1)" = "Disconnect" ] && grep -qx "bluetoothctl disconnect AA:00:00:00:00:01" $S/bt && grep -q "Disconnected from WH-1000XM4" $S/notify'
 hcase "$B" "connect mouse" "" "" "2 0 -" \
@@ -320,6 +322,15 @@ hcase "$B" "add device: search, pair, trust, connect" "" "SIMPLEOS_BT_SCAN=1" "3
     'grep -qx "bluetoothctl scan on" $S/bt && [ "$(row 1 1)" = "Xbox Controller  Gamepad" ] && [ "$(row 1 2)" = "Back" ] &&
      grep -qx "bluetoothctl pair AA:00:00:00:00:03" $S/bt && grep -qx "bluetoothctl trust AA:00:00:00:00:03" $S/bt &&
      grep -qx "bluetoothctl connect AA:00:00:00:00:03" $S/bt && grep -q "Connected to Xbox Controller" $S/notify'
+# for the Control Center (#212): the same list as columns, search and pairing without a menu
+check "$B --devices: paired devices as columns (MAC, name, connected, type, paired, battery)" \
+      "rm -rf $S; mkdir -p $S; [ \"\$(env -i HOME=$wt/home WT=$S PATH=$wt/mock:$wt/sys $B --devices 2>/dev/null)\" = \"\$(printf 'AA:00:00:00:00:01\tWH-1000XM4\t1\tHeadphones\t1\t80\nAA:00:00:00:00:02\tMX Master\t0\tMouse\t1\t')\" ] && [ ! -e $S/rofi.0 ]"
+check "$B --scan: only found devices with a name that are not paired" \
+      "rm -rf $S; mkdir -p $S; [ \"\$(env -i HOME=$wt/home WT=$S PATH=$wt/mock:$wt/sys $B --scan 1 2>/dev/null | cut -f1,2,4)\" = \"\$(printf 'AA:00:00:00:00:03\tXbox Controller\tGamepad')\" ] && grep -qx 'bluetoothctl scan on' $S/bt"
+check "$B --pair: pairs, trusts, connects, exit 0 – and exit 1 when connecting fails" \
+      "rm -rf $S; mkdir -p $S; env -i HOME=$wt/home WT=$S PATH=$wt/mock:$wt/sys $B --pair AA:00:00:00:00:03 2>/dev/null &&
+       grep -qx 'bluetoothctl pair AA:00:00:00:00:03' $S/bt && grep -qx 'bluetoothctl trust AA:00:00:00:00:03' $S/bt && [ ! -e $S/notify ] &&
+       ! env -i HOME=$wt/home WT=$S BT_FAIL=1 PATH=$wt/mock:$wt/sys $B --pair AA:00:00:00:00:03 2>/dev/null"
 hcase "$B" "switch off" "" "" "0 -" 'grep -qx "bluetoothctl power off" $S/bt'
 hcase "$B" "off -> switch on" "" "BT_OFF=1" "0 -" \
     '[ "$(row 0 1)" = "Turn on Bluetooth" ] && [ $(grep -c . $S/rofi.0) -eq 2 ] && grep -qx "bluetoothctl power on" $S/bt &&

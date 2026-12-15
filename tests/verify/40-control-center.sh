@@ -54,6 +54,8 @@ d = c.bt_devices()
 assert [(x[1], x[2], x[3], x[5]) for x in d] == [('WH-1000XM4', True, 'Headphones', 80), ('MX Master', False, 'Mouse', None)], d
 assert c.bt_subtitle('Headphones', True, 80) == 'Headphones · Connected · Battery 80 %' and c.bt_subtitle('Mouse', False, None) == 'Mouse'
 assert [x[1] for x in c.bt_scan(1)] == ['Xbox Controller']\""
+check "Control Center: reads Bluetooth devices itself instead of through simpleos-bluetooth (#212)" \
+      "! grep -q '\"info\", mac' $CC && ! grep -q 'busctl' $CC && grep -q 'BLUETOOTH, \"--devices\"' $CC && grep -q 'BLUETOOTH, \"--pair\"' $CC"
 check "Control Center: wrong without a Bluetooth adapter" "ccpy BT=none python3 -c \"$CCL; assert c.bt_state() == (False, False)\""
 # Control Center → Language & Region (#42): names from iso-codes + glibc, the system's language and formats, the example
 LRF=$(mktemp)
