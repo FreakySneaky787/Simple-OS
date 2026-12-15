@@ -16,7 +16,7 @@
 # Robust like simpleos-wifi: no set -e, exit 0, errors as a notification, details in ~/.cache/simpleos-volume.log.
 # Talks to pipewire-pulse via pactl.
 
-# ---- taskbar icon (before common.sh: it runs for hours and needs nothing of it)
+# ---- taskbar icon (it runs for hours; it includes common.sh only for sos_panel_guard)
 if [ "${1:-}" = --panel ]; then
     panel_line() {
         v= m=no
@@ -36,13 +36,9 @@ if [ "${1:-}" = --panel ]; then
         printf "<span font_desc='FontAwesome 12'%s>%s</span>\n" "$color" "$icon"
     }
     if [ "${SIMPLEOS_VOLUME_ONCE:-}" = 1 ]; then panel_line; exit 0; fi
-    # #130: end with the session. tint2 starts executors as "sh -c …" in their own process group and does not end them
-    # when the X server goes away (only a reload does); $PPID is that "sh -c", which never ends – the helpers stayed
-    # after signing out, one more set per sign-in. xprop -spy waits on the X connection and ends when it closes: then
-    # the whole group (this script, its loop, pactl/sleep) goes.
-    if [ -n "${DISPLAY:-}" ] && command -v xprop >/dev/null 2>&1; then
-        { xprop -root -spy _SIMPLEOS_PANEL >/dev/null 2>&1; kill 0; } &
-    fi
+    # the indicator branch runs before the tool includes common.sh below: include it here ("." on a missing file would
+    # end dash – then without the watcher, as before 1.1.2)
+    [ -r /usr/local/lib/simpleos/common.sh ] && . /usr/local/lib/simpleos/common.sh && sos_panel_guard
     last=
     while kill -0 "$PPID" 2>/dev/null; do
         line=$(panel_line)

@@ -270,9 +270,13 @@ rm -f "$DS" "$DSET"
 # Taskbar indicator: one line per change (icon when on, empty when off), ends with the parent process (tint2)
 # #130: tint2 does not end its executors' process groups when the X server goes away – both indicators end with the
 # session's X connection themselves (xprop -spy, then kill 0)
+# (sos_panel_guard in common.sh, #214). The real indicators, the X connection "closes" at once (an xprop dummy that
+# ends right away): the whole process group must end. In its own group (setsid), or "kill 0" would end this hook
+mkdir -p "$wt/pg"; printf '#!/bin/sh\nexit 0\n' > "$wt/pg/xprop"; chmod 0755 "$wt/pg/xprop"
 for f in /usr/local/bin/simpleos-dnd /usr/local/bin/simpleos-volume; do
     check "$f --panel: stays after signing out (no watcher on the X connection, #130)" \
-          "awk '/--panel ]; then/,/^fi/' $f | grep -qF '{ xprop -root -spy _SIMPLEOS_PANEL >/dev/null 2>&1; kill 0; } &'"
+          "t0=\$(date +%s); env HOME=$wt/home XDG_RUNTIME_DIR= DISPLAY=:0 PATH=$wt/pg:\$PATH timeout 8 setsid sh -c '$f --panel >/dev/null 2>&1; /bin/sleep 6; exit 0';
+           rc=\$?; [ \$rc -ne 0 ] && [ \$rc -ne 124 ] && [ \$((\$(date +%s) - t0)) -le 3 ]"
 done
 check "DND taskbar: icon/change/end wrong (woken by SIGUSR1, no polling)" \
       "rm -f $DS; ( HOME=$wt/home XDG_RUNTIME_DIR= timeout 6 $DND --panel > $wt/dndpanel ) & p=\$!;

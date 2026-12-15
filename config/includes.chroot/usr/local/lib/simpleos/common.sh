@@ -56,6 +56,15 @@ sos_session_alive() {
     xprop -root -notype _NET_SUPPORTING_WM_CHECK >/dev/null 2>&1
 }
 
+# Taskbar indicators (tint2 executors: volume, DND): end with the session (#130). tint2 starts executors as "sh -c …" in
+# their own process group and does not end them when the X server goes away (only a reload does); $PPID is that
+# "sh -c", which never ends – the helpers stayed after signing out, one more set per sign-in. xprop -spy waits on the
+# X connection and ends when it closes: then the whole group (the script, its loop, pactl/sleep) goes.
+sos_panel_guard() {
+    if [ -n "${DISPLAY:-}" ] && command -v xprop >/dev/null 2>&1; then
+        { xprop -root -spy _SIMPLEOS_PANEL >/dev/null 2>&1; kill 0; } &
+    fi
+}
 # sos_notify "text" [low|normal|critical]
 # Category x-simpleos: the dunst battery filter (simpleos-dunst) lets our own notifications like "Power" through
 sos_notify() {
