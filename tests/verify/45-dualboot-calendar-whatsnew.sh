@@ -222,6 +222,16 @@ if command -v broadwayd >/dev/null && command -v dbus-run-session >/dev/null; th
     # the real one by its path: $wt/mock has a dbus-run-session dummy (Thunar actions above) that comes first in PATH –
     # up to 1.0.5 it answered every self-test below with exit 0 and no window was ever built (#76 went through that way)
     DRS=$(command -v dbus-run-session)
+    # A Broadway server for one program (one for all did not work: it does not outlive a client, #222). Server and
+    # program share XDG_RUNTIME_DIR, which names the socket (display :17 -> an abstract socket
+    # "@$XDG_RUNTIME_DIR/broadway18.socket", no file – it ends with the server); ready when it is listed in
+    # /proc/net/unix – at most 5 s (before: a fixed second per program)
+    bw_start() {
+        mkdir -p "$wt/bw"; chmod 0700 "$wt/bw"
+        env XDG_RUNTIME_DIR="$wt/bw" HOME="$wt/home" broadwayd :17 >/dev/null 2>&1 &
+        bwpid=$!
+        for _ in $(seq 50); do grep -qF "@$wt/bw/broadway18.socket" /proc/net/unix && break; sleep 0.1; done
+    }
     # NET=…: the Control Center once more with a Wi-Fi device (nmcli dummy), online and offline – the build has no
     # Wi-Fi, so the plain run never fills the Wi-Fi page's list (#76 slipped through that way)
     for app in "$CC|SIMPLEOS_CC_SELFTEST" "$CC|SIMPLEOS_CC_SELFTEST|NET=wifi" "$CC|SIMPLEOS_CC_SELFTEST|NET=wifi-down" \
@@ -230,11 +240,7 @@ if command -v broadwayd >/dev/null && command -v dbus-run-session >/dev/null; th
                "/usr/local/bin/simpleos-camera|SIMPLEOS_CAMERA_SELFTEST" \
                "/usr/local/bin/simpleos-camera|SIMPLEOS_CAMERA_SELFTEST|SIMPLEOS_CAMERA_TEST_SOURCE=videotestsrc is-live=true"; do
         prog=${app%%|*}; rest=${app#*|}; var=${rest%%|*}; net=; [ "$rest" = "$var" ] || net=${rest#*|}
-        mkdir -p "$wt/bw"; chmod 0700 "$wt/bw"
-        # server and program with the same XDG_RUNTIME_DIR (the Broadway socket lives there)
-        env XDG_RUNTIME_DIR="$wt/bw" HOME="$wt/home" broadwayd :17 >/dev/null 2>&1 &
-        bwpid=$!
-        sleep 1
+        bw_start
         rc=0
         $ENV -i HOME="$wt/home" WT="$S" XDG_RUNTIME_DIR="$wt/bw" PATH="$wt/mock:$wt/py:$wt/sys:/usr/bin:/bin" \
             GDK_BACKEND=broadway BROADWAY_DISPLAY=:17 DISPLAY=:17 "$var=1" ${net:+"$net"} \
@@ -248,9 +254,7 @@ if command -v broadwayd >/dev/null && command -v dbus-run-session >/dev/null; th
     rm -rf "${S:?}" "$wt/scmock"; mkdir -p "$S" "$wt/scmock"
     printf '#!/bin/sh\necho "$*" >> "$WT/pkexec"\necho "STEP: Enabling 32-bit support"\n/bin/sleep 2\necho "STEP: Installing Steam"\ntouch "$WT/sc-finished"\n' > "$wt/scmock/pkexec"
     chmod 0755 "$wt/scmock/pkexec"
-    env XDG_RUNTIME_DIR="$wt/bw" HOME="$wt/home" broadwayd :17 >/dev/null 2>&1 &
-    bwpid=$!
-    sleep 1
+    bw_start
     rc=0
     $ENV -i HOME="$wt/home" WT="$S" XDG_RUNTIME_DIR="$wt/bw" PATH="$wt/scmock:$wt/mock:$wt/py:$wt/sys:/usr/bin:/bin" \
         GDK_BACKEND=broadway BROADWAY_DISPLAY=:17 DISPLAY=:17 SIMPLEOS_SC_SELFTEST=close \
