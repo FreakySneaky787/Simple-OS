@@ -158,7 +158,7 @@ What each of Simple OS's own tools does and how (the developer overview: [DEVELO
   report the button when it is held for about a second – the firmware drops a quick tap.
 - Keyring: hook 17 masks `gnome-keyring-daemon.socket` (globally) so `pam_gnome_keyring` starts the daemon at login –
   with the systemd socket the login keyring created at the first login was unusable for that whole session.
-- Screen blanking and lock (`simpleos-power --screen-off MIN | --lock on|off|status | --suspend | --apply`, Control Center
+- Screen blanking and lock (`simpleos-power --screen-off MIN | --lock on|off|status | --inhibit | --uninhibit | --apply`, Control Center
   → Power): **with a battery xfce4-power-manager owns the X screensaver time and the DPMS times** (it sets them again at
   every plug/unplug and keeps the screen on while a browser plays a video; source `xfpm-power.c`/`xfpm-dpms.c`), so the
   setting is written to its xfconf channel; without a battery `xset` is used and `simpleos-screensaver` (D-Bus-activated,

@@ -5,8 +5,8 @@ Browsers and video players ask the session bus for org.freedesktop.ScreenSaver.I
 (Firefox, Chromium, mpv, VLC …). Nobody answered on a desktop PC: xfce4-power-manager, which does that on laptops,
 only runs with a battery (simpleos-battery). This small service answers instead:
 
-  first Inhibit      simpleos-power --suspend   (xset s off -dpms)
-  last UnInhibit /   simpleos-power --resume    (the saved "turn off the screen after" again)
+  first Inhibit      simpleos-power --inhibit   (xset s off -dpms)
+  last UnInhibit /   simpleos-power --uninhibit (the saved "turn off the screen after" again)
   the program quits
 
 Only the screen time, never "--apply": this service runs outside the session (systemd user manager), and the xss-lock
@@ -91,7 +91,7 @@ class Service:
             self.watches[sender] = Gio.bus_watch_name_on_connection(
                 conn, sender, Gio.BusNameWatcherFlags.NONE, None, lambda c, n: self.vanished(n))
         if was_empty:
-            self.power("--suspend")
+            self.power("--inhibit")
         self.schedule_exit()
         return cookie
 
@@ -99,7 +99,7 @@ class Service:
         if self.cookies.pop(cookie, None) is None:
             return
         if not self.cookies:
-            self.power("--resume")
+            self.power("--uninhibit")
         self.schedule_exit()
 
     def vanished(self, sender):
@@ -146,7 +146,7 @@ def main():
         loop.run()
     finally:
         if svc.cookies:       # killed while a video was playing: give the screen blanking back
-            svc.power("--resume")
+            svc.power("--uninhibit")
     return 0
 
 

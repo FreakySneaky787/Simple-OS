@@ -7,8 +7,9 @@
 #   simpleos-power --lock-now            lock now, unless the lock screen is already in front (what xss-lock runs)
 #   simpleos-power --restart | --shut-down
 #                                        restart / shut down with the screen dark first (#167), exit 1 if refused
-#   simpleos-power --suspend             screen stays on (video playing, see simpleos-screensaver); --resume ends it
-#   simpleos-power --resume              the saved screen time again after a video (simpleos-screensaver). Only the
+#   simpleos-power --inhibit             screen stays on (video playing, see simpleos-screensaver); --uninhibit ends it
+#                                        (only the screen-off timer – the computer never sleeps through this tool)
+#   simpleos-power --uninhibit           the saved screen time again after a video (simpleos-screensaver). Only the
 #                                        screen: the screensaver service runs outside the session (D-Bus activation,
 #                                        systemd user manager) – an xss-lock it restarted (as --apply does) ran without
 #                                        the session, and after a video the PC no longer locked as it should
@@ -251,12 +252,13 @@ case "${1:-}" in
             *) echo "simpleos-power: --lock on|off|status" >&2; exit 2 ;;
         esac ;;
     --lock-now) lock_now; exit $? ;;
-    # A video is playing (simpleos-screensaver): keep the screen on until --apply. Only without a battery –
-    # with one, xfce4-power-manager does that itself
-    --suspend)
+    # A video is playing (simpleos-screensaver): keep the screen on until --uninhibit. Only without a battery –
+    # with one, xfce4-power-manager does that itself. --suspend/--resume: the names until 1.2.2 (a screensaver
+    # service still running from before the update calls them)
+    --inhibit|--suspend)
         has_battery || { command -v xset >/dev/null && [ -n "${DISPLAY:-}" ] && xset s off -dpms 2>/dev/null; } ;;
     # The video ended: the saved time again – never xss-lock (see the top). With a battery nothing was changed
-    --resume) has_battery || xset_screen ;;
+    --uninhibit|--resume) has_battery || xset_screen ;;
     --charge-limit)
         case "${2:-}" in
             status) limit_status ;;
@@ -276,6 +278,6 @@ case "${1:-}" in
         if [ -n "$charge_limit" ] && [ "$(limit_status)" != unsupported ] && [ "$(limit_status)" != "$charge_limit" ]; then
             limit_set "$charge_limit"
         fi ;;
-    *) echo "Usage: simpleos-power --get | --screen-off MIN | --lock on|off|status | --lock-now | --restart | --shut-down | --suspend | --resume | --charge-limit on|off|status | --profile [NAME] | --apply" >&2; exit 2 ;;
+    *) echo "Usage: simpleos-power --get | --screen-off MIN | --lock on|off|status | --lock-now | --restart | --shut-down | --inhibit | --uninhibit | --charge-limit on|off|status | --profile [NAME] | --apply" >&2; exit 2 ;;
 esac
 exit 0

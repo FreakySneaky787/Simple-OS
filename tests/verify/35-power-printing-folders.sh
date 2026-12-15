@@ -66,7 +66,7 @@ check "simpleos-power: invalid value accepted" "! env HOME=$wt/home $PW --screen
 rm -f "$wt/home/.config/simpleos/power"
 
 # Since 1.0.4: laptops (xfce4-power-manager owns screen blanking and DPMS, source xfpm-power.c / xfpm-dpms.c) get the
-# setting through xfconf, PCs through xset; lock when the screen turns off (xss-lock); "video playing" = --suspend
+# setting through xfconf, PCs through xset; lock when the screen turns off (xss-lock); "video playing" = --inhibit
 pw=$wt/pw; mkdir -p "$pw/lap" "$pw/pc"
 printf '#!/bin/sh\nexit 0\n' > "$pw/lap/simpleos-battery"
 printf '#!/bin/sh\nexit 1\n' > "$pw/pc/simpleos-battery"
@@ -129,18 +129,23 @@ check "simpleos-power --apply: laptop also sets the plain X times (base if xfce4
 pwr lap XQ_CUR=10 -- --apply
 check "simpleos-power --apply: laptop whose xfconf differs from the saved choice gets it" \
       'grep -qx -- "-c xfce4-power-manager -n -t int -p /xfce4-power-manager/blank-on-ac -s 5" $S/xfconf'
-pwr pc -- --suspend
-check "simpleos-power --suspend: PC keeps the screen on while a video plays" 'grep -qx "xset s off -dpms" $S/xset'
-pwr lap -- --suspend
-check "simpleos-power --suspend: on a laptop xfce4-power-manager does that (no xset)" '[ ! -e $S/xset ]'
-# --resume (the video ended, simpleos-screensaver): the saved time again – and never xss-lock (1.1.2: the service runs
+pwr pc -- --inhibit
+check "simpleos-power --inhibit: PC keeps the screen on while a video plays" 'grep -qx "xset s off -dpms" $S/xset'
+pwr lap -- --inhibit
+check "simpleos-power --inhibit: on a laptop xfce4-power-manager does that (no xset)" '[ ! -e $S/xset ]'
+# --uninhibit (the video ended, simpleos-screensaver): the saved time again – and never xss-lock (1.1.2: the service runs
 # outside the session; the xss-lock that --apply restarted from there ran without a logind session and VT)
-pwr pc SIMPLEOS_LIVE=0 -- --resume
+pwr pc SIMPLEOS_LIVE=0 -- --uninhibit
 sleep 0.3
-check "simpleos-power --resume: PC gets the saved screen time back, xss-lock untouched" \
+check "simpleos-power --uninhibit: PC gets the saved screen time back, xss-lock untouched" \
       'grep -qx "xset s 300 300 +dpms dpms 300 300 300" $S/xset && [ ! -e $S/xss ]'
-pwr lap -- --resume
-check "simpleos-power --resume: on a laptop nothing to do (no xset, no xss-lock)" '[ ! -e $S/xset ] && [ ! -e $S/xss ]'
+pwr lap -- --uninhibit
+check "simpleos-power --uninhibit: on a laptop nothing to do (no xset, no xss-lock)" '[ ! -e $S/xset ] && [ ! -e $S/xss ]'
+# the names until 1.2.2: a screensaver service still running from before the update calls them (#213)
+pwr pc -- --suspend
+check "simpleos-power --suspend (old name of --inhibit) no longer works" 'grep -qx "xset s off -dpms" $S/xset'
+pwr pc SIMPLEOS_LIVE=0 -- --resume
+check "simpleos-power --resume (old name of --uninhibit) no longer works" 'grep -qx "xset s 300 300 +dpms dpms 300 300 300" $S/xset'
 pwr pc -- --lock off
 check "simpleos-power --lock off: saved, xss-lock stopped and not started" \
       'grep -qx "lock=off" $wt/home/.config/simpleos/power && grep -q "^pkill .*xss-lock" $S/xss && ! grep -q "^xss-lock" $S/xss'
@@ -222,19 +227,19 @@ c2 = call("/ScreenSaver", "Inhibit", ("mpv", "video"), "(ss)")[0]
 assert c1 != c2
 call("/org/freedesktop/ScreenSaver", "UnInhibit", (c1,), "(u)")
 time.sleep(0.5)
-assert open(sys.argv[1]).read().split() == ["--suspend"], open(sys.argv[1]).read()
+assert open(sys.argv[1]).read().split() == ["--inhibit"], open(sys.argv[1]).read()
 call("/ScreenSaver", "UnInhibit", (c2,), "(u)")
 time.sleep(0.5)
-assert open(sys.argv[1]).read().split() == ["--suspend", "--resume"], open(sys.argv[1]).read()
+assert open(sys.argv[1]).read().split() == ["--inhibit", "--uninhibit"], open(sys.argv[1]).read()
 # a program that dies without UnInhibit
 call("/org/freedesktop/ScreenSaver", "Inhibit", ("chromium", "video"), "(ss)")
 b.close_sync(None)
 PY
 rm -f "$wt/ss.log"
-check "simpleos-screensaver: Inhibit/UnInhibit over D-Bus (suspend at the first, resume after the last, resume when the program quits)" \
+check "simpleos-screensaver: Inhibit/UnInhibit over D-Bus (--inhibit at the first, --uninhibit after the last and when the program quits)" \
       "env SSLOG=$wt/ss.log SIMPLEOS_POWER=$wt/ss-power SIMPLEOS_IDLE_EXIT=2 SIMPLEOS_POWER_SUPPLY=$wt/nope DISPLAY=:0 \
          dbus-run-session -- python3 $wt/ss-test.py $wt/ss.log >$wt/ss.out 2>&1; rc=\$?; sleep 1
-       { [ \$rc -eq 0 ] && [ \"\$(tr '\n' ' ' < $wt/ss.log)\" = '--suspend --resume --suspend --resume ' ]; } || { cat $wt/ss.out >&2; false; }"
+       { [ \$rc -eq 0 ] && [ \"\$(tr '\n' ' ' < $wt/ss.log)\" = '--inhibit --uninhibit --inhibit --uninhibit ' ]; } || { cat $wt/ss.out >&2; false; }"
 check "simpleos-screensaver: answers on a laptop (xfce4-power-manager owns the name)" \
       "env SIMPLEOS_POWER_SUPPLY=$wt/nope PATH=$pw/lap:\$PATH timeout 5 $SSV"
 
