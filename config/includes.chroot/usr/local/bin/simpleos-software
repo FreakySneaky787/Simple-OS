@@ -15,8 +15,8 @@
 # icon. Not /usr/local/share: /etc/profile.d/flatpak.sh puts Flatpak's exports BEFORE it in XDG_DATA_DIRS, only the
 # user's own folder comes first. Re-written at every start (a Flatpak update may change Exec); the Flatpak itself is never
 # touched. "--hide-launcher" only writes that copy (user migration 120 for accounts that already have Bazaar).
-# No set -e, exit 0. Tests: SIMPLEOS_SW_FREE_MB replaces the free space, SIMPLEOS_SW_NET=0/1 the network check,
-# SIMPLEOS_SW_EXPORTS Flatpak's applications folder.
+# No set -e, exit 0. Tests: SIMPLEOS_FLATHUB_FREE_MB replaces the free space, SIMPLEOS_FLATHUB_NET=0/1 the network
+# check (lib/simpleos/flathub-install), SIMPLEOS_SW_EXPORTS Flatpak's applications folder.
 
 SOS_NAME=simpleos-software SOS_TITLE="Software Store" SOS_ICON=io.elementary.appcenter
 LIB=/usr/local/lib/simpleos/common.sh
@@ -25,8 +25,7 @@ LIB=/usr/local/lib/simpleos/common.sh
 sos_log_init "$@"
 
 APP=io.github.kolunmi.Bazaar
-NEED_FULL=2600   # MB: Bazaar + GNOME runtime + GL extensions
-NEED_APP=300     # MB: runtime already present
+# the space it needs (Bazaar + GNOME runtime + GL extensions, less with the runtime there): lib/simpleos/flathub-apps
 fail() { sos_notify "$1" critical; exit 0; }
 
 hide_launcher() {
@@ -53,61 +52,35 @@ if flatpak info "$APP" >/dev/null 2>&1; then
     hide_launcher
     exec flatpak run "$APP" "$@"
 fi
-flatpak remotes --system --columns=name 2>/dev/null | grep -qx flathub ||
-    fail "$(_t "The Software Store can't be installed: the Flathub source is not set up.")"
-
-# ---- Space
-if flatpak list --system --runtime --columns=application 2>/dev/null | grep -qx org.gnome.Platform; then
-    need=$NEED_APP
-else
-    need=$NEED_FULL
-fi
-free=${SIMPLEOS_SW_FREE_MB:-$(df -Pm /var/lib/flatpak 2>/dev/null | awk 'NR == 2 { print $4 }')}
-sos_is_num "$free" || free=999999
-if [ "$free" -lt "$need" ]; then
-    if sos_is_live; then
-        fail "$(printf "$(_t 'In Live mode, apps are kept in memory – only %s MB are free, the Software Store needs about %s MB. Install Simple OS (icon on the desktop), then open the Software Store.')" "$free" "$(( (need + 99) / 100 * 100 ))")"
-    fi
-    fail "$(printf "$(_t 'Not enough free disk space for the Software Store: %s MB free, about %s MB needed. Free up space with the Storage Cleaner.')" "$free" "$need")"
-fi
-
-# ---- Network (fast, instead of failing at a timeout after minutes)
-net=${SIMPLEOS_SW_NET:-}
-if [ -z "$net" ]; then
-    if timeout 20 python3 -c 'import urllib.request as u; u.urlopen("https://dl.flathub.org/repo/summary.idx", timeout=15)' 2>>"$SOS_LOG"; then
-        net=1
-    else
-        net=0
-    fi
-fi
-[ "$net" = 1 ] || fail "$(_t "Flathub can't be reached. Check your internet connection and try again.")"
+# ---- Before installing (lib/simpleos/flathub-install, the one way of every tool, #204): the source, the space
+#      (live mode: the RAM overlay), the network – fast, instead of failing at a timeout after minutes
+FLATHUB=/usr/local/lib/simpleos/flathub-install
+# (not "set --": the arguments go to the Store itself)
+chk=$("$FLATHUB" --check "$APP" 2>>"$SOS_LOG" | sed -n 's/^REASON: //p')
+case "$chk" in
+    flathub) fail "$(_t "The Software Store can't be installed: the Flathub source is not set up.")" ;;
+    space\ *)
+        free=$(echo "$chk" | cut -d' ' -f2) need=$(echo "$chk" | cut -d' ' -f3)
+        if sos_is_live; then
+            fail "$(printf "$(_t 'In Live mode, apps are kept in memory – only %s MB are free, the Software Store needs about %s MB. Install Simple OS (icon on the desktop), then open the Software Store.')" "$free" "$(( (need + 99) / 100 * 100 ))")"
+        fi
+        fail "$(printf "$(_t 'Not enough free disk space for the Software Store: %s MB free, about %s MB needed. Free up space with the Storage Cleaner.')" "$free" "$need")" ;;
+    network) fail "$(_t "Flathub can't be reached. Check your internet connection and try again.")" ;;
+esac
 
 # ---- Installation with a progress window
-rcf=$(mktemp) || fail "$(_t 'The Software Store could not be installed (no temporary file).')"
+need=$("$FLATHUB" --need "$APP")
 sos_progress_ok || sos_notify "$(_t 'Installing the Software Store from Flathub – this takes a few minutes, one time only.')" low
-# without --noninteractive (otherwise no progress; -y answers all questions); the filter turns it into
-# PROGRESS/STAGE for the progress window and passes error texts through. Exit code of flatpak through $rcf (a pipe).
-FP_PROGRESS=/usr/local/lib/simpleos/flatpak-progress
-[ -x "$FP_PROGRESS" ] || FP_PROGRESS=cat
-install_store() {
-    echo "STEP: $(_t 'Installing the Software Store')"
-    { LANGUAGE= LC_ALL=C.UTF-8 flatpak install --system -y flathub "$APP" </dev/null 2>&1; echo $? > "$rcf"; } | "$FP_PROGRESS" | tee -a "$SOS_LOG"
-    _rc=$(cat "$rcf" 2>/dev/null)
-    return "${_rc:-1}"
-}
-sos_progress_run "$(_t 'Installing the Software Store')" "$(_t 'Software Store installed')" \
-    "$(printf "$(_t 'One time only · about %s MB from Flathub')" "$(( (need + 99) / 100 * 100 ))")" install_store
-rc=$?
-out=$SOS_OUT
-rm -f "$rcf"
-
-if [ "$rc" -eq 0 ] && flatpak info "$APP" >/dev/null 2>&1; then
+why=$("$FLATHUB" --run "$APP" --title "$(_t 'Installing the Software Store')" --done "$(_t 'Software Store installed')" \
+    --hint "$(printf "$(_t 'One time only · about %s MB from Flathub')" "$(( (need + 99) / 100 * 100 ))")" \
+    --step "$(_t 'Installing the Software Store')" --app "$SOS_TITLE" --icon "$SOS_ICON" 2>>"$SOS_LOG" | sed -n 's/^REASON: //p')
+if [ -z "$why" ] && flatpak info "$APP" >/dev/null 2>&1; then
     hide_launcher
     setsid -f flatpak run "$APP" "$@" >/dev/null 2>&1
     exit 0
 fi
-# why: the one keyword list (simpleos/failure.py, #204)
-case "$(printf '%s\n' "$out" | /usr/local/lib/simpleos/progress-filter --reason 2>/dev/null)" in
+# why: the one keyword list (simpleos/failure.py, #204), told by flathub-install
+case "$why" in
     space)   fail "$(_t 'Not enough free space to install the Software Store. In Live mode, install Simple OS first.')" ;;
     network) fail "$(_t "Flathub can't be reached. Check your internet connection and try again.")" ;;
 esac

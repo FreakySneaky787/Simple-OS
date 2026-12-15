@@ -120,8 +120,12 @@ check "Windows programs: does not start the program in the bottle Windows (no bo
       "SIMPLEOS_WA_INSTALLED=1 SIMPLEOS_WA_DRYRUN=1 python3 $WA $wexe | grep -qx \"DRYRUN: run \$(readlink -f $wexe) in bottle Windows of com.usebottles.bottles\""
 check "Windows programs: sandbox gets the home folder for a program lying directly in it" \
       "python3 -c \"$PYLOAD; import pathlib; a = load('a', '$WA'); h = str(pathlib.Path.home()); assert a.sandbox_access(h + '/x.exe') == h + '/x.exe'; assert a.sandbox_access(h + '/Downloads/x.exe') == h + '/Downloads'\""
-check "Windows programs: too little space in Live mode not explained" \
-      "SIMPLEOS_WA_FREE_MB=100 python3 -c \"$PYLOAD; a = load('a', '$WA'); a.is_live = lambda: True; t = a.space_problem(); assert t and 'Live mode' in t, t\""
+# the check before installing comes from lib/simpleos/flathub-install (#204): a stand-in prints its reason line
+check "Windows programs: too little space in Live mode not explained (flathub-install --check)" \
+      "fc=\$(mktemp); printf '#!/bin/sh\necho \"REASON: space 100 2000\"\nexit 1\n' > \$fc; chmod 0755 \$fc;
+       python3 -c \"$PYLOAD; a = load('a', '$WA'); a.is_live = lambda: True; a.FLATHUB = '\$fc'; r = a.flathub_check(); t = a.problem_text(r)
+assert r == 'space 100 2000' and 'Live mode' in t and '100 MB' in t and '2000 MB' in t, (r, t)
+assert a.problem_text('network').startswith('Flathub can') and a.problem_text('') is None\""
 rm -f "$wexe"
 for t in application/x-ms-dos-executable application/x-msi application/x-msdownload; do
     check "Windows programs: $t does not open SOS Bridge (archive manager?)" \
@@ -139,12 +143,12 @@ check "Thunar: right-click 'Run with SOS Bridge' missing" \
       "grep -q '<command>/usr/local/bin/simpleos-windows-app %f</command>' /etc/skel/.config/Thunar/uca.xml && grep -q '<patterns>\*.exe;\*.EXE;\*.msi;\*.MSI</patterns>' /etc/skel/.config/Thunar/uca.xml"
 # progress-filter reads the English lines of flatpak/apt/timeshift: on a German system Flatpak printed "1 wird installiert/3 …"
 # and no progress window got a percentage. Every parsed call runs with LANGUAGE= LC_ALL=C.UTF-8 (LANGUAGE alone wins over
-# LC_ALL, i18n.sh sets it); our own texts stay translated. And simpleos-progress knows the translated "Done".
+# LC_ALL, i18n.sh sets it; the Flathub installs: lib/simpleos/flathub-install, #204); our own texts stay translated. And simpleos-progress knows the translated "Done".
 check "Progress: a tool whose output progress-filter reads runs in the system language (no percentages in German)" \
-      "[ \$(grep -c 'LANGUAGE= LC_ALL=C.UTF-8 \\(apt-get\\|\\\$APT_GET\\|flatpak\\|timeout 1800 fwupdmgr\\)' /usr/local/sbin/simpleos-system-setup) -eq 5 ] &&
+      "[ \$(grep -c 'LANGUAGE= LC_ALL=C.UTF-8 \\(apt-get\\|\\\$APT_GET\\|flatpak\\|timeout 1800 fwupdmgr\\)' /usr/local/sbin/simpleos-system-setup) -eq 4 ] &&
        grep -q 'LANGUAGE= LC_ALL=C.UTF-8 \$unbuf timeshift' /usr/local/sbin/simpleos-backup-helper &&
-       grep -q 'LANGUAGE= LC_ALL=C.UTF-8 flatpak install' /usr/local/bin/simpleos-software &&
-       grep -q 'LC_ALL=\"C.UTF-8\", LANGUAGE=\"\"' /usr/local/bin/simpleos-windows-app /usr/local/bin/simpleos-software-center &&
+       grep -q 'LANGUAGE= LC_ALL=C.UTF-8 flatpak install' /usr/local/lib/simpleos/flathub-install &&
+       grep -q 'LC_ALL=\"C.UTF-8\", LANGUAGE=\"\"' /usr/local/bin/simpleos-software-center &&
        grep -q 'words = {\"Done\", _(\"Done\")}' /usr/local/bin/simpleos-progress && grep -q '^DONE_WORDS = _done_words()' /usr/local/bin/simpleos-progress"
 # #151: a failed first setup left a half-made bottle "Windows" -> the next try made "Windows__123" and every double-click
 # ended in Bottles' bottle picker. Now: half-made bottle removed, one retry, a plain "could not be set up" window.

@@ -34,7 +34,7 @@ Windows layer. Also: right-click "Run with SOS Bridge" (Thunar), the Setup Wizar
   simpleos-windows-app --sync-menu  update the menu entries now (also at every sign-in: autostart)
   (--run FILE: internal – runs the program, waits for Wine to end, updates the menu entries)
   (--setup-failed FILE: internal – "SOS Bridge could not be set up" with "Try again")
-Tests: SIMPLEOS_WA_INSTALLED=0/1 (Bottles there?), SIMPLEOS_WA_FREE_MB, SIMPLEOS_WA_NET=0/1,
+Tests: SIMPLEOS_WA_INSTALLED=0/1 (Bottles there?), SIMPLEOS_FLATHUB_FREE_MB, SIMPLEOS_FLATHUB_NET=0/1 (flathub-install),
 SIMPLEOS_WA_DRYRUN=1 (print what would be started instead of starting it; no window with --decide).
   simpleos-windows-app --decide FILE   print the decision without a window: "open", "offer", "native KEY",
                                        "windows-only" or "error: …" (tests)
@@ -48,7 +48,6 @@ import subprocess
 import sys
 import threading
 import time
-import urllib.request
 from pathlib import Path
 
 sys.dont_write_bytecode = True  # the shared module (#198): no __pycache__ in /usr/local (#99)
@@ -58,17 +57,15 @@ from simpleos.notify import ask as notify_ask, notify  # noqa: E402  category x-
 from simpleos.live import is_live  # noqa: E402  same rule as simpleos-live --check, no process
 from simpleos import log as _log  # noqa: E402  ~/.cache/<tool>.log, XDG_CACHE_HOME honoured
 from simpleos import progress  # noqa: E402  the progress window, fed through a file (#203)
-from simpleos import failure  # noqa: E402  why an installation failed: one keyword list (#204)
 
 APP = "com.usebottles.bottles"
 EXPORTS = "/var/lib/flatpak/exports/share/applications"
 BOTTLES_BIN = "/var/lib/flatpak/exports/bin/" + APP       # TryExec of the menu entries: there while Bottles is
 HELP_PAGE = "windows-programs.html"
 VIEWER = "/usr/local/lib/simpleos/welcome-viewer"
-FP_PROGRESS = "/usr/local/lib/simpleos/flatpak-progress"
+FLATHUB = "/usr/local/lib/simpleos/flathub-install"
 LOG = _log.log_path("simpleos-windows-app")
-NEED_FULL = 2000   # MB: Bottles + GNOME runtime (+ GL extensions)
-NEED_APP = 400     # MB: runtime already there
+# the space it needs (Bottles + GNOME runtime + GL extensions, less with the runtime there): lib/simpleos/flathub-apps
 DOWNLOAD = _("about 700 MB")
 DRYRUN = os.environ.get("SIMPLEOS_WA_DRYRUN") == "1"
 BOTTLE = "Windows"     # SOS Bridge's own bottle (Bottles' environment "Application"), created on first use
@@ -152,51 +149,36 @@ def bottles_installed():
         return False
 
 
-def runtime_installed():
+def flathub_check():
+    """Before installing (lib/simpleos/flathub-install --check, the one way of every tool, #204): the Flathub source,
+    the space (live mode: the RAM overlay; the size from the shared table), the network. "" = all fine, else its
+    reason line: "flathub", "space FREE NEED", "network"."""
+    if DRYRUN:
+        return ""
     try:
-        out = subprocess.run(["flatpak", "list", "--system", "--runtime", "--columns=application"],
-                             capture_output=True, text=True, timeout=20).stdout.split()
-    except (OSError, subprocess.TimeoutExpired):
-        return False
-    return "org.gnome.Platform" in out
+        out = subprocess.run([FLATHUB, "--check", APP], capture_output=True, text=True, timeout=60)
+    except (OSError, subprocess.TimeoutExpired) as err:
+        log(f"flathub-install --check: {err}")
+        return ""
+    if out.stderr.strip():
+        log(out.stderr.strip())
+    return next((ln[8:] for ln in out.stdout.splitlines() if ln.startswith("REASON: ")), "")
 
 
-def free_mb():
-    forced = os.environ.get("SIMPLEOS_WA_FREE_MB")
-    if forced and forced.isdigit():
-        return int(forced)
-    for path in ("/var/lib/flatpak", "/var/lib", "/"):
-        try:
-            st = os.statvfs(path)
-            return st.f_bavail * st.f_frsize // 1_000_000
-        except OSError:
-            continue
-    return None
-
-
-def flathub_reachable():
-    forced = os.environ.get("SIMPLEOS_WA_NET")
-    if forced in ("0", "1"):
-        return forced == "1"
-    try:
-        urllib.request.urlopen("https://dl.flathub.org/repo/summary.idx", timeout=15)
-        return True
-    except Exception as err:  # noqa: BLE001 – any failure means "not reachable"
-        log(f"flathub: {err}")
-        return False
-
-
-def space_problem():
-    """Text if there is not enough space for SOS Bridge, else None"""
-    need = NEED_APP if runtime_installed() else NEED_FULL
-    free = free_mb()
-    if free is None or free >= need:
+def problem_text(reason):
+    """flathub_check's reason in SOS Bridge's words; None = no problem"""
+    if not reason:
         return None
-    if is_live():
-        return (_('In Live mode, apps are kept in memory – only {free} MB are free, SOS Bridge needs about '
-                  '{need} MB. Install Simple OS first (icon on the desktop).').format(free=free, need=need))
-    return (_('Not enough free disk space for SOS Bridge: {free} MB free, about {need} MB needed. Free up '
-              'space with the Storage Cleaner.').format(free=free, need=need))
+    if reason.startswith("space "):
+        free, _sep, need = reason[6:].partition(" ")
+        if is_live():
+            return (_('In Live mode, apps are kept in memory – only {free} MB are free, SOS Bridge needs about '
+                      '{need} MB. Install Simple OS first (icon on the desktop).').format(free=free, need=need))
+        return (_('Not enough free disk space for SOS Bridge: {free} MB free, about {need} MB needed. Free up '
+                  'space with the Storage Cleaner.').format(free=free, need=need))
+    if reason == "network":
+        return _("Flathub can't be reached. Check your internet connection and try again.")
+    return _('SOS Bridge could not be installed. Details: {LOG}').format(LOG=LOG)
 
 
 def native_app(path):
@@ -670,28 +652,22 @@ def install():
     if DRYRUN:
         print("DRYRUN: flatpak install --system -y flathub " + APP, flush=True)
         return True, ""
-    with progress.Feed(_("Installing SOS Bridge"), _("SOS Bridge installed"),
-                       hint=_("One time only · {size} from Flathub").format(size=DOWNLOAD), app="SOS Bridge", icon=APP,
-                       prefix="simpleos-wa-", wait=600) as feed:
-        feed.write("STEP: " + _("Installing SOS Bridge (Bottles)"))
-        filt = FP_PROGRESS if os.access(FP_PROGRESS, os.X_OK) else "cat"
-        # English lines for flatpak-progress (in German it found no percentages at all)
-        fp = subprocess.Popen(["flatpak", "install", "--system", "-y", "flathub", APP], stdin=subprocess.DEVNULL,
-                              stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
-                              env=dict(os.environ, LC_ALL="C.UTF-8", LANGUAGE=""))
-        flt = subprocess.Popen([filt], stdin=fp.stdout, stdout=subprocess.PIPE, text=True)
-        fp.stdout.close()
-        text = []
-        for line in flt.stdout:
-            feed.write(line)
-            text.append(line)
-            log(line)
-        rc = fp.wait()
-        flt.wait()
-        feed.exit(rc)
+    # lib/simpleos/flathub-install --run: the progress window, Flatpak's lines into the log, a "REASON:" line when it
+    # failed for a known cause (#204)
+    try:
+        LOG.parent.mkdir(parents=True, exist_ok=True)
+        with LOG.open("a") as logf:
+            out = subprocess.run([FLATHUB, "--run", APP, "--title", _("Installing SOS Bridge"),
+                                  "--done", _("SOS Bridge installed"),
+                                  "--hint", _("One time only · {size} from Flathub").format(size=DOWNLOAD),
+                                  "--step", _("Installing SOS Bridge (Bottles)"), "--app", "SOS Bridge", "--icon", APP],
+                                 stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=logf, text=True)
+        rc, why = out.returncode, next((ln[8:] for ln in out.stdout.splitlines() if ln.startswith("REASON: ")), None)
+    except OSError as err:
+        log(f"flathub-install --run: {err}")
+        rc, why = 1, None
     if rc == 0 and bottles_installed():
         return True, ""
-    why = failure.reason("".join(text))      # the one keyword list (#204)
     if why == "space":
         return False, _("Not enough free space to install SOS Bridge.")
     if why == "network":
@@ -764,12 +740,9 @@ def ask(path, start=False):
         return False
 
     def worker():
-        problem = space_problem()
+        problem = problem_text(flathub_check())
         if problem:
             GLib.idle_add(finished, False, problem)
-            return
-        if not flathub_reachable():
-            GLib.idle_add(finished, False, _("Flathub can't be reached. Check your internet connection and try again."))
             return
         ok, message = install()
         if ok:

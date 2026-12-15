@@ -199,7 +199,7 @@ assert s.install_cmd(by['steam']) == ['pkexec', '/usr/local/sbin/simpleos-system
 assert s.install_cmd(by['devtools']) == ['pkexec', '/usr/local/sbin/simpleos-system-setup', '--devtools']
 assert by['steam'][1] == 'Gaming Support' and by['bottles'][1] == 'SOS Bridge' and by['devtools'][1] == 'Developer Tools'
 assert s.install_cmd(by['libreoffice']) == ['pkexec', '/usr/local/sbin/simpleos-system-setup', '--office', 'libreoffice']
-assert s.install_cmd(by['spotify']) == ['flatpak', 'install', '--system', '-y', 'flathub', 'com.spotify.Client']
+assert s.install_cmd(by['spotify']) == ['/usr/local/lib/simpleos/flathub-install', '--run', 'com.spotify.Client', '--no-window']
 assert s.remove_cmd(by['discord'])[:2] == ['flatpak', 'uninstall'] and s.remove_cmd(by['steam']) is None
 fl = s.flatpak_installed()
 assert fl == {'com.discordapp.Discord': 'system', 'us.zoom.Zoom': 'user'}, fl

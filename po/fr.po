@@ -121,7 +121,7 @@ msgstr "Retour"
 msgid "Yes, restore and restart"
 msgstr "Oui, restaurer et redémarrer"
 
-#: usr/local/bin/simpleos-backup:115 usr/local/bin/simpleos-cleaner:203 usr/local/bin/simpleos-control-center:1845 usr/local/bin/simpleos-control-center:1927 usr/local/bin/simpleos-control-center:2010 usr/local/bin/simpleos-control-center:2174 usr/local/bin/simpleos-control-center:2315 usr/local/bin/simpleos-control-center:2428 usr/local/bin/simpleos-control-center:2463 usr/local/bin/simpleos-control-center:2487 usr/local/bin/simpleos-control-center:2639 usr/local/bin/simpleos-powermenu:124 usr/local/bin/simpleos-report:287 usr/local/bin/simpleos-search:486 usr/local/bin/simpleos-windows-app:747 usr/local/bin/simpleos-windows-app:866
+#: usr/local/bin/simpleos-backup:115 usr/local/bin/simpleos-cleaner:203 usr/local/bin/simpleos-control-center:1845 usr/local/bin/simpleos-control-center:1927 usr/local/bin/simpleos-control-center:2010 usr/local/bin/simpleos-control-center:2174 usr/local/bin/simpleos-control-center:2315 usr/local/bin/simpleos-control-center:2428 usr/local/bin/simpleos-control-center:2463 usr/local/bin/simpleos-control-center:2487 usr/local/bin/simpleos-control-center:2639 usr/local/bin/simpleos-powermenu:124 usr/local/bin/simpleos-report:287 usr/local/bin/simpleos-search:486 usr/local/bin/simpleos-windows-app:723 usr/local/bin/simpleos-windows-app:839
 msgid "Cancel"
 msgstr "Annuler"
 
@@ -1921,7 +1921,7 @@ msgstr "Les deux mots de passe ne correspondent pas."
 msgid "The account could not be created"
 msgstr "Le compte n’a pas pu être créé"
 
-#: usr/local/bin/simpleos-control-center:2358 usr/local/bin/simpleos-welcome-wizard:951 usr/local/bin/simpleos-welcome-wizard:959 usr/local/bin/simpleos-whats-new:175 usr/local/bin/simpleos-windows-app:820 usr/local/bin/simpleos-windows-app:856
+#: usr/local/bin/simpleos-control-center:2358 usr/local/bin/simpleos-welcome-wizard:951 usr/local/bin/simpleos-welcome-wizard:959 usr/local/bin/simpleos-whats-new:175 usr/local/bin/simpleos-windows-app:793 usr/local/bin/simpleos-windows-app:829
 msgid "Close"
 msgstr "Fermer"
 
@@ -2633,7 +2633,7 @@ msgstr "Impossible de se déconnecter. Veuillez réessayer."
 msgid "Switching users is not available in Live Mode."
 msgstr "Le changement d’utilisateur n’est pas disponible en mode Live."
 
-#: usr/local/bin/simpleos-progress:58 usr/local/sbin/simpleos-backup-helper:284 usr/local/sbin/simpleos-backup-helper:298 usr/local/sbin/simpleos-backup-helper:305 usr/local/sbin/simpleos-system-setup:243 usr/local/sbin/simpleos-system-setup:627 usr/local/sbin/simpleos-system-setup:691 usr/local/sbin/simpleos-system-setup:837
+#: usr/local/bin/simpleos-progress:58 usr/local/sbin/simpleos-backup-helper:284 usr/local/sbin/simpleos-backup-helper:298 usr/local/sbin/simpleos-backup-helper:305 usr/local/sbin/simpleos-system-setup:240 usr/local/sbin/simpleos-system-setup:624 usr/local/sbin/simpleos-system-setup:688 usr/local/sbin/simpleos-system-setup:830
 msgid "Done"
 msgstr "Terminé"
 
@@ -2857,51 +2857,47 @@ msgstr "Rechercher des applications, des fichiers, ou calculer"
 msgid "Search could not open. Please try again."
 msgstr "La recherche n’a pas pu s’ouvrir. Veuillez réessayer."
 
-#: usr/local/bin/simpleos-software:51
+#: usr/local/bin/simpleos-software:50
 msgid "The Software Store is not available (Flatpak is missing)."
 msgstr "La Boutique de logiciels n’est pas disponible (Flatpak manquant)."
 
-#: usr/local/bin/simpleos-software:57
+#: usr/local/bin/simpleos-software:61
 msgid "The Software Store can't be installed: the Flathub source is not set up."
 msgstr "La Boutique de logiciels ne peut pas être installée : la source Flathub n’est pas configurée."
 
-#: usr/local/bin/simpleos-software:69
+#: usr/local/bin/simpleos-software:65
 msgid "In Live mode, apps are kept in memory – only %s MB are free, the Software Store needs about %s MB. Install Simple OS (icon on the desktop), then open the Software Store."
 msgstr "En mode Live, les applications sont gardées en mémoire – seulement %s Mo sont libres, la Boutique de logiciels a besoin d’environ %s Mo. Installez Simple OS (icône sur le bureau), puis ouvrez la Boutique de logiciels."
 
-#: usr/local/bin/simpleos-software:71
+#: usr/local/bin/simpleos-software:67
 msgid "Not enough free disk space for the Software Store: %s MB free, about %s MB needed. Free up space with the Storage Cleaner."
 msgstr "Pas assez d’espace disque pour la Boutique de logiciels : %s Mo libres, environ %s Mo nécessaires. Libérez de l’espace avec le Nettoyeur de stockage."
 
-#: usr/local/bin/simpleos-software:83 usr/local/bin/simpleos-software:112 usr/local/bin/simpleos-windows-app:698 usr/local/bin/simpleos-windows-app:772
+#: usr/local/bin/simpleos-software:68 usr/local/bin/simpleos-software:85 usr/local/bin/simpleos-windows-app:180 usr/local/bin/simpleos-windows-app:674
 msgid "Flathub can't be reached. Check your internet connection and try again."
 msgstr "Flathub est injoignable. Vérifiez votre connexion Internet et réessayez."
 
-#: usr/local/bin/simpleos-software:86
-msgid "The Software Store could not be installed (no temporary file)."
-msgstr "La Boutique de logiciels n’a pas pu être installée (pas de fichier temporaire)."
-
-#: usr/local/bin/simpleos-software:87
+#: usr/local/bin/simpleos-software:73
 msgid "Installing the Software Store from Flathub – this takes a few minutes, one time only."
 msgstr "Installation de la Boutique de logiciels depuis Flathub – cela prend quelques minutes, une seule fois."
 
-#: usr/local/bin/simpleos-software:93 usr/local/bin/simpleos-software:98
+#: usr/local/bin/simpleos-software:74 usr/local/bin/simpleos-software:76
 msgid "Installing the Software Store"
 msgstr "Installation de la Boutique de logiciels"
 
-#: usr/local/bin/simpleos-software:98
+#: usr/local/bin/simpleos-software:74
 msgid "Software Store installed"
 msgstr "Boutique de logiciels installée"
 
-#: usr/local/bin/simpleos-software:99
+#: usr/local/bin/simpleos-software:75
 msgid "One time only · about %s MB from Flathub"
 msgstr "Une seule fois · environ %s Mo depuis Flathub"
 
-#: usr/local/bin/simpleos-software:111
+#: usr/local/bin/simpleos-software:84
 msgid "Not enough free space to install the Software Store. In Live mode, install Simple OS first."
 msgstr "Pas assez d’espace libre pour installer la Boutique de logiciels. En mode Live, installez d’abord Simple OS."
 
-#: usr/local/bin/simpleos-software:114
+#: usr/local/bin/simpleos-software:87
 msgid "The Software Store could not be installed. Details: ~/.cache/simpleos-software.log"
 msgstr "La Boutique de logiciels n’a pas pu être installée. Détails : ~/.cache/simpleos-software.log"
 
@@ -3089,7 +3085,7 @@ msgstr "Flathub n’est pas configuré sur cet ordinateur."
 msgid "Something went wrong. Please try again later."
 msgstr "Un problème est survenu. Veuillez réessayer plus tard."
 
-#: usr/local/bin/simpleos-software-center:232 usr/local/bin/simpleos-software-center:242 usr/local/bin/simpleos-software-center:465 usr/local/bin/simpleos-software-center:465 config/i18n/extra.txt:35
+#: usr/local/bin/simpleos-software-center:232 usr/local/bin/simpleos-software-center:242 usr/local/bin/simpleos-software-center:456 usr/local/bin/simpleos-software-center:456 config/i18n/extra.txt:35
 msgid "Software Center"
 msgstr "Centre de logiciels"
 
@@ -3169,11 +3165,11 @@ msgstr "{doing}… (cela peut prendre quelques minutes)"
 msgid " · about {rest} left"
 msgstr " · environ {rest} restantes"
 
-#: usr/local/bin/simpleos-software-center:451
+#: usr/local/bin/simpleos-software-center:442
 msgid "{app} is installed."
 msgstr "{app} est installé."
 
-#: usr/local/bin/simpleos-software-center:452
+#: usr/local/bin/simpleos-software-center:443
 msgid "{app} is removed."
 msgstr "{app} est supprimé."
 
@@ -4153,171 +4149,171 @@ msgstr "Impossible de se connecter à %s. Le mot de passe est peut-être faux �
 msgid "Could not connect to %s. Move closer to the router and try again."
 msgstr "Impossible de se connecter à %s. Rapprochez-vous de la box et réessayez."
 
-#: usr/local/bin/simpleos-windows-app:72
+#: usr/local/bin/simpleos-windows-app:69
 msgid "about 700 MB"
 msgstr "environ 700 Mo"
 
-#: usr/local/bin/simpleos-windows-app:196
+#: usr/local/bin/simpleos-windows-app:175
 msgid "In Live mode, apps are kept in memory – only {free} MB are free, SOS Bridge needs about {need} MB. Install Simple OS first (icon on the desktop)."
 msgstr "En mode Live, les applications sont gardées en mémoire – seulement {free} Mo libres, SOS Bridge a besoin d’environ {need} Mo. Installez d’abord Simple OS (icône sur le bureau)."
 
-#: usr/local/bin/simpleos-windows-app:198
+#: usr/local/bin/simpleos-windows-app:177
 msgid "Not enough free disk space for SOS Bridge: {free} MB free, about {need} MB needed. Free up space with the Storage Cleaner."
 msgstr "Pas assez d’espace disque pour SOS Bridge : {free} Mo libres, environ {need} Mo nécessaires. Libérez de l’espace avec le Nettoyeur de stockage."
 
-#: usr/local/bin/simpleos-windows-app:331
-msgid "Preparing SOS Bridge"
-msgstr "Préparation de SOS Bridge"
-
-#: usr/local/bin/simpleos-windows-app:331
-msgid "SOS Bridge is ready"
-msgstr "SOS Bridge est prêt"
-
-#: usr/local/bin/simpleos-windows-app:332
-msgid "One time only · about a minute"
-msgstr "Une seule fois · environ une minute"
-
-#: usr/local/bin/simpleos-windows-app:334
-msgid "Setting up Windows support (Wine) …"
-msgstr "Configuration de la prise en charge de Windows (Wine) …"
-
-#: usr/local/bin/simpleos-windows-app:351
-msgid "Setting up Windows support (Wine) – trying again …"
-msgstr "Configuration de la prise en charge de Windows (Wine) – nouvel essai …"
-
-#: usr/local/bin/simpleos-windows-app:407 usr/local/bin/simpleos-windows-app:637
-msgid "Starting {program} …"
-msgstr "Démarrage de {program} …"
-
-#: usr/local/bin/simpleos-windows-app:408 usr/local/bin/simpleos-windows-app:637
-msgid "Windows programs take a few seconds to open."
-msgstr "Les programmes Windows mettent quelques secondes à s’ouvrir."
-
-#: usr/local/bin/simpleos-windows-app:431
-msgid "{program} can't run with SOS Bridge. Simple OS has its own version of {name} – install it from the Software Center with one click."
-msgstr "{program} ne peut pas fonctionner avec SOS Bridge. Simple OS a sa propre version de {name} – installez-la en un clic depuis le Centre de logiciels."
-
-#: usr/local/bin/simpleos-windows-app:433 usr/local/bin/simpleos-windows-app:867
-msgid "Open in the Software Center"
-msgstr "Ouvrir dans le Centre de logiciels"
-
-#: usr/local/bin/simpleos-windows-app:435
-msgid "{program} did not open. Some Windows programs don't work with SOS Bridge yet – details: {LOG}"
-msgstr "{program} ne s’est pas ouvert. Certains programmes Windows ne fonctionnent pas encore avec SOS Bridge – détails : {LOG}"
-
-#: usr/local/bin/simpleos-windows-app:437 usr/local/bin/simpleos-windows-app:746 usr/local/bin/simpleos-windows-app:855
-msgid "What works?"
-msgstr "Qu’est-ce qui fonctionne ?"
-
-#: usr/local/bin/simpleos-windows-app:441 usr/local/bin/simpleos-windows-app:627 usr/local/bin/simpleos-windows-app:633 usr/local/bin/simpleos-windows-app:713 usr/local/bin/simpleos-windows-app:817 usr/local/bin/simpleos-windows-app:838 usr/local/bin/simpleos-windows-app:927
-msgid "Windows program"
-msgstr "Programme Windows"
-
-#: usr/local/bin/simpleos-windows-app:517
-msgid "Windows program (SOS Bridge)"
-msgstr "Programme Windows (SOS Bridge)"
-
-#: usr/local/bin/simpleos-windows-app:559
-msgid "Windows programs"
-msgstr "Programmes Windows"
-
-#: usr/local/bin/simpleos-windows-app:627
-msgid "This program is not installed any more."
-msgstr "Ce programme n’est plus installé."
-
-#: usr/local/bin/simpleos-windows-app:633
-msgid "SOS Bridge could not be set up. Check your internet connection and try again."
-msgstr "SOS Bridge n’a pas pu être configuré. Vérifiez votre connexion internet et réessayez."
-
-#: usr/local/bin/simpleos-windows-app:673
-msgid "Installing SOS Bridge"
-msgstr "Installation de SOS Bridge"
-
-#: usr/local/bin/simpleos-windows-app:673
-msgid "SOS Bridge installed"
-msgstr "SOS Bridge installé"
-
-#: usr/local/bin/simpleos-windows-app:674
-msgid "One time only · {size} from Flathub"
-msgstr "Une seule fois · {size} depuis Flathub"
-
-#: usr/local/bin/simpleos-windows-app:676
-msgid "Installing SOS Bridge (Bottles)"
-msgstr "Installation de SOS Bridge (Bottles)"
-
-#: usr/local/bin/simpleos-windows-app:696
-msgid "Not enough free space to install SOS Bridge."
-msgstr "Pas assez d’espace libre pour installer SOS Bridge."
-
-#: usr/local/bin/simpleos-windows-app:700
-msgid "Installing apps needs an administrator's password."
-msgstr "L’installation d’applications nécessite le mot de passe d’un administrateur."
-
-#: usr/local/bin/simpleos-windows-app:701
+#: usr/local/bin/simpleos-windows-app:181 usr/local/bin/simpleos-windows-app:677
 msgid "SOS Bridge could not be installed. Details: {LOG}"
 msgstr "SOS Bridge n’a pas pu être installé. Détails : {LOG}"
 
-#: usr/local/bin/simpleos-windows-app:723
+#: usr/local/bin/simpleos-windows-app:313
+msgid "Preparing SOS Bridge"
+msgstr "Préparation de SOS Bridge"
+
+#: usr/local/bin/simpleos-windows-app:313
+msgid "SOS Bridge is ready"
+msgstr "SOS Bridge est prêt"
+
+#: usr/local/bin/simpleos-windows-app:314
+msgid "One time only · about a minute"
+msgstr "Une seule fois · environ une minute"
+
+#: usr/local/bin/simpleos-windows-app:316
+msgid "Setting up Windows support (Wine) …"
+msgstr "Configuration de la prise en charge de Windows (Wine) …"
+
+#: usr/local/bin/simpleos-windows-app:333
+msgid "Setting up Windows support (Wine) – trying again …"
+msgstr "Configuration de la prise en charge de Windows (Wine) – nouvel essai …"
+
+#: usr/local/bin/simpleos-windows-app:389 usr/local/bin/simpleos-windows-app:619
+msgid "Starting {program} …"
+msgstr "Démarrage de {program} …"
+
+#: usr/local/bin/simpleos-windows-app:390 usr/local/bin/simpleos-windows-app:619
+msgid "Windows programs take a few seconds to open."
+msgstr "Les programmes Windows mettent quelques secondes à s’ouvrir."
+
+#: usr/local/bin/simpleos-windows-app:413
+msgid "{program} can't run with SOS Bridge. Simple OS has its own version of {name} – install it from the Software Center with one click."
+msgstr "{program} ne peut pas fonctionner avec SOS Bridge. Simple OS a sa propre version de {name} – installez-la en un clic depuis le Centre de logiciels."
+
+#: usr/local/bin/simpleos-windows-app:415 usr/local/bin/simpleos-windows-app:840
+msgid "Open in the Software Center"
+msgstr "Ouvrir dans le Centre de logiciels"
+
+#: usr/local/bin/simpleos-windows-app:417
+msgid "{program} did not open. Some Windows programs don't work with SOS Bridge yet – details: {LOG}"
+msgstr "{program} ne s’est pas ouvert. Certains programmes Windows ne fonctionnent pas encore avec SOS Bridge – détails : {LOG}"
+
+#: usr/local/bin/simpleos-windows-app:419 usr/local/bin/simpleos-windows-app:722 usr/local/bin/simpleos-windows-app:828
+msgid "What works?"
+msgstr "Qu’est-ce qui fonctionne ?"
+
+#: usr/local/bin/simpleos-windows-app:423 usr/local/bin/simpleos-windows-app:609 usr/local/bin/simpleos-windows-app:615 usr/local/bin/simpleos-windows-app:689 usr/local/bin/simpleos-windows-app:790 usr/local/bin/simpleos-windows-app:811 usr/local/bin/simpleos-windows-app:900
+msgid "Windows program"
+msgstr "Programme Windows"
+
+#: usr/local/bin/simpleos-windows-app:499
+msgid "Windows program (SOS Bridge)"
+msgstr "Programme Windows (SOS Bridge)"
+
+#: usr/local/bin/simpleos-windows-app:541
+msgid "Windows programs"
+msgstr "Programmes Windows"
+
+#: usr/local/bin/simpleos-windows-app:609
+msgid "This program is not installed any more."
+msgstr "Ce programme n’est plus installé."
+
+#: usr/local/bin/simpleos-windows-app:615
+msgid "SOS Bridge could not be set up. Check your internet connection and try again."
+msgstr "SOS Bridge n’a pas pu être configuré. Vérifiez votre connexion internet et réessayez."
+
+#: usr/local/bin/simpleos-windows-app:660
+msgid "Installing SOS Bridge"
+msgstr "Installation de SOS Bridge"
+
+#: usr/local/bin/simpleos-windows-app:661
+msgid "SOS Bridge installed"
+msgstr "SOS Bridge installé"
+
+#: usr/local/bin/simpleos-windows-app:662
+msgid "One time only · {size} from Flathub"
+msgstr "Une seule fois · {size} depuis Flathub"
+
+#: usr/local/bin/simpleos-windows-app:663
+msgid "Installing SOS Bridge (Bottles)"
+msgstr "Installation de SOS Bridge (Bottles)"
+
+#: usr/local/bin/simpleos-windows-app:672
+msgid "Not enough free space to install SOS Bridge."
+msgstr "Pas assez d’espace libre pour installer SOS Bridge."
+
+#: usr/local/bin/simpleos-windows-app:676
+msgid "Installing apps needs an administrator's password."
+msgstr "L’installation d’applications nécessite le mot de passe d’un administrateur."
+
+#: usr/local/bin/simpleos-windows-app:699
 msgid "<b><big>{program} needs SOS Bridge</big></b>"
 msgstr "<b><big>{program} a besoin de SOS Bridge</big></b>"
 
-#: usr/local/bin/simpleos-windows-app:725
+#: usr/local/bin/simpleos-windows-app:701
 msgid "{program} is a Windows program. It runs with SOS Bridge, which is not installed any more. Your Windows programs and their files are still there – install SOS Bridge again and {program} opens."
 msgstr "{program} est un programme Windows. Il fonctionne avec SOS Bridge, qui n’est plus installé. Vos programmes Windows et leurs fichiers sont toujours là – réinstallez SOS Bridge et {program} s’ouvrira."
 
-#: usr/local/bin/simpleos-windows-app:729
+#: usr/local/bin/simpleos-windows-app:705
 msgid "<b><big>{program} is a Windows program</big></b>"
 msgstr "<b><big>{program} est un programme Windows</big></b>"
 
-#: usr/local/bin/simpleos-windows-app:731
+#: usr/local/bin/simpleos-windows-app:707
 msgid "Simple OS can try to run it with SOS Bridge – the free app Bottles with Wine, no Windows needed. Many Windows programs work, some don't (for example Microsoft 365, current Adobe apps and games with anti-cheat). Programs made for Windows itself never work: Windows installation media and setup tools, drivers and antivirus programs."
 msgstr "Simple OS peut essayer de l’exécuter avec SOS Bridge – l’application gratuite Bottles avec Wine, sans Windows. Beaucoup de programmes Windows fonctionnent, certains non (par exemple Microsoft 365, les applications Adobe actuelles et les jeux avec anti-triche). Les programmes faits pour Windows lui-même ne fonctionnent jamais : supports d’installation et outils d’installation de Windows, pilotes et antivirus."
 
-#: usr/local/bin/simpleos-windows-app:739
+#: usr/local/bin/simpleos-windows-app:715
 msgid "Additional download required: SOS Bridge comes once from Flathub ({DOWNLOAD}). You can also install it later in the Software Center."
 msgstr "Téléchargement supplémentaire nécessaire : SOS Bridge vient une fois de Flathub ({DOWNLOAD}). Vous pouvez aussi l’installer plus tard dans le Centre de logiciels."
 
-#: usr/local/bin/simpleos-windows-app:748
+#: usr/local/bin/simpleos-windows-app:724
 msgid "Install SOS Bridge"
 msgstr "Installer SOS Bridge"
 
-#: usr/local/bin/simpleos-windows-app:763 usr/local/bin/simpleos-windows-app:821
+#: usr/local/bin/simpleos-windows-app:739 usr/local/bin/simpleos-windows-app:794
 msgid "Try again"
 msgstr "Réessayer"
 
-#: usr/local/bin/simpleos-windows-app:795
+#: usr/local/bin/simpleos-windows-app:768
 msgid "Installing SOS Bridge – this takes a few minutes …"
 msgstr "Installation de SOS Bridge – cela prend quelques minutes …"
 
-#: usr/local/bin/simpleos-windows-app:813
+#: usr/local/bin/simpleos-windows-app:786
 msgid "SOS Bridge could not be set up"
 msgstr "SOS Bridge n’a pas pu être configuré"
 
-#: usr/local/bin/simpleos-windows-app:814
+#: usr/local/bin/simpleos-windows-app:787
 msgid "The first time, SOS Bridge downloads its Windows support (Wine, about a minute). That did not work – usually the internet connection dropped. Check your connection and try again."
 msgstr "La première fois, SOS Bridge télécharge sa prise en charge de Windows (Wine, environ une minute). Cela n’a pas fonctionné – le plus souvent, la connexion Internet a été coupée. Vérifiez votre connexion et réessayez."
 
-#: usr/local/bin/simpleos-windows-app:851
+#: usr/local/bin/simpleos-windows-app:824
 msgid "<b><big>{program} is made for Windows itself</big></b>"
 msgstr "<b><big>{program} est fait pour Windows lui-même</big></b>"
 
-#: usr/local/bin/simpleos-windows-app:853
+#: usr/local/bin/simpleos-windows-app:826
 msgid "Windows installation media and setup tools only work on a Windows computer – SOS Bridge can't run them, and Simple OS doesn't need them."
 msgstr "Les supports et outils d’installation de Windows ne fonctionnent que sur un ordinateur Windows – SOS Bridge ne peut pas les exécuter, et Simple OS n’en a pas besoin."
 
-#: usr/local/bin/simpleos-windows-app:860
+#: usr/local/bin/simpleos-windows-app:833
 msgid "<b><big>{name} has its own version for Simple OS</big></b>"
 msgstr "<b><big>{name} a sa propre version pour Simple OS</big></b>"
 
-#: usr/local/bin/simpleos-windows-app:862
+#: usr/local/bin/simpleos-windows-app:835
 msgid "{program} is the Windows installer of {name}. The version for Simple OS works much better and updates itself – install it from the Software Center with one click."
 msgstr "{program} est l’installateur Windows de {name}. La version pour Simple OS fonctionne bien mieux et se met à jour toute seule – installez-la depuis le Centre de logiciels en un clic."
 
-#: usr/local/bin/simpleos-windows-app:865
+#: usr/local/bin/simpleos-windows-app:838
 msgid "Run the Windows version anyway"
 msgstr "Exécuter quand même la version Windows"
 
-#: usr/local/bin/simpleos-windows-app:927
+#: usr/local/bin/simpleos-windows-app:900
 msgid "The file does not exist."
 msgstr "Le fichier n’existe pas."
 
@@ -4415,207 +4411,207 @@ msgstr ""
 msgid "Waiting for a background update to finish"
 msgstr "En attente de la fin d’une mise à jour en arrière-plan"
 
-#: usr/local/sbin/simpleos-system-setup:172
+#: usr/local/sbin/simpleos-system-setup:175
 msgid "Not enough free space: %s MB free, about %s MB needed"
 msgstr "Pas assez d’espace libre : %s Mo libres, environ %s Mo nécessaires"
 
-#: usr/local/sbin/simpleos-system-setup:229
+#: usr/local/sbin/simpleos-system-setup:226
 msgid "Downloading drivers"
 msgstr "Téléchargement des pilotes"
 
-#: usr/local/sbin/simpleos-system-setup:357
+#: usr/local/sbin/simpleos-system-setup:354
 msgid "Installing new Simple OS components"
 msgstr "Installation des nouveaux composants de Simple OS"
 
-#: usr/local/sbin/simpleos-system-setup:363
+#: usr/local/sbin/simpleos-system-setup:360
 msgid "new Simple OS components could not be installed"
 msgstr "les nouveaux composants de Simple OS n’ont pas pu être installés"
 
-#: usr/local/sbin/simpleos-system-setup:410
+#: usr/local/sbin/simpleos-system-setup:407
 msgid "Installing language packs"
 msgstr "Installation des paquets de langue"
 
-#: usr/local/sbin/simpleos-system-setup:420
+#: usr/local/sbin/simpleos-system-setup:417
 msgid "Updating package lists"
 msgstr "Mise à jour des listes de paquets"
 
-#: usr/local/sbin/simpleos-system-setup:499
+#: usr/local/sbin/simpleos-system-setup:496
 msgid "Checking package sources"
 msgstr "Vérification des sources de paquets"
 
-#: usr/local/sbin/simpleos-system-setup:511
+#: usr/local/sbin/simpleos-system-setup:508
 msgid "Turning on the firewall"
 msgstr "Activation du pare-feu"
 
-#: usr/local/sbin/simpleos-system-setup:514
+#: usr/local/sbin/simpleos-system-setup:511
 msgid "Turning off the firewall"
 msgstr "Désactivation du pare-feu"
 
-#: usr/local/sbin/simpleos-system-setup:522 usr/local/sbin/simpleos-system-setup:583
+#: usr/local/sbin/simpleos-system-setup:519 usr/local/sbin/simpleos-system-setup:580
 msgid "Checking for updates"
 msgstr "Recherche de mises à jour"
 
-#: usr/local/sbin/simpleos-system-setup:523 usr/local/sbin/simpleos-system-setup:592
+#: usr/local/sbin/simpleos-system-setup:520 usr/local/sbin/simpleos-system-setup:589
 msgid "package lists could not be downloaded"
 msgstr "les listes de paquets n’ont pas pu être téléchargées"
 
-#: usr/local/sbin/simpleos-system-setup:554
+#: usr/local/sbin/simpleos-system-setup:551
 msgid "Setting the language"
 msgstr "Réglage de la langue"
 
-#: usr/local/sbin/simpleos-system-setup:555
+#: usr/local/sbin/simpleos-system-setup:552
 msgid "Preparing the language"
 msgstr "Préparation de la langue"
 
-#: usr/local/sbin/simpleos-system-setup:591
+#: usr/local/sbin/simpleos-system-setup:588
 msgid "an interrupted installation could not be repaired"
 msgstr "une installation interrompue n’a pas pu être réparée"
 
-#: usr/local/sbin/simpleos-system-setup:602
+#: usr/local/sbin/simpleos-system-setup:599
 msgid "Repairing the software installation"
 msgstr "Réparation de l’installation des logiciels"
 
-#: usr/local/sbin/simpleos-system-setup:607
+#: usr/local/sbin/simpleos-system-setup:604
 msgid "the software installation is damaged and could not be repaired"
 msgstr "l’installation des logiciels est endommagée et n’a pas pu être réparée"
 
-#: usr/local/sbin/simpleos-system-setup:626
+#: usr/local/sbin/simpleos-system-setup:623
 msgid "Already up to date"
 msgstr "Déjà à jour"
 
-#: usr/local/sbin/simpleos-system-setup:634 usr/local/sbin/simpleos-system-setup:645
+#: usr/local/sbin/simpleos-system-setup:631 usr/local/sbin/simpleos-system-setup:642
 msgid "Not enough free disk space"
 msgstr "Pas assez d’espace disque"
 
-#: usr/local/sbin/simpleos-system-setup:635
+#: usr/local/sbin/simpleos-system-setup:632
 msgid "not enough free disk space for the updates – nothing was changed"
 msgstr "pas assez d’espace disque pour les mises à jour – rien n’a été modifié"
 
-#: usr/local/sbin/simpleos-system-setup:646
+#: usr/local/sbin/simpleos-system-setup:643
 msgid "not enough free disk space for the updates after the restore point – the updates were not installed"
 msgstr "pas assez d’espace disque pour les mises à jour après le point de restauration – les mises à jour n’ont pas été installées"
 
-#: usr/local/sbin/simpleos-system-setup:651
+#: usr/local/sbin/simpleos-system-setup:648
 msgid "Installing updates"
 msgstr "Installation des mises à jour"
 
-#: usr/local/sbin/simpleos-system-setup:668
+#: usr/local/sbin/simpleos-system-setup:665
 msgid "updates could not be installed"
 msgstr "les mises à jour n’ont pas pu être installées"
 
-#: usr/local/sbin/simpleos-system-setup:674
+#: usr/local/sbin/simpleos-system-setup:671
 msgid "Updating apps from the Software Store"
 msgstr "Mise à jour des applications de la Boutique de logiciels"
 
-#: usr/local/sbin/simpleos-system-setup:681
+#: usr/local/sbin/simpleos-system-setup:678
 msgid "Flatpak apps could not be updated"
 msgstr "les applications Flatpak n’ont pas pu être mises à jour"
 
-#: usr/local/sbin/simpleos-system-setup:687
+#: usr/local/sbin/simpleos-system-setup:684
 msgid "Updating firmware (BIOS and devices)"
 msgstr "Mise à jour du micrologiciel (BIOS et appareils)"
 
-#: usr/local/sbin/simpleos-system-setup:688
+#: usr/local/sbin/simpleos-system-setup:685
 msgid "Don't turn off the computer"
 msgstr "N’éteignez pas l’ordinateur"
 
-#: usr/local/sbin/simpleos-system-setup:701
+#: usr/local/sbin/simpleos-system-setup:698
 msgid "Installing Firefox ESR"
 msgstr "Installation de Firefox ESR"
 
-#: usr/local/sbin/simpleos-system-setup:702
+#: usr/local/sbin/simpleos-system-setup:699
 msgid "Firefox ESR could not be installed"
 msgstr "Firefox ESR n’a pas pu être installé"
 
-#: usr/local/sbin/simpleos-system-setup:707
+#: usr/local/sbin/simpleos-system-setup:704
 msgid "Installing Chromium"
 msgstr "Installation de Chromium"
 
-#: usr/local/sbin/simpleos-system-setup:708
+#: usr/local/sbin/simpleos-system-setup:705
 msgid "Chromium could not be installed"
 msgstr "Chromium n’a pas pu être installé"
 
-#: usr/local/sbin/simpleos-system-setup:712
+#: usr/local/sbin/simpleos-system-setup:709
 msgid "Installing Mullvad Browser"
 msgstr "Installation de Mullvad Browser"
 
-#: usr/local/sbin/simpleos-system-setup:713
+#: usr/local/sbin/simpleos-system-setup:710
 msgid "Mullvad Browser could not be installed"
 msgstr "Mullvad Browser n’a pas pu être installé"
 
-#: usr/local/sbin/simpleos-system-setup:725
+#: usr/local/sbin/simpleos-system-setup:722
 msgid "Removing Firefox ESR"
 msgstr "Suppression de Firefox ESR"
 
-#: usr/local/sbin/simpleos-system-setup:734
+#: usr/local/sbin/simpleos-system-setup:731
 msgid "Firefox ESR could not be removed"
 msgstr "Firefox ESR n’a pas pu être supprimé"
 
-#: usr/local/sbin/simpleos-system-setup:749
+#: usr/local/sbin/simpleos-system-setup:746
 msgid "Installing LibreOffice (this can take a while)"
 msgstr "Installation de LibreOffice (cela peut prendre un moment)"
 
-#: usr/local/sbin/simpleos-system-setup:752
+#: usr/local/sbin/simpleos-system-setup:749
 msgid "LibreOffice could not be installed"
 msgstr "LibreOffice n’a pas pu être installé"
 
-#: usr/local/sbin/simpleos-system-setup:759
+#: usr/local/sbin/simpleos-system-setup:754
 msgid "Installing ONLYOFFICE (about 1 GB download – this takes several minutes)"
 msgstr "Installation d’ONLYOFFICE (environ 1 Go à télécharger – cela prend plusieurs minutes)"
 
-#: usr/local/sbin/simpleos-system-setup:760
+#: usr/local/sbin/simpleos-system-setup:755
 msgid "ONLYOFFICE could not be installed"
 msgstr "ONLYOFFICE n’a pas pu être installé"
 
-#: usr/local/sbin/simpleos-system-setup:768
+#: usr/local/sbin/simpleos-system-setup:763
 msgid "Enabling contrib and non-free repositories"
 msgstr "Activation des dépôts contrib et non-free"
 
-#: usr/local/sbin/simpleos-system-setup:772
+#: usr/local/sbin/simpleos-system-setup:767
 msgid "Enabling 32-bit support"
 msgstr "Activation du support 32 bits"
 
-#: usr/local/sbin/simpleos-system-setup:777
+#: usr/local/sbin/simpleos-system-setup:772
 msgid "Gaming package: package lists (32-bit) could not be downloaded – check the internet connection"
 msgstr "Paquet jeux : les listes de paquets (32 bits) n’ont pas pu être téléchargées – vérifiez la connexion Internet"
 
-#: usr/local/sbin/simpleos-system-setup:796
+#: usr/local/sbin/simpleos-system-setup:791
 msgid "Installing Steam, Lutris and MangoHud (this can take a while)"
 msgstr "Installation de Steam, Lutris et MangoHud (cela peut prendre un moment)"
 
-#: usr/local/sbin/simpleos-system-setup:801
+#: usr/local/sbin/simpleos-system-setup:796
 msgid "Gaming package could not be installed completely"
 msgstr "Le paquet jeux n’a pas pu être installé entièrement"
 
-#: usr/local/sbin/simpleos-system-setup:812
+#: usr/local/sbin/simpleos-system-setup:805
 msgid "Installing SOS Bridge (Bottles – about 700 MB download)"
 msgstr "Installation de SOS Bridge (Bottles – environ 700 Mo à télécharger)"
 
-#: usr/local/sbin/simpleos-system-setup:813
+#: usr/local/sbin/simpleos-system-setup:806
 msgid "SOS Bridge (Bottles) could not be installed"
 msgstr "SOS Bridge (Bottles) n’a pas pu être installé"
 
-#: usr/local/sbin/simpleos-system-setup:823
+#: usr/local/sbin/simpleos-system-setup:816
 msgid "Installing developer tools (Git, compilers, Python)"
 msgstr "Installation des outils de développement (Git, compilateurs, Python)"
 
-#: usr/local/sbin/simpleos-system-setup:825
+#: usr/local/sbin/simpleos-system-setup:818
 msgid "developer packages could not be installed:%s"
 msgstr "les paquets de développement n’ont pas pu être installés :%s"
 
-#: usr/local/sbin/simpleos-system-setup:828
+#: usr/local/sbin/simpleos-system-setup:821
 msgid "Installing the code editor VSCodium"
 msgstr "Installation de l’éditeur de code VSCodium"
 
-#: usr/local/sbin/simpleos-system-setup:829
+#: usr/local/sbin/simpleos-system-setup:822
 msgid "the code editor VSCodium could not be installed"
 msgstr "l’éditeur de code VSCodium n’a pas pu être installé"
 
-#: usr/local/sbin/simpleos-system-setup:839
+#: usr/local/sbin/simpleos-system-setup:832
 msgid "Done – not installed: %s"
 msgstr "Terminé – non installé : %s"
 
-#: usr/local/sbin/simpleos-system-setup:842
+#: usr/local/sbin/simpleos-system-setup:835
 msgid "Finished with errors"
 msgstr "Terminé avec des erreurs"
 
@@ -4986,6 +4982,9 @@ msgstr "Programmes Windows"
 #: config/i18n/extra.txt:70
 msgid "Power (Super+X)"
 msgstr "Alimentation (Super+X)"
+
+#~ msgid "The Software Store could not be installed (no temporary file)."
+#~ msgstr "La Boutique de logiciels n’a pas pu être installée (pas de fichier temporaire)."
 
 #~ msgid "Also signed in: {names} – anything they have not saved is lost."
 #~ msgstr "Également connecté : {names} – tout ce qui n’y est pas enregistré sera perdu."

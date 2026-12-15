@@ -39,7 +39,11 @@ What each of Simple OS's own tools does and how (the developer overview: [DEVELO
 - Real progress everywhere (`/usr/local/lib/simpleos/progress-filter`: flatpak/apt/timeshift → PROGRESS/STAGE,
   streams immediately): Setup Wizard (bar with percent and time left, e.g. ONLYOFFICE ~1 GB), Software Center,
   Software Store, system updates (progress window), drivers, backups. Flatpak runs without `--noninteractive`
-  for this. Errors are reported by cause (space / internet / details in the log) instead of always "internet".
+  for this. Errors are reported by cause (space / internet / details in the log) instead of always "internet" –
+  one list of causes for every tool (`simpleos/failure.py`; shell: `progress-filter --reason`).
+- One way to install a Flathub app (`/usr/local/lib/simpleos/flathub-install --need|--check|--run`): the size table
+  `lib/simpleos/flathub-apps`, the checks before (source, space, network), the progress window or progress lines, the
+  reason line – for the Software Store, SOS Bridge, the Software Center and the Setup Wizard's helper.
 - Refresh rate: without a saved setting, `simpleos-display --restore` picks the highest rate of the current
   resolution at login (e.g. 144 instead of 60 Hz); if a saved monitor is unplugged it does the same. Choose it in
   Control Center → Display or with Super+P.

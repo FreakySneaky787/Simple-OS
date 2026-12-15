@@ -92,21 +92,43 @@ chmod 0755 "$wt/mock/flatpak"
 SWS=/usr/local/bin/simpleos-software
 hcase "$SWS" "already installed -> starts right away" "" "FP_INSTALLED=1" "" \
     'grep -q "flatpak run io.github.kolunmi.Bazaar" $S/flatpak && ! grep -q "flatpak install" $S/flatpak && [ ! -s $S/notify ]'
-hcase "$SWS" "live, not enough space -> honest message, no installation" "" "SIMPLEOS_LIVE=1 SIMPLEOS_SW_FREE_MB=1900 SIMPLEOS_SW_NET=1" "" \
+hcase "$SWS" "live, not enough space -> honest message, no installation" "" "SIMPLEOS_LIVE=1 SIMPLEOS_FLATHUB_FREE_MB=1900 SIMPLEOS_FLATHUB_NET=1" "" \
     'grep -q "In Live mode, apps are kept in memory – only 1900 MB are free" $S/notify && ! grep -q "flatpak install" $S/flatpak && ! grep -qi "internet" $S/notify'
-hcase "$SWS" "installed, not enough space -> disk message" "" "SIMPLEOS_LIVE=0 SIMPLEOS_SW_FREE_MB=500 SIMPLEOS_SW_NET=1" "" \
+hcase "$SWS" "installed, not enough space -> disk message" "" "SIMPLEOS_LIVE=0 SIMPLEOS_FLATHUB_FREE_MB=500 SIMPLEOS_FLATHUB_NET=1" "" \
     'grep -q "Not enough free disk space for the Software Store: 500 MB free" $S/notify && ! grep -q "flatpak install" $S/flatpak'
-hcase "$SWS" "runtime already there -> little space is enough" "" "SIMPLEOS_LIVE=1 FP_RUNTIME=1 SIMPLEOS_SW_FREE_MB=600 SIMPLEOS_SW_NET=1" "" \
+hcase "$SWS" "runtime already there -> little space is enough" "" "SIMPLEOS_LIVE=1 FP_RUNTIME=1 SIMPLEOS_FLATHUB_FREE_MB=600 SIMPLEOS_FLATHUB_NET=1" "" \
     'grep -q "flatpak install --system -y flathub io.github.kolunmi.Bazaar" $S/flatpak'
-hcase "$SWS" "Flathub not reachable -> internet message" "" "SIMPLEOS_LIVE=0 SIMPLEOS_SW_FREE_MB=9000 SIMPLEOS_SW_NET=0" "" \
+hcase "$SWS" "Flathub not reachable -> internet message" "" "SIMPLEOS_LIVE=0 SIMPLEOS_FLATHUB_FREE_MB=9000 SIMPLEOS_FLATHUB_NET=0" "" \
     'grep -q "Flathub can.t be reached" $S/notify && ! grep -q "flatpak install" $S/flatpak'
-hcase "$SWS" "installation ok -> Store starts, no error message" "" "SIMPLEOS_LIVE=0 SIMPLEOS_SW_FREE_MB=9000 SIMPLEOS_SW_NET=1 FP_MODE=ok" "" \
+hcase "$SWS" "installation ok -> Store starts, no error message" "" "SIMPLEOS_LIVE=0 SIMPLEOS_FLATHUB_FREE_MB=9000 SIMPLEOS_FLATHUB_NET=1 FP_MODE=ok" "" \
     'grep -q "flatpak install --system" $S/flatpak && ! grep -q -- "-u critical" $S/notify && grep -q "Installation complete." '"$wt"'/home/.cache/simpleos-software.log'
 rm -f "$S/fp-done"
-hcase "$SWS" "space runs out during the installation -> space message instead of internet" "" "SIMPLEOS_LIVE=1 SIMPLEOS_SW_FREE_MB=9000 SIMPLEOS_SW_NET=1 FP_MODE=space" "" \
+hcase "$SWS" "space runs out during the installation -> space message instead of internet" "" "SIMPLEOS_LIVE=1 SIMPLEOS_FLATHUB_FREE_MB=9000 SIMPLEOS_FLATHUB_NET=1 FP_MODE=space" "" \
     'grep -q "Not enough free space to install the Software Store" $S/notify && ! grep -qi "internet" $S/notify'
-hcase "$SWS" "other error -> log hint" "" "SIMPLEOS_LIVE=0 SIMPLEOS_SW_FREE_MB=9000 SIMPLEOS_SW_NET=1 FP_MODE=other" "" \
+hcase "$SWS" "other error -> log hint" "" "SIMPLEOS_LIVE=0 SIMPLEOS_FLATHUB_FREE_MB=9000 SIMPLEOS_FLATHUB_NET=1 FP_MODE=other" "" \
     'grep -q "could not be installed. Details: ~/.cache/simpleos-software.log" $S/notify'
+FI=/usr/local/lib/simpleos/flathub-install
+check "flathub-install: Flatpak installation without progress (--noninteractive, or no PROGRESS lines)" \
+      "! grep -E '^[^#]*flatpak install[^|]*--noninteractive' $FI && rm -f $wt/fp-done &&
+       env -i HOME=$wt/home WT=$wt PATH=$wt/mock:$wt/sys $FI --run io.github.kolunmi.Bazaar --no-window 2>/dev/null | grep -q '^PROGRESS: '"
+# flathub-install (#204): one size table, one check before installing, one reason line – for the Software Store,
+# SOS Bridge, the Software Center and the Setup Wizard's helper (FP_RUNTIME=1: GNOME runtime there; FP_INSTALLED=1:
+# "flatpak info" finds everything, also ONLYOFFICE's runtime)
+fi_env="env -i HOME=$wt/home WT=$wt PATH=$wt/mock:$wt/sys"
+check "flathub-install --need: the size table (less with the runtime there, 1200 MB for other apps)" \
+      "rm -f $wt/fp-done; [ \"\$($fi_env $FI --need io.github.kolunmi.Bazaar)\" = 2600 ] && [ \"\$($fi_env FP_RUNTIME=1 $FI --need io.github.kolunmi.Bazaar)\" = 300 ] &&
+       [ \"\$($fi_env $FI --need com.usebottles.bottles)\" = 2000 ] && [ \"\$($fi_env FP_RUNTIME=1 $FI --need com.usebottles.bottles)\" = 600 ] &&
+       [ \"\$($fi_env $FI --need org.onlyoffice.desktopeditors)\" = 2900 ] && [ \"\$($fi_env FP_INSTALLED=1 $FI --need org.onlyoffice.desktopeditors)\" = 1600 ] &&
+       [ \"\$($fi_env $FI --need org.example.Other)\" = 1200 ]"
+check "flathub-install --check: space, then network; --no-net skips the network (the Setup Wizard's helper)" \
+      "[ \"\$($fi_env SIMPLEOS_FLATHUB_FREE_MB=500 SIMPLEOS_FLATHUB_NET=1 $FI --check io.github.kolunmi.Bazaar)\" = 'REASON: space 500 2600' ] &&
+       [ \"\$($fi_env SIMPLEOS_FLATHUB_FREE_MB=9000 SIMPLEOS_FLATHUB_NET=0 $FI --check io.github.kolunmi.Bazaar)\" = 'REASON: network' ] &&
+       $fi_env SIMPLEOS_FLATHUB_FREE_MB=9000 SIMPLEOS_FLATHUB_NET=0 $FI --check io.github.kolunmi.Bazaar --no-net >/dev/null &&
+       ! $fi_env SIMPLEOS_FLATHUB_FREE_MB=500 SIMPLEOS_FLATHUB_NET=1 $FI --check io.github.kolunmi.Bazaar >/dev/null &&
+       [ -z \"\$($fi_env SIMPLEOS_FLATHUB_FREE_MB=9000 SIMPLEOS_FLATHUB_NET=1 $FI --check io.github.kolunmi.Bazaar)\" ]"
+check "flathub-install --run: a failure ends with its reason line, not with --no-reason; Flatpak's exit code" \
+      "out=\$($fi_env FP_MODE=net $FI --run x --no-window 2>/dev/null); [ \$? -eq 1 ] && [ \"\$(printf '%s\n' \"\$out\" | tail -n 1)\" = 'REASON: network' ] &&
+       ! $fi_env FP_MODE=net $FI --run x --no-window --no-reason 2>/dev/null | grep -q '^REASON:'"
 # #117: Bazaar's own launcher hidden in the user's folder (Flatpak's exports come before /usr/local/share), with the
 # Software Store's icon; its actions and Exec untouched, written again at every start (not twice)
 mkdir -p "$wt/fpexp"
@@ -191,10 +213,9 @@ check "progress-filter does not stream (progress would only come at the end)" \
        [ \$(( (t1 - \$(cat $wt/pf.first)) / 1000000 )) -ge 1500 ]"
 rm -f "$wt/pf.first"
 check "simpleos-system-setup: Flatpak without progress (--noninteractive) or without a space check/filter" \
-      "! grep -E '^[^#]*flatpak (install|update)[^|]*--noninteractive' $SSU && grep -q 'flatpak_install org.onlyoffice.desktopeditors \"\$need\"' $SSU &&
-       grep -q '\"\$_free\" -lt \"\$_need\"' $SSU && grep -q 'progress-filter apt' $SSU && grep -q 'FP_PROGRESS' $SSU"
-check "simpleos-software: Flatpak installation without progress" \
-      "! grep -E '^[^#]*flatpak install[^|]*--noninteractive' /usr/local/bin/simpleos-software && grep -q 'flatpak-progress' /usr/local/bin/simpleos-software"
+      "! grep -E '^[^#]*flatpak (install|update)[^|]*--noninteractive' $SSU && grep -q 'flatpak_install org.onlyoffice.desktopeditors ||' $SSU &&
+       grep -qF '\"\$FLATHUB\" --check \"\$1\" --no-net' $SSU && grep -qF '\"\$FLATHUB\" --run \"\$1\" --no-window --no-reason' $SSU &&
+       grep -q 'progress-filter apt' $SSU && grep -q 'FP_PROGRESS' $SSU"
 check "Wizard: progress bar/error message by reason missing" "python3 -c \"$WZ
 import time
 assert 'not enough free space' in w.failure_text(['STEP: Not enough free space: 900 MB free, about 2900 MB needed'])

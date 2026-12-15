@@ -164,22 +164,19 @@ installed() { dpkg-query -W -f='${Status}' "$1" 2>/dev/null | grep -q 'install o
 # Flatpak without --noninteractive: only then does it print progress (-y answers all questions); the filter turns
 # that into STAGE/PROGRESS (weighted by the size of the parts) and passes error texts through.
 FP_PROGRESS=/usr/local/lib/simpleos/flatpak-progress
-# flatpak_install ID [MB]: check space first (default 1200 MB; live mode: RAM overlay), otherwise a clear message
+# flatpak_install ID: lib/simpleos/flathub-install, the one way of every tool (#204) – the space it needs comes from
+# the shared table lib/simpleos/flathub-apps (live mode: the RAM overlay), otherwise a clear message; then Flatpak in
+# English with its progress lines for the wizard (our own texts stay translated: they come from _t/_ , not from Flatpak)
+FLATHUB=/usr/local/lib/simpleos/flathub-install
 flatpak_install() {
-    _need=${2:-1200}
-    _free=${SIMPLEOS_SETUP_FREE_MB:-$(free_mb /var/lib/flatpak)}   # live mode: the RAM overlay
-    if [ -n "$_free" ] && [ "$_free" -lt "$_need" ]; then
+    _chk=$(SIMPLEOS_FLATHUB_FREE_MB=${SIMPLEOS_SETUP_FREE_MB:-} "$FLATHUB" --check "$1" --no-net 2>/dev/null | sed -n 's/^REASON: space //p')
+    if [ -n "$_chk" ]; then
+        _free=${_chk%% *} _need=${_chk#* }
         step "$(printf "$(_t 'Not enough free space: %s MB free, about %s MB needed')" "$_free" "$_need")"
         echo "ERROR: $1: not enough free space ($_free MB free, ~$_need MB needed)" >&2
         return 1
     fi
-    _rcf=$(mktemp)
-    # LANGUAGE= LC_ALL=C.UTF-8 (LANGUAGE wins over LC_ALL otherwise, i18n.sh sets it): progress-filter reads the tool's English lines – in German, Flatpak printed "1 wird installiert/3 …" and
-    # the window got no percentages at all (our own texts stay translated: they come from _t/_ , not from the tool)
-    { LANGUAGE= LC_ALL=C.UTF-8 flatpak install --system -y flathub "$1" </dev/null 2>&1; echo $? > "$_rcf"; } |
-        if [ -x "$FP_PROGRESS" ]; then "$FP_PROGRESS"; else cat; fi
-    _rc=$(cat "$_rcf" 2>/dev/null); rm -f "$_rcf"
-    return "${_rc:-1}"
+    "$FLATHUB" --run "$1" --no-window --no-reason
 }
 # Installed from Flathub for the whole system? fp_installed ID (also a runtime: ID//branch)
 fp_installed() { flatpak info --system "$1" >/dev/null 2>&1; }
@@ -753,11 +750,9 @@ case "$office" in
         fi ;;
     onlyoffice)
         if ! fp_installed org.onlyoffice.desktopeditors; then
-            # ~615 MB download, ~1.3 GB installed + runtime/graphics extensions (~1.2 GB) if not there yet
-            need=1600
-            fp_installed org.freedesktop.Platform//25.08 || need=2900
+            # ~615 MB download, ~1.3 GB installed + runtime/graphics extensions (~1.2 GB) if not there yet (lib/simpleos/flathub-apps)
             step "$(_t 'Installing ONLYOFFICE (about 1 GB download – this takes several minutes)')"
-            flatpak_install org.onlyoffice.desktopeditors "$need" || fail "$(_t 'ONLYOFFICE could not be installed')"
+            flatpak_install org.onlyoffice.desktopeditors || fail "$(_t 'ONLYOFFICE could not be installed')"
         fi ;;
 esac
 
@@ -806,11 +801,9 @@ fi
 # Bottles from Flathub (system-wide); the double-click on .exe/.msi (simpleos-windows-app) then opens it there
 BOTTLES=com.usebottles.bottles
 if [ "$bridge" -eq 1 ] && ! fp_installed "$BOTTLES"; then
-    # ~700 MB download; with the GNOME runtime not there yet ~2 GB on disk
-    need=600
-    flatpak list --system --runtime --columns=application 2>/dev/null | grep -qx org.gnome.Platform || need=2000
+    # ~700 MB download; with the GNOME runtime not there yet ~2 GB on disk (lib/simpleos/flathub-apps)
     step "$(_t 'Installing SOS Bridge (Bottles – about 700 MB download)')"
-    flatpak_install "$BOTTLES" "$need" || optional_fail "SOS Bridge" "$(_t 'SOS Bridge (Bottles) could not be installed')"
+    flatpak_install "$BOTTLES" || optional_fail "SOS Bridge" "$(_t 'SOS Bridge (Bottles) could not be installed')"
 fi
 
 # ---------------------------------------------------- Developer Tools (#126)
@@ -826,7 +819,7 @@ if [ "$devtools" -eq 1 ]; then
     fi
     if ! fp_installed "$CODE_EDITOR"; then
         step "$(_t 'Installing the code editor VSCodium')"
-        flatpak_install "$CODE_EDITOR" 1500 || optional_fail "Developer Tools" "$(_t 'the code editor VSCodium could not be installed')"
+        flatpak_install "$CODE_EDITOR" || optional_fail "Developer Tools" "$(_t 'the code editor VSCodium could not be installed')"
     fi
 fi
 
