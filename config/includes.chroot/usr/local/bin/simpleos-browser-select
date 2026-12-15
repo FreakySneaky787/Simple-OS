@@ -93,7 +93,9 @@ if ! installed "$id"; then
     echo "EXIT: $rc" >> "$feed"
     [ -n "$ppid" ] && wait "$ppid" 2>/dev/null
     if ! installed "$id"; then
-        if [ "$rc" -eq 126 ]; then
+        # pkexec: 126 = the password dialog was closed, 127 = not authorized / wrong password – like every other tool,
+        # "no password entered", not "could not be installed" (#214)
+        if [ "$rc" -eq 126 ] || [ "$rc" -eq 127 ]; then
             notify-send -i dialog-information "$(_t 'Browser Selector')" "$(printf "$(_t 'No password entered – %s was not installed.')" "$name")" 2>/dev/null
         else
             notify-send -u critical -i dialog-error "$(_t 'Browser Selector')" \

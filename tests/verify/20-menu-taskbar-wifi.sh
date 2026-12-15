@@ -268,6 +268,9 @@ bsel() { rm -rf "${S:?}"; mkdir -p "$S"; $ENV -i HOME="$bs/home" WT="$S" XDG_DAT
 brc=0; bsel PKEXEC_RC=126 || brc=$?
 check "Browser Selector: cancelled password without a plain message or still set as default (#83)" \
       "[ $brc -eq 1 ] && grep -q 'No password entered – Chromium was not installed' $S/notify && ! grep -q 'xdg-mime default' $S/xdgmime"
+brc=0; bsel PKEXEC_RC=127 || brc=$?
+check "Browser Selector: password refused (pkexec 127) reported as a failed installation (#214)" \
+      "[ $brc -eq 1 ] && grep -q 'No password entered – Chromium was not installed' $S/notify && ! grep -q 'could not be installed' $S/notify"
 brc=0; bsel || brc=$?
 check "Browser Selector: missing browser not installed through pkexec with the progress window (#83)" \
       "[ $brc -eq 0 ] && grep -qx '/usr/local/sbin/simpleos-system-setup --browser chromium' $S/pkexec &&
