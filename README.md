@@ -21,6 +21,8 @@ the change that the new checks must catch.
   the program list check can fail again, checks that repeated another one are gone.
 - `tools/verify-local.sh`: run the verify hook against the last build's system, optionally compared with another
   commit (`--baseline HEAD`) – see [DEVELOPING](docs/DEVELOPING.md).
+- #222: every test part starts with its own sandbox and runs on its own (`tools/verify-local.sh --part 35`, seconds);
+  all temporary files go to one folder that is removed; `--baseline` also reports checks that no longer run.
 - #197, #205: Python tools are loaded with `exec_module` (`load_module` is gone in Python 3.15); the hook uses the
   functions of `simpleos-system-setup` instead of cutting out line ranges.
 
@@ -34,7 +36,7 @@ for "is this the live session?" everywhere, the Setup Wizard follows `XDG_CONFIG
 **Shared shell code** (#205, #206, #219): Software Updates simulate apt once per check instead of up to six times
 (seconds on old hardware), with one rule for the update window and the root helper; one reader for
 `/etc/default/locale`; the network info asks for the public IP once per window; dead code for Debian versions before
-bookworm is gone.
+bookworm is gone; one copy of the screen-lock rules for the power tool and the sleep hook (#213).
 
 **Fixes**
 - #220 (*visible*): the search and the Control Center use the power menu's checks – no screen lock in the live
@@ -46,8 +48,7 @@ bookworm is gone.
 - #192 (*visible*): in the Apps launcher, "Dateien" / "files" / "fichiers" find the file manager, and Enter on text
   that matches no program opens the search with it instead of the error "Failed to execute" (a small Rofi patch).
 
-**Still to do:** the rest of #222 (each part in its own sandbox, faster), the
-other issues of the milestone, then a test ISO with tests in a VM and on real hardware.
+**Still to do:** the other issues of the milestone, then a test ISO with tests in a VM and on real hardware.
 </details>
 
 <p align="center"><img src="docs/sos-banner.png" alt="SOS – Simple Operating System. Keep it Simple." width="100%"></p>
