@@ -13,16 +13,23 @@
 #                             sound, its slider and menu closed again after a slow click. Clicks: tint2rc
 #                             (simpleos-taskbar-select --apply): left/right = this flyout, wheel/middle = simpleos-osd.
 #                             Tests: SIMPLEOS_VOLUME_ONCE=1 prints the line once and ends.
+#   simpleos-volume --outputs   the outputs, one per line: device<TAB>port<TAB>label<TAB>active (1/0) – Control Center
+#   simpleos-volume --switch DEVICE [PORT]
+#                             make it the default output, move playback along; no notification. Exit 0, 1 = not
+#                             selected, 2 = port not set (Control Center → Sound)
 # Robust like simpleos-wifi: no set -e, exit 0, errors as a notification, details in ~/.cache/simpleos-volume.log.
 # Talks to pipewire-pulse via pactl.
 
-# ---- taskbar icon (it runs for hours; it includes common.sh only for sos_panel_guard)
+# ---- taskbar icon (it runs for hours; from common.sh it needs sos_volume, sos_muted and sos_panel_guard). It
+# includes common.sh itself, before the rest of the tool does below ("." on a missing file would end dash)
 if [ "${1:-}" = --panel ]; then
+    [ -r /usr/local/lib/simpleos/common.sh ] || exit 0
+    . /usr/local/lib/simpleos/common.sh
     panel_line() {
         v= m=no
         if command -v pactl >/dev/null; then
-            v=$(LC_ALL=C pactl get-sink-volume @DEFAULT_SINK@ 2>/dev/null | sed -n 's/^[^/]*\/ *\([0-9]*\)%.*/\1/p' | head -n 1)
-            LC_ALL=C pactl get-sink-mute @DEFAULT_SINK@ 2>/dev/null | grep -q yes && m=yes
+            v=$(sos_volume)
+            sos_muted && m=yes
         fi
         # FontAwesome 4: volume-off U+F026, volume-down U+F027, volume-up U+F028
         if [ -z "$v" ] || [ "$m" = yes ] || [ "$v" -eq 0 ]; then
@@ -36,9 +43,7 @@ if [ "${1:-}" = --panel ]; then
         printf "<span font_desc='FontAwesome 12'%s>%s</span>\n" "$color" "$icon"
     }
     if [ "${SIMPLEOS_VOLUME_ONCE:-}" = 1 ]; then panel_line; exit 0; fi
-    # the indicator branch runs before the tool includes common.sh below: include it here ("." on a missing file would
-    # end dash – then without the watcher, as before 1.1.2)
-    [ -r /usr/local/lib/simpleos/common.sh ] && . /usr/local/lib/simpleos/common.sh && sos_panel_guard
+    sos_panel_guard
     last=
     while kill -0 "$PPID" 2>/dev/null; do
         line=$(panel_line)
@@ -80,26 +85,21 @@ sos_rofi_failed() {
 }
 
 command -v pactl >/dev/null || { sos_notify "$(_t 'Sound control is not available (pactl missing).')" critical; exit 0; }
-command -v rofi >/dev/null || { sos_log "rofi missing"; sos_rofi_failed; }
+case "${1:-}" in
+    --outputs|--switch) ;;     # for the Control Center, no menu
+    *) command -v rofi >/dev/null || { sos_log "rofi missing"; sos_rofi_failed; } ;;
+esac
 
-# Volume of the default output in percent (first channel)
-volume() {
-    LC_ALL=C pactl get-sink-volume @DEFAULT_SINK@ 2>/dev/null | sed -n 's/^[^/]*\/ *\([0-9]*\)%.*/\1/p' | head -n 1
-}
-muted() { LC_ALL=C pactl get-sink-mute @DEFAULT_SINK@ 2>/dev/null | grep -q 'yes'; }
+# Volume of the default output in percent, mute state: sos_volume, sos_muted (common.sh)
+volume() { sos_volume; }
+muted() { sos_muted; }
 set_volume() {
     pactl set-sink-mute @DEFAULT_SINK@ 0 >&2 2>&1
     pactl set-sink-volume @DEFAULT_SINK@ "$1" >&2 2>&1 || sos_notify "$(_t 'The volume could not be changed.')" critical
 }
-# ±10 % (the Fn keys step 5 %, simpleos-osd), never above 100 % (distorts otherwise) and never below 0 %
+# ±10 % (the Fn keys step 5 %, simpleos-osd); the rule (0–100 %, up keeps a value above 100 %) is sos_volume_step
 step_volume() {  # $1 = +10 | -10
-    old=$(volume); sos_is_num "$old" || old=0
-    v=$((old + $1))
-    [ "$v" -gt 100 ] && v=100
-    [ "$v" -lt 0 ] && v=0
-    # already above 100 % (e.g. set in pavucontrol): "Volume up" keeps it instead of lowering it to 100 %
-    [ "$1" -gt 0 ] && [ "$v" -lt "$old" ] && v=$old
-    set_volume "$v%"
+    sos_volume_step "$1" >/dev/null || sos_notify "$(_t 'The volume could not be changed.')" critical
 }
 # Outputs: "device<TAB>port<TAB>label<TAB>active(1/0)", one entry per port or per device
 # without ports; unavailable ports (headphones not plugged in) are missing
@@ -130,15 +130,32 @@ outputs() {
         }
         END { flush() }'
 }
-switch_output() {
-    pactl set-default-sink "$1" >&2 2>&1 || { sos_notify "$(_t 'This output could not be selected.')" critical; return; }
-    [ -n "$2" ] && { pactl set-sink-port "$1" "$2" >&2 2>&1 || sos_notify "$(_t 'This output could not be selected.')" critical; }
-    # Move running playback (browser, music) along
+# Output $1 (device), port $2 (or empty) becomes the default, running playback (browser, music) moves along.
+# 0 = done, 1 = the device could not be selected (nothing changed), 2 = the port could not be set (the rest done)
+move_output() {
+    pactl set-default-sink "$1" >&2 2>&1 || return 1
+    _rc=0
+    [ -n "$2" ] && { pactl set-sink-port "$1" "$2" >&2 2>&1 || _rc=2; }
     pactl list short sink-inputs 2>/dev/null | cut -f1 | while read -r id; do
         sos_is_num "$id" && pactl move-sink-input "$id" "$1" >&2 2>&1
     done
+    return $_rc
+}
+switch_output() {  # $3 = label for the notification
+    move_output "$1" "$2"
+    case $? in
+        1) sos_notify "$(_t 'This output could not be selected.')" critical; return ;;
+        2) sos_notify "$(_t 'This output could not be selected.')" critical ;;
+    esac
     sos_notify "$(printf "$(_t 'Sound now plays on %s.')" "$3")" low
 }
+
+# For the Control Center (#212: it had its own copy of both): the outputs as above, and switching without a
+# notification (the page shows it) – exit code of move_output
+case "${1:-}" in
+    --outputs) outputs; exit 0 ;;
+    --switch)  move_output "${2:-}" "${3:-}"; exit $? ;;
+esac
 
 # FontAwesome 4: volume-up U+F028, volume-down U+F027, volume-off U+F026, sliders U+F1DE, check U+F00C,
 # headphones U+F025, cog U+F013, arrow-left U+F060

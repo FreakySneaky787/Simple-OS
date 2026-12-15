@@ -19,6 +19,8 @@ assert o == [('alsa_output.pci.analog-stereo', 'analog-output-speaker', 'Built-i
              ('alsa_output.pci.analog-stereo', 'analog-output-headphones', 'Built-in Audio – Headphones', False),
              ('alsa_output.pci.hdmi-stereo', 'hdmi-output-0', 'HDMI Audio', False)], o
 assert c.volume() == 50 and not c.muted()\""
+check "Control Center: reads the sound outputs itself instead of through simpleos-volume --outputs (#212)" \
+      "! grep -q '\"list\", \"sinks\"' $CC && grep -q 'VOLUME, \"--outputs\"' $CC && grep -q 'VOLUME, \"--switch\"' $CC"
 check "Control Center: switch output" "ccpy python3 -c \"$CCL; assert c.switch_output('alsa_output.pci.hdmi-stereo', 'hdmi-output-0')\" &&
       grep -qx 'pactl move-sink-input 13 alsa_output.pci.hdmi-stereo' $S/pactl"
 check "Control Center: screens read incorrectly" "ccpy XR=dual python3 -c \"$CCL

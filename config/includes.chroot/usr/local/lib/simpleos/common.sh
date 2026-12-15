@@ -65,6 +65,22 @@ sos_panel_guard() {
         { xprop -root -spy _SIMPLEOS_PANEL >/dev/null 2>&1; kill 0; } &
     fi
 }
+# Sound (#212: parsed in three tools before): volume of the default output in percent (first channel), its mute
+# state, and one step with the one rule – never above 100 % (distorts otherwise), never below 0 %, and "up" keeps a
+# value already above 100 % (set in pavucontrol) instead of lowering it. sos_volume_step ±N unmutes, prints the new
+# value (the caller needs not ask pactl again) and sets it; exit code that of pactl.
+sos_volume() { LC_ALL=C pactl get-sink-volume @DEFAULT_SINK@ 2>/dev/null | sed -n 's/^[^/]*\/ *\([0-9]*\)%.*/\1/p' | head -n 1; }
+sos_muted() { LC_ALL=C pactl get-sink-mute @DEFAULT_SINK@ 2>/dev/null | grep -q yes; }
+sos_volume_step() {
+    _sos_old=$(sos_volume); sos_is_num "$_sos_old" || _sos_old=0
+    _sos_v=$((_sos_old + $1))
+    [ "$_sos_v" -gt 100 ] && _sos_v=100
+    [ "$_sos_v" -lt 0 ] && _sos_v=0
+    [ "$1" -gt 0 ] && [ "$_sos_v" -lt "$_sos_old" ] && _sos_v=$_sos_old
+    pactl set-sink-mute @DEFAULT_SINK@ 0 >&2 2>&1
+    echo "$_sos_v"
+    pactl set-sink-volume @DEFAULT_SINK@ "$_sos_v%" >&2 2>&1
+}
 # sos_notify "text" [low|normal|critical]
 # Category x-simpleos: the dunst battery filter (simpleos-dunst) lets our own notifications like "Power" through
 sos_notify() {

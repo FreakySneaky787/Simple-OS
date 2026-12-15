@@ -127,58 +127,23 @@ def set_mute(on, kind="sink"):
     return _c("pactl", f"set-{kind}-mute", f"@DEFAULT_{kind.upper()}@", "1" if on else "0").returncode == 0
 
 
+VOLUME = "/usr/local/bin/simpleos-volume"
+
+
 def outputs():
-    """[(sink, port, label, active)] – one entry per available port (headphones only when plugged in)."""
-    default = _c("pactl", "get-default-sink").stdout.strip()
-    result, cur = [], None
-
-    def flush():
-        if not cur:
-            return
-        ports = cur["ports"]
-        if not ports:
-            result.append((cur["name"], "", cur["desc"], cur["name"] == default))
-        for port, pdesc in ports:
-            label = f"{cur['desc']} – {pdesc}" if len(ports) > 1 else cur["desc"]
-            active = cur["name"] == default and (cur["active"] == port or len(ports) == 1)
-            result.append((cur["name"], port, label, active))
-
-    inports = False
-    for line in _c("pactl", "list", "sinks").stdout.splitlines():
-        if line.startswith("Sink #"):
-            flush()
-            cur, inports = {"name": "", "desc": "", "ports": [], "active": ""}, False
-        elif cur is None:
-            continue
-        elif line.startswith("\tName: "):
-            cur["name"] = line[7:]
-        elif line.startswith("\tDescription: "):
-            cur["desc"] = line[14:]
-        elif line.startswith("\tPorts:"):
-            inports = True
-        elif line.startswith("\tActive Port: "):
-            cur["active"], inports = line[14:], False
-        elif line.startswith("\t") and not line.startswith("\t\t"):
-            inports = False
-        elif inports and line.startswith("\t\t") and not line.startswith("\t\t\t"):
-            if "not available" in line:
-                continue
-            port, _, rest = line[2:].partition(": ")
-            cur["ports"].append((port, re.sub(r" \((type|priority):.*$", "", rest)))
-    flush()
+    """[(sink, port, label, active)] – one entry per available port (headphones only when plugged in). The parser of
+    the sound flyout (simpleos-volume --outputs), not a copy of it (#212)."""
+    result = []
+    for line in cmd(VOLUME, "--outputs").stdout.splitlines():
+        f = line.split("\t")
+        if len(f) == 4 and f[0]:
+            result.append((f[0], f[1], f[2], f[3] == "1"))
     return result
 
 
 def switch_output(sink, port):
-    if _c("pactl", "set-default-sink", sink).returncode != 0:
-        return False
-    if port:
-        _c("pactl", "set-sink-port", sink, port)
-    for line in _c("pactl", "list", "short", "sink-inputs").stdout.splitlines():
-        sid = line.split("\t", 1)[0]
-        if sid.isdigit():
-            _c("pactl", "move-sink-input", sid, sink)
-    return True
+    """Default output + running playback along, like the flyout (False: the device could not be selected)."""
+    return cmd(VOLUME, "--switch", sink, port).returncode in (0, 2)
 
 
 # ------------------------------------------------------------------ Display (xrandr, like simpleos-display)

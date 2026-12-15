@@ -324,6 +324,8 @@ printf '#!/bin/sh\necho "busctl $*" >> "$WT/busctl"\nexit ${BUS_RC:-0}\n' > "$wt
 chmod 0755 "$wt/mock/pactl" "$wt/mock/busctl"
 hcase "$OSD volume up" "volume +5 % with a bar" "" "" "" \
     '[ "$(cat $S/vol)" = 55 ] && grep -q "x-dunst-stack-tag:simpleos-osd" $S/notify && grep -q "int:value:55 Volume 55%" $S/notify && grep -q -- "-c x-simpleos-osd" $S/notify'
+check "simpleos-osd: a volume key press asks pactl more often than needed (#212: shows the value it set)" \
+      "[ \$(grep -c . $S/pactl) -eq 3 ] && grep -qx 'pactl get-sink-volume @DEFAULT_SINK@' $S/pactl && ! grep -q 'get-sink-mute' $S/pactl"
 check "simpleos-osd: volume above 100 %" \
       "rm -rf $S; mkdir -p $S; echo 98 > $S/vol; $ENV -i HOME=$wt/home WT=$S PATH=$wt/mock:$wt/sys $wt/sys/sh $OSD volume up >/dev/null 2>&1; [ \"\$(cat $S/vol)\" = 100 ]"
 check "simpleos-osd: 'louder' lowers a volume above 100 % to 100 %" \
