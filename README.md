@@ -38,12 +38,19 @@ for "is this the live session?" everywhere, the Setup Wizard follows `XDG_CONFIG
 `/etc/default/locale`; the network info asks for the public IP once per window; dead code for Debian versions before
 bookworm is gone; one copy of the screen-lock rules for the power tool and the sleep hook (#213).
 
+**One copy instead of several** (#203, #204, #212, #214): one way to open, feed and close the progress window
+(7 tools); one list of failure causes – no space, no internet, no password – for the five tools that install software;
+sound and Bluetooth read once in the menus and the Control Center (a volume key press starts `pactl` 3 times instead of
+5, the Bluetooth menu asks each device once instead of up to three times); one live-session test and one
+"end with the session" watcher for the taskbar icons in the shell tools.
+
 **Fixes**
 - #220 (*visible*): the search and the Control Center use the power menu's checks – no screen lock in the live
   session, a question before restarting while the installer runs or someone else is signed in.
 - #195: no more CSS error message from every GTK app (the accent colors).
 - #196: the Setup Wizard's buttons are greyed out while it installs.
 - #206: English texts in the shell tools without one `gettext` process each (300 texts: 355 ms → 24 ms).
+- #214: closing the password dialog of the Browser Selector reports "no password entered", not a failed installation.
 - #210: Control Center → Display names the screens the same way in German and French as in English.
 - #192 (*visible*): in the Apps launcher, "Dateien" / "files" / "fichiers" find the file manager, and Enter on text
   that matches no program opens the search with it instead of the error "Failed to execute" (a small Rofi patch).
