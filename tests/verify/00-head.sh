@@ -8,6 +8,11 @@ PYLOAD="import sys, importlib.util as _u, importlib.machinery as _m; load = lamb
 # The functions of simpleos-system-setup for tests (#197): ". $SETUPLIB" sources the script with SIMPLEOS_SETUP_LIB=1
 # (functions only, no action) instead of cutting line ranges out of it. Keeps the caller's PATH (mocks) and "set +u",
 # English texts; the files it would write on this system stay untouched – a test sets its own.
+# Every temporary file and folder of the hook lies under one folder, removed at the end (#222: before, ~55 were
+# left behind in /tmp)
+VERIFY_TMP=$(mktemp -d /tmp/simpleos-verify.XXXXXX)
+MKTEMP_BIN=$(command -v mktemp)   # the program: "command -v mktemp" names the function below from here on
+mktemp() { "$MKTEMP_BIN" -p "$VERIFY_TMP" "$@"; }
 SETUPLIB=$(mktemp)
 cat > "$SETUPLIB" <<'SLIB'
 _sl_path=$PATH
@@ -21,7 +26,7 @@ sos_locale_var() { (. /usr/local/lib/simpleos/i18n.sh && sos_locale_var "$@"); }
 SLIB
 # set -e ends the hook at any failing command outside check() – without a word in build.log (1.2.2: twice). Say so.
 verify_done=0
-trap 'rc=$?; [ "$verify_done" = 1 ] || echo "SIMPLEOS VERIFY FAILED: the hook stopped early (exit $rc) – a command outside check() failed; run it with sh -x to find it" >&2' EXIT
+trap 'rc=$?; [ "$verify_done" = 1 ] || echo "SIMPLEOS VERIFY FAILED: the hook stopped early (exit $rc) – a command outside check() failed; run it with sh -x to find it" >&2; rm -rf "$VERIFY_TMP"' EXIT
 
 for f in /usr/local/bin/simpleos-powermenu /usr/local/bin/simpleos-screenshot /usr/local/bin/simpleos-keybindings \
          /usr/local/bin/simpleos-help /usr/local/bin/simpleos-update /usr/local/bin/simpleos-usb-notify \

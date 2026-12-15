@@ -299,61 +299,9 @@ check "helper --locale: /etc/default/locale changed although the locales could n
       "! LR_FAIL=1 lrun --locale de_CH.UTF-8 && grep -qx 'LANGUAGE=en_US:en' $LR/locale && ! ls $LR/locale.?* >/dev/null 2>&1"
 rm -rf "${LR:?}"
 
-# Click paths with the same dummies as above (+ power, apt, pkexec, file manager); every case: exit 0.
-# NOTIFY_ACTION = clicked button of a notification (empty = dismissed), UPDATES = number of updates,
-# PKEXEC_RC / POWER_RC = exit code of pkexec or systemctl/loginctl. Results in $S: power, pkexec, opened
-cat > "$wt/mock/notify-send" <<'MOCK'
-#!/bin/sh
-echo "$*" >> "$WT/notify"
-case " $* " in *" -A "*)
-    [ -d "/tmp/simpleos-update.$(id -u).lock" ] && echo "$*" >> "$WT/lockheld"
-    [ -n "$NOTIFY_ACTION" ] && echo "$NOTIFY_ACTION" ;;
-esac
-exit 0
-MOCK
-for m in systemctl loginctl; do
-    # NOASK_RC: the answer without a password prompt (--no-ask-password, simpleos-power --restart, #167)
-    printf '#!/bin/sh\necho "%s $*" >> "$WT/power"\ncase "$1" in --no-ask-password) exit ${NOASK_RC:-${POWER_RC:-0}} ;; esac\nexit ${POWER_RC:-0}\n' "$m" > "$wt/mock/$m"
-done
-printf '#!/bin/sh\necho "dm-tool $*" >> "$WT/power"\n' > "$wt/mock/dm-tool"
-printf '#!/bin/sh\necho "openbox $*" >> "$WT/power"\n' > "$wt/mock/openbox"
-printf '#!/bin/sh\necho "$*" >> "$WT/pkexec"\n[ -n "$PKEXEC_OUT" ] && echo "$PKEXEC_OUT" | tr _ " "\n[ -n "$PKEXEC_ERR" ] && echo "$PKEXEC_ERR" | tr _ " " >&2\nexit ${PKEXEC_RC:-0}\n' > "$wt/mock/pkexec"
-printf '#!/bin/sh\necho "thunar $*" > "$WT/opened"\n' > "$wt/mock/thunar"
-printf '#!/bin/sh\necho "xdg-open $*" > "$WT/opened"\n' > "$wt/mock/xdg-open"
-# apt-get -s: UPDATES packages with a new version (+ a new kernel package that does not count); NEEDREMOVE=1: one
-# more update would only work by removing a package -> does not count (the helper does not install it)
-cat > "$wt/mock/apt-get" <<'MOCK'
-#!/bin/sh
-case "$*" in "-s full-upgrade"|"-s upgrade --with-new-pkgs") ;; *) exit 0 ;; esac
-[ "$APTFAIL" = 1 ] && { echo "E: Unmet dependencies. Try 'apt --fix-broken install'" >&2; exit 100; }
-i=0
-for p in firefox-esr libc6 openssl tzdata linux-image-amd64 curl; do
-    [ "$i" -lt "${UPDATES:-0}" ] || break
-    echo "Inst $p [1.0] (1.1 Debian-Security:12/stable-security [amd64])"
-    i=$((i + 1))
-done
-[ "${UPDATES:-0}" -gt 0 ] && echo "Inst linux-image-6.12.57+deb12-amd64 (6.12.57 Debian Backports [amd64])"
-[ "$NEWEDITION" = 1 ] && echo "Inst simpleos [1.0.7] (1.1+20261107120000 Simple OS:./ [all])"
-if [ "$*" = "-s full-upgrade" ] && [ "$NEEDREMOVE" = 1 ]; then
-    echo "Inst firmware-misc-nonfree [1] (2 Debian Backports [all])"; echo "Remv firmware-old [1]"
-fi
-exit 0
-MOCK
-chmod 0755 "$wt/mock/"*
-for t in id tr date; do [ -e "$wt/sys/$t" ] || ln -s "$(command -v $t)" "$wt/sys/$t"; done
-# hcase "script arguments…" description "missing dummies" "variables" "PICKS" "condition (in $S)"
-hcase() {
-    rm -rf "${wt:?}/run" "${S:?}"
-    mkdir -p "$wt/run" "$S"
-    for m in "$wt/mock/"*; do
-        case " $3 " in *" ${m##*/} "*) ;; *) ln -s "$m" "$wt/run/" ;; esac
-    done
-    rc=0
-    # shellcheck disable=SC2086
-    $ENV -i HOME="$wt/home" WT="$S" PATH="$wt/run:$wt/sys${HPY:+:$wt/py}" $4 PICKS="$5" "$wt/sys/sh" $1 >"$S/out" 2>&1 || rc=$?
-    check "${1%% *} [$2]: exit code $rc instead of 0" "[ $rc -eq 0 ]"
-    check "${1%% *} [$2]" "$6"
-}
+# Click paths with the same dummies as above + power, apt, pkexec, file manager (helper_mocks, 01-sandbox.sh); every
+# case: exit 0
+helper_mocks
 P=/usr/local/bin/simpleos-powermenu
 hcase "$P" "menu" "" "" "-" \
     '[ "$(row 0 1)" = "Lock" ] && [ "$(row 0 2)" = "Sleep" ] && [ "$(row 0 3)" = "Restart" ] &&

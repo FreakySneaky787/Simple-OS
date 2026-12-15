@@ -25,7 +25,6 @@ exit 0
 MOCK
 printf '#!/bin/sh\ntouch "$WT/pavucontrol"\n' > "$wt/mock/pavucontrol"
 chmod 0755 "$wt/mock/pactl" "$wt/mock/pavucontrol"
-waitfor() { for _ in 1 2 3 4 5 6 7 8 9 10; do [ -e "$1" ] && return 0; sleep 0.2; done; return 1; }
 VOL=/usr/local/bin/simpleos-volume
 for f in $VOL /usr/local/bin/simpleos-display /usr/local/bin/simpleos-screenshot /usr/local/bin/simpleos-dunst; do
     check "$f: syntax error (dash)" "sh -n $f"
