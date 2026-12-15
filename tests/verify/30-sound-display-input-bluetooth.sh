@@ -184,6 +184,8 @@ hcase "$IN --status" "no xinput -> no device, no error" "xinput" "" "" '[ "$(cat
 mouse=no" ]'
 # #98: a keyboard plugged in later typed with the system layout (/etc/default/keyboard), not the account's
 printf '#!/bin/sh\necho "UDEV  [12.3] remove   /devices/usb1/input/input19 (input)"\necho "UDEV  [12.4] add      /devices/usb1/input/input20 (input)"\n' > "$wt/mock/udevadm"
+# #215: the device's own nodes (event, mouse) do not run it again
+printf 'echo "UDEV  [12.5] add      /devices/usb1/input/input20/event7 (input)"\necho "UDEV  [12.5] add      /devices/usb1/input/input20/mouse2 (input)"\n' >> "$wt/mock/udevadm"
 printf '#!/bin/sh\necho "simpleos-keyboard-setup $*" >> "$WT/kbd"\n' > "$wt/mock/simpleos-keyboard-setup"
 chmod 0755 "$wt/mock/udevadm" "$wt/mock/simpleos-keyboard-setup"
 hcase "$IN --watch" "a device plugged in later: settings and the account's keyboard layout again (#98)" "" "" "" \
