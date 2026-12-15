@@ -333,7 +333,7 @@ for home in /etc/skel /home/simple; do
     for kv in DESKTOP=Desktop DOWNLOAD=Downloads DOCUMENTS=Documents MUSIC=Music PICTURES=Pictures VIDEOS=Videos TEMPLATES=Templates; do
         check "user-dirs.dirs: XDG_${kv%%=*}_DIR missing in $home" "grep -qx 'XDG_${kv%%=*}_DIR=\"\$HOME/${kv#*=}\"' '$home/.config/user-dirs.dirs'"
     done
-    check "autostart: sidebar without standard folders in $home" "grep -qx '/usr/local/lib/simpleos/home-folders' '$home/.config/openbox/autostart'"
+    check "autostart: sidebar without standard folders in $home" "grep -q '^[^#]*/usr/local/lib/simpleos/home-folders\$' '$home/.config/openbox/autostart'"
     check "bookmarks with a placeholder path in $home (GTK needs the real home path)" "[ ! -e '$home/.config/gtk-3.0/bookmarks' ]"
 done
 uh=$(mktemp -d)

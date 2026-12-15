@@ -399,6 +399,15 @@ printf '<openbox_menu>\n  <menu id="root-menu" label="Simple OS">\n    <item lab
 check "Translations: the Openbox menu is not translated (menu-lang)" \
       "env -i LANGUAGE=de PATH=/usr/bin:/bin /usr/local/lib/simpleos/menu-lang $mlt/menu.xml && grep -q 'label=\"Dateien\"' $mlt/menu-simpleos.xml &&
        grep -q 'label=\"Neuigkeiten\"' $mlt/menu-simpleos.xml && python3 -c 'import sys, xml.dom.minidom as m; m.parse(sys.argv[1])' $mlt/menu-simpleos.xml"
+# #209: the sign-in snippet runs menu-lang only when something changed – the menu, a translation or the language
+ML83=/etc/X11/Xsession.d/83simpleos-menu-lang
+mlh=$(mktemp -d); mkdir -p "$mlh/.config/openbox"; cp "$mlt/menu.xml" "$mlh/.config/openbox/menu.xml"
+ml83() { env -i HOME="$mlh" LANGUAGE="$1" PATH=/usr/bin:/bin sh -c ". $ML83"; stat -c %Y.%y "$mlh/.config/openbox/menu-simpleos.xml"; }
+check "Sign-in: the Openbox menu is translated again although nothing changed, or not after a change (#209)" \
+      "a=\$(ml83 de) && grep -q 'label=\"Dateien\"' $mlh/.config/openbox/menu-simpleos.xml && sleep 0.05 && [ \"\$(ml83 de)\" = \"\$a\" ] &&
+       b=\$(ml83 fr) && [ \"\$b\" != \"\$a\" ] && grep -q 'label=\"Fichiers\"' $mlh/.config/openbox/menu-simpleos.xml &&
+       sleep 0.05 && touch $mlh/.config/openbox/menu.xml && [ \"\$(ml83 fr)\" != \"\$b\" ]"
+rm -rf "${mlh:?}"
 rm -rf "${mlt:?}"
 for home in /etc/skel /home/simple; do
     check "Translations: rc.xml does not load the translated menu first in $home" \
