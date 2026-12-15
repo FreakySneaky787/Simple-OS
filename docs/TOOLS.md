@@ -141,7 +141,8 @@ What each of Simple OS's own tools does and how (the developer overview: [DEVELO
   Icons + text/Icons only), look (Dark, Dark transparent, Match theme), network/clock display on/off.
   State in `~/.config/simpleos/taskbar`; changes only the affected lines in `tint2rc` and reloads tint2 with
   SIGUSR1. Directly: `--set position=top`, `--apply` (calls `simpleos-theme` itself for "Match theme").
-- Keyboard shortcut overview: `simpleos-help`, Super+H or Super+Shift+? (grouped, typing filters).
+- Keyboard shortcut overview: `simpleos-help`, Super+H or Super+Shift+? (grouped, typing filters). `simpleos-keybindings`
+  is an older name for it, kept for typing in a terminal (#219).
 - USB: `udiskie` (autostart) mounts sticks and drives automatically; `simpleos-usb-notify` reports
   "'STICK' is ready – Click to see your files" (left click = Open → Thunar), "can now be removed safely" and
   errors in plain language. A tray icon for ejecting is shown only while a drive is plugged in. pcmanfm autorun
@@ -291,7 +292,8 @@ What each of Simple OS's own tools does and how (the developer overview: [DEVELO
   up to 3 attempts. No `set -e`, every path ends with exit 0; technical details in `~/.cache/simpleos-wifi.log`.
   The verify hook simulates all click paths (cable, Wi-Fi, offline, missing GUI tools) under dash.
   Additionally `nm-applet` in the tray (left click = Wi-Fi list).
-- `simpleos-setup` – short name for the Setup Wizard (`simpleos-welcome-wizard`).
+- `simpleos-setup` – short name for the Setup Wizard (`simpleos-welcome-wizard`), for typing in a terminal; nothing in
+  Simple OS calls it (kept on purpose, #219).
 - **Control Center → Users** (#68, 1.2): the people's accounts with picture and type; add (full name, a suggested
   user name, password, Standard user or Administrator = group `sudo`), delete (keep or delete the home folder), full
   name, picture, password, account type, sign in automatically, switch user (`dm-tool switch-to-greeter`, also in the

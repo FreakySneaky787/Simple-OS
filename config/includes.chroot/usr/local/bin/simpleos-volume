@@ -199,7 +199,7 @@ if [ "${1:-}" = --rofi ]; then
         set)      sos_is_num "$arg1" && set_volume "$arg1%" ;;
         output)
             label=$(outputs | awk -F'\t' -v s="$arg1" -v p="$arg2" '$1 == s && $2 == p { print $3; exit }')
-            switch_output "$arg1" "$arg2" "${label:-the selected output}" ;;
+            switch_output "$arg1" "$arg2" "${label:-$(_t 'the selected output')}" ;;
         advanced) advanced ;;    # pavucontrol in the background, no rows -> Rofi closes
     esac
     main_rows

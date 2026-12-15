@@ -55,7 +55,7 @@ trap 'rm -f "$TSOUT" "$TSOUT.rc"' EXIT
 
 step() { echo "STEP: $*"; }
 die() { echo "simpleos-backup-helper: $*" >&2; exit "${2:-1}"; }
-usage() { die "$(_t 'Usage: --list | --create TEXT | --restore NAME | --delete NAME | --check NAME | --auto on|off|status | --before-update')" 2; }
+usage() { die "$(_t 'Usage: --list | --create TEXT | --restore NAME | --delete NAME | --check NAME | --auto on|off|status | --before-update | --setup | --space')" 2; }
 
 [ "$(id -u)" -eq 0 ] || [ -n "$ROOT" ] || die "$(_t 'must run as root (pkexec)')"
 live() { [ -x /usr/local/bin/simpleos-live ] && /usr/local/bin/simpleos-live --check; }
@@ -251,7 +251,7 @@ create_point() {  # $1 description -> 0 only if there really is a new point in t
     return "$rc"
 }
 precheck() {  # before creating: live, target device, minimum space
-    live && { echo "Live-Session" >&2; return 4; }
+    live && { echo "Live session" >&2; return 4; }
     ensure_config || return $?
     report=$(space_report) || { printf '%s\n' "$report"; return 6; }
     return 0
@@ -261,12 +261,12 @@ case "${1:-}" in
     --space)
         [ $# -eq 1 ] || usage
         need_ts
-        live && die "$(_t 'Live-Session')" 4
+        live && die "$(_t 'Live session')" 4
         ensure_config || exit $?
         space_report; exit $? ;;
     --setup)
         [ $# -eq 1 ] || usage
-        live && die "$(_t 'Live-Session')" 4
+        live && die "$(_t 'Live session')" 4
         ensure_config || exit $? ;;
     --list)
         [ $# -eq 1 ] || usage
@@ -284,7 +284,7 @@ case "${1:-}" in
         step "$(_t 'Done')" ;;
     --restore)
         [ $# -eq 2 ] && valid_name "$2" || usage
-        live && die "$(_t 'Live-Session')" 4
+        live && die "$(_t 'Live session')" 4
         need_ts
         ensure_config || exit $?
         exists "$2" || die "$(printf "$(_t 'point %s not found')" "$2")"
