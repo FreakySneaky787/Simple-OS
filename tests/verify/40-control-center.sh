@@ -56,6 +56,23 @@ assert c.bt_subtitle('Headphones', True, 80) == 'Headphones · Connected · Batt
 assert [x[1] for x in c.bt_scan(1)] == ['Xbox Controller']\""
 check "Control Center: reads Bluetooth devices itself instead of through simpleos-bluetooth (#212)" \
       "! grep -q '\"info\", mac' $CC && ! grep -q 'busctl' $CC && grep -q 'BLUETOOTH, \"--devices\"' $CC && grep -q 'BLUETOOTH, \"--pair\"' $CC"
+# #201: one tool call per page instead of two or three – the values come from one answer
+check "Control Center: power/clock/wallpaper values read from the one answer wrongly (#201)" "python3 -c \"$CCL
+p = {'screen_off': '5', 'lock': 'off', 'charge_limit': 'on'}
+assert (c.screen_off(p), c.lock_idle(p), c.charge_limit(p)) == (5, False, 'on')
+assert (c.screen_off({}), c.lock_idle({}), c.charge_limit({})) == (10, True, 'unsupported')
+d = {'Timezone': 'Europe/Zurich', 'NTP': 'yes', 'CanNTP': 'yes', 'NTPSynchronized': 'no', 'LocalRTC': 'yes'}
+assert c.clock_info(d) == ('Europe/Zurich', True, True, False) and c.local_rtc(d) and not c.local_rtc({'LocalRTC': 'no'})
+assert c.dynamic_wallpaper_on('on\ntheme=off') and not c.dynamic_theme_on('on\ntheme=off') and c.dynamic_theme_on('off\ntheme=on')\""
+# #201: mimeapps/defaults files are read once – but again as soon as one changes (same size, new content too)
+check "Control Center: the cached default apps miss a change of mimeapps.list (#201)" "python3 -c \"$CCL
+import os, tempfile, time
+f = tempfile.mkstemp(dir='$wt')[1]
+open(f, 'w').write('[Default Applications]\nimage/png=aaa.desktop\n')
+assert c.read_defaults(f)['image/png'] == 'aaa.desktop' and c.read_defaults(f) is not c.read_defaults(f)
+time.sleep(0.01); open(f, 'w').write('[Default Applications]\nimage/png=bbb.desktop\n')
+assert c.read_defaults(f)['image/png'] == 'bbb.desktop', c.read_defaults(f)
+os.unlink(f); assert c.read_defaults(f) == {}\""
 check "Control Center: wrong without a Bluetooth adapter" "ccpy BT=none python3 -c \"$CCL; assert c.bt_state() == (False, False)\""
 # Control Center → Language & Region (#42): names from iso-codes + glibc, the system's language and formats, the example
 LRF=$(mktemp)

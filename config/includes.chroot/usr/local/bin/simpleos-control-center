@@ -377,15 +377,19 @@ def current_wallpaper():
         return ""
 
 
-def screen_off():
-    m = re.search(r"screen_off=(\d+)", cmd("simpleos-power", "--get").stdout)
-    return int(m.group(1)) if m else 10
+def power_settings():
+    """simpleos-power --get once (screen_off, lock, charge_limit) – the Power page asked it three times (#201)"""
+    return dict(l.split("=", 1) for l in cmd("simpleos-power", "--get").stdout.splitlines() if "=" in l)
 
 
-def charge_limit():
+def screen_off(p=None):
+    v = (p if p is not None else power_settings()).get("screen_off", "")
+    return int(v) if v.isdigit() else 10
+
+
+def charge_limit(p=None):
     """on | off | unsupported (battery protection via simpleos-power)"""
-    m = re.search(r"charge_limit=(\w+)", cmd("simpleos-power", "--get").stdout)
-    return m.group(1) if m else "unsupported"
+    return (p if p is not None else power_settings()).get("charge_limit") or "unsupported"
 
 
 def brightness_get():
@@ -394,9 +398,9 @@ def brightness_get():
     return int(out) if out.isdigit() else None
 
 
-def lock_idle():
-    """True if the screen locks when it turns off (simpleos-power --lock)"""
-    return cmd("simpleos-power", "--lock", "status").stdout.strip() != "off"
+def lock_idle(p=None):
+    """True if the screen locks when it turns off (simpleos-power --lock; "lock=" of --get)"""
+    return (p if p is not None else power_settings()).get("lock", "").strip() != "off"
 
 
 def power_profile():
@@ -438,10 +442,16 @@ def input_status():
     return dict(l.split("=", 1) for l in out.splitlines() if "=" in l)
 
 
-def clock_info():
+def clock_show():
+    """timedatectl show once for the page (#201: two calls before) – with the hardware clock's LocalRTC"""
+    out = _c("timedatectl", "show", "-p", "Timezone", "-p", "NTP", "-p", "CanNTP", "-p", "NTPSynchronized",
+             "-p", "LocalRTC").stdout
+    return dict(l.split("=", 1) for l in out.splitlines() if "=" in l)
+
+
+def clock_info(d=None):
     """(time zone, automatic time on, can use NTP, clock synchronized) via timedatectl"""
-    out = _c("timedatectl", "show", "-p", "Timezone", "-p", "NTP", "-p", "CanNTP", "-p", "NTPSynchronized").stdout
-    d = dict(l.split("=", 1) for l in out.splitlines() if "=" in l)
+    d = d if d is not None else clock_show()
     return d.get("Timezone", ""), d.get("NTP") == "yes", d.get("CanNTP", "yes") == "yes", d.get("NTPSynchronized") == "yes"
 
 
@@ -476,9 +486,9 @@ def windows_present():
     return any(c.get("fstype") == "ntfs" for d in disks if internal(d) for c in d.get("children") or [])
 
 
-def local_rtc():
+def local_rtc(d=None):
     """True if the hardware clock runs in local time (like Windows) instead of UTC"""
-    return _c("timedatectl", "show", "-p", "LocalRTC", "--value").stdout.strip() == "yes"
+    return (d if d is not None else clock_show()).get("LocalRTC", "").strip() == "yes"
 
 
 def timedatectl_cancelled(res):
@@ -527,7 +537,19 @@ def iso_names(file, key, codes):
     return names
 
 
+_LOCALES = {}
+
+
 def locales():
+    """Cached per process (#201: every visit of the page read ~300 glibc locale files and the iso-codes again); the
+    key is the files it reads, so a test that points them elsewhere gets its own answer"""
+    key = (str(SUPPORTED), str(I18N_LOCALES))
+    if key not in _LOCALES:
+        _LOCALES[key] = _read_locales()
+    return _LOCALES[key]
+
+
+def _read_locales():
     """{locale: (language, region)} – every UTF-8 locale Debian knows (SUPPORTED). English names from iso-codes ("German",
     "Switzerland"), the language's own name from glibc's locale source (lang_name "Deutsch") after it: "German – Deutsch".
     All locales of one language code share the same language name (one entry in the list, the countries below)."""
@@ -601,12 +623,17 @@ def dnd_no_effects():
     return cmd("simpleos-dnd", "--no-effects", "status").stdout.strip() == "on"
 
 
-def dynamic_wallpaper_on():
-    return cmd("simpleos-wallpaper-schedule", "--status").stdout.split("\n")[0].strip() == "on"
+def wallpaper_schedule():
+    """simpleos-wallpaper-schedule --status once for the page (#201: twice before, each runs the night light's)"""
+    return cmd("simpleos-wallpaper-schedule", "--status").stdout
 
 
-def dynamic_theme_on():
-    return "theme=on" in cmd("simpleos-wallpaper-schedule", "--status").stdout.split()
+def dynamic_wallpaper_on(st=None):
+    return (st if st is not None else wallpaper_schedule()).split("\n")[0].strip() == "on"
+
+
+def dynamic_theme_on(st=None):
+    return "theme=on" in (st if st is not None else wallpaper_schedule()).split()
 
 
 def disk_usage(path="/"):
@@ -712,8 +739,23 @@ SYSTEM_MIMEAPPS = os.environ.get("SIMPLEOS_SYSTEM_MIMEAPPS", "/etc/xdg/mimeapps.
 CHOOSE = "simpleos-choose"   # combo id of "Choose an app…" (desktop ids end in .desktop)
 
 
+_DEFAULTS = {}
+
+
 def read_defaults(path):
-    """{mime: desktop id} of the [Default Applications] group of a mimeapps.list/defaults.list"""
+    """{mime: desktop id} of the [Default Applications] group of a mimeapps.list/defaults.list. Read again only when
+    the file changed (#201: the Apps page read the three files once per group, ~30 reads per visit)"""
+    try:
+        st = os.stat(path)
+    except OSError:
+        return {}
+    key = (str(path), st.st_mtime_ns, st.st_size)
+    if key not in _DEFAULTS:
+        _DEFAULTS[key] = _parse_defaults(path)
+    return dict(_DEFAULTS[key])
+
+
+def _parse_defaults(path):
     result, inside = {}, False
     try:
         lines = Path(path).read_text(errors="replace").splitlines()
@@ -1178,6 +1220,21 @@ def main(argv):
         def refresh(self):
             pass
 
+        def load_then(self, load, build):
+            """load() – the tool calls – in the background, then build(data) in the GTK thread (#201: they ran in
+            refresh() and froze the window for 100–400 ms per click on old hardware). The page keeps what it shows
+            until the data is there (no flicker after a change); an older answer is dropped when a newer refresh
+            is on its way; an error goes to the error hook as before."""
+            self._seq = seq = getattr(self, "_seq", 0) + 1
+
+            def done(res):
+                if seq != self._seq:
+                    return
+                if isinstance(res, Exception):
+                    raise res
+                build(res)
+            bg(load, done)
+
         def show_all_now(self):
             self.box.show_all()
 
@@ -1185,14 +1242,20 @@ def main(argv):
         title = _("Sound")
 
         def refresh(self):
-            self.clear()
             if not shutil.which("pactl"):
+                return self.build(None)
+            self.load_then(lambda: (volume(), muted(), outputs(), volume("source")), self.build)
+
+        def build(self, data):
+            self.clear()
+            if data is None:
                 self.note(_("Sound control is not available (pactl missing)."))
                 return self.show_all_now()
+            cur_vol, cur_muted, outs, cur_mic = data
             vol = Gtk.Scale.new_with_range(Gtk.Orientation.HORIZONTAL, 0, 100, 5)
-            vol.set_value(volume())
+            vol.set_value(cur_vol)
             vol.set_size_request(260, -1)
-            mute = Gtk.Switch(active=muted())
+            mute = Gtk.Switch(active=cur_muted)
             mute.connect("notify::active", lambda s, _p: set_mute(s.get_active()))
 
             # dragging fires "value-changed" for every step and set_volume runs pactl: apply only when the slider rests
@@ -1214,7 +1277,6 @@ def main(argv):
                 if mute.get_active():
                     mute.set_active(False)
             vol.connect("value-changed", lambda s: debounced(s, "sink", unmuted))
-            outs = outputs()
             combo = Gtk.ComboBoxText()
             for i, (sink, port, lab, active) in enumerate(outs):
                 combo.append(str(i), lab)
@@ -1227,7 +1289,7 @@ def main(argv):
                     switch_output(sink, port)
             combo.connect("changed", changed)
             mic = Gtk.Scale.new_with_range(Gtk.Orientation.HORIZONTAL, 0, 100, 5)
-            mic.set_value(volume("source"))
+            mic.set_value(cur_mic)
             mic.set_size_request(260, -1)
             mic.connect("value-changed", lambda s: debounced(s, "source"))
             self.put(card([(_("Volume"), None, vol), (_("Mute"), None, mute),
@@ -1242,9 +1304,12 @@ def main(argv):
         title = _("Display")
 
         def refresh(self):
+            self.load_then(lambda: (scale_status(), screens(), brightness_get(), nightlight_status()), self.build)
+
+        def build(self, data):
+            st, scr, level, (mode, temp) = data
             self.clear()
             # Scale (#41): bigger text, taskbar, menus and pointer on screens with many pixels
-            st = scale_status()
             if st.get("setting"):
                 sc = Gtk.ComboBoxText()
                 sc.append("auto", _('Automatic ({percent} %)').format(percent=st.get('recommended', '100')))
@@ -1253,7 +1318,7 @@ def main(argv):
                 sc.set_active_id(st["setting"])
                 sc.connect("changed", lambda c: self.set_scale(c.get_active_id(), st["setting"]))
                 self.put(card([(_("Scale"), _("Size of text, taskbar, menus and the mouse pointer"), sc)]))
-            scr = screens()
+            self.scr = scr
             if not scr:
                 self.note(_("No display found (xrandr missing or not running in a desktop session)."))
             for s in scr:
@@ -1294,7 +1359,6 @@ def main(argv):
                                 lay), ("", None, button(_("Apply"), lambda: self.apply(
                                     layout_args(scr, main, lay.get_active_id() or "right")), "suggested-action"))]))
             # Brightness of the built-in screen (not every keyboard has brightness keys)
-            level = brightness_get()
             if level is not None:
                 bright = Gtk.Scale.new_with_range(Gtk.Orientation.HORIZONTAL, 5, 100, 5)
                 bright.set_value(level)
@@ -1314,7 +1378,6 @@ def main(argv):
                 self.put(label("<b>" + _("Brightness") + "</b>", markup=True))
                 self.put(card([(_("Screen brightness"), _("The brightness keys do the same"), bright)]))
             # Night light
-            mode, temp = nightlight_status()
             nl = Gtk.ComboBoxText()
             for key, text in (("off", _("Off")), ("on", _("On")), ("auto", _("Automatic (20:00–07:00)"))):
                 nl.append(key, text)
@@ -1345,7 +1408,9 @@ def main(argv):
             self.show_all_now()
 
         def apply(self, args):
-            before = snapshot(screens())
+            # "before" = what the page read (#201: Apply probed every connector with xrandr --query three times –
+            # slow on old Intel graphics); after our own change xrandr --current is enough
+            before = snapshot(self.scr)
             if cmd("xrandr", *args).returncode != 0:
                 self.win.error(_("This display setting is not supported."))
                 return
@@ -1367,7 +1432,7 @@ def main(argv):
             GLib.source_remove(timer) if left[0] > 0 else None
             dialog.destroy()
             if resp == Gtk.ResponseType.OK:
-                save_display(snapshot(screens()))
+                save_display(snapshot(screens(_c("xrandr", "--current").stdout)))
             else:
                 cmd("xrandr", *before)
             cmd("simpleos-scale", "--refresh", timeout=30)   # the taskbar keeps the display scale (#41)
@@ -1547,8 +1612,11 @@ def main(argv):
         title = _("Appearance")
 
         def refresh(self):
+            self.load_then(lambda: (theme_state(), wallpaper_schedule()), self.build)
+
+        def build(self, data):
+            (mode, accent), sched = data
             self.clear()
-            mode, accent = theme_state()
             dark = Gtk.ComboBoxText()
             dark.append("dark", _("Dark"))
             dark.append("light", _("Light"))
@@ -1584,11 +1652,11 @@ def main(argv):
             self.put(card([(_("Wallpaper"), _("Or right-click a picture in Files → Set as Wallpaper"), chooser),
                            (_("Default wallpaper"), None,
                             button(_("Restore"), lambda: (cmd("simpleos-wallpaper", "--default"), self.refresh())))]))
-            dyn = Gtk.Switch(active=dynamic_wallpaper_on())
+            dyn = Gtk.Switch(active=dynamic_wallpaper_on(sched))
             dyn.connect("notify::active", lambda s, _p: bg(
                 lambda: cmd("simpleos-wallpaper-schedule", "--on" if s.get_active() else "--off", timeout=30),
                 lambda _r: None))
-            follow = Gtk.Switch(active=dynamic_theme_on())
+            follow = Gtk.Switch(active=dynamic_theme_on(sched))
             follow.connect("notify::active", lambda s, _p: bg(
                 lambda: cmd("simpleos-wallpaper-schedule", "--theme", "on" if s.get_active() else "off", timeout=60),
                 lambda _r: self.refresh()))
@@ -1603,11 +1671,15 @@ def main(argv):
         title = _("Mouse & Touchpad")
 
         def refresh(self):
-            self.clear()
             if not shutil.which("simpleos-input"):
+                return self.build(None)
+            self.load_then(input_status, self.build)
+
+        def build(self, st):
+            self.clear()
+            if st is None:
                 self.note(_("Mouse and touchpad settings are not available (simpleos-input missing)."))
                 return self.show_all_now()
-            st = input_status()
             if st.get("touchpad") != "yes" and st.get("mouse") != "yes":
                 self.note(_("No mouse or touchpad found. Settings for a device appear here once it is connected."))
                 return self.show_all_now()
@@ -1654,25 +1726,27 @@ def main(argv):
         title = _("Power")
 
         def refresh(self):
+            self.load_then(lambda: (battery_text(), power_settings(), power_profile()), self.build)
+
+        def build(self, data):
+            bat, pw, (cur, avail) = data
             self.clear()
-            bat = battery_text()
             if bat:
                 self.put(card([(_("Battery"), bat, None)]))
             off = Gtk.ComboBoxText()
             for minutes, text in SCREEN_OFF:
                 off.append(str(minutes), text)
-            cur_off = screen_off()
+            cur_off = screen_off(pw)
             # another value (e.g. "simpleos-power --screen-off 20" in a terminal): as its own entry instead of an empty selection
             if not off.set_active_id(str(cur_off)):
                 off.append(str(cur_off), _('{cur_off} minutes').format(cur_off=cur_off))
                 off.set_active_id(str(cur_off))
             off.connect("changed", lambda c: cmd("simpleos-power", "--screen-off", c.get_active_id() or "10"))
             self.put(card([(_("Turn off the screen after"), _("When the computer is not used"), off)]))
-            lock = Gtk.Switch(active=lock_idle())
+            lock = Gtk.Switch(active=lock_idle(pw))
             lock.connect("notify::active", lambda sw, _p: cmd("simpleos-power", "--lock",
                                                               "on" if sw.get_active() else "off"))
             self.put(card([(_("Lock when the screen turns off"), _("Your password is asked when you come back"), lock)]))
-            cur, avail = power_profile()
             if cur != "unsupported":
                 mode = Gtk.ComboBoxText()
                 hints = {}
@@ -1683,7 +1757,7 @@ def main(argv):
                 mode.set_active_id(cur)
                 mode.connect("changed", self.set_profile)
                 self.put(card([(_("Power mode"), hints.get(cur, ""), mode)]))
-            limit = charge_limit()
+            limit = charge_limit(pw)
             if limit != "unsupported":
                 prot = Gtk.Switch(active=limit == "on")
                 prot.connect("notify::active", self.set_limit)
@@ -1725,11 +1799,15 @@ def main(argv):
         title = _("Notifications")
 
         def refresh(self):
+            self.load_then(lambda: (dnd_on(), dnd_no_effects()), self.build)
+
+        def build(self, data):
+            on, no_effects = data
             self.clear()
-            dnd = Gtk.Switch(active=dnd_on())
+            dnd = Gtk.Switch(active=on)
             dnd.connect("notify::active", lambda s, _p: bg(
                 lambda: cmd("simpleos-dnd", "--on" if s.get_active() else "--off", timeout=30), lambda _r: None))
-            quiet = Gtk.Switch(active=dnd_no_effects())
+            quiet = Gtk.Switch(active=no_effects)
             quiet.connect("notify::active", lambda s, _p: cmd("simpleos-dnd", "--no-effects",
                                                               "on" if s.get_active() else "off"))
             self.put(card([(_("Do Not Disturb"), _("Pause notifications until you turn it off"), dnd),
@@ -1742,10 +1820,13 @@ def main(argv):
         title = _("Keyboard")
 
         def refresh(self):
+            self.load_then(lambda: (keyboard_current(), keyboard_layouts()), self.build)
+
+        def build(self, data):
+            cur, layouts = data
             self.clear()
             kb = Gtk.ComboBoxText()
-            cur = keyboard_current()
-            for key, name in keyboard_layouts():
+            for key, name in layouts:
                 kb.append(key, name)
             if not kb.set_active_id(cur):
                 kb.append(cur, cur.replace(":", " – ") or _("Unknown"))
@@ -1869,8 +1950,12 @@ def main(argv):
         title = _("Date & Time")
 
         def refresh(self):
+            self.load_then(lambda: (clock_show(), windows_present()), self.build)
+
+        def build(self, data):
+            clock, windows = data
             self.clear()
-            tz, ntp, can_ntp, synced = clock_info()
+            tz, ntp, can_ntp, synced = clock_info(clock)
             auto = Gtk.Switch(active=ntp)
             auto.set_sensitive(can_ntp and bool(tz))
             auto.connect("notify::active", self.set_ntp)
@@ -1879,8 +1964,8 @@ def main(argv):
                             _("Not available on this system"), auto),
                            (_("Time zone"), tz.replace("_", " ") if tz else _("Unknown"),
                             button(_("Change…"), lambda: self.choose_timezone(tz)))]))
-            if windows_present():
-                win = Gtk.Switch(active=local_rtc())
+            if windows:
+                win = Gtk.Switch(active=local_rtc(clock))
                 win.connect("notify::active", self.set_local_rtc)
                 self.put(label(_("<b>Windows on this computer</b>"), markup=True))
                 self.put(card([(_("Keep the clock like Windows does"), _("Turn this on if the time is off by an hour or "
@@ -2671,8 +2756,10 @@ def main(argv):
             args = line.get_arguments()[1:]
             if not self.win:
                 self.win = Window(self)
-            self.win.open(args[0] if args else PAGES[0][0])
+            # the window first, then the page (#201): opened from the taskbar (Sound, Display, Power …) the page's
+            # tool calls ran before anything appeared – on a Core 2 Duo a few hundred ms of nothing
             self.win.present()
+            GLib.idle_add(lambda page=args[0] if args else PAGES[0][0]: self.win.open(page) and False)
             if selftest:
                 keys = [k for k, _t, _i in PAGES]
 
