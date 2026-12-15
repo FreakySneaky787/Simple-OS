@@ -186,6 +186,23 @@ wcase "Wi-Fi: nothing found, search again" "" "NET=wifi-empty" "1 -" \
     '[ "$(row 0 2)" = "Search again" ] && grep -m 1 "device wifi list" $S/calls | grep -q "ifname wlan0 --rescan no$" &&
      grep -q "device wifi list ifname wlan0 --rescan yes$" $S/calls && ! grep -q "device wifi rescan" $S/calls'
 wcase "Wi-Fi: invalid Rofi output" "" "NET=wifi" "abc" '! grep -qE "connect|disconnect|radio wifi o" $S/calls'
+# #216: the row helpers without extra processes give exactly what the old ones gave (sed / printf subshell / cut)
+cat > "$wt/rowh.sh" <<'ROWH'
+. /usr/local/lib/simpleos/common.sh
+old_esc() { printf '%s' "$1" | sed 's/&/\&amp;/g; s/</\&lt;/g; s/>/\&gt;/g'; }
+for t in 'Plain' 'A & B <c>' 'x>y' '' 'Café 100%'; do
+    [ "$(sos_esc "$t")" = "$(old_esc "$t")" ] || exit 1
+    [ "$(sos_dim "$t")" = "$(printf "<span alpha='55%%'>%s</span>" "$(old_esc "$t")")" ] || exit 2
+done
+[ "$(sos_fa '\357\207\253')" = "$(printf "<span font_desc='FontAwesome 11'>%s</span>" "$(printf '\357\207\253')")" ] || exit 3
+sos_rofi() { echo "$PICK"; }
+for acts in 'connect	Home	WPA2' 'rescan' 'switch		port' 'a	b' 'x	y	z	w'; do
+    sos_add row "$acts"; PICK=0 sos_pick m
+    l=$acts; [ "$action|$arg1|$arg2" = "$(printf '%s' "$l" | cut -f1)|$(printf '%s' "$l" | cut -f2)|$(printf '%s' "$l" | cut -f3)" ] || exit 4
+done
+ROWH
+check "Rofi rows: escaping, icons or the picked row's fields differ from before (#216)" "dash $wt/rowh.sh"
+rm -f "$wt/rowh.sh"
 # Cable / offline (without a Wi-Fi device, e.g. VM): hint row "Wi-Fi Hardware: Not found / Disabled"
 wcase "cable: menu" "" "NET=eth" "-" \
     '[ "$(row 0 1)" = "Connected: Ethernet" ] && [ "$(row 0 2)" = "Wi-Fi Hardware: Not found / Disabled" ] &&

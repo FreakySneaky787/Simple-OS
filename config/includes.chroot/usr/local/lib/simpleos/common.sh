@@ -128,15 +128,27 @@ sos_ask() {
     return 1
 }
 
-sos_esc() { printf '%s' "$1" | sed 's/&/\&amp;/g; s/</\&lt;/g; s/>/\&gt;/g'; }
+# sed only when there is something to escape (#216: one sed per row – ~160 processes for a Wi-Fi list of 20 networks)
+sos_esc() {
+    case "$1" in
+        *[\&\<\>]*) printf '%s' "$1" | sed 's/&/\&amp;/g; s/</\&lt;/g; s/>/\&gt;/g' ;;
+        *) printf '%s' "$1" ;;
+    esac
+}
 # Live session (started from the USB stick or ISO)? The one rule is simpleos-live --check: boot=live or a mounted live
 # medium (#214: five tools spelled it themselves). Same package, so no "is it there" test.
 sos_is_live() { /usr/local/bin/simpleos-live --check >/dev/null 2>&1; }
 sos_is_num() { case "$1" in ''|*[!0-9]*) return 1 ;; esac; return 0; }
 # FontAwesome 4 (like the taskbar), $1 = UTF-8 as an octal escape
-sos_fa() { printf "<span font_desc='FontAwesome 11'>%s</span>" "$(printf "$1")"; }
+# (the escape goes into the format itself: no subshell, #216)
+sos_fa() { printf "<span font_desc='FontAwesome 11'>$1</span>"; }
 # Quiet addition in a menu row ("Connected", "Good" …)
-sos_dim() { printf "<span alpha='55%%'>%s</span>" "$(sos_esc "$1")"; }
+sos_dim() {
+    case "$1" in
+        *[\&\<\>]*) printf "<span alpha='55%%'>%s</span>" "$(sos_esc "$1")" ;;
+        *) printf "<span alpha='55%%'>%s</span>" "$1" ;;
+    esac
+}
 
 # Rofi does not start at all -> sos_rofi_failed (callers can override the function)
 sos_rofi_failed() {
@@ -197,9 +209,15 @@ sos_pick() {
     action= arg1= arg2=
     if sos_is_num "$idx"; then
         line=$(printf '%s' "$SOS_ACTS" | sed -n "$((idx + 1))p")
-        action=$(printf '%s' "$line" | cut -f1)
-        arg1=$(printf '%s' "$line" | cut -f2)
-        arg2=$(printf '%s' "$line" | cut -f3)
+        # fields 1–3 like "cut -f1/-f2/-f3" (a line without a tab: the whole line each time), without 3 processes (#216)
+        _t1='	'
+        case "$line" in
+            *"$_t1"*)
+                action=${line%%"$_t1"*} _r=${line#*"$_t1"}
+                arg1=${_r%%"$_t1"*}
+                case "$_r" in *"$_t1"*) _r=${_r#*"$_t1"}; arg2=${_r%%"$_t1"*} ;; *) arg2= ;; esac ;;
+            *) action=$line arg1=$line arg2=$line ;;
+        esac
     fi
     SOS_ROWS= SOS_ACTS=
 }
