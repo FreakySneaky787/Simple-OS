@@ -53,6 +53,10 @@ command -v nmcli >/dev/null || { sos_notify "$(_t 'Network management is not ins
 nmcli() { LC_ALL=C.UTF-8 command nmcli "$@"; }
 command -v rofi >/dev/null || { sos_log "rofi missing"; sos_rofi_failed; }
 
+# The list NetworkManager has (it scans in the background) shows at once (#216: "--rescan auto" waited for a scan –
+# 1–4 s of nothing on old Wi-Fi chips); "Search again" and switching Wi-Fi on wait for a fresh scan.
+scan=no
+wifi_list() { nmcli -t -f IN-USE,SIGNAL,SECURITY,SSID device wifi list ifname "$wifi" --rescan "$1" 2>/dev/null; }
 while :; do
     # ---- State: Wi-Fi device, active connection (Wi-Fi before cable), cable device to connect
     devs=$(nmcli -t -f DEVICE,TYPE,STATE,CONNECTION device 2>/dev/null)
@@ -74,7 +78,10 @@ while :; do
     # With nmcli -t the SSID comes last, because ':' in it arrives as '\:'; hidden networks are missing.
     nets=
     if [ -n "$wifi" ] && [ "$radio" = on ]; then
-        nets=$(nmcli -t -f IN-USE,SIGNAL,SECURITY,SSID device wifi list ifname "$wifi" --rescan auto 2>/dev/null | awk '
+        raw=$(wifi_list "$scan")
+        # a scan NetworkManager refuses (just scanned, device busy): its list as it is
+        [ -n "$raw" ] || [ "$scan" = no ] || raw=$(wifi_list no)
+        nets=$(printf '%s\n' "$raw" | awk '
         {
             line = $0; gsub(/\\\\/, "\001", line); gsub(/\\:/, "\002", line)
             n = split(line, f, ":"); ssid = f[4]; for (i = 5; i <= n; i++) ssid = ssid ":" f[i]
@@ -86,6 +93,7 @@ while :; do
         END { for (s in sig) printf "%s\t%d\t%s\t%d\n", s, sig[s], (sec[s] == "" || sec[s] == "--" ? "open" : sec[s]), use[s] + 0 }' |
             sort -t "$TAB" -k2,2nr)
     fi
+    scan=no
     current=
     [ -n "$wifi_up" ] && current=$(printf '%s\n' "$nets" | awk -F '\t' '$4 == 1 { print $1; exit }')
     [ -n "$wifi_up" ] && [ -z "$current" ] &&
@@ -155,9 +163,9 @@ EOF
             exit 0 ;;
         connect) ssid=$arg1 security=$arg2; break ;;
         info) continue ;;
-        rescan) nmcli device wifi rescan >&2 2>&1; sleep 2; continue ;;
+        rescan) scan=yes; continue ;;
         wifi-off) nmcli radio wifi off >&2 2>&1; sos_notify "$(_t 'Wi-Fi is off.')"; exit 0 ;;
-        wifi-on) nmcli radio wifi on >&2 2>&1; sos_notify "$(_t 'Wi-Fi is on. Looking for networks …')"; sleep 3; continue ;;
+        wifi-on) nmcli radio wifi on >&2 2>&1; sos_notify "$(_t 'Wi-Fi is on. Looking for networks …')"; sleep 3; scan=auto; continue ;;
         eth-connect)
             sos_notify "$(_t 'Connecting …')"
             if nmcli --wait 20 device connect "$eth" >&2 2>&1; then sos_notify "$(_t "You're online (Ethernet).")"

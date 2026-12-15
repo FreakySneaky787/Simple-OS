@@ -183,7 +183,8 @@ wcase "Wi-Fi off: switch on" "" "NET=wifi-off" "1 -" \
     '[ "$(row 0 2)" = "Turn on Wi-Fi" ] && grep -q "radio wifi on" $S/calls && grep -q "Turn off Wi-Fi" $S/rofi.1 &&
      head -n 1 $S/rofi.args | grep -q "<b>Select network</b>.*Wi-Fi is off"'
 wcase "Wi-Fi: nothing found, search again" "" "NET=wifi-empty" "1 -" \
-    '[ "$(row 0 2)" = "Search again" ] && grep -q "device wifi rescan" $S/calls'
+    '[ "$(row 0 2)" = "Search again" ] && grep -m 1 "device wifi list" $S/calls | grep -q "ifname wlan0 --rescan no$" &&
+     grep -q "device wifi list ifname wlan0 --rescan yes$" $S/calls && ! grep -q "device wifi rescan" $S/calls'
 wcase "Wi-Fi: invalid Rofi output" "" "NET=wifi" "abc" '! grep -qE "connect|disconnect|radio wifi o" $S/calls'
 # Cable / offline (without a Wi-Fi device, e.g. VM): hint row "Wi-Fi Hardware: Not found / Disabled"
 wcase "cable: menu" "" "NET=eth" "-" \
