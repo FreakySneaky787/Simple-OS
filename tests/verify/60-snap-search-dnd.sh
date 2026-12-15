@@ -421,6 +421,15 @@ check "Translations: German welcome/Windows help pages missing or not chosen" \
 check "Translations: polkit asks in English only" "[ \$(grep -l 'message xml:lang=\"de\"' /usr/share/polkit-1/actions/org.simpleos.*.policy | wc -l) -eq \$(ls /usr/share/polkit-1/actions/org.simpleos.*.policy | wc -l) ]"
 check "Translations: Rofi's \"Search\" placeholder stays English in German/French menus" \
       "grep -q \"_t 'Search'\" /usr/local/bin/rofi && grep -q 'fr\\*) cat' /usr/local/bin/simpleos-help"
+# #216: the wrapper reads the placeholder and the scale without tr/sed/head – the same arguments as before
+rw=$(mktemp -d); printf '#!/bin/sh\nprintf "%%s\\n" "$@"\n' > "$rw/real"; chmod 0755 "$rw/real"
+printf 'x=1\npercent=abc\npercent=150\npercent=200\n' > "$rw/scale"
+printf '#!/bin/sh\nprintf "%%s" '"'"'Su"ch\\e'"'"'\n' > "$rw/gettext"; chmod 0755 "$rw/gettext"   # a translation with " and \\
+check "Rofi wrapper: German placeholder or the scale from the cache wrong (#216)" \
+      "out=\$(env -i HOME=$rw LANG=en_US.UTF-8 LANGUAGE=de PATH=$rw:/usr/bin:/bin SIMPLEOS_ROFI=$rw/real SIMPLEOS_SCALE_CACHE=$rw/scale /usr/local/bin/rofi -dmenu) &&
+       printf '%s\n' \"\$out\" | grep -qx 'entry { placeholder: \"Suche\"; }' && printf '%s\n' \"\$out\" | grep -qx -- '-dpi' &&
+       printf '%s\n' \"\$out\" | grep -qx 144"
+rm -rf "${rw:?}"
 # French (1.2): the same pieces as German – catalog, launchers, polkit, menu, the three pages, Thunar's right-click actions
 check "Translations: French catalog missing or not readable" \
       "[ -s /usr/share/locale/fr/LC_MESSAGES/simpleos.mo ] && python3 -c 'import gettext; t = gettext.translation(\"simpleos\", languages=[\"fr\"]); assert t.gettext(\"Users\") == \"Utilisateurs\" and t.gettext(\"Done\") == \"Terminé\"'"
