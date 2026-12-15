@@ -278,11 +278,6 @@ check "DND taskbar: icon/change/end wrong (woken by SIGUSR1, no polling)" \
        [ \"\$(sed -n 1p $wt/dndpanel)\" = '' ] && sed -n 2p $wt/dndpanel | grep -q \"font_desc='FontAwesome 11'\" &&
        [ \"\$(sed -n 3p $wt/dndpanel)\" = '' ] && [ \$(wc -l < $wt/dndpanel) -eq 3 ]"
 rm -f "$wt/dndpanel" "$DS"
-# #135: the state of Simple OS up to 1.1.1 (per session in XDG_RUNTIME_DIR) is taken over
-mkdir -p "$wt/dndrun"; echo picom=0 > "$wt/dndrun/simpleos-dnd"
-check "DND: state of 1.1.1 (XDG_RUNTIME_DIR) not taken over" \
-      "[ \"\$(HOME=$wt/home XDG_RUNTIME_DIR=$wt/dndrun $DND --status 2>/dev/null)\" = on ] && [ ! -e $wt/dndrun/simpleos-dnd ] &&
-       grep -qx picom=0 $DS"
 # #135: a new session (sign-in, restart) with DND on: the indicator pauses the new dunst again and, with
 # "--no-effects on", stops picom again (dunst answers only after its start: a few tries)
 mkdir -p "$wt/dndmock"
@@ -298,6 +293,7 @@ MOCK
 printf '#!/bin/sh\necho "simpleos-picom $*" >> "$WT/picom"\n[ "$1" = --running ] && exit ${PICOM_DOWN:-0}\nexit 0\n' > "$wt/dndmock/simpleos-picom"
 chmod 0755 "$wt/dndmock/"*
 echo effects=off > "$DSET"
+echo picom=0 > "$DS"   # DND on (the state of 1.1.1 taken over did this before #219)
 rm -rf "$wt/dndS"; mkdir -p "$wt/dndS"
 check "DND taskbar: after signing in with DND on, dunst is not paused again / picom not stopped again (#135)" \
       "( HOME=$wt/home XDG_RUNTIME_DIR= WT=$wt/dndS PATH=$wt/dndmock:\$PATH timeout 5 $DND --panel > $wt/dndpanel ) & p=\$!;

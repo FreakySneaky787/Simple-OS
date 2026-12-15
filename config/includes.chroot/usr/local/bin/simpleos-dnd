@@ -13,21 +13,13 @@
 # DND stays on until it is turned off – also after signing out and after a restart (1.1.2, #135): the state is in
 # ~/.config/simpleos/dnd-on, and the taskbar indicator (--panel, started with the taskbar at every sign-in) pauses the
 # new dunst again and stops the window effects again. Before, the state was in $XDG_RUNTIME_DIR, which outlives signing
-# out: the bell said "on" while the new dunst showed every notification. An old state file there is taken over.
+# out: the bell said "on" while the new dunst showed every notification.
 # No set -e, exit 0; details in ~/.cache/simpleos-dnd.log.
 
 RUN=${XDG_RUNTIME_DIR:-${XDG_CACHE_HOME:-${HOME:-/tmp}/.cache}}
 STATE=${XDG_CONFIG_HOME:-${HOME:-/tmp}/.config}/simpleos/dnd-on
 SETTINGS=${XDG_CONFIG_HOME:-${HOME:-/tmp}/.config}/simpleos/dnd
 PANEL=$RUN/simpleos-dnd.panel
-# State of Simple OS up to 1.1.1 (per session): take it over once
-if [ -f "$RUN/simpleos-dnd" ]; then
-    if [ ! -e "$STATE" ] && mkdir -p "${STATE%/*}" 2>/dev/null; then
-        mv -f "$RUN/simpleos-dnd" "$STATE" 2>/dev/null
-    else
-        rm -f "$RUN/simpleos-dnd"
-    fi
-fi
 
 # Taskbar: before everything else (no log, no library) – runs permanently as long as tint2 lives.
 # No polling every second: the process sleeps and is woken at once by simpleos-dnd (SIGUSR1 after every change); the

@@ -6,13 +6,8 @@
 # – anyone who switches Secure Boot off to install and back on afterwards would have a system that does not start.
 # BIOS and everything else: passed to grub-install unchanged.
 efi=0
-for a in "$@"; do
+for a in "$@"; do   # Calamares' bootloader module passes "--target=x86_64-efi" as one argument
     case "$a" in --target=x86_64-efi) efi=1 ;; esac
-done
-prev=
-for a in "$@"; do
-    [ "$prev" = --target ] && [ "$a" = x86_64-efi ] && efi=1
-    prev=$a
 done
 if [ "$efi" = 1 ] && [ -e /usr/lib/shim/shimx64.efi.signed ] && [ -e /usr/lib/grub/x86_64-efi-signed/grubx64.efi.signed ]; then
     echo "simpleos-grub-install: UEFI with Secure Boot chain (shim + signed GRUB)"

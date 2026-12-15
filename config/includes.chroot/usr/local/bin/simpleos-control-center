@@ -370,9 +370,7 @@ BT_KINDS = {"audio-headset": _("Headphones"), "audio-headphones": _("Headphones"
 
 def bt_devices(paired=True):
     """[(mac, name, connected, kind, paired, battery % or None)]"""
-    out = bt("devices", "Paired").stdout if paired else bt("devices").stdout
-    if paired and "Device " not in out:
-        out = bt("paired-devices").stdout   # bluez < 5.65
+    out = bt("devices", "Paired").stdout if paired else bt("devices").stdout   # bluez 5.65 and newer (bookworm: 5.66)
     result = []
     for mac, name in re.findall(r"^Device ([0-9A-Fa-f:]{17}) (.*)$", out, re.M):
         info = bt("info", mac).stdout

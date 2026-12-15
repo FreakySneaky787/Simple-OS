@@ -18,4 +18,4 @@ def is_live():
             return True
     except OSError:
         pass
-    return Path("/run/live/medium").is_dir() or Path("/lib/live/mount/medium").is_dir()
+    return Path("/run/live/medium").is_dir()

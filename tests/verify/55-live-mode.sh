@@ -8,7 +8,7 @@ lt=$(mktemp -d)
 echo "BOOT_IMAGE=/live/vmlinuz boot=live components quiet splash" > "$lt/live"
 echo "BOOT_IMAGE=/boot/vmlinuz root=UUID=1234 ro quiet splash" > "$lt/installed"
 check "simpleos-live: live kernel (boot=live) not detected" "SIMPLEOS_CMDLINE=$lt/live $LV --check"
-if [ ! -d /run/live/medium ] && [ ! -d /lib/live/mount/medium ]; then
+if [ ! -d /run/live/medium ]; then
     check "simpleos-live: installed system detected as live" "! SIMPLEOS_CMDLINE=$lt/installed $LV --check"
 fi
 mkdir -p "$lt/home/Desktop" "$lt/home/.config/openbox"

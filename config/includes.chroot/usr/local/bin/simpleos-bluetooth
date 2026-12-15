@@ -39,9 +39,7 @@ has_adapter() { bt list | grep -q '^Controller '; }
 powered() { bt show | grep -q 'Powered: yes'; }
 # "MAC<TAB>name" per device; $1 = Paired (paired) or empty (all known)
 devices() {
-    out=$(bt devices ${1:+"$1"})
-    # bluez < 5.65 does not know "devices Paired"
-    if [ "$1" = Paired ] && ! printf '%s\n' "$out" | grep -q '^Device '; then out=$(bt paired-devices); fi
+    out=$(bt devices ${1:+"$1"})   # "devices Paired": bluez 5.65 and newer (bookworm: 5.66)
     printf '%s\n' "$out" | sed -n 's/^Device \([0-9A-Fa-f:]\{17\}\) \(.*\)$/\1\t\2/p'
 }
 info_field() { bt info "$1" | sed -n "s/^[[:space:]]*$2: //p" | head -n 1; }

@@ -65,10 +65,9 @@ def mounts():
 def medium_device():
     if "SIMPLEOS_LIVE_MEDIUM_DEV" in os.environ:
         return os.environ["SIMPLEOS_LIVE_MEDIUM_DEV"]
-    for mnt in ("/run/live/medium", "/lib/live/mount/medium"):
-        for dev, target in mounts():
-            if target == mnt and dev.startswith("/dev/"):
-                return dev
+    for dev, target in mounts():   # live-boot in bookworm mounts the medium there (older versions: /lib/live/mount)
+        if target == "/run/live/medium" and dev.startswith("/dev/"):
+            return dev
     return ""
 
 
