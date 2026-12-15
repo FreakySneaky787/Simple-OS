@@ -172,7 +172,7 @@ the lb default files, the generated graphics and the fastfetch package.
 | `usr/local/bin/simpleos-update` | system updates: check after login and every 12 hours (`--watch`), "Install" notification, Rofi window, pkexec helper `--upgrade`/`--refresh` (checking without a password), restart only after asking |
 | `usr/local/lib/simpleos/office-menu` | office entries (LibreOffice, ONLYOFFICE) in the account's Openbox menu for exactly what is installed; at every sign-in (`etc/X11/Xsession.d/81simpleos-office-menu`), after the Setup Wizard and the Software Center |
 | `usr/local/bin/simpleos-usb-notify` | USB notifications for udiskie ("'STICK' is ready" – a click opens the file manager) |
-| `usr/local/lib/simpleos/common.sh` | shared helpers of the Rofi tools: log, notifications, Rofi with grab retry, menu with actions |
+| `usr/local/lib/simpleos/common.sh` | shared helpers of the shell tools: log, notifications, Rofi with grab retry, menu with actions (see "Shared code of the tools") |
 | `etc/apt/apt.conf.d/20simpleos-periodic` | refresh package lists daily (check only, never install automatically) |
 | `usr/local/sbin/simpleos-efi-refresh` | keeps shim + signed GRUB in `EFI/Simple_OS` on the EFI partition at the installed packages' version (Debian's postinst only refreshes `EFI/<GRUB_DISTRIBUTOR>`) and creates the fallback loader `EFI/BOOT/BOOTX64.EFI` if none exists; called by the package's postinst/dpkg trigger (`/usr/lib/shim`, `/usr/lib/grub/x86_64-efi-signed`) and by `simpleos-post-install` |
 | `usr/sbin/bootloader-config` | replaces Debian's Calamares script: installs GRUB (BIOS/UEFI) offline from `usr/share/simpleos/bootloader-debs` (hook 08) |
@@ -192,13 +192,30 @@ the lb default files, the generated graphics and the fastfetch package.
 | `usr/share/doc/simpleos/copyright` | license notice (GPL-3.0-or-later) with the source code address |
 | `etc/X11/` | libinput profiles, session environment (Flatpak, smooth scrolling, `NO_PROXY` for localhost) |
 
+## Shared code of the tools (#198, #206)
+
+- **Python:** the stdlib-only package `usr/local/lib/simpleos/python/simpleos/` – `i18n` (`_`, `N_`), `run`, `notify`
+  (category `x-simpleos`), `log` (`~/.cache/<tool>.log`, `XDG_CACHE_HOME` honoured), `live`, `os_release`, `desktop`,
+  `network`, `paths`, `syslocale` (`/etc/default/locale`). Each tool starts with
+  `sys.dont_write_bytecode = True` (no `__pycache__` in /usr/local, #99) and
+  `sys.path.insert(0, "/usr/local/lib/simpleos/python")` – a fixed path, never one from the environment (root helpers
+  import it).
+- **Shell:** flyouts and other session tools source `lib/simpleos/common.sh` (log, notifications, `sos_rofi` with
+  retries, menus with actions; it sources `i18n.sh`). Tools that cannot use it (root helpers, `set -e` scripts) source
+  `i18n.sh` alone; scripts with `set -e` call Rofi through `lib/simpleos/rofi-retry`. `sos_locale_var KEY` (i18n.sh)
+  is the one reader of `/etc/default/locale`.
+- **The two preambles stay one line in each tool**, on purpose – they must work when the library itself is missing:
+  - `if [ -r /usr/local/lib/simpleos/i18n.sh ]; then . /usr/local/lib/simpleos/i18n.sh; else _t() { printf '%s' "$1"; }; fi`
+  - `[ -r "$LIB" ] || { notify-send "<Tool name>" "Simple OS is incomplete (missing $LIB)." 2>/dev/null; exit 0; }`
+    before `. "$LIB"` (`.` on a missing file ends dash at once, without a word).
+
 ## Translations (#43, since 1.2)
 
 Simple OS's own tools speak the system language (German and French so far, everything else falls back to English). One gettext
 domain `simpleos`; `tools/i18n.py` does what the gettext tools would, in pure Python.
 
-- **Python tools:** `_ = gettext.translation("simpleos", fallback=True).gettext` at the top, every shown text in
-  `_("…")`. A text with values is a whole sentence with names: `_("Connected to {network}").format(network=…)` – never an
+- **Python tools:** `from simpleos.i18n import _, N_` from the shared package (see "Shared code" below), every shown
+  text in `_("…")`. A text with values is a whole sentence with names: `_("Connected to {network}").format(network=…)` – never an
   f-string inside `_()`. Texts that are also keys or compared (wizard steps, Software Center categories) stay English
   in the code with `N_("…")` and are translated where they are shown (`_(name)`). Never use `_` as a throwaway variable
   (`for _ in`, `a, _, b =`, `*_`) in a function that calls `_()`.

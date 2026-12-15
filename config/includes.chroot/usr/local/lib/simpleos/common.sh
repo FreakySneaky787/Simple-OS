@@ -1,4 +1,5 @@
-# Simple OS – shared helpers of the Rofi tools (simpleos-wifi, -powermenu, -update, -help, -usb-notify).
+# Simple OS – shared helpers of the shell tools (flyouts like simpleos-wifi/-volume/-powermenu, simpleos-update,
+# -backup, -display … – "grep -l common.sh" lists them; rofi-retry for scripts that cannot include it).
 # Include with ". /usr/local/lib/simpleos/common.sh" after SOS_NAME=<tool> (log name, notification sender).
 # Pure POSIX sh (dash), no set -e/-u: every caller ends with exit 0 itself and a clear
 # notification. Technical details go to ~/.cache/<SOS_NAME>.log.
