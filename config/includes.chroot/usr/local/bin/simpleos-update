@@ -56,15 +56,17 @@ if [ "${1:-}" = --watch ]; then
     sos_is_live && exit 0
     pidf=${XDG_RUNTIME_DIR:-$SOS_LOG_DIR}/simpleos-update-watch.pid
     sos_single_instance "$pidf" || exit 0
-    nap=${SIMPLEOS_UPDATE_NAP:-60} every=${SIMPLEOS_UPDATE_EVERY:-43200} rounds=0
+    # A look at the clock every 5 minutes, never past the due time (#215: was every minute for a check every 12 hours)
+    nap=${SIMPLEOS_UPDATE_NAP:-300} every=${SIMPLEOS_UPDATE_EVERY:-43200} rounds=0
     last=$(date +%s); due=$((last + ${SIMPLEOS_UPDATE_FIRST:-120}))
     while :; do
-        sleep "$nap"
+        s=$((due - last)); [ "$s" -gt "$nap" ] && s=$nap; [ "$s" -lt 1 ] && s=1
+        sleep "$s"
         # Signed out: the X server is gone -> end (a process of the old session would otherwise keep running)
         sos_session_alive || exit 0
         now=$(date +%s)
         # The clock jumped (woken up from sleep): a due check waits 2 minutes for the network
-        [ $((now - last)) -gt $((nap * 5 + 60)) ] && [ "$due" -lt $((now + 120)) ] && due=$((now + 120))
+        [ $((now - last)) -gt $((s + 120)) ] && [ "$due" -lt $((now + 120)) ] && due=$((now + 120))
         last=$now
         [ "$now" -ge "$due" ] || continue
         "$0" --check

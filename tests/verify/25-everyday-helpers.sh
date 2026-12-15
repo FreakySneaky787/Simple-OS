@@ -483,6 +483,12 @@ hcase "$U --watch" "watch: first check after sign-in" "" "UPDATES=2 SIMPLEOS_UPD
     'grep -q "2 updates are ready to install" $S/notify'
 hcase "$U --watch" "watch: does not check again later" "" "UPDATES=1 SIMPLEOS_UPDATE_FIRST=0 SIMPLEOS_UPDATE_EVERY=0 SIMPLEOS_UPDATE_ROUNDS=2" "" \
     '[ "$(grep -c "1 update is ready to install" $S/notify)" -eq 2 ]'
+# #215: it sleeps up to 5 minutes between looks at the clock, but never past the due check (here: 2 s)
+printf '#!/bin/sh\necho "$1" >> "$WT/sleeps"\nexec /bin/sleep "$1"\n' > "$wt/mock/sleep"; chmod 0755 "$wt/mock/sleep"
+hcase "$U --watch" "watch: sleeps past the first check, or wakes every minute (#215)" "" "UPDATES=2 SIMPLEOS_UPDATE_FIRST=2 SIMPLEOS_UPDATE_ROUNDS=1" "" \
+    '[ "$(cat $S/sleeps)" = 2 ] && grep -q "2 updates are ready to install" $S/notify'
+rm -f "$wt/mock/sleep"
+check "update watch: looks at the clock more often than every 5 minutes (#215)" "grep -q 'nap=\${SIMPLEOS_UPDATE_NAP:-300}' $U"
 echo $$ > "$wt/home/.cache/simpleos-update-watch.pid"
 hcase "$U --watch" "watch: a second one runs next to the first" "" "UPDATES=1 SIMPLEOS_UPDATE_FIRST=0 SIMPLEOS_UPDATE_ROUNDS=1" "" '[ ! -s $S/notify ]'
 rm -f "$wt/home/.cache/simpleos-update-watch.pid" "$wt/mock/flatpak"
