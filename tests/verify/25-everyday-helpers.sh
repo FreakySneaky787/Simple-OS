@@ -1,3 +1,4 @@
+new_sandbox
 # ---- Everyday helpers: USB (udiskie), power menu, system update, keyboard shortcut overview
 LIB=/usr/local/lib/simpleos/common.sh
 check "$LIB missing" "[ -r $LIB ]"
@@ -302,7 +303,6 @@ rm -rf "${LR:?}"
 # Click paths with the same dummies as above + power, apt, pkexec, file manager (helper_mocks, 01-sandbox.sh); every
 # case: exit 0
 helper_mocks
-P=/usr/local/bin/simpleos-powermenu
 hcase "$P" "menu" "" "" "-" \
     '[ "$(row 0 1)" = "Lock" ] && [ "$(row 0 2)" = "Sleep" ] && [ "$(row 0 3)" = "Restart" ] &&
      [ "$(row 0 4)" = "Shut down" ] && [ "$(row 0 5)" = "Sign out" ] && [ $(grep -c . $S/rofi.0) -eq 5 ] && [ ! -s $S/power ]'
@@ -485,7 +485,6 @@ hcase "$U --watch" "watch: does not check again later" "" "UPDATES=1 SIMPLEOS_UP
 echo $$ > "$wt/home/.cache/simpleos-update-watch.pid"
 hcase "$U --watch" "watch: a second one runs next to the first" "" "UPDATES=1 SIMPLEOS_UPDATE_FIRST=0 SIMPLEOS_UPDATE_ROUNDS=1" "" '[ ! -s $S/notify ]'
 rm -f "$wt/home/.cache/simpleos-update-watch.pid" "$wt/mock/flatpak"
-USB=/usr/local/bin/simpleos-usb-notify
 hcase "$USB device_mounted /media/simple/STICK STICK Kingston" "stick plugged in, Open clicked" "" "NOTIFY_ACTION=yes USER=simple" "" \
     'grep -q "“STICK” is ready" $S/notify && grep -q "yes=Open" $S/notify && grep -qx "thunar /media/simple/STICK" $S/opened'
 hcase "$USB device_mounted /media/simple/STICK STICK Kingston" "click on the notification itself" "" "NOTIFY_ACTION=default USER=simple" "" \
@@ -534,23 +533,7 @@ rm -f "$wt/mock/findmnt" "$wt/mock/lsblk"
 
 # Rofi errors and missing tools: never end silently. Grab error -> new attempt, rofi missing/does not start
 # -> notification (network info: the info itself as a notification). rofi-retry for the set -e scripts.
-# maim: writes the file (last argument); MAIM_RC/MAIM_ERR simulate errors or a cancelled selection
-cat > "$wt/mock/maim" <<'MOCK'
-#!/bin/sh
-echo "maim $*" >> "$WT/maim"
-[ -n "$MAIM_ERR" ] && echo "$MAIM_ERR" >&2
-[ "${MAIM_RC:-0}" -eq 0 ] || exit "$MAIM_RC"
-for a; do f=$a; done
-echo PNG > "$f"
-MOCK
-# xclip: log the call, text from stdin (clipboard history) to xclip.in
-cat > "$wt/mock/xclip" <<'MOCK'
-#!/bin/sh
-echo "xclip $*" >> "$WT/xclip"
-case " $* " in *" -i "*) ;; *) cat > "$WT/xclip.in" ;; esac
-exit 0
-MOCK
-chmod 0755 "$wt/mock/maim" "$wt/mock/xclip"
+clip_mocks
 N=/usr/local/bin/simpleos-netinfo
 hcase "$N" "rofi missing -> info as a notification" "rofi" "NET=eth DISPLAY=:0" "" 'grep -q "LAN IP  *10.0.2.15" $S/notify'
 hcase "$N" "rofi does not start -> info as a notification" "" "NET=eth DISPLAY=:0 ROFI=broken" "" 'grep -q "LAN IP  *10.0.2.15" $S/notify'

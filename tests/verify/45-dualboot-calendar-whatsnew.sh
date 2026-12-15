@@ -1,3 +1,4 @@
+new_sandbox; helper_mocks   # this part's own $wt and dummies (01-sandbox.sh, #222)
 # ---- Dual boot with Windows (#46): clock in local time like Windows, fast-startup hint
 printf "menuentry 'Windows Boot Manager (on /dev/sda1)' --class windows --class os \$menuentry_id_option 'osprober-efi' {\n}\n" > "$wt/grub-win.cfg"
 printf "menuentry 'Debian GNU/Linux' --class debian --class gnu-linux --class os {\n}\n" > "$wt/grub-lin.cfg"

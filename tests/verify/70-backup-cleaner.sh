@@ -1,3 +1,4 @@
+new_sandbox; helper_mocks   # this part's own $wt and dummies (01-sandbox.sh, #222)
 # ---- 4. Backups (simpleos-backup + root helper around timeshift). Test root $bt with a timeshift dummy:
 #      list from $bt/ts.list (timeshift format), --create appends a new point, --delete removes it
 BH=/usr/local/sbin/simpleos-backup-helper
@@ -343,6 +344,7 @@ cp "$wt/pkexec-log" "$wt/mock/pkexec"
 rm -rf "${bt:?}"
 
 # ---- 5. Disk cleaner: scan without changes (exact sizes), cleanup with ONE pkexec call
+for t in find du df sort tr cut stat; do [ -e "$wt/sys/$t" ] || ln -s "$(command -v $t)" "$wt/sys/$t"; done
 ct=$(mktemp -d)
 mkdir -p "$ct/apt/partial" "$ct/journal/abc" "$wt/home/.cache/thumbnails/large"
 head -c 1000 /dev/zero > "$ct/apt/a.deb"; head -c 2500 /dev/zero > "$ct/apt/b.deb"; head -c 4000 /dev/zero > "$ct/apt/lock"

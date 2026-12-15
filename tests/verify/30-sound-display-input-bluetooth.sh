@@ -1,30 +1,9 @@
+new_sandbox; helper_mocks   # this part's own $wt and dummies (01-sandbox.sh, #222)
+clip_mocks
 # ---- Sound flyout (simpleos-volume, Super+A): volume, mute, outputs (speakers/headphones/HDMI),
 #      "Advanced Audio Settings" -> pavucontrol. pactl dummy: two devices (onboard with speakers +
 #      headphones – only plugged in with PHONES=1 –, HDMI), two running playbacks; MUTED=1 = muted
-cat > "$wt/mock/pactl" <<'MOCK'
-#!/bin/sh
-echo "pactl $*" >> "$WT/pactl"
-def=$(cat "$WT/default-sink" 2>/dev/null || echo alsa_output.pci.analog-stereo)
-case "$*" in
-    "get-default-sink") echo "$def" ;;
-    "get-sink-volume @DEFAULT_SINK@") echo "Volume: front-left: 32768 /  ${VOL:-50}% / -18.06 dB,   front-right: 32768 /  ${VOL:-50}% / -18.06 dB" ;;
-    "get-sink-mute @DEFAULT_SINK@") if [ "$MUTED" = 1 ]; then echo "Mute: yes"; else echo "Mute: no"; fi ;;
-    "list sinks")
-        phones="not available"; [ "$PHONES" = 1 ] && phones="availability unknown"
-        printf 'Sink #47\n\tState: RUNNING\n\tName: alsa_output.pci.analog-stereo\n\tDescription: Built-in Audio\n\tDriver: PipeWire\n'
-        printf '\tPorts:\n\t\tanalog-output-speaker: Speakers (type: Speaker, priority: 10000, availability unknown)\n'
-        printf '\t\tanalog-output-headphones: Headphones (type: Headphones, priority: 9900, %s)\n' "$phones"
-        printf '\tActive Port: analog-output-speaker\n\tFormats:\n\t\tpcm\n'
-        printf 'Sink #52\n\tState: SUSPENDED\n\tName: alsa_output.pci.hdmi-stereo\n\tDescription: HDMI Audio\n'
-        printf '\tPorts:\n\t\thdmi-output-0: HDMI / DisplayPort (type: HDMI, priority: 5900, availability unknown)\n'
-        printf '\tActive Port: hdmi-output-0\n' ;;
-    "list short sink-inputs") printf '12\tp\tq\n13\tp\tq\n' ;;
-    "set-default-sink "*) echo "$2" > "$WT/default-sink" ;;
-esac
-exit 0
-MOCK
-printf '#!/bin/sh\ntouch "$WT/pavucontrol"\n' > "$wt/mock/pavucontrol"
-chmod 0755 "$wt/mock/pactl" "$wt/mock/pavucontrol"
+sound_mocks
 VOL=/usr/local/bin/simpleos-volume
 for f in $VOL /usr/local/bin/simpleos-display /usr/local/bin/simpleos-screenshot /usr/local/bin/simpleos-dunst; do
     check "$f: syntax error (dash)" "sh -n $f"
@@ -83,31 +62,9 @@ hcase "$VOL" "pactl missing -> notification" "pactl" "" "" 'grep -q "pactl missi
 #      duplicate/extend; every change with a confirmation, Esc/timeout = revert. xrandr dummy:
 #      XR=dual -> second monitor (HDMI-1), XR=panel -> a laptop panel with 60.00/59.97/59.96 Hz (#78),
 #      XRANDR_RC = exit code when applying
-cat > "$wt/mock/xrandr" <<'MOCK'
-#!/bin/sh
-echo "xrandr $*" >> "$WT/xrandr"
-[ "$*" = "--query" ] || exit "${XRANDR_RC:-0}"
-echo "Screen 0: minimum 320 x 200, current 1920 x 1080, maximum 8192 x 8192"
-if [ "$XR" = panel ]; then
-    echo "eDP-1 connected primary 1920x1080+0+0 (normal left inverted right x axis y axis) 344mm x 194mm"
-    printf '   1920x1080     60.00*+  59.97    59.96    48.00  \n   1280x720      60.00  \n'
-    exit 0
-fi
-echo "Virtual-1 connected primary 1920x1080+0+0 (normal left inverted right x axis y axis) 0mm x 0mm"
-printf '   1920x1080     60.00*+  50.00  \n   1280x720      60.00    50.00  \n'
-if [ "$XR" = dual ]; then
-    echo "HDMI-1 connected 1280x1024+1920+0 (normal left inverted right x axis y axis) 376mm x 301mm"
-    printf '   1280x1024     60.02*+  75.02  \n   1280x720      60.00  \n'
-else
-    echo "HDMI-1 disconnected (normal left inverted right x axis y axis)"
-fi
-echo "Virtual-2 disconnected (normal left inverted right x axis y axis)"
-MOCK
-printf '#!/bin/sh\ntouch "$WT/arandr"\n' > "$wt/mock/arandr"
-chmod 0755 "$wt/mock/xrandr" "$wt/mock/arandr"
+display_mocks
 DISP=/usr/local/bin/simpleos-display
 SAVED_DISP=$wt/home/.config/simpleos/display
-SNAP="--output Virtual-1 --mode 1920x1080 --rate 60.00 --pos 0x0 --primary"
 hcase "$DISP" "one screen: menu" "" "" "-" \
     '[ "$(row 0 1)" = "Resolution  1920x1080" ] && [ "$(row 0 2)" = "Refresh rate  60 Hz" ] &&
      [ "$(row 0 3)" = "Advanced Display Settings" ] && [ $(grep -c . $S/rofi.0) -eq 3 ] &&
@@ -243,6 +200,7 @@ check "Control Center: Date & Time missing" "grep -qF 'cmd(\"timedatectl\", \"se
       grep -qF 'cmd(\"timedatectl\", \"set-ntp\"' /usr/local/bin/simpleos-control-center"
 
 # ---- Clipboard history (simpleos-clipboard, Super+V): Python, Rofi via rofi-retry, xclip dummy
+mkdir -p "$wt/home/.cache/simpleos"
 CLIP=/usr/local/bin/simpleos-clipboard
 check "simpleos-clipboard: Python syntax error" "python3 -c 'import ast, sys; ast.parse(open(sys.argv[1]).read())' $CLIP"
 CLIPF=$wt/home/.cache/simpleos/clipboard.json
@@ -303,7 +261,6 @@ done
 #      the gammastep dummy logs, GAMMA_RC = exit code; SIMPLEOS_HOUR = time of day
 printf '#!/bin/sh\necho "gammastep $*" >> "$WT/gamma"\n[ -n "$GAMMA_OUT" ] && echo "$GAMMA_OUT"\nexit ${GAMMA_RC:-0}\n' > "$wt/mock/gammastep"
 chmod 0755 "$wt/mock/gammastep"
-NL=/usr/local/bin/simpleos-nightlight
 NLC=$wt/home/.config/simpleos/nightlight
 for f in $NL /usr/local/bin/simpleos-bluetooth /usr/local/bin/simpleos-power /usr/local/bin/simpleos-wallpaper \
          /usr/local/bin/simpleos-admin-open /usr/local/bin/simpleos-copy-file /usr/local/bin/simpleos-usb-notify; do
@@ -347,35 +304,7 @@ check "simpleos-nightlight: invalid temperature accepted" "! env HOME=$wt/home $
 
 # ---- Bluetooth (simpleos-bluetooth): bluetoothctl dummy with headphones (connected) + mouse (paired),
 #      the search finds a gamepad + a nameless device. BT=none = no adapter, BT_OFF=1 = switched off
-cat > "$wt/mock/bluetoothctl" <<'MOCK'
-#!/bin/sh
-[ "$1" = --timeout ] && shift 2
-echo "bluetoothctl $*" >> "$WT/bt"
-case "$*" in
-    list) [ "$BT" = none ] || echo "Controller 00:11:22:33:44:55 simple [default]" ;;
-    show) if [ "$BT_OFF" = 1 ] && [ ! -e "$WT/bt-on" ]; then echo "	Powered: no"; else echo "	Powered: yes"; fi ;;
-    "power on") if [ "$BT_BLOCKED" = 1 ] && [ ! -e "$WT/unblocked" ]; then echo "Failed to set power on: org.bluez.Error.Blocked"; exit 1; fi
-                touch "$WT/bt-on"; echo "Changing power on succeeded" ;;
-    "power off") echo "Changing power off succeeded" ;;
-    "devices Paired") printf 'Device AA:00:00:00:00:01 WH-1000XM4\nDevice AA:00:00:00:00:02 MX Master\n' ;;
-    devices) printf 'Device AA:00:00:00:00:01 WH-1000XM4\nDevice AA:00:00:00:00:02 MX Master\nDevice AA:00:00:00:00:03 Xbox Controller\nDevice AA:00:00:00:00:04 AA-00-00-00-00-04\n' ;;
-    "info AA:00:00:00:00:01") printf '\tIcon: audio-headset\n\tPaired: yes\n\tConnected: yes\n\tBattery Percentage: 0x50 (80)\n' ;;
-    "info AA:00:00:00:00:02") printf '\tIcon: input-mouse\n\tPaired: yes\n\tConnected: no\n' ;;
-    "info AA:00:00:00:00:03") printf '\tIcon: input-gaming\n\tPaired: no\n\tConnected: no\n' ;;
-    "info "*) printf '\tPaired: no\n\tConnected: no\n' ;;
-    "connect "*) [ "$BT_FAIL" = 1 ] && { echo "Failed to connect: org.bluez.Error.Failed"; exit 1; }; echo "Connection successful" ;;
-    "disconnect "*) echo "Successful disconnected" ;;
-    "remove "*) echo "Device has been removed" ;;
-    "pair "*) echo "Pairing successful" ;;
-    "trust "*) echo "Changing trust succeeded" ;;
-esac
-exit 0
-MOCK
-printf '#!/bin/sh\ntouch "$WT/blueman"\n' > "$wt/mock/blueman-manager"
-# rfkill lives in /usr/sbin, which a normal user's PATH lacks: the tools must find it anyway (the mock sits in /usr/sbin's place)
-mkdir -p "$wt/sbin"
-printf '#!/bin/sh\necho "rfkill $*" >> "$WT/rfkill"\ntouch "$WT/unblocked"\n' > "$wt/sbin/rfkill"
-chmod 0755 "$wt/mock/bluetoothctl" "$wt/mock/blueman-manager" "$wt/sbin/rfkill"
+bt_mocks
 B=/usr/local/bin/simpleos-bluetooth
 hcase "$B" "menu" "" "" "-" \
     '[ "$(row 0 1)" = "Turn off Bluetooth" ] && [ "$(row 0 2)" = "WH-1000XM4  Headphones · Connected · Battery 80 %" ] &&

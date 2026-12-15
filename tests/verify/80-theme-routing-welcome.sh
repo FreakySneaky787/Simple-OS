@@ -1,3 +1,6 @@
+new_sandbox; helper_mocks   # this part's own $wt and dummies (01-sandbox.sh, #222)
+DWC=$wt/home/.config/simpleos/wallpaper-schedule
+wallpaper_mocks
 # ---- Light/dark live (simpleos-theme): a) GTK settings.ini + gsettings + XSETTINGS (xsettingsd SIGHUP),
 #      b) openbox --reconfigure, c) wallpaper via simpleos-wallpaper (pcmanfm --set-wallpaper), d) Rofi colors + tint2
 TH=/usr/local/bin/simpleos-theme
@@ -103,9 +106,9 @@ rm -rf "$gah"
 check "simpleos-theme / migration 160 do not apply the accent to GTK apps (#158)" \
       "grep -q 'gtk-accent --accent \"\$accent\" --mode \"\$mode\"' /usr/local/bin/simpleos-theme && [ -x /usr/share/simpleos/edition/migrations/user/160-gtk-accent ] && grep -qF 'simpleos-theme --mode \"\$mode\" --accent \"\$accent\" --no-wallpaper' /usr/share/simpleos/edition/migrations/user/160-gtk-accent"
 check "Setup Wizard: buttons look clickable while it installs (#196)" \
-      "env SIMPLEOS_WIZARD_DRYRUN=1 python3 -c \"$WIZC; import re; assert re.search(r'button:disabled *\\{ *opacity', w.CSS)\""
+      "env SIMPLEOS_WIZARD_DRYRUN=1 python3 -c \"$WZ; import re; assert re.search(r'button:disabled *\\{ *opacity', w.CSS)\""
 check "Setup Wizard always dark / mode not live (#158)" \
-      "env SIMPLEOS_WIZARD_DRYRUN=1 python3 -c \"$WIZC; import inspect; src = inspect.getsource(w.Wizard.on_mode) + inspect.getsource(w.Wizard.apply_css); assert 'apply_css()' in src and 'if light else' in src and w.PALETTES['light']['BASE'] == '#eff1f5' and 'Arc-Dark' not in inspect.getsource(w.main)\" 2>/dev/null"
+      "env SIMPLEOS_WIZARD_DRYRUN=1 python3 -c \"$WZ; import inspect; src = inspect.getsource(w.Wizard.on_mode) + inspect.getsource(w.Wizard.apply_css); assert 'apply_css()' in src and 'if light else' in src and w.PALETTES['light']['BASE'] == '#eff1f5' and 'Arc-Dark' not in inspect.getsource(w.main)\" 2>/dev/null"
 theme_home
 tcase "--xsettings at login" "DISPLAY=:0" "--xsettings" 'grep -qx "Net/ThemeName \"Arc-Dark\"" '"$XSD"' && waitfor $S/xsd && grep -q "^xsettingsd -c " $S/xsd'
 check "skel: gtk-application-prefer-dark-theme not 0 (GTK reads the value only at start -> no live switch to light)" \

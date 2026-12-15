@@ -1,3 +1,4 @@
+new_sandbox; helper_mocks   # this part's own $wt and dummies (01-sandbox.sh, #222)
 # ---- Design: fonts (Inter, Cantarell), Papirus-Dark, Rofi flyouts, picom, floating taskbar, dunst,
 #      wallpaper, microcopy
 for pkg in fonts-inter fonts-cantarell fonts-jetbrains-mono fonts-font-awesome papirus-icon-theme; do
@@ -118,7 +119,6 @@ check "designer: battery in the bar in a VM" \
 rm -rf "${tb:?}"
 # xfce4-power-manager / UPower: no own battery notifications, power manager only with a real battery, UPower not
 # in VMs (phantom power device with 0 % -> otherwise "low power" or CriticalPowerAction)
-XFPM=/etc/xdg/xfce4/xfconf/xfce-perchannel-xml/xfce4-power-manager.xml
 check "xfce4-power-manager: Xfconf default missing or not valid XML" \
       "python3 -c 'import sys, xml.dom.minidom as m; m.parse(sys.argv[1])' $XFPM 2>/dev/null"
 for prop in show-tray-icon general-notification; do

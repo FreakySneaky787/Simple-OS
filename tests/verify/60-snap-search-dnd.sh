@@ -1,3 +1,5 @@
+new_sandbox; helper_mocks   # this part's own $wt and dummies (01-sandbox.sh, #222)
+clip_mocks
 # ==== Power features: snapping, search, Do Not Disturb, backups, cleaner, dynamic wallpaper ====
 for f in /usr/local/bin/simpleos-snap /usr/local/bin/simpleos-dnd /usr/local/bin/simpleos-picom \
          /usr/local/bin/simpleos-backup /usr/local/bin/simpleos-cleaner /usr/local/bin/simpleos-wallpaper-schedule \

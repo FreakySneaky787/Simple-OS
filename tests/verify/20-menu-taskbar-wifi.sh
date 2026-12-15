@@ -107,7 +107,6 @@ check "package network-manager-gnome (nm-applet) not installed" "dpkg-query -W -
 for home in /etc/skel /home/simple; do
     check "autostart: nm-applet missing in $home" "grep -qx 'nm-applet &' '$home/.config/openbox/autostart'"
 done
-W=/usr/local/bin/simpleos-wifi
 check "simpleos-wifi: syntax error (dash)" "sh -n $W"
 check "simpleos-wifi: syntax error (bash)" "bash -n $W"
 check "simpleos-wifi: set -e/-u (aborts silently)" "! grep -qE '^[[:space:]]*set -[a-z]*[eu]' $W"
@@ -218,11 +217,8 @@ done
 # Setup Wizard, step "Internet" (#63): skipped when the PC is online at the start; online on the page = only
 # "You're online" + Next, the Wi-Fi list only after "Use a different network"; offline = list with numbered steps,
 # no "Disconnect" in the wizard. The same dummies, call the functions without a screen.
-WIZ=/usr/local/bin/simpleos-welcome-wizard
 check "wizard: step Internet missing" "grep -q 'STEPS = \[N_(\"Welcome\"), N_(\"Internet\")' $WIZ"
 check "wizard: 'You're all set' without a list" "! grep -q \"You're all set\" $WIZ"
-WZ="$PYLOAD; w = load('w', '$WIZ')"
-mkdir -p "$wt/py" && ln -s "$(command -v python3)" "$wt/py/python3"   # only python3, no real nmcli
 wiz() { rm -rf "${S:?}"; mkdir -p "$S"; $ENV -i HOME="$wt/home" WT="$S" PATH="$wt/mock:$wt/py:$wt/sys" "$@" 2>/dev/null; }
 check "wizard: Wi-Fi list read incorrectly" "[ \"\$(wiz NET=wifi python3 -c \"$WZ; print(w.wifi_networks('wlan0'))\")\" = \"[('Home', 80, True, True), ('Office', 60, True, False), ('Cafe', 30, False, False)]\" ]"
 check "wizard: online via Wi-Fi -> list shown or no 'Use a different network'" "wiz NET=wifi python3 -c \"$WZ

@@ -1,12 +1,10 @@
+new_sandbox; helper_mocks   # this part's own $wt and dummies (01-sandbox.sh, #222)
+sound_mocks; display_mocks; bt_mocks
 # ---- Control Center + Software Center (Python/GTK3): logic with the dummies, then real windows via
 #      GTK Broadway (without a screen) – open every page/category once, no Python exception
-CC=/usr/local/bin/simpleos-control-center
-SC=/usr/local/bin/simpleos-software-center
 for f in $CC $SC; do
     check "$f: Python syntax error" "python3 -c 'import ast, sys; ast.parse(open(sys.argv[1]).read())' $f"
 done
-CCL="$PYLOAD; c = load('c', '$CC')"
-ccpy() { rm -rf "${S:?}"; mkdir -p "$S"; $ENV -i HOME="$wt/home" WT="$S" PATH="$wt/mock:$wt/py:$wt/sys" "$@" 2>"$S/err"; }
 # Control Center → Display → Scale (#41) reads simpleos-scale --status (dummy: also builds the card in the self-test below)
 printf '#!/bin/sh\n[ "$1" = --status ] && printf "setting=auto\\nscale=200\\nrecommended=200\\n"\nexit 0\n' > "$wt/mock/simpleos-scale"
 chmod 0755 "$wt/mock/simpleos-scale"

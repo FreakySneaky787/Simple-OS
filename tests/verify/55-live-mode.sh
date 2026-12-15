@@ -1,3 +1,4 @@
+new_sandbox; helper_mocks   # this part's own $wt and dummies (01-sandbox.sh, #222)
 # ---- Live mode: detection, desktop icon, menu, taskbar badge, Welcome banner, cleanup after the installation
 LV=/usr/local/bin/simpleos-live
 for f in $LV /usr/local/bin/simpleos-install; do

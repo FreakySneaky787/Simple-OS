@@ -1,3 +1,4 @@
+new_sandbox; helper_mocks   # this part's own $wt and dummies (01-sandbox.sh, #222)
 # ---- Task Manager (simpleos-taskmanager): SIGTERM -> SIGKILL after 1.5 s, other users' processes via the pkexec helper,
 #      protection against reused PIDs; the GUI self-test (one click, the list follows) runs below with Broadway
 TM=/usr/local/bin/simpleos-taskmanager
@@ -151,7 +152,6 @@ check "simpleos-drivers --json/--summary wrong" \
       "SIMPLEOS_HW_ROOT=$dh $DRV --json | python3 -c 'import json, sys; r = json.load(sys.stdin); assert r[\"recommended\"] == [\"nvidia-driver\", \"linux-headers-amd64\", \"intel-microcode\"], r' &&
        SIMPLEOS_HW_ROOT=$dh $DRV --summary | grep -qx 'Recommended: nvidia-driver linux-headers-amd64 intel-microcode'"
 rm -rf "${dh:?}"
-SSU=/usr/local/sbin/simpleos-system-setup
 check "Driver installation: allowed packages not passed to apt (progress, sources)" \
       "out=\$(SIMPLEOS_SETUP_DRYRUN=1 $SSU --drivers nvidia-driver intel-microcode 2>&1) &&
        printf '%s\n' \"\$out\" | grep -q 'apt-get .*-o APT::Status-Fd=3 install nvidia-driver intel-microcode' &&

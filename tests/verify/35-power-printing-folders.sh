@@ -1,3 +1,5 @@
+new_sandbox; helper_mocks   # this part's own $wt and dummies (01-sandbox.sh, #222)
+clip_mocks
 # ---- Power (simpleos-power): turn off the screen after … via xset, saved
 printf '#!/bin/sh\necho "xset $*" >> "$WT/xset"\n' > "$wt/mock/xset"
 chmod 0755 "$wt/mock/xset"
@@ -285,7 +287,6 @@ for pr in firefox-esr chromium steam; do
     check "earlyoom: protects $pr (browsers/games must be allowed to be ended)" "! printf '%s\n' '$pr' | grep -qE \"\$eoavoid\""
 done
 # Root helper: --firewall only on its own and only on/off
-SSU=/usr/local/sbin/simpleos-system-setup
 check "helper: --firewall with an invalid value accepted" "SIMPLEOS_SETUP_DRYRUN=1 $SSU --firewall evil >/dev/null 2>&1; [ \$? -eq 2 ]"
 check "helper: --firewall can be mixed with other actions" \
       "SIMPLEOS_SETUP_DRYRUN=1 $SSU --firewall on --gaming >/dev/null 2>&1; a=\$?; SIMPLEOS_SETUP_DRYRUN=1 $SSU --upgrade --firewall off >/dev/null 2>&1; b=\$?;

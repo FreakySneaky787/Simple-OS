@@ -1,3 +1,4 @@
+new_sandbox; helper_mocks   # this part's own $wt and dummies (01-sandbox.sh, #222)
 # ---- Software Store / PackageKit / Flatpak: installations failed in the live session "despite internet" –
 #      cause: RAM overlay full (Bazaar + GNOME runtime ~2.3 GB, Flatpak keeps 500 MB in reserve), the message wrongly
 #      talked about the internet. Checks: services/permissions/sources, live tuning, honest messages.
@@ -189,7 +190,6 @@ check "progress-filter does not stream (progress would only come at the end)" \
        $PF flatpak | while read -r l; do [ -e $wt/pf.first ] || date +%s%N > $wt/pf.first; done; t1=\$(date +%s%N);
        [ \$(( (t1 - \$(cat $wt/pf.first)) / 1000000 )) -ge 1500 ]"
 rm -f "$wt/pf.first"
-SSU=/usr/local/sbin/simpleos-system-setup
 check "simpleos-system-setup: Flatpak without progress (--noninteractive) or without a space check/filter" \
       "! grep -E '^[^#]*flatpak (install|update)[^|]*--noninteractive' $SSU && grep -q 'flatpak_install org.onlyoffice.desktopeditors \"\$need\"' $SSU &&
        grep -q '\"\$_free\" -lt \"\$_need\"' $SSU && grep -q 'progress-filter apt' $SSU && grep -q 'FP_PROGRESS' $SSU"
@@ -374,12 +374,9 @@ check "PipeWire: automatic switching to new devices missing (module-switch-on-co
 check "PipeWire: module-switch-on-connect missing in pipewire-pulse" "grep -qa 'module-switch-on-connect' \$(ls /usr/lib/x86_64-linux-gnu/pipewire-0.3/libpipewire-module-protocol-pulse.so 2>/dev/null || echo /nonexistent)"
 
 # ---- 6. Dynamic Wallpaper: light during the day, dark in the evening/night mode, coupled to simpleos-nightlight
-printf '#!/bin/sh\necho "${NL_STATUS:-off}"\necho auto\necho 4000\n' > "$wt/mock/nlstatus"
-printf '#!/bin/sh\necho "$*" >> "$WT/wp"\n' > "$wt/mock/setwp"
-chmod 0755 "$wt/mock/nlstatus" "$wt/mock/setwp"
-DW=/usr/local/bin/simpleos-wallpaper-schedule
+wallpaper_mocks
+mkdir -p "$wt/home/.config/pcmanfm/default" "$wt/files"; : > "$wt/files/photo & sun.png"   # the user's own wallpaper
 DWC=$wt/home/.config/simpleos/wallpaper-schedule
-DAYWP=/usr/share/backgrounds/simpleos/wallpaper-day.png NIGHTWP=/usr/share/backgrounds/simpleos/wallpaper.png
 DV="SIMPLEOS_NIGHTLIGHT=nlstatus SIMPLEOS_WALLPAPER=setwp"
 rm -f "$DWC" "$wt/home/.cache/simpleos-wallpaper-schedule.state"
 # the user's own wallpaper (remembered when turning on, restored when turning off)

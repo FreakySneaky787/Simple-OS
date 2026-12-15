@@ -9,6 +9,22 @@
 #   wifi-down (Wi-Fi present, not connected) | wifi-eth (online via cable, Wi-Fi free) | wifi-off | wifi-empty
 # ROFI=broken (never starts) | grab (first start: keyboard cannot be grabbed). PICKS = Rofi answers in
 # order ("-" = Esc). Results in $S: calls (nmcli calls), notify, rofi.N (menu rows), out, editor
+# Programs and loaders that several parts test
+P=/usr/local/bin/simpleos-powermenu
+USB=/usr/local/bin/simpleos-usb-notify
+W=/usr/local/bin/simpleos-wifi
+WIZ=/usr/local/bin/simpleos-welcome-wizard
+WZ="$PYLOAD; w = load('w', '$WIZ')"
+NL=/usr/local/bin/simpleos-nightlight
+SNAP="--output Virtual-1 --mode 1920x1080 --rate 60.00 --pos 0x0 --primary"
+CC=/usr/local/bin/simpleos-control-center
+SC=/usr/local/bin/simpleos-software-center
+CCL="$PYLOAD; c = load('c', '$CC')"
+SSU=/usr/local/sbin/simpleos-system-setup
+XFPM=/etc/xdg/xfce4/xfconf/xfce-perchannel-xml/xfce4-power-manager.xml
+DW=/usr/local/bin/simpleos-wallpaper-schedule
+# A Control Center / Software Center function with the dummies (results in $S, errors in $S/err)
+ccpy() { rm -rf "${S:?}"; mkdir -p "$S"; $ENV -i HOME="$wt/home" WT="$S" PATH="$wt/mock:$wt/py:$wt/sys" "$@" 2>"$S/err"; }
 ENV=$(command -v env)
 new_sandbox() {
     wt=$(mktemp -d)
@@ -20,6 +36,7 @@ new_sandbox() {
         ln -s "$p" "$wt/sys/$t"
     done
     printf '#!/bin/sh\nexit 0\n' > "$wt/sys/sleep"
+    mkdir -p "$wt/py" && ln -s "$(command -v python3)" "$wt/py/python3"   # $wt/py: only python3, no real nmcli
     cat > "$wt/mock/nmcli" <<'MOCK'
 #!/bin/sh
 echo "nmcli $*" >> "$WT/calls"
@@ -147,3 +164,111 @@ hcase() {
 }
 # wait up to 2 s for file $1 (a dummy a script started in the background writes it)
 waitfor() { for _ in 1 2 3 4 5 6 7 8 9 10; do [ -e "$1" ] && return 0; sleep 0.2; done; return 1; }
+clip_mocks() {
+    # maim: writes the file (last argument); MAIM_RC/MAIM_ERR simulate errors or a cancelled selection
+    cat > "$wt/mock/maim" <<'MOCK'
+#!/bin/sh
+echo "maim $*" >> "$WT/maim"
+[ -n "$MAIM_ERR" ] && echo "$MAIM_ERR" >&2
+[ "${MAIM_RC:-0}" -eq 0 ] || exit "$MAIM_RC"
+for a; do f=$a; done
+echo PNG > "$f"
+MOCK
+    # xclip: log the call, text from stdin (clipboard history) to xclip.in
+    cat > "$wt/mock/xclip" <<'MOCK'
+#!/bin/sh
+echo "xclip $*" >> "$WT/xclip"
+case " $* " in *" -i "*) ;; *) cat > "$WT/xclip.in" ;; esac
+exit 0
+MOCK
+    chmod 0755 "$wt/mock/maim" "$wt/mock/xclip"
+}
+# Dynamic Wallpaper (parts 75, 80): nlstatus = simpleos-nightlight --status (NL_STATUS), setwp logs the picture in $S/wp
+wallpaper_mocks() {
+    printf '#!/bin/sh\necho "${NL_STATUS:-off}"\necho auto\necho 4000\n' > "$wt/mock/nlstatus"
+    printf '#!/bin/sh\necho "$*" >> "$WT/wp"\n' > "$wt/mock/setwp"
+    chmod 0755 "$wt/mock/nlstatus" "$wt/mock/setwp"
+}
+DAYWP=/usr/share/backgrounds/simpleos/wallpaper-day.png NIGHTWP=/usr/share/backgrounds/simpleos/wallpaper.png
+# Sound, display and Bluetooth dummies (parts 30, 40; described where part 30 uses them)
+sound_mocks() {
+    cat > "$wt/mock/pactl" <<'MOCK'
+#!/bin/sh
+echo "pactl $*" >> "$WT/pactl"
+def=$(cat "$WT/default-sink" 2>/dev/null || echo alsa_output.pci.analog-stereo)
+case "$*" in
+    "get-default-sink") echo "$def" ;;
+    "get-sink-volume @DEFAULT_SINK@") echo "Volume: front-left: 32768 /  ${VOL:-50}% / -18.06 dB,   front-right: 32768 /  ${VOL:-50}% / -18.06 dB" ;;
+    "get-sink-mute @DEFAULT_SINK@") if [ "$MUTED" = 1 ]; then echo "Mute: yes"; else echo "Mute: no"; fi ;;
+    "list sinks")
+        phones="not available"; [ "$PHONES" = 1 ] && phones="availability unknown"
+        printf 'Sink #47\n\tState: RUNNING\n\tName: alsa_output.pci.analog-stereo\n\tDescription: Built-in Audio\n\tDriver: PipeWire\n'
+        printf '\tPorts:\n\t\tanalog-output-speaker: Speakers (type: Speaker, priority: 10000, availability unknown)\n'
+        printf '\t\tanalog-output-headphones: Headphones (type: Headphones, priority: 9900, %s)\n' "$phones"
+        printf '\tActive Port: analog-output-speaker\n\tFormats:\n\t\tpcm\n'
+        printf 'Sink #52\n\tState: SUSPENDED\n\tName: alsa_output.pci.hdmi-stereo\n\tDescription: HDMI Audio\n'
+        printf '\tPorts:\n\t\thdmi-output-0: HDMI / DisplayPort (type: HDMI, priority: 5900, availability unknown)\n'
+        printf '\tActive Port: hdmi-output-0\n' ;;
+    "list short sink-inputs") printf '12\tp\tq\n13\tp\tq\n' ;;
+    "set-default-sink "*) echo "$2" > "$WT/default-sink" ;;
+esac
+exit 0
+MOCK
+    printf '#!/bin/sh\ntouch "$WT/pavucontrol"\n' > "$wt/mock/pavucontrol"
+    chmod 0755 "$wt/mock/pactl" "$wt/mock/pavucontrol"
+}
+display_mocks() {
+    cat > "$wt/mock/xrandr" <<'MOCK'
+#!/bin/sh
+echo "xrandr $*" >> "$WT/xrandr"
+[ "$*" = "--query" ] || exit "${XRANDR_RC:-0}"
+echo "Screen 0: minimum 320 x 200, current 1920 x 1080, maximum 8192 x 8192"
+if [ "$XR" = panel ]; then
+    echo "eDP-1 connected primary 1920x1080+0+0 (normal left inverted right x axis y axis) 344mm x 194mm"
+    printf '   1920x1080     60.00*+  59.97    59.96    48.00  \n   1280x720      60.00  \n'
+    exit 0
+fi
+echo "Virtual-1 connected primary 1920x1080+0+0 (normal left inverted right x axis y axis) 0mm x 0mm"
+printf '   1920x1080     60.00*+  50.00  \n   1280x720      60.00    50.00  \n'
+if [ "$XR" = dual ]; then
+    echo "HDMI-1 connected 1280x1024+1920+0 (normal left inverted right x axis y axis) 376mm x 301mm"
+    printf '   1280x1024     60.02*+  75.02  \n   1280x720      60.00  \n'
+else
+    echo "HDMI-1 disconnected (normal left inverted right x axis y axis)"
+fi
+echo "Virtual-2 disconnected (normal left inverted right x axis y axis)"
+MOCK
+    printf '#!/bin/sh\ntouch "$WT/arandr"\n' > "$wt/mock/arandr"
+    chmod 0755 "$wt/mock/xrandr" "$wt/mock/arandr"
+}
+bt_mocks() {
+    cat > "$wt/mock/bluetoothctl" <<'MOCK'
+#!/bin/sh
+[ "$1" = --timeout ] && shift 2
+echo "bluetoothctl $*" >> "$WT/bt"
+case "$*" in
+    list) [ "$BT" = none ] || echo "Controller 00:11:22:33:44:55 simple [default]" ;;
+    show) if [ "$BT_OFF" = 1 ] && [ ! -e "$WT/bt-on" ]; then echo "	Powered: no"; else echo "	Powered: yes"; fi ;;
+    "power on") if [ "$BT_BLOCKED" = 1 ] && [ ! -e "$WT/unblocked" ]; then echo "Failed to set power on: org.bluez.Error.Blocked"; exit 1; fi
+                touch "$WT/bt-on"; echo "Changing power on succeeded" ;;
+    "power off") echo "Changing power off succeeded" ;;
+    "devices Paired") printf 'Device AA:00:00:00:00:01 WH-1000XM4\nDevice AA:00:00:00:00:02 MX Master\n' ;;
+    devices) printf 'Device AA:00:00:00:00:01 WH-1000XM4\nDevice AA:00:00:00:00:02 MX Master\nDevice AA:00:00:00:00:03 Xbox Controller\nDevice AA:00:00:00:00:04 AA-00-00-00-00-04\n' ;;
+    "info AA:00:00:00:00:01") printf '\tIcon: audio-headset\n\tPaired: yes\n\tConnected: yes\n\tBattery Percentage: 0x50 (80)\n' ;;
+    "info AA:00:00:00:00:02") printf '\tIcon: input-mouse\n\tPaired: yes\n\tConnected: no\n' ;;
+    "info AA:00:00:00:00:03") printf '\tIcon: input-gaming\n\tPaired: no\n\tConnected: no\n' ;;
+    "info "*) printf '\tPaired: no\n\tConnected: no\n' ;;
+    "connect "*) [ "$BT_FAIL" = 1 ] && { echo "Failed to connect: org.bluez.Error.Failed"; exit 1; }; echo "Connection successful" ;;
+    "disconnect "*) echo "Successful disconnected" ;;
+    "remove "*) echo "Device has been removed" ;;
+    "pair "*) echo "Pairing successful" ;;
+    "trust "*) echo "Changing trust succeeded" ;;
+esac
+exit 0
+MOCK
+    printf '#!/bin/sh\ntouch "$WT/blueman"\n' > "$wt/mock/blueman-manager"
+    # rfkill lives in /usr/sbin, which a normal user's PATH lacks: the tools must find it anyway (the mock sits in /usr/sbin's place)
+    mkdir -p "$wt/sbin"
+    printf '#!/bin/sh\necho "rfkill $*" >> "$WT/rfkill"\ntouch "$WT/unblocked"\n' > "$wt/sbin/rfkill"
+    chmod 0755 "$wt/mock/bluetoothctl" "$wt/mock/blueman-manager" "$wt/sbin/rfkill"
+}
