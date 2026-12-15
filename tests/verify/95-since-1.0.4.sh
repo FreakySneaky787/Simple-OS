@@ -103,6 +103,21 @@ assert ask('T', 'q', 'Open', 'SOS Bridge', 'x-icon')\" &&
        ! env PATH=$nm:/usr/bin:/bin ANSWER= python3 -B -c \"import sys; sys.path.insert(0, '/usr/local/lib/simpleos/python')
 from simpleos.notify import ask; assert ask('T', 'q', 'Open', 'A', 'i')\""
 rm -rf "$nm"
+# #198: the Python tools' logs go through simpleos.log – $XDG_CACHE_HOME, else ~/.cache, a test home wins; a log that
+# cannot be written is skipped without an exception; the tools that had their own copy use it
+lg=$(mktemp -d); : > "$lg/file"   # a file where the folder would go: mkdir fails even for root
+check "shared Python module: log() path, prefix or error handling wrong (#198)" \
+      "env -i HOME=$lg/h XDG_CACHE_HOME=$lg/x PATH=/usr/bin:/bin python3 -B -c \"import sys; sys.path.insert(0, '/usr/local/lib/simpleos/python')
+from pathlib import Path
+from simpleos.log import log, log_path
+assert log_path('t') == Path('$lg/x/t.log') and log_path('t', '$lg/t') == Path('$lg/t/.cache/t.log'), log_path('t')
+log('t', 'one  \\n', 'p: '); log('t', 'two', home='$lg/t'); log('t', 'x', home='$lg/file')\" &&
+       [ \"\$(cat $lg/x/t.log)\" = 'p: one' ] && [ \"\$(cat $lg/t/.cache/t.log)\" = two ] &&
+       env -i HOME=$lg/h PATH=/usr/bin:/bin python3 -B -c \"import sys; sys.path.insert(0, '/usr/local/lib/simpleos/python')
+from simpleos.log import log_path; assert str(log_path('t')) == '$lg/h/.cache/t.log'\" &&
+       ! grep -n 'environ.get(\"XDG_CACHE_HOME\"\|\".cache/simpleos-' /usr/local/bin/simpleos-windows-app /usr/local/bin/simpleos-drivers \
+           /usr/local/bin/simpleos-control-center /usr/local/lib/simpleos/gtk-accent /usr/local/lib/simpleos/home-folders"
+rm -rf "$lg"
 # #198: the Python tools ask simpleos.live instead of starting simpleos-live --check – both must give the same answer
 lc=$(mktemp -d); echo 'BOOT_IMAGE=/live/vmlinuz boot=live components quiet' > "$lc/live"; echo 'BOOT_IMAGE=/vmlinuz root=UUID=x ro quiet' > "$lc/inst"
 for case in "SIMPLEOS_LIVE=1" "SIMPLEOS_LIVE=0" "SIMPLEOS_CMDLINE=$lc/live" "SIMPLEOS_CMDLINE=$lc/inst" "SIMPLEOS_CMDLINE=$lc/missing"; do

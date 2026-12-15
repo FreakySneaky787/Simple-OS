@@ -23,6 +23,7 @@ sys.dont_write_bytecode = True  # the shared module (#198): no __pycache__ in /u
 sys.path.insert(0, "/usr/local/lib/simpleos/python")
 from simpleos.live import is_live  # noqa: E402  same rule as simpleos-live --check, no process
 from simpleos.paths import wizard_done  # noqa: E402  $XDG_CONFIG_HOME/simpleos, else ~/.config/simpleos
+from simpleos import log as _log  # noqa: E402  ~/.cache/<tool>.log, XDG_CACHE_HOME honoured
 
 HOME = Path(os.environ.get("SIMPLEOS_HF_HOME") or Path.home())
 CONFIG = HOME / ".config"
@@ -37,13 +38,7 @@ SIDEBAR = ["DOCUMENTS", "DOWNLOAD", "PICTURES", "MUSIC", "VIDEOS"]
 
 
 def log(text):
-    try:
-        path = HOME / ".cache/simpleos-home-folders.log"
-        path.parent.mkdir(parents=True, exist_ok=True)
-        with path.open("a") as f:
-            f.write(text + "\n")
-    except OSError:
-        pass
+    _log.log("simpleos-home-folders", text, home=os.environ.get("SIMPLEOS_HF_HOME"))
 
 
 def language():

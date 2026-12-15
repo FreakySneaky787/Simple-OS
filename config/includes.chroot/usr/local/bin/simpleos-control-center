@@ -54,6 +54,7 @@ sys.path.insert(0, "/usr/local/lib/simpleos/python")
 from simpleos.i18n import _  # noqa: E402  translations (#43): the system language, else English
 from simpleos.desktop import app_dirs, read_desktop  # noqa: E402  .desktop files: folders (Flatpak included) and keys
 from simpleos.live import is_live as live_session  # noqa: E402  same rule as simpleos-live --check, no process
+from simpleos.log import log_path  # noqa: E402  ~/.cache/<tool>.log, XDG_CACHE_HOME honoured
 from simpleos.os_release import version as os_version  # noqa: E402
 from simpleos import network  # noqa: E402  Wi-Fi page (#199)
 from simpleos.run import run as cmd  # noqa: E402  a command, never an exception
@@ -2132,7 +2133,7 @@ def main(argv):
 
             def work():
                 import tempfile
-                log = Path(os.environ.get("XDG_CACHE_HOME") or Path.home() / ".cache") / "simpleos-language.log"
+                log = log_path("simpleos-language")
                 log.parent.mkdir(parents=True, exist_ok=True)
                 with tempfile.NamedTemporaryFile("w", prefix="simpleos-language.", delete=False) as out:
                     feed = out.name

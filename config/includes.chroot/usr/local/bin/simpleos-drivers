@@ -40,6 +40,7 @@ sys.dont_write_bytecode = True  # the shared module (#198): no __pycache__ in /u
 sys.path.insert(0, "/usr/local/lib/simpleos/python")
 from simpleos.i18n import _  # noqa: E402  translations (#43): the system language, else English
 from simpleos.notify import notify as send  # noqa: E402  category x-simpleos (dunst battery filter)
+from simpleos.log import log_path  # noqa: E402  ~/.cache/<tool>.log, XDG_CACHE_HOME honoured
 
 PCI_HEAD = re.compile(r"^(\S+) (.+?) \[([0-9a-f]{4})\]: (.+?) \[([0-9a-f]{4}):([0-9a-f]{4})\](?: \(rev \w+\))?$")
 USB_LINE = re.compile(r"^Bus \d+ Device \d+: ID ([0-9a-f]{4}):([0-9a-f]{4}) ?(.*)$")
@@ -334,8 +335,8 @@ def install(rep):
     if not pkgs:
         notify(_("All recommended drivers are already installed."), "low")
         return 0
-    log = os.path.join(os.environ.get("XDG_CACHE_HOME") or os.path.expanduser("~/.cache"), "simpleos-drivers.log")
-    os.makedirs(os.path.dirname(log), exist_ok=True)
+    log = log_path("simpleos-drivers")
+    log.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.NamedTemporaryFile("w", prefix="simpleos-drivers.", delete=False) as out:
         feed = out.name
     prog = None

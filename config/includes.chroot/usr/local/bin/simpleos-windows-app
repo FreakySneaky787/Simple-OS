@@ -57,6 +57,7 @@ sys.path.insert(0, "/usr/local/lib/simpleos/python")
 from simpleos.i18n import _  # noqa: E402  translations (#43): the system language, else English
 from simpleos.notify import ask as notify_ask, notify  # noqa: E402  category x-simpleos (dunst battery filter)
 from simpleos.live import is_live  # noqa: E402  same rule as simpleos-live --check, no process
+from simpleos import log as _log  # noqa: E402  ~/.cache/<tool>.log, XDG_CACHE_HOME honoured
 
 APP = "com.usebottles.bottles"
 EXPORTS = "/var/lib/flatpak/exports/share/applications"
@@ -65,7 +66,7 @@ HELP_PAGE = "windows-programs.html"
 VIEWER = "/usr/local/lib/simpleos/welcome-viewer"
 PROGRESS = "/usr/local/bin/simpleos-progress"
 FP_PROGRESS = "/usr/local/lib/simpleos/flatpak-progress"
-LOG = Path(os.environ.get("XDG_CACHE_HOME", Path.home() / ".cache")) / "simpleos-windows-app.log"
+LOG = _log.log_path("simpleos-windows-app")
 NEED_FULL = 2000   # MB: Bottles + GNOME runtime (+ GL extensions)
 NEED_APP = 400     # MB: runtime already there
 DOWNLOAD = _("about 700 MB")
@@ -136,12 +137,7 @@ USER_FOLDERS = [("Documents", "DIRECTORY_DOCUMENTS", "xdg-documents"),
 
 
 def log(text):
-    try:
-        LOG.parent.mkdir(parents=True, exist_ok=True)
-        with LOG.open("a") as f:
-            f.write(text.rstrip() + "\n")
-    except OSError:
-        pass
+    _log.log("simpleos-windows-app", text)
 
 
 def bottles_installed():

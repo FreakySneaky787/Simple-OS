@@ -27,11 +27,14 @@ import re
 import sys
 from pathlib import Path
 
+sys.dont_write_bytecode = True  # the shared module (#198): no __pycache__ in /usr/local (#99)
+sys.path.insert(0, "/usr/local/lib/simpleos/python")
+from simpleos import log as _log  # noqa: E402  ~/.cache/<tool>.log, XDG_CACHE_HOME honoured
+
 HOME = Path(os.environ.get("SIMPLEOS_GA_HOME") or Path.home())
 THEMES = Path(os.environ.get("SIMPLEOS_GA_THEMES") or "/usr/share/themes")
 GTK_CSS = HOME / ".config/gtk-3.0/gtk.css"
 DATA = HOME / ".local/share/simpleos/gtk-accent"
-LOG = HOME / ".cache/simpleos-theme.log"
 BEGIN = "/* simpleos-accent begin – written by simpleos-theme (Control Center → Appearance); changes inside are lost */"
 END = "/* simpleos-accent end */"
 BASE = "#5294e2"
@@ -43,12 +46,7 @@ COLOR = re.compile(r"#([0-9a-fA-F]{6})\b|rgba\((\d+), ?(\d+), ?(\d+), ?([\d.]+)\
 
 
 def log(text):
-    try:
-        LOG.parent.mkdir(parents=True, exist_ok=True)
-        with LOG.open("a") as f:
-            f.write("gtk-accent: " + text + "\n")
-    except OSError:
-        pass
+    _log.log("simpleos-theme", text, "gtk-accent: ", os.environ.get("SIMPLEOS_GA_HOME"))
 
 
 def hls(hexcolor):
