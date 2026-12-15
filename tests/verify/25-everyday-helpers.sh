@@ -591,7 +591,7 @@ N=/usr/local/bin/simpleos-netinfo
 hcase "$N" "rofi missing -> info as a notification" "rofi" "NET=eth DISPLAY=:0" "" 'grep -q "LAN IP  *10.0.2.15" $S/notify'
 hcase "$N" "rofi does not start -> info as a notification" "" "NET=eth DISPLAY=:0 ROFI=broken" "" 'grep -q "LAN IP  *10.0.2.15" $S/notify'
 hcase "$N" "rofi grab error -> new attempt" "" "NET=eth DISPLAY=:0 ROFI=grab" "-" \
-    'grep -q "^LAN IP  *10.0.2.15" $S/rofi.0 && [ ! -s $S/notify ]'
+    'grep -q "^LAN IP  *10.0.2.15" $S/rofi.0 && grep -q "^Public IP  *not reachable" $S/rofi.0 && [ ! -s $S/notify ]'
 for cmd in "/usr/local/bin/simpleos-theme --pick" /usr/local/bin/simpleos-taskbar-select /usr/local/bin/simpleos-browser-select; do
     hcase "$cmd" "rofi missing -> notification" "rofi" "" "" 'grep -q "could not open" $S/notify'
     hcase "$cmd" "rofi does not start -> notification" "" "ROFI=broken" "" 'grep -q "could not open" $S/notify'
