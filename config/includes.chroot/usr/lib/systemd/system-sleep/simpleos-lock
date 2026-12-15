@@ -31,11 +31,17 @@ fi
 BUSCTL=${SIMPLEOS_BUSCTL:-busctl}
 LOGINCTL=${SIMPLEOS_LOGINCTL:-loginctl}
 PGREP=${SIMPLEOS_PGREP:-pgrep}
-ACTIVE=${SIMPLEOS_TTY_ACTIVE:-/sys/class/tty/tty0/active}
+ACTIVE=${SIMPLEOS_TTY_ACTIVE:-/sys/class/tty/tty0/active}   # also read by sos_vt_in_front
 RUN=${SIMPLEOS_RUN_USER:-/run/user}
 WAIT=${SIMPLEOS_LOCK_WAIT:-30}
-GRACE=4   # seconds, like simpleos-power: a lock started this recently is still on its way
 DM=org.freedesktop.DisplayManager
+# Marker, grace time (a lock started this recently is still on its way) and the VT test: shared with simpleos-power
+LOCKLIB=/usr/local/lib/simpleos/lock.sh
+if [ -r "$LOCKLIB" ]; then
+    . "$LOCKLIB"
+else   # cannot happen (same package); sleeping must not fail and the desktop must not stay open: lock every session
+    sos_lock_recent() { return 1; }; sos_lock_mark() { :; }; sos_vt_in_front() { return 0; }; SOS_LOCK_FILE=simpleos-lock
+fi
 
 # LightDM user sessions: 'ao 1 "/org/freedesktop/DisplayManager/Session0"'
 sessions=$($BUSCTL --system get-property $DM /org/freedesktop/DisplayManager $DM Sessions 2>/dev/null |
@@ -46,26 +52,13 @@ if [ -z "$sessions" ]; then
     exit 0
 fi
 
-# Is one of the VTs in $1 (" tty7 tty9") in front, i.e. the lock screen not (yet)? Unknown active VT: yes
-in_front() {
-    a=$(cat "$ACTIVE" 2>/dev/null)
-    [ -n "$a" ] || return 0
-    case " $1 " in *" $a "*) return 0 ;; esac
-    return 1
-}
-# A lock of user $1 (uid) started in the last GRACE seconds
-just_locked() {
-    m=$RUN/$1/simpleos-lock
-    [ -n "$1" ] && [ -r "$m" ] && read -r t < "$m" || return 1
-    case "$t" in ''|*[!0-9]*) return 1 ;; esac
-    d=$(($(date +%s) - t))
-    [ "$d" -ge 0 ] && [ "$d" -lt "$GRACE" ]
-}
+# A lock of user $1 (uid) started in the last SOS_LOCK_GRACE seconds
+just_locked() { [ -n "$1" ] && sos_lock_recent "$RUN/$1/$SOS_LOCK_FILE"; }
 # Lock session $1 (user $2, uid $3) and leave the marker, so xss-lock's reaction to LightDM's Lock signal does not
 # lock it again before LightDM has switched
 lock() {
     if [ -n "$3" ] && [ -d "$RUN/$3" ]; then
-        date +%s > "$RUN/$3/simpleos-lock" 2>/dev/null && chown "$3" "$RUN/$3/simpleos-lock" 2>/dev/null
+        sos_lock_mark "$RUN/$3/$SOS_LOCK_FILE" && chown "$3" "$RUN/$3/$SOS_LOCK_FILE" 2>/dev/null
     fi
     if $BUSCTL --system call $DM "$1" $DM.Session Lock >/dev/null 2>&1; then
         echo "simpleos-lock: $1 (${2:-?}) locked"
@@ -92,7 +85,7 @@ pass() {
         vts="$vts$svts"
         if [ -z "$svts" ]; then
             lock "$s" "$user" "$uid"                  # VT unknown: lock as before, nothing to check
-        elif ! in_front "$svts"; then
+        elif ! sos_vt_in_front "$svts"; then
             echo "simpleos-lock: $s ($user) already locked"
         elif [ "$2" = last ]; then
             lock "$s" "$user" "$uid"
@@ -111,7 +104,7 @@ pass() {
 wait_lock() {
     i=0
     while [ "$i" -lt "$WAIT" ]; do
-        if ! in_front "$vts"; then
+        if ! sos_vt_in_front "$vts"; then
             echo "simpleos-lock: lock screen active ($(cat "$ACTIVE" 2>/dev/null))"
             return 0
         fi

@@ -111,9 +111,15 @@ apply_lock() {
 # second the next request (power menu "Sleep" locks, then the sleep signal reaches xss-lock; LightDM's own Lock signal)
 # still saw the desktop and locked a second time. The marker holds the time of the last lock in seconds; the power menu,
 # Control Center and search lock through here too, the sleep hook (/usr/lib/systemd/system-sleep/simpleos-lock) reads
-# and writes the same file. Exit code: that of dm-tool (the callers fall back to loginctl), 0 when nothing was needed.
-LOCK_MARK=${XDG_RUNTIME_DIR:+$XDG_RUNTIME_DIR/simpleos-lock}
-LOCK_GRACE=4
+# and writes the same file – marker, grace time and the VT test are in lib/simpleos/lock.sh, shared with the hook.
+# Exit code: that of dm-tool (the callers fall back to loginctl), 0 when nothing was needed.
+LOCKLIB=/usr/local/lib/simpleos/lock.sh
+if [ -r "$LOCKLIB" ]; then
+    . "$LOCKLIB"
+else   # cannot happen (same package); then lock every time rather than never
+    sos_lock_recent() { return 1; }; sos_lock_mark() { :; }; sos_vt_in_front() { return 0; }; SOS_LOCK_FILE=simpleos-lock
+fi
+LOCK_MARK=${XDG_RUNTIME_DIR:+$XDG_RUNTIME_DIR/$SOS_LOCK_FILE}
 lock_now() {
     vt=${XDG_VTNR:-} sess=${XDG_SESSION_ID:-}
     # Called from outside the session (a process of the systemd user manager has neither variable): the account's
@@ -124,16 +130,12 @@ lock_now() {
     if [ -z "$vt" ] && [ -n "$sess" ]; then
         vt=$(loginctl show-session "$sess" -p VTNr --value 2>/dev/null)
     fi
-    active=$(cat "${SIMPLEOS_TTY_ACTIVE:-/sys/class/tty/tty0/active}" 2>/dev/null)
     case "$vt" in
         ''|0|*[!0-9]*) ;;                             # VT unknown: lock as before
-        *) [ -n "$active" ] && [ "$active" != "tty$vt" ] && return 0 ;;   # login screen already in front
+        *) sos_vt_in_front "tty$vt" || return 0 ;;    # login screen already in front
     esac
-    if [ -n "$LOCK_MARK" ] && [ -r "$LOCK_MARK" ] && read -r t < "$LOCK_MARK" && is_num "$t"; then
-        d=$(($(date +%s) - t))
-        [ "$d" -ge 0 ] && [ "$d" -lt "$LOCK_GRACE" ] && return 0     # a lock was started just now
-    fi
-    [ -n "$LOCK_MARK" ] && date +%s > "$LOCK_MARK" 2>/dev/null
+    sos_lock_recent "$LOCK_MARK" && return 0          # a lock was started just now
+    sos_lock_mark "$LOCK_MARK"
     # not "loginctl lock-session" as a fallback: xss-lock reacts to that signal itself – an endless loop.
     # dm-tool finds LightDM through XDG_SEAT_PATH, which only processes of the session have ("Not running inside a
     # display manager" otherwise – nothing was locked); Simple OS has one seat

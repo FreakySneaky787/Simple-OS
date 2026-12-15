@@ -242,8 +242,16 @@ check "Lock before sleep: already locked (power menu) -> waited anyway" \
 lockrun "SIMPLEOS_LIVE=0 SWITCH=1" pre tty8
 check "Lock before sleep: lock screen already in front -> locked again (#96: LightDM starts a new login screen)" \
       "[ \$(cat $lk/locks) -eq 0 ] && grep -q 'already locked' $lk/out"
-# power menu "Sleep": simpleos-power --lock-now locked a moment ago, LightDM switches 0.3 s later
-date +%s > "$lk/run/1000/simpleos-lock"
+# power menu "Sleep": simpleos-power --lock-now locked a moment ago, LightDM switches 0.3 s later. The marker comes
+# from the real simpleos-power: both read and write it through lib/simpleos/lock.sh (#213)
+check "Lock before sleep: simpleos-power and the hook keep their own copy of the lock marker rules (lib/simpleos/lock.sh, #213)" \
+      "grep -q '^LOCKLIB=/usr/local/lib/simpleos/lock.sh' $SL && grep -q '^LOCKLIB=/usr/local/lib/simpleos/lock.sh' /usr/local/bin/simpleos-power &&
+       ! grep -q 'GRACE=\|date +%s >' $SL /usr/local/bin/simpleos-power && sh -n /usr/local/lib/simpleos/lock.sh"
+echo tty7 > "$lk/active"; rm -rf "$lk/pw" "$lk/run/1000/simpleos-lock"; mkdir -p "$lk/pw"   # (the lock above left a marker)
+$ENV -i WT="$lk/pw" XDG_RUNTIME_DIR="$lk/run/1000" XDG_VTNR=7 SIMPLEOS_TTY_ACTIVE="$lk/active" PATH="$wt/mock:$wt/sys" \
+    "$wt/sys/sh" /usr/local/bin/simpleos-power --lock-now >/dev/null 2>&1 || true
+check "Lock before sleep: simpleos-power --lock-now leaves no marker the hook can read (#96, #213)" \
+      "grep -qx 'dm-tool lock' $lk/pw/power && t=\$(cat $lk/run/1000/simpleos-lock) && [ \$((\$(date +%s) - t)) -le 2 ]"
 (sleep 0.3; echo tty8 > "$lk/active") &
 lockrun "SIMPLEOS_LIVE=0 SWITCH=1" pre
 check "Lock before sleep: a lock started just now (power menu Sleep) is locked a second time (#96)" \

@@ -203,7 +203,9 @@ the lb default files, the generated graphics and the fastfetch package.
 - **Shell:** flyouts and other session tools source `lib/simpleos/common.sh` (log, notifications, `sos_rofi` with
   retries, menus with actions; it sources `i18n.sh`). Tools that cannot use it (root helpers, `set -e` scripts) source
   `i18n.sh` alone; scripts with `set -e` call Rofi through `lib/simpleos/rofi-retry`. `sos_locale_var KEY` (i18n.sh)
-  is the one reader of `/etc/default/locale`.
+  is the one reader of `/etc/default/locale`. Two small libraries for two places each: `apt-sim.sh` (the apt
+  simulation of Software Updates and its root helper, #205) and `lock.sh` (the "lock on its way" marker of
+  `simpleos-power --lock-now` and the sleep hook, #213 – without it both lock every time, never not at all).
 - **The two preambles stay one line in each tool**, on purpose – they must work when the library itself is missing:
   - `if [ -r /usr/local/lib/simpleos/i18n.sh ]; then . /usr/local/lib/simpleos/i18n.sh; else _t() { printf '%s' "$1"; }; fi`
   - `[ -r "$LIB" ] || { notify-send "<Tool name>" "Simple OS is incomplete (missing $LIB)." 2>/dev/null; exit 0; }`
