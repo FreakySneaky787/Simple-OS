@@ -39,7 +39,9 @@ for "is this the live session?" everywhere, the Setup Wizard follows `XDG_CONFIG
 bookworm is gone; one copy of the screen-lock rules for the power tool and the sleep hook (#213).
 
 **One copy instead of several** (#203, #204, #212, #214): one way to open, feed and close the progress window
-(7 tools); one list of failure causes – no space, no internet, no password – for the five tools that install software;
+(7 tools); one list of failure causes – no space, no internet, no password – for the five tools that install software,
+and one way to install a Flathub app with one table of the space each app needs (Software Store, SOS Bridge, Software
+Center, Setup Wizard);
 sound and Bluetooth read once in the menus and the Control Center (a volume key press starts `pactl` 3 times instead of
 5, the Bluetooth menu asks each device once instead of up to three times); one live-session test and one
 "end with the session" watcher for the taskbar icons in the shell tools.
