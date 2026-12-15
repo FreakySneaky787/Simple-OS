@@ -140,6 +140,12 @@ hcase "$DW --apply" "evening: dark + dark wallpaper" "" "$DWT SIMPLEOS_HOUR=21" 
 hcase "$DW --status" "status with theme" "" "$DWT SIMPLEOS_HOUR=21" "" '[ "$(sed -n 3p $S/out)" = "theme=on" ]'
 hcase "$DW --theme off" "no longer switch the theme" "" "$DWT SIMPLEOS_HOUR=12" "" '[ ! -e $S/themecalls ] && grep -qx "theme=off" '"$DWC"
 check "simpleos-wallpaper-schedule: invalid --theme value accepted" "! $DW --theme maybe >/dev/null 2>&1"
+# #215: --daemon (autostart) sets the right wallpaper and ends – the night light's 5-minute loop calls --apply
+ENV0=$ENV; ENV="timeout 5 $ENV0"
+hcase "$DW --daemon" "sign-in: day wallpaper at noon, then ends (#215)" "" "$DWT SIMPLEOS_HOUR=12" "" 'grep -qx "'"$DAYWP"'" $S/wp'
+ENV=$ENV0
+check "night light: its loop no longer brings the dynamic wallpaper along (#215: the only 5-minute check left)" \
+      "sed -n '/--daemon)/,/done ;;/p' /usr/local/bin/simpleos-nightlight | grep -qx ' *couple'"
 rm -f "$DWC" "$wt/mock/fake-theme" "$wt/mock/pkill" "$wt/mock/gsettings" "$wt/mock/xsettingsd" "$wt/mock/simpleos-wallpaper" \
       "$wt/mock/simpleos-taskbar-select"
 rm -rf "${th:?}"

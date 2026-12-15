@@ -132,7 +132,7 @@ check "common.sh: a loop of a signed-out session blocks the new session (night l
        XDG_SESSION_ID=7 dash $wt/single.sh $wt/single.pid & b=\$!; sleep 0.5
        ok=0; [ \$r -eq 3 ] && ! kill -0 \$a 2>/dev/null && kill -0 \$b 2>/dev/null && [ \"\$(cat $wt/single.pid)\" = \"\$b 7\" ] && ok=1
        kill \$a \$b 2>/dev/null; [ \$ok -eq 1 ]"
-for t in simpleos-nightlight simpleos-wallpaper-schedule simpleos-update; do
+for t in simpleos-nightlight simpleos-update; do   # simpleos-wallpaper-schedule: no loop of its own since #215
     check "$t: background loop without the session check (keeps running after signing out)" \
           "grep -q 'sos_single_instance ' /usr/local/bin/$t && grep -q 'sos_session_alive || exit 0' /usr/local/bin/$t"
 done
