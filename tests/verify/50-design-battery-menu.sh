@@ -116,6 +116,17 @@ check "battery: VM with a passed-through battery shows a battery icon" "! $VM /u
 check "battery: false alarm 'Battery low' in a VM" "$VM /usr/local/bin/simpleos-battery --low-alert && [ ! -e $tb/notify ]"
 check "designer: battery in the bar in a VM" \
       "$VM /usr/local/bin/simpleos-taskbar-select --apply >/dev/null 2>&1 && grep -qx 'panel_items = PTEEESCP' $tb/.config/tint2/tint2rc"
+# #211: --apply with nothing to change leaves the running taskbar alone (a reload restarts all its helpers – at a
+# scale above 100 % on every resume, lid or dock event); after a change it reloads it
+mkdir -p "$tb/bin"
+printf '#!/bin/sh\necho "pkill $*" >> %s/tint2-signals\n' "$tb" > "$tb/bin/pkill"
+printf '#!/bin/sh\nexit 0\n' > "$tb/bin/pgrep"
+chmod 0755 "$tb/bin/pkill" "$tb/bin/pgrep"
+TBD="env DISPLAY=:9 HOME=$tb PATH=$tb/bin:/usr/local/bin:/usr/bin:/bin SIMPLEOS_VIRT=kvm SIMPLEOS_POWER_SUPPLY=$tb/ps/laptop"
+check "designer: the taskbar reloads although nothing changed, or not after a change (#211)" \
+      "rm -f $tb/tint2-signals; $TBD /usr/local/bin/simpleos-taskbar-select --apply >/dev/null 2>&1 && [ ! -e $tb/tint2-signals ] &&
+       sed -i 's/^panel_items = .*/panel_items = T/' $tb/.config/tint2/tint2rc && $TBD /usr/local/bin/simpleos-taskbar-select --apply >/dev/null 2>&1 &&
+       grep -qx 'pkill -USR1 -x tint2' $tb/tint2-signals && grep -qx 'panel_items = PTEEESCP' $tb/.config/tint2/tint2rc"
 rm -rf "${tb:?}"
 # xfce4-power-manager / UPower: no own battery notifications, power manager only with a real battery, UPower not
 # in VMs (phantom power device with 0 % -> otherwise "low power" or CriticalPowerAction)

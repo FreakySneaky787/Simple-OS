@@ -4,8 +4,11 @@
 # Afterwards spice-vdagent adjusts size + clipboard, if the VM has a SPICE channel
 # (the spice-vdagentd daemon starts via udev). The size follows the window only with a SPICE client (virt-manager,
 # remote-viewer); QEMU's built-in qemu-vdagent (test_vm.sh) only provides the clipboard.
+# Your own display setting (Settings → Display, confirmed with "Keep changes") takes precedence: Xsession.d/82 restored
+# it already; again only here, after the VM line changed the resolution (#211: every sign-in probed the screens twice)
 if systemd-detect-virt -q --vm; then
     xrandr -s 1920x1080 2>/dev/null || xrandr --auto 2>/dev/null || true
+    simpleos-display --restore
 fi
 # Standard folders (Documents, Downloads, Pictures … come with ~/.config/user-dirs.dirs from /etc/skel): at the first
 # sign-in they get the account's language (Dokumente, Bilder …, #157) and fill the sidebar of Thunar and the file
@@ -24,8 +27,6 @@ dbus-update-activation-environment --systemd DISPLAY XAUTHORITY 2>/dev/null
 # xprop -spy waits on the X connection and exits when the session's X server goes away.
 systemd-inhibit --what=handle-power-key --who="Simple OS" --why="The power button opens the power menu" \
     --mode=block xprop -root -spy _SIMPLEOS_POWER_KEY >/dev/null 2>&1 &
-# Your own display setting (Settings → Display, confirmed with "Keep changes") takes precedence
-simpleos-display --restore
 # A monitor/projector/TV plugged in later is switched on and extends the desktop (Xorg only reports it)
 simpleos-display --watch &
 # Saved touchpad/mouse settings (Control Center → Mouse & Touchpad), again for devices connected later

@@ -126,7 +126,7 @@ hotplug() {
     if [ ! -e "$HP_STATE" ]; then printf '%s\n%s\n' "$now" "$now" > "$HP_STATE"; return 0; fi
     prev=$(sed -n 1p "$HP_STATE" 2>/dev/null)
     seen=$(sed -n 2p "$HP_STATE" 2>/dev/null)
-    [ "$now" = "$prev" ] && return 0
+    [ "$now" = "$prev" ] && return 1     # nothing plugged in or out (#211: the caller then skips the scale refresh)
     sos_log "hotplug: [$prev] -> [$now]"
     args= added= anchor= known=
     for o in $prev; do
@@ -175,19 +175,21 @@ hotplug() {
         for o in $fresh; do names="${names:+$names, }$(pretty "$o")"; done
         sos_notify "$(printf "$(_t 'Display connected: %s. The desktop now extends onto it – Super+P changes that.')" "$names")" low
     fi
+    return 0
 }
 scale_refresh() { [ -x /usr/local/bin/simpleos-scale ] && /usr/local/bin/simpleos-scale --refresh >/dev/null 2>&1; }
 watch_displays() {
     command -v udevadm >/dev/null || { sos_log "udevadm missing"; return 0; }
-    query
+    # the start state without probing every connector again (#211: --restore probed a moment ago; xrandr --query takes
+    # 100 ms to over a second on old laptops with VGA/DVI)
+    Q=$(LC_ALL=C xrandr --current 2>/dev/null)
     now=$(connected | tr '\n' ' ')
     printf '%s\n%s\n' "$now" "$now" > "$HP_STATE"
     udevadm monitor --udev --subsystem-match=drm 2>/dev/null | while read -r _ _ ev _; do
         [ "$ev" = change ] || continue
         sos_session_alive || exit 0   # signed out: this session's X server is gone (ends the udevadm pipe too)
         sleep 1
-        hotplug
-        scale_refresh
+        hotplug && scale_refresh     # only when a screen came or went (resume, lid and dock events change nothing)
     done
 }
 case "${1:-}" in
@@ -206,7 +208,7 @@ case "${1:-}" in
         scale_refresh
         exit 0 ;;
     --best) best; scale_refresh; exit 0 ;;
-    --hotplug) hotplug; scale_refresh; exit 0 ;;
+    --hotplug) hotplug && scale_refresh; exit 0 ;;
     --watch)   # one per session; a watcher of a signed-out session is ended (common.sh)
         sos_single_instance "${XDG_RUNTIME_DIR:-$SOS_LOG_DIR}/simpleos-display-watch.pid" || exit 0
         watch_displays; exit 0 ;;

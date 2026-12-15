@@ -239,7 +239,7 @@ check "simpleos-clipboard --daemon hangs without a screen" "env -u DISPLAY HOME=
 rm -rf "${wt:?}/home/.cache/simpleos"
 for home in /etc/skel /home/simple; do
     check "autostart: clipboard service missing in $home" "grep -qx 'simpleos-clipboard --daemon &' '$home/.config/openbox/autostart'"
-    check "autostart: saved display setting is not applied in $home" "grep -qx 'simpleos-display --restore' '$home/.config/openbox/autostart'"
+    check "autostart: saved display setting is not applied in $home" "grep -q '^ *simpleos-display --restore$' '$home/.config/openbox/autostart'"
     check "autostart: display hotplug (simpleos-display --watch) is missing in $home" "grep -qx 'simpleos-display --watch &' '$home/.config/openbox/autostart'"
     rc=$home/.config/openbox/rc.xml
     for kc in 'W-v|/usr/local/bin/simpleos-clipboard' 'W-a|/usr/local/bin/simpleos-volume' 'W-p|/usr/local/bin/simpleos-display' \
