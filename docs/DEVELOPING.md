@@ -133,6 +133,7 @@ simple-os/
 ├── Containerfile                                   build environment (Debian trixie + live-build)
 ├── docs/                DEVELOPING.md (this file), TOOLS.md, MAINTAINING.md, HARDWARE.md, screenshots/
 ├── docs/sos-banner-rigi-night.png   README banner (tools/gen_branding.py --readme docs)
+├── docs/simple-os-2.0-rigi-*.mp4    announcement video of 2.0, landscape and portrait (tools/announcement-video)
 ├── po/                  translations of the tools (#43): simpleos.pot, de.po – tools/i18n.py extract / check / build
 ├── tools/
 │   ├── lb_config.sh      lb config + build-time parts (branding, fastfetch download, rofi, edition package)
@@ -142,7 +143,8 @@ simple-os/
 │   ├── release.sh        signing key, sign output/repo, GitHub release
 │   ├── qemu-test.sh      automatic boot test of the ISO in QEMU, BIOS + UEFI (#124; before publish)
 │   ├── i18n.py           translations without the gettext tools: extract, check, build the .mo (#43)
-│   └── gen_branding.py   generates wallpapers, logos, Calamares and Plymouth graphics, the ISO boot menu image
+│   ├── gen_branding.py   generates wallpapers, logos, Calamares and Plymouth graphics, the ISO boot menu image
+│   └── announcement-video/  the 2.0 "Rigi" teaser: the wallpaper scene as an animation, rendered to docs/ (its README)
 ├── config/               source of the live-build configuration (own files only)
 │   ├── package-lists/    10-base, 12-userdirs, 15-system, 20-desktop, 30-apps, 40-hardware, 45-printing, 50-installer, 55-bootloader
 │   ├── hooks/live/       chroot hooks (00–14), 98_update_channel, 99_verify_simpleos (aborts the build on errors),
