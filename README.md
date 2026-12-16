@@ -19,11 +19,12 @@
   &nbsp;·&nbsp; <a href="https://github.com/FreakySneaky787/Simple-OS/issues/new/choose">Report a bug</a>
 </p>
 
+<!-- The links go to the website: GitHub does not play video files of this size in its file view -->
 <p align="center">
-  <a href="docs/simple-os-2.0-rigi-landscape.mp4"><img src="docs/rigi-announcement-poster.webp" alt="Announcement video: Simple OS 2.0 Rigi, planned for spring 2027" width="100%"></a><br>
-  ▶ <a href="docs/simple-os-2.0-rigi-landscape.mp4"><b>Watch the announcement of Simple OS 2.0 "Rigi"</b></a> (36 seconds, no sound)
-  &nbsp;·&nbsp; <a href="docs/simple-os-2.0-rigi-portrait.mp4">portrait version</a>
-  &nbsp;·&nbsp; <a href="https://freakysneaky787.github.io/roadmap.html#v20">on the website</a>
+  <a href="https://freakysneaky787.github.io/img/simple-os-2.0-rigi-landscape.mp4"><img src="docs/rigi-announcement-poster.webp" alt="Announcement video: Simple OS 2.0 Rigi, planned for spring 2027" width="100%"></a><br>
+  ▶ <a href="https://freakysneaky787.github.io/img/simple-os-2.0-rigi-landscape.mp4"><b>Watch the announcement of Simple OS 2.0 "Rigi"</b></a> (36 seconds, no sound)
+  &nbsp;·&nbsp; <a href="https://freakysneaky787.github.io/img/simple-os-2.0-rigi-portrait.mp4">portrait version</a>
+  &nbsp;·&nbsp; <a href="https://freakysneaky787.github.io/roadmap.html#v20">on the roadmap</a>
 </p>
 
 > [!WARNING]
