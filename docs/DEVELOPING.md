@@ -134,6 +134,7 @@ simple-os/
 ├── docs/                DEVELOPING.md (this file), TOOLS.md, MAINTAINING.md, HARDWARE.md, screenshots/
 ├── docs/sos-banner-rigi-night.png   README banner (tools/gen_branding.py --readme docs)
 ├── docs/simple-os-2.0-rigi-*.mp4    announcement video of 2.0, landscape and portrait (tools/announcement-video)
+├── docs/rigi-announcement-poster.webp   its still picture in the README (a frame at 33 seconds)
 ├── po/                  translations of the tools (#43): simpleos.pot, de.po – tools/i18n.py extract / check / build
 ├── tools/
 │   ├── lb_config.sh      lb config + build-time parts (branding, fastfetch download, rofi, edition package)
