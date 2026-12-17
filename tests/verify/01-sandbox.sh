@@ -126,7 +126,7 @@ MOCK
         # NOASK_RC: the answer without a password prompt (--no-ask-password, simpleos-power --restart, #167)
         printf '#!/bin/sh\necho "%s $*" >> "$WT/power"\ncase "$1" in --no-ask-password) exit ${NOASK_RC:-${POWER_RC:-0}} ;; esac\nexit ${POWER_RC:-0}\n' "$m" > "$wt/mock/$m"
     done
-    printf '#!/bin/sh\necho "dm-tool $*" >> "$WT/power"\n' > "$wt/mock/dm-tool"
+    printf '#!/bin/sh\necho "dm-tool $*" >> "$WT/power"\nexit ${DMTOOL_RC:-0}\n' > "$wt/mock/dm-tool"
     printf '#!/bin/sh\necho "openbox $*" >> "$WT/power"\n' > "$wt/mock/openbox"
     printf '#!/bin/sh\necho "$*" >> "$WT/pkexec"\n[ -n "$PKEXEC_OUT" ] && echo "$PKEXEC_OUT" | tr _ " "\n[ -n "$PKEXEC_OUT_FILE" ] && cat "$PKEXEC_OUT_FILE"\n[ -n "$PKEXEC_ERR" ] && echo "$PKEXEC_ERR" | tr _ " " >&2\nexit ${PKEXEC_RC:-0}\n' > "$wt/mock/pkexec"
     printf '#!/bin/sh\necho "thunar $*" > "$WT/opened"\n' > "$wt/mock/thunar"

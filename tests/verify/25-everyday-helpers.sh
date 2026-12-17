@@ -332,7 +332,11 @@ hcase "$P --run shutdown" "--run asks when someone else is signed in" "" "SIMPLE
 hcase "$P --run shutdown" "--run: shut down anyway" "" "SIMPLEOS_SIGNED_IN=Max" "1" 'grep -qx "systemctl poweroff" $S/power'
 check "simpleos-powermenu --run: an unknown action is not refused" \
       "env -i HOME=$wt/home PATH=/usr/bin:/bin $P --run reboot-now >/dev/null 2>&1; [ \$? = 2 ]"
-hcase "$P" "Lock without dm-tool -> loginctl" "dm-tool" "SIMPLEOS_LIVE=0" "0" 'grep -qx "loginctl lock-session" $S/power'
+# #234: no "loginctl lock-session" after a failed lock – it returns 0 without locking anything
+hcase "$P" "Lock without dm-tool: no message, or loginctl's exit 0 counted as locked" "dm-tool" "SIMPLEOS_LIVE=0" "0" \
+    '! grep -q "lock-session" $S/power && grep -q "could not be locked" $S/notify'
+hcase "$P" "Lock fails (dm-tool): no message" "" "SIMPLEOS_LIVE=0 DMTOOL_RC=1" "0" \
+    'grep -qx "dm-tool lock" $S/power && ! grep -q "lock-session" $S/power && grep -q "could not be locked" $S/notify'
 hcase "$P" "rofi missing -> notification" "rofi" "" "" 'grep -q "Right-click the desktop" $S/notify'
 hcase "$P" "rofi grab error -> new attempt" "" "ROFI=grab" "-" '[ -s $S/rofi.0 ] && [ ! -s $S/notify ]'
 HELP=/usr/local/bin/simpleos-help

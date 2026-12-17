@@ -136,11 +136,17 @@ lock_now() {
         *) sos_vt_in_front "tty$vt" || return 0 ;;    # login screen already in front
     esac
     sos_lock_recent "$LOCK_MARK" && return 0          # a lock was started just now
+    # noted BEFORE the call (a second request while LightDM switches must see it, #96) – and taken back when the call
+    # failed: a marker without a lock made the next request (xss-lock, the sleep hook) believe it was done (#234)
     sos_lock_mark "$LOCK_MARK"
     # not "loginctl lock-session" as a fallback: xss-lock reacts to that signal itself – an endless loop.
     # dm-tool finds LightDM through XDG_SEAT_PATH, which only processes of the session have ("Not running inside a
     # display manager" otherwise – nothing was locked); Simple OS has one seat
-    XDG_SEAT_PATH=${XDG_SEAT_PATH:-/org/freedesktop/DisplayManager/Seat0} dm-tool lock
+    if XDG_SEAT_PATH=${XDG_SEAT_PATH:-/org/freedesktop/DisplayManager/Seat0} dm-tool lock; then
+        return 0
+    fi
+    [ -n "$LOCK_MARK" ] && rm -f "$LOCK_MARK"
+    return 1
 }
 
 # Battery protection: Lenovo first (ideapad_acpi), otherwise the kernel standard on the battery
