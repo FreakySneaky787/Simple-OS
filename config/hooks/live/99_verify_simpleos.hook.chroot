@@ -3015,6 +3015,28 @@ check "migration 130-lock-vt-restart: no restart asked for while an X server run
       "[ -x $MIG13 ] && SIMPLEOS_XORG_RUNNING=1 SIMPLEOS_REBOOT_FLAG=$br/flag sh $MIG13 >/dev/null && [ -e $br/flag ] && grep -qx simpleos $br/flag.pkgs"
 check "migration 130-lock-vt-restart: asks for a restart without an X server" \
       "rm -f $br/flag && SIMPLEOS_XORG_RUNNING=0 SIMPLEOS_REBOOT_FLAG=$br/flag sh $MIG13 && [ ! -e $br/flag ]"
+# GHSA-h8vj-xf6h-2h2j: Alt+SysRq+R took the keyboard from the X server, then the kernel switched to the unlocked desktop
+# with Alt+F7 (DontVTSwitch does not cover it); a second account brought up the locked session with "loginctl activate"
+SQ=/etc/sysctl.d/90-simpleos-sysrq.conf
+check "SysRq: keyboard control on (bit 4) – Alt+SysRq+R, Alt+F7 leaves the lock screen (GHSA-h8vj)" \
+      "v=\$(sed -n 's/^kernel\.sysrq *= *\([0-9]*\) *\$/\\1/p' $SQ) && [ -n \"\$v\" ] && [ \$((v & 4)) -eq 0 ] && [ \$((v & 1)) -eq 0 ]"
+# systemd-sysctl reads all sysctl.d folders sorted by file name, the last value wins (Debian's 50-default.conf: 438)
+check "SysRq: a sysctl.d file after 90-simpleos-sysrq.conf sets kernel.sysrq again" \
+      "! for f in /etc/sysctl.d/*.conf /usr/lib/sysctl.d/*.conf /usr/local/lib/sysctl.d/*.conf; do
+           case \"\${f##*/}\" in 90-simpleos-sysrq.conf) continue ;; esac
+           [ \"\${f##*/}\" \\> 90-simpleos-sysrq.conf ] && grep -qE '^[[:space:]]*kernel\.sysrq' \"\$f\" && echo \"\$f\"
+       done | grep -q ."
+check "SysRq: /etc/sysctl.conf sets kernel.sysrq (read through 99-sysctl.conf, after Simple OS)" \
+      "! grep -qE '^[[:space:]]*kernel\.sysrq' /etc/sysctl.conf 2>/dev/null"
+MIG14=/usr/share/simpleos/edition/migrations/system/140-lock-sysrq
+printf '#!/bin/sh\necho "$*" > %s/sysctl.args\n' "$br" > "$br/sysctl"; chmod 0755 "$br/sysctl"
+check "migration 140-lock-sysrq: the SysRq setting is not applied to the running system" \
+      "[ -x $MIG14 ] && SIMPLEOS_SYSCTL=$br/sysctl sh $MIG14 >/dev/null && grep -qx -- '-q -p $SQ' $br/sysctl.args"
+check "migration 140-lock-sysrq: fails when sysctl fails" "SIMPLEOS_SYSCTL=false sh $MIG14 >/dev/null"
+PS=/etc/polkit-1/rules.d/50-simpleos-no-session-switch.rules
+check "Polkit: an account may switch to another (locked) session – loginctl activate (GHSA-h8vj)" \
+      "grep -q 'action.id == \"org.freedesktop.login1.chvt\"' $PS && grep -q 'polkit.Result.NO' $PS &&
+       [ \"\$(stat -c %a $PS)\" = 644 ] && [ \"\$(stat -c %a /etc/polkit-1/rules.d)\" = 700 ]"
 rm -rf "${br:?}"
 SCL="import importlib.machinery as m; s = m.SourceFileLoader('s', '$SC').load_module()"
 printf '#!/bin/sh\n[ "$1 $2" = "list --app" ] && printf "com.discordapp.Discord\\tsystem\\nus.zoom.Zoom\\tuser\\n"\nexit 0\n' > "$wt/mock/flatpak"
@@ -4252,7 +4274,8 @@ SL=/usr/lib/systemd/system-sleep/simpleos-lock
 check "Lock before sleep: hook missing/not executable/syntax error" "[ -x $SL ] && sh -n $SL"
 check "Lock before sleep: LightDM does not allow Session.Lock over D-Bus / busctl missing" \
       "grep -q 'send_interface=\"org.freedesktop.DisplayManager.Session\"' /etc/dbus-1/system.d/org.freedesktop.DisplayManager.conf && command -v busctl >/dev/null"
-lk=$wt/lock; mkdir -p "$lk"
+# Own folder, open for uid 1000: the hook reads and writes the marker as the folder's owner, never as root (GHSA-579f)
+lk=$(mktemp -d); chmod 0755 "$lk"
 cat > "$lk/busctl" <<'MOCK'
 #!/bin/sh
 echo "busctl $*" >> "$LK/calls"
@@ -4292,6 +4315,7 @@ lockrun() {
     # 0 locks: grep -c exits 1, which would end this hook (set -e) without a word
     grep -c 'org.freedesktop.DisplayManager.Session Lock' "$lk/calls" > "$lk/locks" || true
 }
+mkdir -p "$lk/run/1000"; chown 1000:1000 "$lk/run/1000"   # like /run/user/1000
 lockrun "SIMPLEOS_LIVE=0 SWITCH=1" pre
 check "Lock before sleep: session not locked or no wait for the lock screen" \
       "[ \$(cat $lk/locks) -eq 1 ] && grep -q 'lock screen active (tty8)' $lk/out &&
@@ -4326,6 +4350,32 @@ rm -f "$lk/run/1000/simpleos-lock"   # the lock above left a fresh one
 lockrun "SIMPLEOS_LIVE=0 SWITCH=1 XSS=1" pre
 check "Lock before sleep: locked a second time although xss-lock locks on the sleep signal (lid, #96)" \
       "[ \$(cat $lk/locks) -eq 0 ] && grep -q 'locked by xss-lock' $lk/out && grep -q 'lock screen active (tty8)' $lk/out"
+# GHSA-579f-4xx5-rmmj: the runtime folder belongs to the user – a symlink there as the marker must not make root write
+# or chown its target (local root: any file created or given to the user). Also a FIFO must not hold up sleeping.
+rm -f "$lk/run/1000/simpleos-lock"; mkdir -p "$lk/target"
+ln -s "$lk/target/new" "$lk/run/1000/simpleos-lock"; echo old > "$lk/target/old"
+lockrun "SIMPLEOS_LIVE=0 SWITCH=1" pre
+check "Lock before sleep: a symlink as the marker makes root create a file elsewhere (GHSA-579f, local root)" \
+      "[ ! -e $lk/target/new ] && [ \$(cat $lk/locks) -eq 1 ]"
+check "Lock before sleep: the marker in place of a symlink is not a new file of the user (written as root?)" \
+      "[ -f $lk/run/1000/simpleos-lock ] && [ ! -L $lk/run/1000/simpleos-lock ] &&
+       [ \"\$(stat -c %u $lk/run/1000/simpleos-lock)\" = 1000 ] && t=\$(cat $lk/run/1000/simpleos-lock) &&
+       [ \$((\$(date +%s) - t)) -le 2 ]"
+ln -sfn "$lk/target/old" "$lk/run/1000/simpleos-lock"
+lockrun "SIMPLEOS_LIVE=0 SWITCH=1" pre
+check "Lock before sleep: a symlink as the marker makes root overwrite or chown its target (GHSA-579f, local root)" \
+      "[ \"\$(cat $lk/target/old)\" = old ] && [ \"\$(stat -c %u $lk/target/old)\" = 0 ]"
+rm -f "$lk/run/1000/simpleos-lock"; mkfifo "$lk/run/1000/simpleos-lock"
+lockrun "SIMPLEOS_LIVE=0 SWITCH=1" pre
+check "Lock before sleep: a FIFO as the marker holds up sleeping" \
+      "set -- \$(cat $lk/t) && [ \$1 -eq 0 ] && [ \$2 -le 9 ] && [ \$(cat $lk/locks) -eq 1 ] && [ -f $lk/run/1000/simpleos-lock ]"
+rm -f "$lk/run/1000/simpleos-lock"; chown 0:0 "$lk/run/1000"
+lockrun "SIMPLEOS_LIVE=0 SWITCH=1" pre
+check "Lock before sleep: root writes the marker into a runtime folder that does not belong to the user" \
+      "[ ! -e $lk/run/1000/simpleos-lock ] && [ \$(cat $lk/locks) -eq 1 ]"
+chown 1000:1000 "$lk/run/1000"
+check "Lock before sleep: the hook writes into the user's runtime folder as root (chown/redirect, GHSA-579f)" \
+      "! grep -v '^ *#' $SL | grep -q 'chown' && grep -q 'setpriv --reuid' $SL"
 lockrun "SIMPLEOS_LIVE=0 SWITCH=1" post
 check "Lock before sleep: also called after waking up ('post')" "[ ! -s $lk/calls ]"
 lockrun "SIMPLEOS_LIVE=1 SWITCH=1" pre

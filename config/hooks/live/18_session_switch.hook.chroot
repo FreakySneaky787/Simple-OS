@@ -1,0 +1,22 @@
+#!/bin/sh
+set -e
+# Re-run on Simple OS updates (package simpleos, edition --system): must stay idempotent.
+# The lock screen is LightDM's greeter on its own VT next to the locked session (dm-tool lock): the session itself keeps
+# running unlocked. logind lets the active local account switch to any session of the seat ("loginctl activate 3",
+# org.freedesktop.login1.chvt, allow_active=yes): after "Switch user", a second account – also a standard one – brought
+# up the locked desktop of an administrator without its password (GHSA-h8vj-xf6h-2h2j). Nobody needs this: LightDM
+# (root, not asked through Polkit) still switches after the password – lock, unlock, switch user.
+# The file comes from a hook instead of includes.chroot: rules.d belongs to polkitd (0700), copying the includes would
+# change the folder's permissions.
+RULES=/etc/polkit-1/rules.d/50-simpleos-no-session-switch.rules
+cat > "$RULES" <<'RULE'
+// Simple OS – no account may switch the screen to another session (loginctl activate, chvt): a locked session would be
+// shown without its password. LightDM does it after the password (root, not asked here). GHSA-h8vj-xf6h-2h2j
+polkit.addRule(function(action, subject) {
+    if (action.id == "org.freedesktop.login1.chvt") {
+        return polkit.Result.NO;
+    }
+});
+RULE
+chmod 0644 "$RULES"
+grep -q 'org.freedesktop.login1.chvt' "$RULES"
