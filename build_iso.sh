@@ -14,7 +14,9 @@ IMAGE="simple-os-builder"
 # was built from uncommitted files or from another commit than the one it tags (recorded now, checked again after the
 # build). Only config/ and tools/ count: a commit of README/ROADMAP during the build moved HEAD and marked the 1.0.5
 # build dirty (#72). --no-optional-locks: as root (sudo ./build_iso.sh) git must not rewrite the user's .git/index.
-uncommitted() { [[ -n "$(git --no-optional-locks status --porcelain -- config tools 2>/dev/null)" ]]; }
+# Everything that ends up in the ISO or the update package (po/: the translations are compiled in, #229)
+BUILT_FROM=(config tools po Containerfile build_iso.sh)
+uncommitted() { [[ -n "$(git --no-optional-locks status --porcelain -- "${BUILT_FROM[@]}" 2>/dev/null)" ]]; }
 START_COMMIT=$(git rev-parse HEAD 2>/dev/null || echo unknown)
 START_DIRTY=0
 uncommitted && START_DIRTY=1
@@ -85,11 +87,11 @@ sudo cp build/live-image-amd64.packages output/Simple-OS.packages.txt
 # Marker for tools/release.sh: this repository's simpleos package is the one in this ISO (a later --config-only
 # rebuilds output/repo without the marker). Dot file: not uploaded as a release asset.
 (cd output/repo && sha256sum simpleos_*_all.deb) | sudo tee output/repo/.in-iso >/dev/null
-# ... and the state of the sources it was built from: dirty if config/ or tools/ were not committed at the start, are
+# ... and the state of the sources it was built from: dirty if they (BUILT_FROM) were not committed at the start, are
 # not now, or changed in a commit made during the build (another HEAD with only docs changed stays clean)
 dirty=$START_DIRTY
 uncommitted && dirty=1
-if [[ $START_COMMIT == unknown ]] || ! git diff --quiet "$START_COMMIT" HEAD -- config tools 2>/dev/null; then dirty=1; fi
+if [[ $START_COMMIT == unknown ]] || ! git diff --quiet "$START_COMMIT" HEAD -- "${BUILT_FROM[@]}" 2>/dev/null; then dirty=1; fi
 printf 'commit=%s\ndirty=%s\n' "$START_COMMIT" "$dirty" | sudo tee output/repo/.build-state >/dev/null
 
 echo "Done: output/Simple-OS.iso (log: build/build.log)"

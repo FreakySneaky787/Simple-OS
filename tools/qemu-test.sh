@@ -132,7 +132,9 @@ run_mode() {
     rm -rf "$dir"
 
     local secs=$(( $(date +%s) - start ))
-    if grep -qa 'SIMPLEOS-BOOT-TEST: done failed=0' "$serial"; then
+    # failed=0 alone is not enough (#229): a list-units call that failed or timed out also counts 0 – the system's own
+    # state must be "running" too (not degraded/starting/unknown)
+    if grep -qa 'SIMPLEOS-BOOT-TEST: done failed=0' "$serial" && grep -qa 'SIMPLEOS-BOOT-TEST: state running' "$serial"; then
         result=pass
         echo "qemu-test $mode: PASS – $(grep -a 'SIMPLEOS-BOOT-TEST: desktop' "$serial" | tr -d '\r' | sed 's/.*desktop /desktop: Simple OS /;s/ \([0-9]*\)$/ after \1 s/'), $(grep -a 'SIMPLEOS-BOOT-TEST: state' "$serial" | tr -d '\r' | sed 's/.*: //') (${secs} s in total)"
     else

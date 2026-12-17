@@ -23,6 +23,15 @@ check "Boot test: report script or service missing / not enabled" \
 bt_out=$(mktemp)
 check "Boot test: no desktop not reported as a timeout" \
       "env SIMPLEOS_BOOT_TEST_TTY=$bt_out SIMPLEOS_BOOT_TEST_WAIT=0 $BTR && grep -q '^SIMPLEOS-BOOT-TEST: timeout openbox tint2 pcmanfm' $bt_out"
+# #229: a list of failed units that could not be read is no pass (failed=0 came out before)
+bt_bin=$(mktemp -d)
+printf '#!/bin/sh\nexit 0\n' > "$bt_bin/pgrep"
+printf '#!/bin/sh\ncase "$*" in *is-system-running*) echo running ;; *list-units*) exit 1 ;; esac\n' > "$bt_bin/systemctl"
+chmod 0755 "$bt_bin/pgrep" "$bt_bin/systemctl"; : > "$bt_out"
+check "Boot test: a failed 'systemctl list-units' reported as failed=0 (#229)" \
+      "env PATH=$bt_bin:\$PATH SIMPLEOS_BOOT_TEST_TTY=$bt_out SIMPLEOS_BOOT_TEST_SETTLE=0 $BTR && grep -q '^SIMPLEOS-BOOT-TEST: state running' $bt_out &&
+       grep -q '^SIMPLEOS-BOOT-TEST: done failed=1' $bt_out"
+rm -rf "$bt_bin"
 rm -f "$bt_out"; bt_out=/nonexistent/tty
 check "Boot test: fails without a serial port" "env SIMPLEOS_BOOT_TEST_TTY=$bt_out $BTR"
 LT=/usr/local/sbin/simpleos-live-tune
