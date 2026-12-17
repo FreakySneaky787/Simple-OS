@@ -50,8 +50,11 @@ UPDATE_COMMENT="Before system update"
 CONF=$ROOT/etc/timeshift/timeshift.json
 MIN_FIRST=5000000000   # 5 GB before the first point (full copy) when the system's size cannot be measured
 MIN_NEXT=1000000000    # 1 GB before further points (rsync hard links: only changed files take space)
-TSOUT=$(mktemp) || exit 1
-trap 'rm -f "$TSOUT" "$TSOUT.rc"' EXIT
+# Both files in a folder of our own (#233): "$TSOUT.rc" next to a mktemp file was a name another local account could
+# create first in /tmp – root's write was then refused and --restore reported "failed" although it ran
+TSDIR=$(mktemp -d) || exit 1
+TSOUT=$TSDIR/out
+trap 'rm -rf "$TSDIR"' EXIT
 
 step() { echo "STEP: $*"; }
 die() { echo "simpleos-backup-helper: $*" >&2; exit "${2:-1}"; }
@@ -231,7 +234,7 @@ progress_filter() {
 # Runs through progress_filter at the same time so the window counts along live (stdbuf: otherwise timeshift
 # only writes into the pipe at the end).
 ts() {
-    rcf=$TSOUT.rc
+    rcf=$TSDIR/rc
     unbuf=; command -v stdbuf >/dev/null && unbuf="stdbuf -o0 -e0"
     # English lines for progress-filter and classify (LANGUAGE= too: it wins over LC_ALL otherwise)
     { LANGUAGE= LC_ALL=C.UTF-8 $unbuf timeshift "$@" 2>&1; echo $? > "$rcf"; } | tee "$TSOUT" | progress_filter

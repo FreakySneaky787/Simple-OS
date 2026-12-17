@@ -60,6 +60,14 @@ check "Backup: invalid name accepted" "! $BHX --restore '../../etc' >/dev/null 2
 check "Backup: unknown point accepted" "! $BHX --restore 2020-01-01_00-00-00 >/dev/null 2>&1 && ! grep -q -- '--restore' $bt/ts.log"
 check "Backup: restore without --scripted --yes --skip-grub" \
       "$BHX --restore 2026-09-03_12-45-00 >/dev/null && grep -qx 'timeshift --restore --snapshot 2026-09-03_12-45-00 --scripted --yes --skip-grub' $bt/ts.log"
+# #233: "$TSOUT.rc" next to the mktemp file was a name another account could take first – the restore then counted as
+# failed. A mktemp that always answers the same file, with "<file>.rc" already taken (a directory):
+# (the test root's bin/ comes first in the helper's PATH – there for this one check)
+mkdir -p "$bt/taken.rc"; : > "$bt/ts.log"
+printf '#!/bin/sh\nif [ "$1" = -d ]; then exec %s -d; fi\n: > "%s/taken"; echo "%s/taken"\n' "$MKTEMP_BIN" "$bt" "$bt" > "$bt/bin/mktemp"; chmod 0755 "$bt/bin/mktemp"
+check "Backup: a taken temp name next to the output makes a restore 'fail' (#233)" \
+      "$BHX --restore 2026-09-03_12-45-00 >/dev/null 2>&1 && grep -q -- '--restore --snapshot 2026-09-03_12-45-00' $bt/ts.log"
+rm -rf "$bt/bin/mktemp" "$bt/taken" "$bt/taken.rc"
 # Integrity: complete point, damaged info.json, missing system files, point on another device
 mkdir -p "$bt/timeshift/snapshots/2026-09-03_12-45-00/localhost/etc" "$bt/timeshift/snapshots/2026-09-03_12-45-00/localhost/usr/bin" \
          "$bt/timeshift/snapshots/2026-09-01_10-00-00/localhost"
