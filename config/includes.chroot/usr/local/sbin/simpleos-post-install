@@ -8,23 +8,8 @@ export DEBIAN_FRONTEND=noninteractive
 # account called "simple" would have root without a password and sign in by itself; #136)
 rm -f /etc/lightdm/lightdm.conf.d/01_autologin.conf /etc/sudoers.d/simple-nopasswd /etc/polkit-1/rules.d/49-simpleos-live.rules
 
-# Remove the installer
-apt-get purge -y calamares calamares-settings-debian
-# Calamares pulled in ~100 packages only it needs (Qt5, KDE Frameworks, kio, WebKit …, ~175 MB) – they would stay
-# installed and receive updates forever. Only packages nobody depends on (apt marks them automatic) go; a failure
-# here must not fail the installation.
-apt-get -y autoremove --purge || echo "simpleos-post-install: autoremove failed (ignored)" >&2
-
-# Calamares (sources-final) writes only "main non-free-firmware" -> add contrib/non-free,
-# otherwise the Setup Wizard does not find e.g. steam-installer (contrib)
-/usr/local/sbin/simpleos-system-setup --repos
-
-# Dictionary and Firefox/LibreOffice language packs for the language chosen in the installer (the image itself is English).
-# Needs the internet; without it nothing happens here and Software Updates installs them later. Package lists and the
-# download are limited in time (a slow or unreachable network cannot hold up the installation), the installation
-# from the downloaded packages is not (an interrupted dpkg would leave the new system broken).
-SIMPLEOS_LANG_LIMIT=150 /usr/local/sbin/simpleos-system-setup --language || echo "simpleos-post-install: language packs skipped" >&2
-
+# What an installed system needs no matter what, before anything that needs apt or the network (#233): under "set -e"
+# a failed purge skipped all of it – no Simple OS updates for an ISO built offline, no GRUB install device on BIOS
 # Remove the menu entry "Install Simple OS" from skel and all user homes
 for f in /etc/skel/.config/openbox/menu.xml /home/*/.config/openbox/menu.xml; do
     [ -f "$f" ] && sed -i '/simpleos-installer-begin/,/simpleos-installer-end/d' "$f"
@@ -56,6 +41,23 @@ rm -rf /usr/share/simpleos/bootloader-debs
 # BIOS: grub-pc learns which disk holds GRUB (Calamares does not tell it) – otherwise the next GRUB update fails.
 # Does nothing on UEFI systems; if it fails, simpleos-system-setup --upgrade tries again before every update.
 /usr/local/lib/simpleos/grub-pc-devices || echo "simpleos-post-install: GRUB install device not set (retried before updates)" >&2
+
+# Remove the installer
+apt-get purge -y calamares calamares-settings-debian || echo "simpleos-post-install: removing the installer failed (ignored)" >&2
+# Calamares pulled in ~100 packages only it needs (Qt5, KDE Frameworks, kio, WebKit …, ~175 MB) – they would stay
+# installed and receive updates forever. Only packages nobody depends on (apt marks them automatic) go; a failure
+# here must not fail the installation.
+apt-get -y autoremove --purge || echo "simpleos-post-install: autoremove failed (ignored)" >&2
+
+# Calamares (sources-final) writes only "main non-free-firmware" -> add contrib/non-free,
+# otherwise the Setup Wizard does not find e.g. steam-installer (contrib)
+/usr/local/sbin/simpleos-system-setup --repos
+
+# Dictionary and Firefox/LibreOffice language packs for the language chosen in the installer (the image itself is English).
+# Needs the internet; without it nothing happens here and Software Updates installs them later. Package lists and the
+# download are limited in time (a slow or unreachable network cannot hold up the installation), the installation
+# from the downloaded packages is not (an interrupted dpkg would leave the new system broken).
+SIMPLEOS_LANG_LIMIT=150 /usr/local/sbin/simpleos-system-setup --language || echo "simpleos-post-install: language packs skipped" >&2
 
 # Dual boot with Windows (os-prober put it into the GRUB menu, "--class windows"): Windows keeps the hardware clock in
 # local time, Linux in UTC – after every switch one of them showed a time off by the UTC offset. Like Ubuntu: local
