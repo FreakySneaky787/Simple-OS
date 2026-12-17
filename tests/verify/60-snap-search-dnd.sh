@@ -418,6 +418,11 @@ check "Sign-in: the Openbox menu is translated again although nothing changed, o
       "a=\$(ml83 de) && grep -q 'label=\"Dateien\"' $mlh/.config/openbox/menu-simpleos.xml && sleep 0.05 && [ \"\$(ml83 de)\" = \"\$a\" ] &&
        b=\$(ml83 fr) && [ \"\$b\" != \"\$a\" ] && grep -q 'label=\"Fichiers\"' $mlh/.config/openbox/menu-simpleos.xml &&
        sleep 0.05 && touch $mlh/.config/openbox/menu.xml && [ \"\$(ml83 fr)\" != \"\$b\" ]"
+# Xsession sources it under set -e: a stamp that cannot be written (here a folder in its place – root writes anywhere
+# else) must not end the sign-in (#235)
+rm -f "$mlh/.config/openbox/.menu-simpleos.lang"; mkdir "$mlh/.config/openbox/.menu-simpleos.lang"
+check "Sign-in: a failed write of the menu stamp ends Xsession (set -e, #235)" \
+      "[ \"\$(env -i HOME=$mlh LANGUAGE=de PATH=/usr/bin:/bin sh -ec '. $ML83; echo survived' 2>/dev/null)\" = survived ]"
 rm -rf "${mlh:?}"
 rm -rf "${mlt:?}"
 for home in /etc/skel /home/simple; do

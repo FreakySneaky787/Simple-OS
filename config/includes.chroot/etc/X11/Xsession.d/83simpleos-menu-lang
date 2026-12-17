@@ -16,6 +16,8 @@ else
 fi
 if [ "$_sos_go" = 1 ] && [ -x /usr/local/lib/simpleos/menu-lang ]; then
     timeout 10 /usr/local/lib/simpleos/menu-lang >/dev/null 2>&1 || true
-    [ -f "$_sos_m/menu-simpleos.xml" ] && printf '%s\n' "$_sos_key" > "$_sos_m/.menu-simpleos.lang" 2>/dev/null
+    # "|| true": Xsession runs with set -e – a failed write (disk full, folder not writable) must not end the sign-in
+    # (#235)
+    { [ -f "$_sos_m/menu-simpleos.xml" ] && printf '%s\n' "$_sos_key" > "$_sos_m/.menu-simpleos.lang"; } 2>/dev/null || true
 fi
 unset _sos_m _sos_key _sos_go _sos_mo
