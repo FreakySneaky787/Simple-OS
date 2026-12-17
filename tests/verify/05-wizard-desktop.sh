@@ -105,6 +105,16 @@ for t in 'de_DE.UTF-8|hunspell-de-de firefox-esr-l10n-de libreoffice-l10n-de chr
     lt_got=$(LT=$LT PATH="$LT/bin:$PATH" sh "$LT/run.sh" "$lt_loc" 2>&1)
     check "language packs for $lt_loc: got [$lt_got] instead of [$lt_want]" "[ '$lt_got' = '$lt_want' ]"
 done
+# #235: without i18n.sh / apt-sim.sh (cannot happen – same package) the helper still reads the system language for the
+# language packs and keeps the never-removing update rule; before, "." on the missing file ended dash for every action
+# and --language installed nothing. The copy stops before the actions.
+printf '#!/bin/sh\necho "Inst foo [1] (2 x)"\n' > "$LT/bin/aptsim"; chmod 0755 "$LT/bin/aptsim"
+sed -n -e 's#/usr/local/lib/simpleos/i18n.sh#/nonexistent/i18n.sh#g' -e 's#/usr/local/lib/simpleos/apt-sim.sh#/nonexistent/apt-sim.sh#g' \
+    -e '/^\[ "\$(id -u)" -eq 0 \]/q' -e p /usr/local/sbin/simpleos-system-setup > "$LT/nolib.sh"
+echo 'LANG="de_DE.UTF-8"' > "$LT/locale2"
+check "simpleos-system-setup without i18n.sh/apt-sim.sh: ends at once or forgets the system language (#235)" \
+      "[ \$(grep -c /nonexistent/ $LT/nolib.sh) -ge 2 ] &&
+       [ \"\$(LT=$LT sh -c '. \$LT/nolib.sh; SIMPLEOS_LOCALE_FILE=\$LT/locale2 sys_locale; APT_GET=\$LT/bin/aptsim sos_apt_sim; echo \$SOS_SIM_MODE; sos_apt_held | wc -l' 2>/dev/null | tr '\n' ' ')\" = 'de_DE safe 0 ' ]"
 # During the installation (chroot) systemctl says "active" to everything: apt_wait must not wait for apt-daily there
 cp "$SETUPLIB" "$LT/busy.sh"
 printf '#!/bin/sh\nexit 0\n' > "$LT/bin/systemctl"; printf '#!/bin/sh\nexit 1\n' > "$LT/bin/pgrep"

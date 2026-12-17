@@ -280,7 +280,19 @@ fw_update() {
 # Which apt command installs everything without removing anything, and what it would install: sos_apt_sim and the
 # rule full-upgrade / upgrade --with-new-pkgs in lib/simpleos/apt-sim.sh – shared with simpleos-update, so the window
 # and the helper count the same updates (#205)
-. /usr/local/lib/simpleos/apt-sim.sh
+# "." on a missing file would end dash for every action (#235) – cannot happen (same package); then the rule that never
+# removes anything, and nothing counts as held back
+if [ -r /usr/local/lib/simpleos/apt-sim.sh ]; then
+    . /usr/local/lib/simpleos/apt-sim.sh
+else
+    sos_apt_sim() {
+        SOS_SIM_MODE=safe SOS_SIM_FULL= SOS_SIM_FULL_RC=1
+        SOS_SIM=$(LC_ALL=C ${APT_GET:-apt-get} -s upgrade --with-new-pkgs 2>/dev/null)
+        SOS_SIM_RC=$?
+    }
+    sos_apt_pending() { awk '$1 == "Inst" && $3 ~ /^\[/ { print $2 }'; }
+    sos_apt_held() { :; }
+fi
 # After sos_apt_sim: what only "full-upgrade" would install – it would remove other packages -> "HELD: <count>"
 # (simpleos-update says so honestly instead of reporting "up to date" and offering the same updates again at the next
 # login)
@@ -426,7 +438,15 @@ apt_update() {
 if [ -n "${SIMPLEOS_SETUP_LIB:-}" ]; then return 0 2>/dev/null || exit 0; fi
 
 # Translations (#43): _t "text" in the system language (i18n.sh); English if that file is missing
-if [ -r /usr/local/lib/simpleos/i18n.sh ]; then . /usr/local/lib/simpleos/i18n.sh; else _t() { printf '%s' "$1"; }; fi
+# (then also the reader of /etc/default/locale that sys_locale needs – #235: without it --language did nothing)
+if [ -r /usr/local/lib/simpleos/i18n.sh ]; then
+    . /usr/local/lib/simpleos/i18n.sh
+else
+    _t() { printf '%s' "$1"; }
+    sos_locale_var() {
+        sed -n -e "/^$1=/{s/^$1=//;h;}" -e "\${x;s/[\"']//g;p;}" "${2:-${SIMPLEOS_LOCALE_FILE:-/etc/default/locale}}" 2>/dev/null
+    }
+fi
 
 [ "$(id -u)" -eq 0 ] || [ "${SIMPLEOS_SETUP_DRYRUN:-}" = 1 ] || { echo "simpleos-system-setup: must run as root (pkexec)" >&2; exit 1; }
 
