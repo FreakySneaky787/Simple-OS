@@ -288,4 +288,17 @@ Before publishing (Sunday 2026-11-15), with the new ISO (built 2026-11-11 from f
       0 failed units, `dpkg --audit` clean, nothing upgradable. Without a restart: `pkcheck` chvt "Not authorized",
       hook as root leaves the symlink target alone, Alt+SysRq+R/Alt+F7 stays on the lock screen.
       qemu-test BIOS + UEFI PASS (ISO 57de77e5, commit 5f5d401, verify OK).
+- [x] **Fresh install** (UEFI, erase disk): the installer says "Simple OS 1.2.2.1", first sign-in shows the setup
+      with "Simple OS v1.2.2.1"; `kernel.sysrq` 176, both polkit rules there (rules.d 0700 polkitd), migration 140
+      recorded, 0 failed units, `dpkg --audit` clean; the three attack tests above blocked, Alt+SysRq+R/Alt+F7 stays
+      on the lock screen, the password unlocks. VM 2026-12-17, ISO 57de77e5.
+- [x] **Update from 1.2** (two versions back) through Software Updates: "61 updates: Simple OS 1.2.2.1 …" →
+      simpleos 1.2.2.1, restart asked (libc6/dbus, as expected), after it 0 failed units, sysrq 176, Xorg
+      DontVTSwitch (1.2.1) on, What's New (German) shows 1.2.2.1 on top. VM 2026-12-17.
+- [x] **Update 1.2.2.1 → 1.2.3** (test package from `next` with the merged fix, 1.2.3+20261217181332), on the
+      updated-from-1.2 system (German) and on the fresh install (English): "2 updates: Simple OS 1.2.3, rofi" →
+      no restart request, hooks incl. 18_session_switch re-run ok, sysrq 176, `pkcheck` chvt "Not authorized",
+      hook as root leaves the symlink target alone (marker 0600 owned by the user), a FIFO marker does not hold up
+      sleeping, the second hook run within 4 s sees "already locked"; after a restart 0 failed units, What's New
+      lists 1.2.3, then 1.2.2.1, then 1.2.2. VM 2026-12-17.
 - [ ] **ThinkPad E16:** lid closed and opened (real sleep) → locked once, the password unlocks (#96 not back).

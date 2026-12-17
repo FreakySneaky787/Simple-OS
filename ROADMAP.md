@@ -1,7 +1,7 @@
 # Simple OS – Roadmap
 
 Where Simple OS is going. It is a plan, not a promise: dates move, the order follows what real users run into.
-Last updated 2026-12-10. Released versions are not listed here: they are in `RELEASE_NOTES.md` and on the GitHub releases page. What to test before a release is in
+Last updated 2026-12-17. Released versions are not listed here: they are in `RELEASE_NOTES.md` and on the GitHub releases page. What to test before a release is in
 `TESTING.md`.
 
 ## How we release
@@ -25,7 +25,8 @@ on purpose); every fix gets a test in the verify hook (`tests/verify/`); anythin
 | **1.2** (feature release) | **released 2026-11-28** | the last feature release of 1.x (`RELEASE_NOTES.md`) |
 | **1.2.1** (security hotfix) | **released 2026-11-28** | the two security fixes of the code review after 1.2 (`RELEASE_NOTES.md`) |
 | **1.2.2** (bugfix release) | **released 2026-12-10** | the other fixes of the code review and what comes in after 1.2 (`RELEASE_NOTES.md`) |
-| **1.2.3** (cleanup release) | after 1.2.2, no date yet | the code is simplified before the Debian 13 port, no new features (#189); **the port starts after 1.2.3** |
+| **1.2.2.1** (security hotfix) | **released 2026-12-17** | local root through the sleep hook and two more ways around the lock screen (GHSA-579f-4xx5-rmmj, GHSA-h8vj-xf6h-2h2j; `RELEASE_NOTES.md`) |
+| **1.2.3** (cleanup release) | planned for the weekend 2026-12-19/20 | the code is simplified before the Debian 13 port, no new features (#189); **the port starts after 1.2.3** |
 
 Dates are a target, not a promise (see the first paragraph). Nothing is published untested on hardware.
 
