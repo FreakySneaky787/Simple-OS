@@ -104,7 +104,8 @@ MOCK
 }
 # helper_mocks: + power (systemctl, loginctl, dm-tool, openbox), apt-get, pkexec, file manager, and a notify-send that
 # answers. NOTIFY_ACTION = clicked button of a notification (empty = dismissed), UPDATES = number of updates,
-# PKEXEC_RC / POWER_RC = exit code of pkexec or systemctl/loginctl. Results in $S: power, pkexec, opened
+# PKEXEC_RC / POWER_RC = exit code of pkexec or systemctl/loginctl, PKEXEC_OUT = one output line ("_" = space),
+# PKEXEC_OUT_FILE = a file pkexec prints as it is. Results in $S: power, pkexec, opened
 helper_mocks() {
     cat > "$wt/mock/notify-send" <<'MOCK'
 #!/bin/sh
@@ -121,7 +122,7 @@ MOCK
     done
     printf '#!/bin/sh\necho "dm-tool $*" >> "$WT/power"\n' > "$wt/mock/dm-tool"
     printf '#!/bin/sh\necho "openbox $*" >> "$WT/power"\n' > "$wt/mock/openbox"
-    printf '#!/bin/sh\necho "$*" >> "$WT/pkexec"\n[ -n "$PKEXEC_OUT" ] && echo "$PKEXEC_OUT" | tr _ " "\n[ -n "$PKEXEC_ERR" ] && echo "$PKEXEC_ERR" | tr _ " " >&2\nexit ${PKEXEC_RC:-0}\n' > "$wt/mock/pkexec"
+    printf '#!/bin/sh\necho "$*" >> "$WT/pkexec"\n[ -n "$PKEXEC_OUT" ] && echo "$PKEXEC_OUT" | tr _ " "\n[ -n "$PKEXEC_OUT_FILE" ] && cat "$PKEXEC_OUT_FILE"\n[ -n "$PKEXEC_ERR" ] && echo "$PKEXEC_ERR" | tr _ " " >&2\nexit ${PKEXEC_RC:-0}\n' > "$wt/mock/pkexec"
     printf '#!/bin/sh\necho "thunar $*" > "$WT/opened"\n' > "$wt/mock/thunar"
     printf '#!/bin/sh\necho "xdg-open $*" > "$WT/opened"\n' > "$wt/mock/xdg-open"
     # apt-get -s: UPDATES packages with a new version (+ a new kernel package that does not count); NEEDREMOVE=1: one

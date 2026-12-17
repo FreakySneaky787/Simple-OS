@@ -231,6 +231,9 @@ install_updates() {
                     sos_notify "$(printf "$(_t '%s updates could not be installed automatically: they would remove other software. Details: ~/.cache/simpleos-update.log')" "$held")" critical
                 fi
             fi
+            # software sources that could not be read (#226): the update went on with the others – name them
+            srcnote=$(printf '%s\n' "$log" | source_names)
+            [ -n "$srcnote" ] && sources_note "$srcnote"
             restart=$(_t 'Your computer needs a restart to finish the update. Restart when it suits you.')
             [ -n "$edition" ] && restart=$(printf "$(_t 'Simple OS %s is installed. Your computer needs a restart to finish the update. Restart when it suits you.')" "$edition")
             if printf '%s\n' "$log" | grep -qx 'FIRMWARE: installed'; then
@@ -243,7 +246,7 @@ install_updates() {
                 offer_restart "$restart"
             elif [ -n "$edition" ]; then
                 sos_notify "$(printf "$(_t 'Simple OS %s is installed. Sign out and back in to see everything that is new.')" "$edition")"
-            elif [ -n "$fwnote$held$appnote" ]; then
+            elif [ -n "$fwnote$held$appnote$srcnote" ]; then
                 :
             elif printf '%s\n' "$log" | grep -qx 'UPTODATE: 1'; then
                 sos_notify "$(_t 'Your system is up to date – there was nothing to install.')"
@@ -292,17 +295,29 @@ install_updates() {
 }
 
 # Check: download package lists/firmware metadata (without a password, polkit rule). If it fails (no network),
-# the window shows the last known state. Exit 0 = freshly downloaded
+# the window shows the last known state. Exit 0 = freshly downloaded, 3 = some software sources could not be read
+# (#226/#227 – their names in $failed_sources, the others are fresh), 1 = nothing could be checked
+failed_sources=
 refresh_lists() {
     if [ ! -x "$HELPER" ] || ! command -v pkexec >/dev/null; then
         sos_log "refresh: helper/pkexec missing"
         return 1
     fi
     sos_notify "$(_t 'Checking for updates…')" low
-    pkexec "$HELPER" --refresh >>"$SOS_LOG" 2>&1
+    _ro=$(pkexec "$HELPER" --refresh 2>>"$SOS_LOG")
     rc=$?
+    printf '%s\n' "$_ro" >>"$SOS_LOG"
     sos_log "refresh exit $rc"
-    [ "$rc" -eq 0 ]
+    failed_sources=$(printf '%s\n' "$_ro" | sed -n 's/^SOURCE_FAILED: //p')
+    [ "$rc" -eq 0 ] && return 0
+    [ "$rc" -eq 3 ] && [ -n "$failed_sources" ] && return 3
+    return 1
+}
+# "a, b, c" from the helper's SOURCE_FAILED lines (stdin)
+source_names() { sed -n 's/^SOURCE_FAILED: //p' | awk 'NR > 1 { printf ", " } { printf "%s", $0 }'; }
+# The note when some software sources could not be read (#226): named, so a broken one can be found and removed
+sources_note() {
+    sos_notify "$(printf "$(_t 'These software sources could not be checked: %s. Everything else is up to date. Details: ~/.cache/simpleos-update.log')" "$1")" critical
 }
 
 # ---- Background check (autostart)
@@ -332,7 +347,10 @@ firmware_check
 
 # Check by itself first (lists older than 30 minutes), then the result right away – one call for everything
 online=1
-lists_fresh || refresh_lists || online=0
+if ! lists_fresh; then
+    refresh_lists
+    case $? in 0) ;; 3) online=partial ;; *) online=0 ;; esac
+fi
 sos_apt_sim
 pkgs=$(pending)
 count=$(printf '%s\n' "$pkgs" | grep -c . || true)
@@ -350,6 +368,8 @@ if [ "$count" -eq 0 ]; then
         fi
     elif [ "$online" = 1 ]; then
         sos_notify "$(_t 'Your system is up to date.')"
+    elif [ "$online" = partial ]; then
+        sources_note "$(printf '%s\n' "$failed_sources" | sed 's/^/SOURCE_FAILED: /' | source_names)"
     else
         sos_notify "$(_t 'Updates could not be checked right now – are you connected to the internet? Details: ~/.cache/simpleos-update.log')" critical
     fi
@@ -360,7 +380,10 @@ fi
 names=$(printf '%s\n' "$pkgs" | head -n 4 | awk 'NR > 1 { printf ", " } { printf "%s", $0 }')
 [ "$count" -gt 4 ] && names="$names, …"
 if [ "$count" -eq 1 ]; then head=$(_t '1 update available'); else head=$(printf "$(_t '%s updates available')" "$count"); fi
-[ "$online" = 1 ] || head="$head $(sos_dim "$(_t '(could not check online – last known state)')")"
+case "$online" in
+    0)       head="$head $(sos_dim "$(_t '(could not check online – last known state)')")" ;;
+    partial) head="$head $(sos_dim "$(_t '(some software sources could not be checked)')")" ;;
+esac
 sos_add "$(sos_fa '\357\200\231')  $(_t 'Install now')" "install"
 sos_add "$(sos_fa '\357\200\215')  $(_t 'Not now')" "close"
 sos_pick "<b>$head</b>${SOS_NL}$(sos_esc "$names")" 480

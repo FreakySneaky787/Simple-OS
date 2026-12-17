@@ -369,6 +369,21 @@ hcase "$U" "not enough space (#91): a clear message before anything changed, Sto
 rm -f "$wt/mock/simpleos-cleaner"
 hcase "$U" "checking fails, nothing known -> notification instead of 'up to date'" "" "UPDATES=0 PKEXEC_RC=1" "" \
     'grep -q "could not be checked right now" $S/notify && ! grep -qs "up to date" $S/notify'
+# #226/#227: some software sources could not be read (helper: exit 3 + SOURCE_FAILED lines) – named, never "up to date"
+printf 'SOURCE_FAILED: deb.debian.org/debian bookworm-backports\nSOURCE_FAILED: example.org/repo stable\n' > "$wt/srcfail"
+hcase "$U" "checking: some sources fail, nothing pending -> named instead of 'up to date' (#226)" "" \
+    "UPDATES=0 PKEXEC_RC=3 PKEXEC_OUT_FILE=$wt/srcfail" "" \
+    'grep -q "These software sources could not be checked: deb.debian.org/debian bookworm-backports, example.org/repo stable. Everything else is up to date" $S/notify &&
+     ! grep -q "Your system is up to date" $S/notify && ! grep -q "connected to the internet" $S/notify'
+hcase "$U" "checking: some sources fail, updates there -> the window says so (#226)" "" \
+    "UPDATES=1 PKEXEC_RC=3 PKEXEC_OUT_FILE=$wt/srcfail" "1" \
+    'grep -q "some software sources could not be checked" $S/rofi.args && ! grep -q "could not check online" $S/rofi.args'
+touch "$wt/apt-stamp"
+hcase "$U" "update went on without a broken source -> named, no 'up to date' (#226)" "" \
+    "UPDATES=1 PKEXEC_OUT_FILE=$wt/srcfail SIMPLEOS_APT_STAMPS=$wt/apt-stamp" "0" \
+    'grep -q "These software sources could not be checked: deb.debian.org/debian bookworm-backports, example.org/repo stable" $S/notify &&
+     ! grep -q "Your system is up to date" $S/notify'
+rm -f "$wt/apt-stamp" "$wt/srcfail"
 hcase "$U" "an update that would only work by removing does not count" "" "UPDATES=2 NEEDREMOVE=1" "-" \
     'grep -q "<b>2 updates available</b>" $S/rofi.args && ! grep -q "firmware-misc-nonfree\|linux-image-6" $S/rofi.args'
 hcase "$U" "held-back updates -> an honest notification instead of 'up to date'" "" "UPDATES=1 PKEXEC_OUT=HELD:_2" "0" \

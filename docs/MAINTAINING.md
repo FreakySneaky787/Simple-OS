@@ -15,6 +15,15 @@ Today one person does everything; this page is there so that no step lives only 
 So if nothing happens here for a while, installed systems stay safe until Debian 12 support ends (Debian LTS, June
 2028). Only new Simple OS features and fixes stop.
 
+**One exception to watch: the kernel comes from `bookworm-backports`** (kernel, firmware and microcode are pinned to it,
+`config/archives/backports.pref.chroot` – newer graphics chips need it). Debian moves old backports suites from the main
+mirror to `archive.debian.org` at some point (as it did with `buster-backports`); from that day the source fails on
+every 1.x system and the backports kernel gets no more updates. Since 1.2.3 such a source no longer blocks the other
+updates – Software Updates names it and installs the rest (#226) – but the kernel still needs a decision **before** it
+happens: an edition migration that drops the backports pins (back to Bookworm's own kernel, which stays in LTS) or
+points the source to the archive, and says so in the release notes. Watch
+[debian-backports-announce](https://lists.debian.org/debian-backports-announce/) for the date.
+
 ## 2. Releasing an edition (1.0.x, 1.x)
 
 The details are in [TESTING.md](../TESTING.md) (checklist) and the developer overview, section
