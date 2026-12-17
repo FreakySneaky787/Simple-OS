@@ -279,7 +279,13 @@ Before publishing (Sunday 2026-11-15), with the new ISO (built 2026-11-11 from f
       → "Access denied"; `dm-tool switch-to-user <first account>` → the login screen asks for its password. Locking,
       unlocking and "Switch user" back and forth still work.
       VM 2026-12-17: before the fix `loginctl activate 1` from sam's session showed alex's (administrator) desktop.
-- [ ] **Update from 1.2.2** through Software Updates: "Simple OS 1.2.2.1 is installed" without a restart request,
+- [x] **Update from 1.2.2** through Software Updates: "Simple OS 1.2.2.1 is installed" without a restart request,
       `kernel.sysrq` = 176 at once, `/etc/polkit-1/rules.d/50-simpleos-no-session-switch.rules` there (folder still
       0700 polkitd), What's New shows 1.2.2.1; the three tests above pass without restarting.
+      VM 2026-12-17 (fresh overlay on the 1.2.2 system, local repo of ISO 57de77e5): "15 updates: Simple OS 1.2.2.1,
+      login, bluez, passwd …" → Install now → password → simpleos 1.2.2.1+20261217172708, VERSION_ID 1.2.2.1,
+      migration 140-lock-sysrq done, kernel.sysrq 176, no reboot-required, rule there (rules.d 0700 polkitd),
+      0 failed units, `dpkg --audit` clean, nothing upgradable. Without a restart: `pkcheck` chvt "Not authorized",
+      hook as root leaves the symlink target alone, Alt+SysRq+R/Alt+F7 stays on the lock screen.
+      qemu-test BIOS + UEFI PASS (ISO 57de77e5, commit 5f5d401, verify OK).
 - [ ] **ThinkPad E16:** lid closed and opened (real sleep) → locked once, the password unlocks (#96 not back).
