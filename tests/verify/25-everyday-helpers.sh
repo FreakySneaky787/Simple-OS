@@ -527,6 +527,12 @@ hcase "$USB device_mounted /media/simple/URLAUB URLAUB Kingston" "ready notifica
     'grep -q -- "-t 0 -h string:x-dunst-stack-tag:simpleos-usb-URLAUB .*“URLAUB” is ready" $S/notify'
 hcase "$USB device_unmounted None URLAUB Kingston" "removed notification does not replace the ready one (#159)" "" "" "" \
     'grep -q -- "-h string:x-dunst-stack-tag:simpleos-usb-URLAUB .*“URLAUB” can now be removed safely" $S/notify'
+# #234: a label that starts with "-" went to grep as an option (-V: version text instead of the list of drives)
+rm -f "$wt/home/.cache/simpleos-usb-notify.mounted"
+hcase "$USB device_mounted /media/simple/-V -V Kingston" "label starting with '-': list of announced drives wrong (#234)" "" "USER=simple" "" \
+    'grep -q "“-V” is ready" $S/notify && grep -qx -e "-V" $wt/home/.cache/simpleos-usb-notify.mounted && ! grep -qi "grep\|GNU" $wt/home/.cache/simpleos-usb-notify.mounted'
+hcase "$USB device_unmounted None -V Kingston" "label starting with '-': not removed from the list on unmount (#234)" "" "" "" \
+    'grep -q "“-V” can now be removed safely" $S/notify && ! grep -q . $wt/home/.cache/simpleos-usb-notify.mounted'
 hcase "$USB job_failed None STICK Kingston" "error" "" "" "" 'grep -q "could not be opened" $S/notify'
 hcase "$USB device_added None STICK Kingston" "other events silent" "" "" "" '[ ! -s $S/notify ]'
 # The installer's own mounts (Calamares: /tmp/calamares-root-…) are no USB drive – no "ready"/"Safely remove" during the
