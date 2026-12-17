@@ -144,7 +144,7 @@ apt_update_once() {
     _out=$(LANGUAGE= LC_ALL=C.UTF-8 ${APT_GET:-apt-get} -o DPkg::Lock::Timeout=300 -o APT::Update::Error-Mode=any update 2>&1)
     _rc=$?
     [ -n "$_out" ] && printf '%s\n' "$_out" >&2
-    APT_FAILED= APT_SOME_OK=0
+    APT_FAILED='' APT_SOME_OK=0
     [ "$_rc" -eq 0 ] && return 0
     _uri=$(sed -n 's/^URIs: *//p' "$SOS_SOURCE" 2>/dev/null | head -n 1)
     _uri=${_uri%/}
@@ -309,7 +309,8 @@ if [ -r /usr/local/lib/simpleos/apt-sim.sh ]; then
     . /usr/local/lib/simpleos/apt-sim.sh
 else
     sos_apt_sim() {
-        SOS_SIM_MODE=safe SOS_SIM_FULL= SOS_SIM_FULL_RC=1
+        # shellcheck disable=SC2034  # the same variables as apt-sim.sh sets (its contract, read by sos_apt_held)
+        SOS_SIM_MODE=safe SOS_SIM_FULL='' SOS_SIM_FULL_RC=1
         SOS_SIM=$(LC_ALL=C ${APT_GET:-apt-get} -s upgrade --with-new-pkgs 2>/dev/null)
         SOS_SIM_RC=$?
     }
