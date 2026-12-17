@@ -1073,7 +1073,10 @@ def change_own_password(old, new, timeout=30):
             os.execvp("passwd", ["passwd"])
         finally:
             os._exit(127)
-    answers, sent, out = [old, new, new], 0, b""
+    # Answered by the text of each question, not by counting them (#234): for an account without a password passwd
+    # does not ask for the current one – the old password went in as the new one. English prompts (LC_ALL=C):
+    # "Current password:", "New password:", "Retype new password:"
+    out, done_to, new_asked, retyped = b"", 0, 0, False
     end = time.monotonic() + timeout
     while time.monotonic() < end:
         ready, _w, _x = select.select([fd], [], [], 0.5)
@@ -1086,12 +1089,26 @@ def change_own_password(old, new, timeout=30):
         if not data:
             break
         out += data
-        while sent < len(answers) and out.lower().count(b"password:") > sent:
-            os.write(fd, answers[sent].encode() + b"\n")
-            sent += 1
-        # a fourth question: PAM refused the new password (too short, too simple …) and asks again – stop now
-        # instead of leaving the window on "Changing the password …" until the timeout
-        if out.lower().count(b"password:") > len(answers):
+        stop = False
+        while True:
+            i = out.lower().find(b"password:", done_to)
+            if i < 0:
+                break
+            prompt = out[out.rfind(b"\n", 0, i) + 1:i].lower()
+            done_to = i + len(b"password:")
+            if b"retype" in prompt or b"again" in prompt or b"re-enter" in prompt:
+                answer, retyped = new, True
+            elif b"new" in prompt:
+                # a second "New password:" after the repeat: PAM refused the new password (too short, too simple …)
+                # and asks again – stop now instead of leaving the window on "Changing the password …" until the timeout
+                if new_asked and retyped:
+                    stop = True
+                    break
+                answer, new_asked = new, new_asked + 1
+            else:
+                answer = old
+            os.write(fd, answer.encode() + b"\n")
+        if stop:
             break
     try:
         os.close(fd)
@@ -2270,7 +2287,7 @@ def main(argv):
         while True:
             if d.run() != Gtk.ResponseType.OK:
                 break
-            if not old.get_text() or not new.get_text():
+            if not new.get_text():   # the current one may be empty – an account without a password (#234)
                 msg.set_markup(_("<b>Please fill in all fields.</b>"))
                 continue
             if new.get_text() != again.get_text():

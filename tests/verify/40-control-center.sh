@@ -405,6 +405,29 @@ check "Control Center → Startup apps lists an internal Simple OS login helper 
       "(for f in /etc/xdg/autostart/simpleos-*.desktop; do grep -q \"\\\"\${f##*/}\\\"\" /usr/local/bin/simpleos-control-center || { echo \$f >&2; exit 1; }; done)"
 check "Control Center: the password entries are read inside the background job (GTK is not thread-safe, #175)" \
       "! grep -q 'change_own_password(old.get_text()' /usr/local/bin/simpleos-control-center"
+# #234: passwd's questions answered by their text – an account without a password gets no "Current password:"
+# (PWD_MODE=empty); PWD_MODE=weak: PAM refuses the new password and asks again
+pwm=$(mktemp -d)
+cat > "$pwm/passwd" <<'PWM'
+#!/bin/sh
+stty -echo 2>/dev/null
+echo "Changing password for me."
+if [ "$PWD_MODE" != empty ]; then printf 'Current password: '; read -r a; [ "$a" = old1 ] || { echo "passwd: Authentication token manipulation error"; exit 10; }; fi
+printf 'New password: '; read -r b
+printf 'Retype new password: '; read -r c
+if [ "$PWD_MODE" = weak ]; then echo "BAD PASSWORD: it is too short"; printf 'New password: '; read -r b; exit 10; fi
+[ "$b" = new2 ] && [ "$c" = new2 ] || { echo "Sorry, passwords do not match."; exit 10; }
+echo "passwd: password updated successfully"
+PWM
+chmod 0755 "$pwm/passwd"
+check "Control Center: own password – account without a password, or the usual three questions (#234)" \
+      "ccpy env PATH=$pwm:\$PATH PWD_MODE=empty python3 -c \"$CCL; assert c.change_own_password('', 'new2', 10) == (True, ''), 1
+import os; os.environ['PWD_MODE'] = 'normal'; assert c.change_own_password('old1', 'new2', 10) == (True, ''), 2
+r = c.change_own_password('wrong', 'new2', 10); assert not r[0] and 'current password is wrong' in r[1], r\""
+check "Control Center: own password – PAM asks again for a too short one, the window waits for the timeout" \
+      "ccpy env PATH=$pwm:\$PATH PWD_MODE=weak python3 -c \"$CCL
+import time; t = time.monotonic(); r = c.change_own_password('old1', 'new2', 20); assert not r[0] and 'too short' in r[1] and time.monotonic() - t < 10, r\""
+rm -rf "$pwm"
 # #75: two apps for a type and nothing chosen (LibreOffice + ONLYOFFICE) -> "Choose an app…" instead of an empty field
 check "Control Center → Apps: empty choice field with two office suites (#75)" \
       "grep -qF 'combo.prepend(CHOOSE, _(\"Choose an app…\"))' $CC && grep -qF 'if not app_id or app_id == CHOOSE:' $CC"
