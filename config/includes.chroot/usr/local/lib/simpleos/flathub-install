@@ -44,7 +44,7 @@ free_mb() {
 }
 reachable() {
     case "${SIMPLEOS_FLATHUB_NET:-}" in 1) return 0 ;; 0) return 1 ;; esac
-    timeout 20 python3 -c 'import urllib.request as u; u.urlopen("https://dl.flathub.org/repo/summary.idx", timeout=15)' 2>&1 >&2
+    timeout 20 python3 -c 'import urllib.request as u; u.urlopen("https://dl.flathub.org/repo/summary.idx", timeout=15)' >&2   # the error goes to the log (#235)
 }
 
 mode=${1:-}; app=${2:-}

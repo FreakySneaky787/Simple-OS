@@ -126,6 +126,11 @@ check "flathub-install --check: space, then network; --no-net skips the network 
        $fi_env SIMPLEOS_FLATHUB_FREE_MB=9000 SIMPLEOS_FLATHUB_NET=0 $FI --check io.github.kolunmi.Bazaar --no-net >/dev/null &&
        ! $fi_env SIMPLEOS_FLATHUB_FREE_MB=500 SIMPLEOS_FLATHUB_NET=1 $FI --check io.github.kolunmi.Bazaar >/dev/null &&
        [ -z \"\$($fi_env SIMPLEOS_FLATHUB_FREE_MB=9000 SIMPLEOS_FLATHUB_NET=1 $FI --check io.github.kolunmi.Bazaar)\" ]"
+# the network test's own error (DNS, TLS, proxy) goes to stderr = the log, stdout carries only the reason line (#235)
+fpy=$(mktemp -d); printf '#!/bin/sh\necho "urlopen error: name resolution" >&2\nexit 1\n' > "$fpy/python3"; chmod 0755 "$fpy/python3"
+check "flathub-install --check: the network test's error lands in the result instead of the log (#235)" \
+      "out=\$(env -i HOME=$wt/home WT=$wt PATH=$fpy:$wt/mock:$wt/sys SIMPLEOS_FLATHUB_FREE_MB=9000 $FI --check io.github.kolunmi.Bazaar 2>$fpy/err);
+       [ \"\$out\" = 'REASON: network' ] && grep -q 'name resolution' $fpy/err"
 check "flathub-install --run: a failure ends with its reason line, not with --no-reason; Flatpak's exit code" \
       "out=\$($fi_env FP_MODE=net $FI --run x --no-window 2>/dev/null); [ \$? -eq 1 ] && [ \"\$(printf '%s\n' \"\$out\" | tail -n 1)\" = 'REASON: network' ] &&
        ! $fi_env FP_MODE=net $FI --run x --no-window --no-reason 2>/dev/null | grep -q '^REASON:'"
