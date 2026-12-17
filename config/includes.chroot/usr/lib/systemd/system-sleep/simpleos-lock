@@ -9,7 +9,8 @@
 #      lock makes LightDM throw away the login screen and start a new one, the pattern that broke unlocking in #88):
 #      - a session whose lock screen is already in front (active VT, /sys/class/tty/tty0/active, is not its VT),
 #      - a session whose lock was started in the last few seconds (power menu "Sleep", Super+L: simpleos-power
-#        --lock-now leaves the time in $XDG_RUNTIME_DIR/simpleos-lock; this hook writes it too),
+#        --lock-now leaves the time in $XDG_RUNTIME_DIR/simpleos-lock; this hook writes it too – as that user, never as
+#        root: see as_owner),
 #      - a session with xss-lock ("lock when the screen turns off"): it got the sleep signal before this hook runs and
 #        locks through simpleos-power --lock-now itself.
 #      For the last two it only waits; if their lock screen does not come, it locks them itself after all.
@@ -52,14 +53,27 @@ if [ -z "$sessions" ]; then
     exit 0
 fi
 
+# Run "$2 …" as user $1 (uid) – never as root in that user's runtime folder $RUN/$1 (GHSA-579f-4xx5-rmmj): the folder
+# belongs to the user and is not sticky, so a symlink placed there as the marker would make root's ">" and chown follow
+# it to any file (local root). As the user, a symlink reaches only what the user may write anyway. Only when the folder
+# is a real folder that belongs to exactly this uid (never root); at most 2 s (nothing there may hold up sleeping).
+as_owner() {
+    _uid=$1; _dir=$RUN/$1; shift
+    case "$_uid" in ''|0|*[!0-9]*) return 1 ;; esac
+    [ -d "$_dir" ] && [ ! -L "$_dir" ] || return 1
+    [ "$(stat -c %u "$_dir" 2>/dev/null)" = "$_uid" ] || return 1
+    _gid=$(stat -c %g "$_dir" 2>/dev/null) || return 1
+    timeout 2 setpriv --reuid="$_uid" --regid="$_gid" --clear-groups --no-new-privs -- "$@"
+}
+# The functions of lock.sh, run as the marker's owner: as_lock UID FUNCTION
+# shellcheck disable=SC2016
+as_lock() { [ -r "$LOCKLIB" ] && as_owner "$1" sh -c '. "$1" && "$2" "$3"' sh "$LOCKLIB" "$2" "$RUN/$1/$SOS_LOCK_FILE"; }
 # A lock of user $1 (uid) started in the last SOS_LOCK_GRACE seconds
-just_locked() { [ -n "$1" ] && sos_lock_recent "$RUN/$1/$SOS_LOCK_FILE"; }
-# Lock session $1 (user $2, uid $3) and leave the marker, so xss-lock's reaction to LightDM's Lock signal does not
-# lock it again before LightDM has switched
+just_locked() { as_lock "$1" sos_lock_recent 2>/dev/null; }
+# Lock session $1 (user $2, uid $3) and leave the marker (as the user), so xss-lock's reaction to LightDM's Lock signal
+# does not lock it again before LightDM has switched
 lock() {
-    if [ -n "$3" ] && [ -d "$RUN/$3" ]; then
-        sos_lock_mark "$RUN/$3/$SOS_LOCK_FILE" && chown "$3" "$RUN/$3/$SOS_LOCK_FILE" 2>/dev/null
-    fi
+    [ -n "$3" ] && as_lock "$3" sos_lock_mark 2>/dev/null
     if $BUSCTL --system call $DM "$1" $DM.Session Lock >/dev/null 2>&1; then
         echo "simpleos-lock: $1 (${2:-?}) locked"
     else

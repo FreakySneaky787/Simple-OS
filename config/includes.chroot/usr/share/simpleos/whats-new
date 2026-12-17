@@ -2,6 +2,11 @@
 ## Changed in 1.2.3
 - **Tidier inside.** Simple OS's own code was simplified to get ready for Simple OS 2.0 on Debian 13 – your
   desktop works as before.
+## Important security update (1.2.2.1)
+- **No account can take over the computer any more.** A flaw in locking the screen before sleep let every account –
+  also a standard one – change system files and so become an administrator.
+- **The lock screen keeps others out.** Two ways around it are closed: a special key combination, and – with several
+  accounts – switching to the locked desktop of another person after "Switch user". No restart needed.
 ## Fixed in 1.2.2
 - **A calm restart.** No window flashes up any more just before the computer restarts or shuts down – the screen
   turns off first.

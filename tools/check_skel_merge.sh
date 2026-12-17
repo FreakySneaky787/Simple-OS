@@ -32,8 +32,9 @@ while IFS= read -r t; do
 done < <(git -C "$PROJECT" tag --merged HEAD --list 'v*' --sort=-v:refname 2>/dev/null)
 [ -n "$prev" ] || { echo "check_skel_merge: no release tag – skipped"; exit 0; }
 # X.Y.Z built, X.Y.(Z-2 or older) found: the release in between is most likely only missing here
-IFS=. read -r pa pb pc <<<"${prev#v}"
-IFS=. read -r ca cb cc <<<"$cur"
+# Only X.Y.Z count here: a 4th part (hotfix 1.2.2.1) goes into "_", "read" would put "2.1" into the last field
+IFS=. read -r pa pb pc _ <<<"${prev#v}"
+IFS=. read -r ca cb cc _ <<<"$cur"
 if [ "${pa:-0}.${pb:-0}" = "${ca:-0}.${cb:-0}" ] && [ $(( ${cc:-0} - ${pc:-0} )) -gt 1 ]; then
     echo "check_skel_merge: warning – the newest release tag here is $prev, but $cur is being built: is a release in between" >&2
     echo "  missing in this clone? Run 'git fetch --tags origin' and build again (the check compares with $prev)." >&2

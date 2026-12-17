@@ -1,10 +1,32 @@
-# Simple OS 1.2.2
+# Simple OS 1.2.2.1
 
 **SOS – Simple Operating System. Keep it Simple.**
 
 Simple OS is a fast, quiet desktop built on Debian 12 "bookworm". It boots straight into a calm dark desktop
 (Openbox, Catppuccin colors), sets itself up with a short wizard and keeps itself up to date. You don't
 need a terminal.
+
+## What's new in 1.2.2.1
+
+**An important security update – please install it.** We found these problems ourselves, in another code review of
+Simple OS after 1.2.2, and confirmed them on a test computer. Nobody has reported that they were used against anyone.
+If you run Simple OS 1.0 to 1.2.2, you get 1.2.2.1 through **Software Updates** – no need to reinstall, and no restart
+needed: the fixes work as soon as the update is installed.
+
+### Security
+
+- **Any account could become an administrator** ([GHSA-579f-4xx5-rmmj](https://github.com/FreakySneaky787/Simple-OS/security/advisories/GHSA-579f-4xx5-rmmj)).
+  Before the computer sleeps, Simple OS locks the screen and leaves a small note for itself in a folder that belongs
+  to the person signed in. It wrote that note with full system rights, so a prepared folder could make it create or
+  change any file on the computer – enough for an account without administrator rights, also a standard user, to
+  take over the whole system. It needed someone who can already sign in on the computer; it did not work over the
+  network. Simple OS 1.0.7 to 1.2.2 are affected. The note is now written with the rights of that person only.
+- **Two more ways around the lock screen** ([GHSA-h8vj-xf6h-2h2j](https://github.com/FreakySneaky787/Simple-OS/security/advisories/GHSA-h8vj-xf6h-2h2j)).
+  After the fix in 1.2.1, the locked desktop could still be reached without the password: with the key combination
+  Alt+SysRq+R followed by Alt+F7, and – on computers with several accounts – by a second person who signed in with
+  "Switch user" and switched to the locked desktop with one command. Every version up to 1.2.2 is affected. Both are
+  closed; locking, unlocking and "Switch user" work as before and always ask for the password. The emergency keys
+  Alt+SysRq+S, U and B (save, read-only, restart) still work.
 
 ## What's new in 1.2.2
 
@@ -275,7 +297,7 @@ The live system needs no password – not for the installer either. Only if some
 `simple` and the password is `live`.
 To install, use **Install Simple OS** on the desktop.
 
-The other files attached here (`simpleos_1.2.2_all.deb`, `rofi_…deb`, `Packages`, `InRelease` …) are the signed update
+The other files attached here (`simpleos_1.2.2.1_all.deb`, `rofi_…deb`, `Packages`, `InRelease` …) are the signed update
 repository that installed systems use. You don't need to download them yourself.
 
 ## System requirements
@@ -322,7 +344,7 @@ repository that installed systems use. You don't need to download them yourself.
   for privacy), so an English installation gets German number and date formats. Change them in Control Center →
   Language & Region.
 - **Installer:** a few texts of the installer itself stay English in a German installation (the summary's "Erase
-  disk … and install Simple OS 1.2.2"), and it suggests a computer name made of your name and the model number
+  disk … and install Simple OS 1.2.2.1"), and it suggests a computer name made of your name and the model number
   (e.g. "lena-21tf…") – change it on the "Users" page if you like. Both come from the installer (Calamares 3.2).
 - **The network icon's right-click menu** (next to the network display in the taskbar) closes again if you hold the
   mouse button for more than half a second – a limit of that GTK menu, it has no setting. Click quickly, or use the

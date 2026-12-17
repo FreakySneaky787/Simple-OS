@@ -186,7 +186,8 @@ SL=/usr/lib/systemd/system-sleep/simpleos-lock
 check "Lock before sleep: hook missing/not executable/syntax error" "[ -x $SL ] && sh -n $SL"
 check "Lock before sleep: LightDM does not allow Session.Lock over D-Bus / busctl missing" \
       "grep -q 'send_interface=\"org.freedesktop.DisplayManager.Session\"' /etc/dbus-1/system.d/org.freedesktop.DisplayManager.conf && command -v busctl >/dev/null"
-lk=$wt/lock; mkdir -p "$lk"
+# Own folder, open for uid 1000: the hook reads and writes the marker as the folder's owner, never as root (GHSA-579f)
+lk=$("$MKTEMP_BIN" -d /tmp/simpleos-lock.XXXXXX); chmod 0755 "$lk"   # not in VERIFY_TMP (0700: uid 1000 cannot enter it)
 cat > "$lk/busctl" <<'MOCK'
 #!/bin/sh
 echo "busctl $*" >> "$LK/calls"
@@ -226,6 +227,7 @@ lockrun() {
     # 0 locks: grep -c exits 1, which would end this hook (set -e) without a word
     grep -c 'org.freedesktop.DisplayManager.Session Lock' "$lk/calls" > "$lk/locks" || true
 }
+mkdir -p "$lk/run/1000"; chown 1000:1000 "$lk/run/1000"   # like /run/user/1000
 lockrun "SIMPLEOS_LIVE=0 SWITCH=1" pre
 check "Lock before sleep: session not locked or no wait for the lock screen" \
       "[ \$(cat $lk/locks) -eq 1 ] && grep -q 'lock screen active (tty8)' $lk/out &&
@@ -250,6 +252,8 @@ check "Lock before sleep: simpleos-power and the hook keep their own copy of the
 echo tty7 > "$lk/active"; rm -rf "$lk/pw" "$lk/run/1000/simpleos-lock"; mkdir -p "$lk/pw"   # (the lock above left a marker)
 $ENV -i WT="$lk/pw" XDG_RUNTIME_DIR="$lk/run/1000" XDG_VTNR=7 SIMPLEOS_TTY_ACTIVE="$lk/active" PATH="$wt/mock:$wt/sys" \
     "$wt/sys/sh" /usr/local/bin/simpleos-power --lock-now >/dev/null 2>&1 || true
+# simpleos-power runs as the user in the session (here as root): its marker (mktemp, 0600) belongs to that user
+chown 1000:1000 "$lk/run/1000/simpleos-lock" 2>/dev/null || true
 check "Lock before sleep: simpleos-power --lock-now leaves no marker the hook can read (#96, #213)" \
       "grep -qx 'dm-tool lock' $lk/pw/power && t=\$(cat $lk/run/1000/simpleos-lock) && [ \$((\$(date +%s) - t)) -le 2 ]"
 (sleep 0.3; echo tty8 > "$lk/active") &
@@ -268,6 +272,32 @@ rm -f "$lk/run/1000/simpleos-lock"   # the lock above left a fresh one
 lockrun "SIMPLEOS_LIVE=0 SWITCH=1 XSS=1" pre
 check "Lock before sleep: locked a second time although xss-lock locks on the sleep signal (lid, #96)" \
       "[ \$(cat $lk/locks) -eq 0 ] && grep -q 'locked by xss-lock' $lk/out && grep -q 'lock screen active (tty8)' $lk/out"
+# GHSA-579f-4xx5-rmmj: the runtime folder belongs to the user – a symlink there as the marker must not make root write
+# or chown its target (local root: any file created or given to the user). Also a FIFO must not hold up sleeping.
+rm -f "$lk/run/1000/simpleos-lock"; mkdir -p "$lk/target"
+ln -s "$lk/target/new" "$lk/run/1000/simpleos-lock"; echo old > "$lk/target/old"
+lockrun "SIMPLEOS_LIVE=0 SWITCH=1" pre
+check "Lock before sleep: a symlink as the marker makes root create a file elsewhere (GHSA-579f, local root)" \
+      "[ ! -e $lk/target/new ] && [ \$(cat $lk/locks) -eq 1 ]"
+check "Lock before sleep: the marker in place of a symlink is not a new file of the user (written as root?)" \
+      "[ -f $lk/run/1000/simpleos-lock ] && [ ! -L $lk/run/1000/simpleos-lock ] &&
+       [ \"\$(stat -c %u $lk/run/1000/simpleos-lock)\" = 1000 ] && t=\$(cat $lk/run/1000/simpleos-lock) &&
+       [ \$((\$(date +%s) - t)) -le 2 ]"
+ln -sfn "$lk/target/old" "$lk/run/1000/simpleos-lock"
+lockrun "SIMPLEOS_LIVE=0 SWITCH=1" pre
+check "Lock before sleep: a symlink as the marker makes root overwrite or chown its target (GHSA-579f, local root)" \
+      "[ \"\$(cat $lk/target/old)\" = old ] && [ \"\$(stat -c %u $lk/target/old)\" = 0 ]"
+rm -f "$lk/run/1000/simpleos-lock"; mkfifo "$lk/run/1000/simpleos-lock"
+lockrun "SIMPLEOS_LIVE=0 SWITCH=1" pre
+check "Lock before sleep: a FIFO as the marker holds up sleeping" \
+      "set -- \$(cat $lk/t) && [ \$1 -eq 0 ] && [ \$2 -le 9 ] && [ \$(cat $lk/locks) -eq 1 ] && [ -f $lk/run/1000/simpleos-lock ]"
+rm -f "$lk/run/1000/simpleos-lock"; chown 0:0 "$lk/run/1000"
+lockrun "SIMPLEOS_LIVE=0 SWITCH=1" pre
+check "Lock before sleep: root writes the marker into a runtime folder that does not belong to the user" \
+      "[ ! -e $lk/run/1000/simpleos-lock ] && [ \$(cat $lk/locks) -eq 1 ]"
+chown 1000:1000 "$lk/run/1000"
+check "Lock before sleep: the hook writes into the user's runtime folder as root (chown/redirect, GHSA-579f)" \
+      "! grep -v '^ *#' $SL | grep -q 'chown' && grep -q 'setpriv --reuid' $SL"
 lockrun "SIMPLEOS_LIVE=0 SWITCH=1" post
 check "Lock before sleep: also called after waking up ('post')" "[ ! -s $lk/calls ]"
 lockrun "SIMPLEOS_LIVE=1 SWITCH=1" pre

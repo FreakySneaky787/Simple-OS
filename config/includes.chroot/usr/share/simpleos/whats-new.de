@@ -2,6 +2,12 @@
 ## Geändert in 1.2.3
 - **Aufgeräumt.** Der Code von Simple OS wurde vereinfacht, als Vorbereitung auf Simple OS 2.0 mit Debian 13 – dein
   Desktop funktioniert wie bisher.
+## Wichtiges Sicherheits-Update (1.2.2.1)
+- **Kein Konto kann den Computer mehr übernehmen.** Ein Fehler beim Sperren vor dem Ruhezustand ließ jedes Konto –
+  auch ein Standardkonto – Systemdateien ändern und so Administrator werden.
+- **Der Sperrbildschirm hält andere draußen.** Zwei Wege daran vorbei sind geschlossen: eine besondere
+  Tastenkombination und – bei mehreren Konten – der Wechsel auf den gesperrten Desktop einer anderen Person nach
+  „Benutzer wechseln“. Kein Neustart nötig.
 ## Behoben in 1.2.2
 - **Ein ruhiger Neustart.** Kurz vor dem Neustart oder Herunterfahren blitzt kein Fenster mehr auf – zuerst wird
   der Bildschirm dunkel.

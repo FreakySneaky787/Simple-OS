@@ -30,7 +30,7 @@ new_sandbox() {
     wt=$(mktemp -d)
     S=$wt/st
     mkdir -p "$wt/sys" "$wt/mock" "$wt/home"
-    for t in sh bash awk sed grep sort cut mktemp cat rm mkdir wc touch date head timeout hostname tr env; do
+    for t in sh bash awk sed grep sort cut mktemp mv cat rm mkdir wc touch date head timeout hostname tr env; do
         p=$(command -v "$t") || continue
         [ "$t" = mktemp ] && p=$MKTEMP_BIN   # (in this hook mktemp is a function, 00-head.sh)
         ln -s "$p" "$wt/sys/$t"

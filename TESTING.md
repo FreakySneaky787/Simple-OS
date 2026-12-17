@@ -260,3 +260,32 @@ Before publishing (Sunday 2026-11-15), with the new ISO (built 2026-11-11 from f
       refused restart (another user's inhibitor) → screen back, password dialog visible, xss-lock running again.
       Also look: after a refused restart, is the desktop fully drawn again? (In QEMU the top of the desktop stays
       black after any DPMS off/on – also without restarting; real panels should keep their picture.)
+
+## 11. What changed in 1.2.2.1 (security hotfix)
+
+- [x] **Sleep hook writes as the user** (GHSA-579f-4xx5-rmmj): as a signed-in account,
+      `ln -s /etc/simpleos-test $XDG_RUNTIME_DIR/simpleos-lock`, `pkill -x xss-lock`, then sleep (or
+      `sudo env -i /usr/lib/systemd/system-sleep/simpleos-lock pre suspend`) → `/etc/simpleos-test` does not exist,
+      `$XDG_RUNTIME_DIR/simpleos-lock` is now a normal file of that account, the screen is locked.
+      VM 2026-12-17 on 1.2.2 (u1221 overlay): before the fix a real `systemctl suspend` created `/etc/simpleos-pwned`
+      owned by the account (writable without sudo); with the fixed hook nothing outside the folder changes.
+- [x] **No SysRq keyboard control** (GHSA-h8vj-xf6h-2h2j): `sysctl kernel.sysrq` = 176 (right after the update, no
+      restart); at the lock screen Alt+SysRq+R, then Alt+F7 / Ctrl+Alt+F7 / Alt+Left → the lock screen stays,
+      `dmesg` says "This sysrq operation is disabled".
+      VM 2026-12-17: before the fix the same keys showed the unlocked desktop and typing in its terminal worked.
+- [x] **No switch to another session** (GHSA-h8vj-xf6h-2h2j): a second account (standard user) signs in with
+      "Switch user" and runs `loginctl activate <id of the first account's session>` → "Access denied"; also
+      `busctl call org.freedesktop.login1 /org/freedesktop/login1/seat/seat0 org.freedesktop.login1.Seat SwitchTo u 7`
+      → "Access denied"; `dm-tool switch-to-user <first account>` → the login screen asks for its password. Locking,
+      unlocking and "Switch user" back and forth still work.
+      VM 2026-12-17: before the fix `loginctl activate 1` from sam's session showed alex's (administrator) desktop.
+- [x] **Update from 1.2.2** through Software Updates: "Simple OS 1.2.2.1 is installed" without a restart request,
+      `kernel.sysrq` = 176 at once, `/etc/polkit-1/rules.d/50-simpleos-no-session-switch.rules` there (folder still
+      0700 polkitd), What's New shows 1.2.2.1; the three tests above pass without restarting.
+      VM 2026-12-17 (fresh overlay on the 1.2.2 system, local repo of ISO 57de77e5): "15 updates: Simple OS 1.2.2.1,
+      login, bluez, passwd …" → Install now → password → simpleos 1.2.2.1+20261217172708, VERSION_ID 1.2.2.1,
+      migration 140-lock-sysrq done, kernel.sysrq 176, no reboot-required, rule there (rules.d 0700 polkitd),
+      0 failed units, `dpkg --audit` clean, nothing upgradable. Without a restart: `pkcheck` chvt "Not authorized",
+      hook as root leaves the symlink target alone, Alt+SysRq+R/Alt+F7 stays on the lock screen.
+      qemu-test BIOS + UEFI PASS (ISO 57de77e5, commit 5f5d401, verify OK).
+- [ ] **ThinkPad E16:** lid closed and opened (real sleep) → locked once, the password unlocks (#96 not back).

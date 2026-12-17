@@ -13,7 +13,7 @@
 # Logs: build/verify-local/{current,baseline}.log, the checks that passed in {current,baseline}.passed; with --baseline
 # also the checks that passed at REF and do not run any more ("not run any more").
 #
-# The hooks an update runs again ("Re-run on Simple OS updates": 00 07 09 10 11 14 17) run first, from the tree.
+# The hooks an update runs again ("Re-run on Simple OS updates": 00 07 09 10 11 14 17 18) run first, from the tree.
 # Limits: the image is the last build's, not the new one – a check of something only another hook or a new package
 # would put there fails here, and these always fail because the edition package is not rebuilt and the container has
 # no EFI: "edition: …" (3 checks) and "Secure Boot: …" (2). Do not run two at once: once, under load, the hook died
