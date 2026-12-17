@@ -241,6 +241,26 @@ ccase "Clear history" "" "" "3" 'grep -q "history cleared" $S/notify && [ "$(cat
 python3 -c "import json,sys; json.dump(['x'], open(sys.argv[1],'w'))" "$CLIPF"
 ccase "xclip missing -> notification" "xclip" "" "0" 'grep -q "could not be copied" $S/notify'
 ccase "rofi missing -> notification" "rofi" "" "" 'grep -q "could not open" $S/notify'
+# #234: the daemon and the Super+V window save at the same moment – the other one's save lands between writing the
+# temp file and renaming it (simulated: os.replace saves once more first). One shared ".tmp" name: FileNotFoundError
+cat > "$wt/clip-race.py" <<'CRACE'
+import os, runpy, sys
+m = runpy.run_path(sys.argv[1], run_name="clip")
+real, done = os.replace, []
+def replace(a, b):
+    if not done:
+        done.append(1)
+        m["save"](["other process"])
+    real(a, b)
+m["os"].replace = replace
+m["save"](["this process"])
+d = os.path.dirname(m["HISTORY"])
+assert not [f for f in os.listdir(d) if f != os.path.basename(m["HISTORY"])], os.listdir(d)
+print("ok")
+CRACE
+check "simpleos-clipboard: two saves at the same time fail (shared temp file, #234)" \
+      "rm -rf $wt/clip-race && mkdir $wt/clip-race && SIMPLEOS_CLIPBOARD_FILE=$wt/clip-race/h.json python3 $wt/clip-race.py $CLIP 2>/dev/null | grep -qx ok"
+rm -rf "$wt/clip-race" "$wt/clip-race.py"
 echo "{kaputt" > "$CLIPF"
 ccase "broken history file -> empty instead of a crash" "" "" "" 'grep -q "Nothing copied yet" $S/notify'
 check "simpleos-clipboard --daemon hangs without a screen" "env -u DISPLAY HOME=$wt/home timeout 20 python3 $CLIP --daemon >/dev/null 2>&1"
