@@ -152,4 +152,17 @@ check "installer links: root does not open http(s) via open-as-user (browsers re
        [ -x /usr/local/lib/simpleos/open-as-user ] && [ \"\$(stat -c %a /root)\" = 700 ]"
 check "simpleos-post-install does not remove the installer link handler" \
       "grep -q 'rm -f /root/.config/mimeapps.list' /usr/local/sbin/simpleos-post-install"
-
+# #193: the installer's texts – corrected translations (tools/calamares-l10n.sh) for exactly the installed Calamares
+# (they replace its whole built-in translation), and a computer name that is not made from the DMI model
+CL=/usr/share/calamares/lang
+check "Installer: corrected de/fr translations missing, or made for another Calamares version (tools/calamares-l10n.sh)" \
+      "[ -s $CL/calamares_de.qm ] && [ -s $CL/calamares_fr.qm ] &&
+       [ \"\$(cat $CL/CALAMARES_VERSION)\" = \"\$(dpkg-query -W -f '\${Version}' calamares | sed 's/-[^-]*\$//')\" ]"
+check "Installer: German summary still 'EuropeBerlin' / English partition line / Swiss 'Grösse' (#193)" \
+      "python3 -c \"import sys
+q = open('$CL/calamares_de.qm', 'rb').read(); f = open('$CL/calamares_fr.qm', 'rb').read()
+has = lambda d, t: t.encode('utf-16-be') in d
+assert has(q, 'Zeitzone auf %1/%2 setzen.') and has(q, 'und %1 installieren.') and has(q, 'Größe') and not has(q, 'Grösse')
+assert has(f, 'Définir le fuseau horaire sur %1/%2.') and has(f, 'et installer %1.')\""
+check "Installer: computer name suggested from the DMI model (users.conf hostname template, #193)" \
+      "grep -qx '    template: \"\${first}-pc\"' /etc/calamares/modules/users.conf && grep -qx 'setRootPassword: false' /etc/calamares/modules/users.conf"
