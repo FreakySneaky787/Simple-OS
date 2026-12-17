@@ -161,16 +161,24 @@ wcase "Wi-Fi: active network -> Disconnect" "" "NET=wifi" "0 0" \
 wcase "Wi-Fi: active network -> Details" "" "NET=wifi" "0 1" 'grep -q "^LAN IP  *192.168.0.5" $S/out'
 wcase "Wi-Fi: active network -> Back" "" "NET=wifi" "0 2 -" '[ -s $S/rofi.2 ] && ! grep -q "disconnect" $S/calls'
 wcase "Wi-Fi: switch (password via Rofi)" "" "NET=wifi" "1 secret" \
-    'grep -q "\-password" $S/rofi.args && grep -q "nmcli --ask --wait 30 device wifi connect Office ifname wlan0$" $S/calls &&
+    'grep -q "\-password" $S/rofi.args && grep -q "nmcli --ask --wait 30 device wifi connect Office ifname wlan0 name Office (new [0-9]*)$" $S/calls &&
      ! grep -q "secret" $S/calls && grep -qx "secret" $S/stdin-pw && grep -q "Connected to Office" $S/notify'
+# a failed attempt removes only its own profile – never the VPN that happens to be called "Office" (#228)
 wcase "Wi-Fi: wrong password" "" "NET=wifi BADPW=1" "1 wrong" \
-    'grep -q "password may be wrong" $S/notify && grep -q "connection delete id Office" $S/calls'
+    'grep -q "password may be wrong" $S/notify && grep -qx "nmcli connection delete uuid uuid-new" $S/calls && ! grep -q "uuid-vpn" $S/calls'
 wcase "Wi-Fi: password cancelled" "" "NET=wifi" "1 -" '! grep -q "device wifi connect" $S/calls'
-wcase "Wi-Fi: saved network, wrong password -> old profile deleted, connected with the new password (stdin)" "" "NET=wifi-down UPFAIL=1" "1 new" \
-    'grep -q "connection delete id Home" $S/calls && grep -q "nmcli --ask --wait 30 device wifi connect Home ifname wlan0$" $S/calls &&
-     ! grep -q "wifi-sec.psk" $S/calls && ! grep -qw "new" $S/calls && grep -qx "new" $S/stdin-pw && grep -q "Connected to Home" $S/notify'
+# #228: the saved profile is replaced only AFTER the new password worked (before: deleted first, lost on a typo)
+wcase "Wi-Fi: saved network, wrong password -> new profile, the old one replaced only afterwards (stdin)" "" "NET=wifi-down UPFAIL=1" "1 new" \
+    'grep -qx "nmcli --wait 20 connection up uuid uuid-home" $S/calls &&
+     grep -q "nmcli --ask --wait 30 device wifi connect Home ifname wlan0 name Home (new [0-9]*)$" $S/calls &&
+     [ "$(grep -n "delete uuid uuid-home" $S/calls | cut -d: -f1)" -gt "$(grep -n "device wifi connect" $S/calls | cut -d: -f1)" ] &&
+     grep -qx "nmcli connection modify uuid uuid-new connection.id Home" $S/calls &&
+     ! grep -q "wifi-sec.psk" $S/calls && ! grep -q " new$" $S/calls && grep -qx "new" $S/stdin-pw && grep -q "Connected to Home" $S/notify'
+wcase "Wi-Fi: saved network, the new password fails too -> the saved profile stays (#228)" "" "NET=wifi-down UPFAIL=1 BADPW=1" "1 typo" \
+    '! grep -q "delete uuid uuid-home" $S/calls && grep -qx "nmcli connection delete uuid uuid-new" $S/calls &&
+     ! grep -q "connection.id" $S/calls && grep -q "password may be wrong" $S/notify'
 wcase "Wi-Fi: open network without a password" "" "NET=wifi" "2" \
-    '! grep -q "\-password" $S/rofi.args && grep -q "device wifi connect Cafe ifname wlan0$" $S/calls'
+    '! grep -q "\-password" $S/rofi.args && grep -q "device wifi connect Cafe ifname wlan0 name Cafe (new [0-9]*)$" $S/calls'
 wcase "Wi-Fi: Turn Off Wi-Fi" "" "NET=wifi" "3" 'grep -q "radio wifi off" $S/calls && grep -q "Wi-Fi is off" $S/notify'
 wcase "Wi-Fi: Network Details" "" "NET=wifi" "4" 'grep -q "^LAN IP  *192.168.0.5" $S/out'
 wcase "Wi-Fi not connected: all networks" "" "NET=wifi-down" "-" \
@@ -262,9 +270,11 @@ assert v['action'] == 'Turn on Wi-Fi' and not v['show_list'], v\""
 check "wizard: wrong status without Wi-Fi hardware" "wiz NET=eth python3 -c \"$WZ
 s = w.network_state(); v = w.network_view(s, [])
 assert s['wifi'] is None and s['kind'] == 'ethernet' and v['online'] and v['action'] is None, v\""
-check "wizard: switching networks (connected to Home -> Office) does not work" "wiz NET=wifi python3 -c \"$WZ; ok, msg = w.connect_wifi('wlan0', 'Office', 'secret'); assert ok and 'Office' in msg, msg\" && grep -q 'nmcli --ask --wait 30 device wifi connect Office ifname wlan0$' $S/calls && ! grep -q 'secret' $S/calls && grep -qx 'secret' $S/stdin-pw"
-check "wizard: wrong password without a clear message" "wiz NET=wifi BADPW=1 python3 -c \"$WZ; ok, msg = w.connect_wifi('wlan0', 'Office', 'x'); assert not ok and 'password may be wrong' in msg, msg\" && grep -q 'connection delete id Office' $S/calls"
-check "wizard: saved network, the new password does not replace the profile (stdin, not the command line)" "wiz NET=wifi-down UPFAIL=1 python3 -c \"$WZ; ok, msg = w.connect_wifi('wlan0', 'Home', 'new', True); assert ok, msg\" && grep -q 'connection delete id Home' $S/calls && grep -q 'nmcli --ask --wait 30 device wifi connect Home ifname wlan0$' $S/calls && ! grep -qw 'new' $S/calls && grep -qx 'new' $S/stdin-pw"
+check "wizard: switching networks (connected to Home -> Office) does not work" "wiz NET=wifi python3 -c \"$WZ; ok, msg = w.connect_wifi('wlan0', 'Office', 'secret'); assert ok and 'Office' in msg, msg\" && grep -q 'nmcli --ask --wait 30 device wifi connect Office ifname wlan0 name Office (new [0-9]*)$' $S/calls && ! grep -q 'secret' $S/calls && grep -qx 'secret' $S/stdin-pw"
+check "wizard: wrong password without a clear message" "wiz NET=wifi BADPW=1 python3 -c \"$WZ; ok, msg = w.connect_wifi('wlan0', 'Office', 'x'); assert not ok and 'password may be wrong' in msg, msg\" && grep -qx 'nmcli connection delete uuid uuid-new' $S/calls && ! grep -q uuid-vpn $S/calls"
+check "wizard: saved network, the new password does not replace the profile (stdin, not the command line)" "wiz NET=wifi-down UPFAIL=1 python3 -c \"$WZ; ok, msg = w.connect_wifi('wlan0', 'Home', 'new', True); assert ok, msg\" && grep -q 'nmcli --ask --wait 30 device wifi connect Home ifname wlan0 name Home (new [0-9]*)$' $S/calls && [ \$(grep -n 'delete uuid uuid-home' $S/calls | cut -d: -f1) -gt \$(grep -n 'device wifi connect' $S/calls | cut -d: -f1) ] && grep -qx 'nmcli connection modify uuid uuid-new connection.id Home' $S/calls && ! grep -q ' new\$' $S/calls && grep -qx 'new' $S/stdin-pw"
+check "wizard: saved network, the new password fails too -> the saved profile is gone (#228)" "wiz NET=wifi-down UPFAIL=1 BADPW=1 python3 -c \"$WZ; ok, msg = w.connect_wifi('wlan0', 'Home', 'typo', True); assert not ok and 'password may be wrong' in msg, msg\" && ! grep -q 'delete uuid uuid-home' $S/calls && grep -qx 'nmcli connection delete uuid uuid-new' $S/calls"
+check "wizard: a saved network with ':' in its name not found, or a VPN of the same name counted (#228)" "wiz NET=wifi python3 -c \"$WZ; import simpleos.network as n; assert n.wifi_profiles('Cafe: Guest') == [('uuid-cafe', 'Cafe: Guest')] and n.wifi_profiles('Office') == [] and n.saved_networks() == ['Home', 'Cafe: Guest'], n.saved_networks()\""
 check "wizard: saved password wrong -> misleading message" "wiz NET=wifi-down UPFAIL=1 BADPW=1 python3 -c \"$WZ; ok, msg = w.connect_wifi('wlan0', 'Home', '', True); assert not ok and 'saved password may be wrong' in msg, msg\""
 check "wizard: crash without nmcli instead of 'not connected'" "$ENV -i HOME=$wt/home PATH=$wt/py:$wt/sys python3 -c \"$WZ; s = w.network_state(); assert s['kind'] is None and s['wifi'] is None, s\" 2>/dev/null"
 

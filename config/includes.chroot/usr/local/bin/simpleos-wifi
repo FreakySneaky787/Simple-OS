@@ -178,11 +178,22 @@ done
 [ -n "$ssid" ] || exit 0
 
 # ---- Connect: saved profile without a password, otherwise the password via Rofi
-if nmcli -t -f NAME connection show 2>/dev/null | grep -qxF "$ssid" &&
-   nmcli --wait 20 connection up id "$ssid" >&2 2>&1; then
-    sos_notify "$(printf "$(_t 'Connected to %s.')" "$ssid")"; exit 0
-fi
-had_profile=$(nmcli -t -f NAME connection show 2>/dev/null | grep -cxF "$ssid" || true)
+# Saved Wi-Fi profiles called $1 -> their UUIDs. "--escape no" with NAME last: nmcli -t writes ":" and "\" escaped, so
+# "Cafe: Guest" never matched and asked for the password every time; only Wi-Fi profiles – a VPN or cable profile
+# that happens to have the same name is never touched (#228)
+wifi_profiles() {
+    nmcli -t --escape no -f UUID,TYPE,NAME connection show 2>/dev/null | awk -v n="$1" '{
+        u = $0; sub(/:.*/, "", u); r = substr($0, length(u) + 2)
+        t = r; sub(/:.*/, "", t)
+        if (t == "802-11-wireless" && substr(r, length(t) + 2) == n) print u }'
+}
+old=$(wifi_profiles "$ssid")
+for u in $old; do
+    if nmcli --wait 20 connection up uuid "$u" >&2 2>&1; then
+        sos_notify "$(printf "$(_t 'Connected to %s.')" "$ssid")"; exit 0
+    fi
+    break
+done
 
 set -- device wifi connect "$ssid" ifname "$wifi"
 ask=
@@ -194,19 +205,20 @@ if [ "$security" != open ]; then
 fi
 
 sos_notify "$(printf "$(_t 'Connecting to %s …')" "$ssid")"
-# Saved profile (the password just did not work): delete it, the connection below creates a new one with the new
-# password – "device wifi connect" would otherwise create a second profile next to it or keep trying the old password
-if [ "${had_profile:-0}" != 0 ] && [ -n "${pw:-}" ]; then
-    nmcli connection delete id "$ssid" >&2 2>&1
-    had_profile=0
-fi
-if err=$(printf '%s\n' "${pw:-}" | nmcli $ask --wait 30 "$@" 2>&1 >/dev/null); then
+# Always a new profile under a name of its own (#228): "device wifi connect" on a saved network writes the new
+# password into that profile even when the attempt fails, and before, the saved profile was deleted first – a router
+# that was just restarting or a typo cost the stored password and any manual settings (fixed IP, DNS). Only when the
+# new one works does it replace the saved one and take the network's name.
+tmp="$ssid (new $$)"
+if err=$(printf '%s\n' "${pw:-}" | nmcli $ask --wait 30 "$@" name "$tmp" 2>&1 >/dev/null); then
+    for u in $old; do nmcli connection delete uuid "$u" >&2 2>&1; done
+    for u in $(wifi_profiles "$tmp"); do nmcli connection modify uuid "$u" connection.id "$ssid" >&2 2>&1; done
     sos_notify "$(printf "$(_t 'Connected to %s.')" "$ssid")"
     exit 0
 fi
 sos_log "connect failed: $err"
-# Failed (usually a wrong password): delete the newly created profile again
-[ "${had_profile:-0}" = 0 ] && nmcli connection delete id "$ssid" >&2 2>&1
+# Failed (usually a wrong password): only the profile of this attempt goes – a saved one stays as it was
+for u in $(wifi_profiles "$tmp"); do nmcli connection delete uuid "$u" >&2 2>&1; done
 if [ "$security" != open ]; then
     sos_notify "$(printf "$(_t 'Could not connect to %s. The password may be wrong – click the network display and try again.')" "$ssid")" critical
 else

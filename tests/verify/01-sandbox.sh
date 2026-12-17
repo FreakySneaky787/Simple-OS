@@ -60,11 +60,17 @@ case "$*" in
             wifi) printf '*:80:WPA2:Home\n :60:WPA2:Office\n :30::Cafe\n' ;;
             *) printf ' :80:WPA2:Home\n :60:WPA2:Office\n :30::Cafe\n' ;;
         esac ;;
-    "-t -f NAME connection show") echo "Home" ;;
+    # saved profiles (#228): Home (Wi-Fi), a VPN that happens to be called "Office", "Cafe: Guest" (a ":" in the
+    # name), and the profile a "device wifi connect … name X" just created
+    "-t --escape no -f UUID,TYPE,NAME connection show")
+        printf 'uuid-home:802-11-wireless:Home\nuuid-vpn:vpn:Office\nuuid-cafe:802-11-wireless:Cafe: Guest\n'
+        [ -s "$WT/newprofile" ] && echo "uuid-new:802-11-wireless:$(cat "$WT/newprofile")" ;;
     *"connection modify"*) touch "$WT/modified" ;;
     *"connection up"*) [ "$UPFAIL" = 1 ] && [ ! -e "$WT/modified" ] && { echo "Error: Secrets were required" >&2; exit 4; } ;;
     *"device connect eth0"*) [ "$NET" = eth-fail ] && { echo "Error: no carrier" >&2; exit 4; }; touch "$WT/eth-up" ;;
-    *"device wifi connect"*) [ "$BADPW" = 1 ] && { echo "Error: Secrets were required" >&2; exit 4; } ;;
+    *"device wifi connect"*)
+        case "$*" in *" name "*) echo "${*##* name }" > "$WT/newprofile" ;; esac
+        [ "$BADPW" = 1 ] && { echo "Error: Secrets were required" >&2; exit 4; } ;;
 esac
 exit 0
 MOCK

@@ -125,34 +125,53 @@ def signal_word(signal):
     return _("Strong signal") if signal >= 70 else _("Good signal") if signal >= 40 else _("Weak signal")
 
 
+def wifi_profiles(name=None):
+    """Saved Wi-Fi profiles as (uuid, name), only those called NAME if given. "--escape no" with NAME last: nmcli -t
+    writes ':' and '\\' escaped, so "Cafe: Guest" never matched; only Wi-Fi profiles – a VPN or cable profile with
+    the same name is never touched (#228)."""
+    found = []
+    for line in nmcli("-t", "--escape", "no", "-f", "UUID,TYPE,NAME", "connection", "show").stdout.splitlines():
+        uuid, _sep, rest = line.partition(":")
+        ctype, _sep, cname = rest.partition(":")
+        if ctype == "802-11-wireless" and (name is None or cname == name):
+            found.append((uuid, cname))
+    return found
+
+
 def saved_networks():
-    """Names of the saved connections (nmcli -t escapes ':' and '\\')."""
-    return [split_terse(line)[0] for line in nmcli("-t", "-f", "NAME", "connection", "show").stdout.splitlines()]
+    """Names of the saved Wi-Fi profiles."""
+    return [cname for _uuid, cname in wifi_profiles()]
 
 
 def connect_wifi(dev, ssid, password, secured=False):
-    """(ok, message in plain language). Saved network + new password: delete the old profile and connect again
-    (otherwise NetworkManager would keep trying the old, wrong one)."""
+    """(ok, message in plain language). A saved network without a new password: its profile. Otherwise always a new
+    profile under a name of its own; only when it works does it replace the saved one (#228: "device wifi connect" on
+    a saved network writes the new password into it even when the attempt fails, and before, the saved profile was
+    deleted first – a typo or a router that was just restarting cost the stored password, fixed IP and DNS)."""
     if DRYRUN:
         print(f"DRYRUN: nmcli device wifi connect {ssid} ifname {dev}", flush=True)
         return True, _("Connected to {ssid}. You're online.").format(ssid=ssid)
-    saved = ssid in saved_networks()
-    if saved and password:
-        # a new password for a saved network: delete the old profile, the connection below creates a new one
-        # (the password is given on stdin, never on the command line – visible in the process list)
-        nmcli("connection", "delete", "id", ssid)
-        saved = False
-    if saved and nmcli("--wait", "20", "connection", "up", "id", ssid, timeout=40).returncode == 0:
-        return True, _("Connected to {ssid}. You're online.").format(ssid=ssid)
-    cmd = ["--wait", "30", "device", "wifi", "connect", ssid, "ifname", dev]
+    old = [uuid for uuid, _name in wifi_profiles(ssid)]
+    if old and not password:
+        if nmcli("--wait", "20", "connection", "up", "uuid", old[0], timeout=40).returncode == 0:
+            return True, _("Connected to {ssid}. You're online.").format(ssid=ssid)
+        if secured:
+            return False, _("That didn't work. The saved password may be wrong – please type the password and try again.")
+    tmp = f"{ssid} (new {os.getpid()})"
+    cmd = ["--wait", "30", "device", "wifi", "connect", ssid, "ifname", dev, "name", tmp]
     if password:
-        cmd = ["--ask", *cmd]    # nmcli asks for the password and reads it from stdin
+        cmd = ["--ask", *cmd]    # nmcli asks for the password and reads it from stdin – never on the command line
     result = nmcli(*cmd, timeout=60, input=f"{password}\n" if password else None)
+    new = [uuid for uuid, _name in wifi_profiles(tmp)]
     if result.returncode == 0:
+        for uuid in old:
+            nmcli("connection", "delete", "uuid", uuid)
+        for uuid in new:
+            nmcli("connection", "modify", "uuid", uuid, "connection.id", ssid)
         return True, _("Connected to {ssid}. You're online.").format(ssid=ssid)
     print(f"{TOOL}: connect {ssid}: {result.stderr.strip()}", file=sys.stderr)
-    if not saved:  # do not leave a failed, newly created profile behind
-        nmcli("connection", "delete", "id", ssid)
+    for uuid in new:   # only the profile of this attempt goes – a saved one stays as it was
+        nmcli("connection", "delete", "uuid", uuid)
     if password:
         return False, _("That didn't work. The password may be wrong – please check it and try again.")
     if saved and secured:
