@@ -2992,6 +2992,28 @@ check "migration 130-lock-vt-restart: no restart asked for while an X server run
       "[ -x $MIG13 ] && SIMPLEOS_XORG_RUNNING=1 SIMPLEOS_REBOOT_FLAG=$br/flag sh $MIG13 >/dev/null && [ -e $br/flag ] && grep -qx simpleos $br/flag.pkgs"
 check "migration 130-lock-vt-restart: asks for a restart without an X server" \
       "rm -f $br/flag && SIMPLEOS_XORG_RUNNING=0 SIMPLEOS_REBOOT_FLAG=$br/flag sh $MIG13 && [ ! -e $br/flag ]"
+# GHSA-h8vj-xf6h-2h2j: Alt+SysRq+R took the keyboard from the X server, then the kernel switched to the unlocked desktop
+# with Alt+F7 (DontVTSwitch does not cover it); a second account brought up the locked session with "loginctl activate"
+SQ=/etc/sysctl.d/90-simpleos-sysrq.conf
+check "SysRq: keyboard control on (bit 4) – Alt+SysRq+R, Alt+F7 leaves the lock screen (GHSA-h8vj)" \
+      "v=\$(sed -n 's/^kernel\.sysrq *= *\([0-9]*\) *\$/\\1/p' $SQ) && [ -n \"\$v\" ] && [ \$((v & 4)) -eq 0 ] && [ \$((v & 1)) -eq 0 ]"
+# systemd-sysctl reads all sysctl.d folders sorted by file name, the last value wins (Debian's 50-default.conf: 438)
+check "SysRq: a sysctl.d file after 90-simpleos-sysrq.conf sets kernel.sysrq again" \
+      "! for f in /etc/sysctl.d/*.conf /usr/lib/sysctl.d/*.conf /usr/local/lib/sysctl.d/*.conf; do
+           case \"\${f##*/}\" in 90-simpleos-sysrq.conf) continue ;; esac
+           [ \"\${f##*/}\" \\> 90-simpleos-sysrq.conf ] && grep -qE '^[[:space:]]*kernel\.sysrq' \"\$f\" && echo \"\$f\"
+       done | grep -q ."
+check "SysRq: /etc/sysctl.conf sets kernel.sysrq (read through 99-sysctl.conf, after Simple OS)" \
+      "! grep -qE '^[[:space:]]*kernel\.sysrq' /etc/sysctl.conf 2>/dev/null"
+MIG14=/usr/share/simpleos/edition/migrations/system/140-lock-sysrq
+printf '#!/bin/sh\necho "$*" > %s/sysctl.args\n' "$br" > "$br/sysctl"; chmod 0755 "$br/sysctl"
+check "migration 140-lock-sysrq: the SysRq setting is not applied to the running system" \
+      "[ -x $MIG14 ] && SIMPLEOS_SYSCTL=$br/sysctl sh $MIG14 >/dev/null && grep -qx -- '-q -p $SQ' $br/sysctl.args"
+check "migration 140-lock-sysrq: fails when sysctl fails" "SIMPLEOS_SYSCTL=false sh $MIG14 >/dev/null"
+PS=/etc/polkit-1/rules.d/50-simpleos-no-session-switch.rules
+check "Polkit: an account may switch to another (locked) session – loginctl activate (GHSA-h8vj)" \
+      "grep -q 'action.id == \"org.freedesktop.login1.chvt\"' $PS && grep -q 'polkit.Result.NO' $PS &&
+       [ \"\$(stat -c %a $PS)\" = 644 ] && [ \"\$(stat -c %a /etc/polkit-1/rules.d)\" = 700 ]"
 rm -rf "${br:?}"
 SCL="import importlib.machinery as m; s = m.SourceFileLoader('s', '$SC').load_module()"
 printf '#!/bin/sh\n[ "$1 $2" = "list --app" ] && printf "com.discordapp.Discord\\tsystem\\nus.zoom.Zoom\\tuser\\n"\nexit 0\n' > "$wt/mock/flatpak"

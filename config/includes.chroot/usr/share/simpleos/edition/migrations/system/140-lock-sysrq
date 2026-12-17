@@ -1,0 +1,16 @@
+#!/bin/sh
+# Simple OS 1.2.2.1 – the lock screen can no longer be left with Alt+SysRq+R, Alt+F7 (GHSA-h8vj-xf6h-2h2j; runs once,
+# as root, from the postinst of the package simpleos via "edition --system").
+# /etc/sysctl.d/90-simpleos-sysrq.conf takes "keyboard control" out of the SysRq keys, but sysctl.d is read only at
+# boot: apply it now, so the running system is safe without a restart. The Polkit rule against switching to another
+# session (hook 18_session_switch) works at once, Polkit reads rules.d again by itself. Never fails (exit 0).
+# Tests: SIMPLEOS_SYSCTL (instead of sysctl).
+SYSCTL=${SIMPLEOS_SYSCTL:-sysctl}
+CONF=/etc/sysctl.d/90-simpleos-sysrq.conf
+
+if [ -r "$CONF" ] && $SYSCTL -q -p "$CONF" 2>/dev/null; then
+    echo "140-lock-sysrq: SysRq keyboard control off"
+else
+    echo "140-lock-sysrq: $CONF could not be applied – takes effect after the next restart"
+fi
+exit 0
