@@ -111,7 +111,13 @@ hcase "$DISP --hotplug" "hotplug: monitor plugged in -> extend right, hint" "" "
     'grep -qx "xrandr --output HDMI-1 --auto --right-of Virtual-1" $S/xrandr && grep -q "Display connected: HDMI 1" $S/notify &&
      grep -q "Virtual-1 HDMI-1" '"$HPS"
 hcase "$DISP --hotplug" "hotplug: nothing changed -> nothing happens" "" "XR=dual SIMPLEOS_DISPLAY_STATE=$HPS" "" \
-    '! grep -q -- "--output" $S/xrandr && [ ! -s $S/notify ]'
+    '! grep -q -- "--output" $S/xrandr && [ ! -s $S/notify ] && ! grep -qx "xrandr --current" $S/xrandr'
+# the same outputs with another resolution (resized VM window, another monitor on the same port): no xrandr change,
+# no hint, but the scale is refreshed (simpleos-scale reads xrandr --current) and the new geometry remembered (#235)
+printf 'Virtual-1 HDMI-1 \nVirtual-1 HDMI-1 \nVirtual-1:1280x720+0+0 HDMI-1:1280x1024+1280+0 \n' > "$HPS"
+hcase "$DISP --hotplug" "hotplug: only the resolution changed -> scale refreshed (#235)" "" "XR=dual SIMPLEOS_DISPLAY_STATE=$HPS" "" \
+    '! grep -q -- "--output" $S/xrandr && [ ! -s $S/notify ] && grep -qx "xrandr --current" $S/xrandr &&
+     [ "$(sed -n 3p '"$HPS"')" = "Virtual-1:1920x1080+0+0 HDMI-1:1280x1024+1920+0 " ]'
 hcase "$DISP --hotplug" "hotplug: monitor unplugged -> released, silent" "" "SIMPLEOS_DISPLAY_STATE=$HPS" "" \
     'grep -qx "xrandr --output HDMI-1 --off" $S/xrandr && ! grep -q -- "--right-of" $S/xrandr && [ ! -s $S/notify ]'
 printf 'HDMI-1 ' > "$HPS"

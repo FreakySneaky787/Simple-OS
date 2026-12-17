@@ -221,7 +221,7 @@ display_mocks() {
     cat > "$wt/mock/xrandr" <<'MOCK'
 #!/bin/sh
 echo "xrandr $*" >> "$WT/xrandr"
-[ "$*" = "--query" ] || exit "${XRANDR_RC:-0}"
+case "$*" in --query|--current) ;; *) exit "${XRANDR_RC:-0}" ;; esac
 echo "Screen 0: minimum 320 x 200, current 1920 x 1080, maximum 8192 x 8192"
 if [ "$XR" = panel ]; then
     echo "eDP-1 connected primary 1920x1080+0+0 (normal left inverted right x axis y axis) 344mm x 194mm"
