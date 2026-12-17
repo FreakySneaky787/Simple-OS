@@ -120,7 +120,7 @@ msgstr ""
 msgid "Yes, restore and restart"
 msgstr ""
 
-#: usr/local/bin/simpleos-backup:115 usr/local/bin/simpleos-cleaner:203 usr/local/bin/simpleos-control-center:1926 usr/local/bin/simpleos-control-center:2012 usr/local/bin/simpleos-control-center:2095 usr/local/bin/simpleos-control-center:2259 usr/local/bin/simpleos-control-center:2400 usr/local/bin/simpleos-control-center:2513 usr/local/bin/simpleos-control-center:2548 usr/local/bin/simpleos-control-center:2572 usr/local/bin/simpleos-control-center:2724 usr/local/bin/simpleos-powermenu:124 usr/local/bin/simpleos-report:287 usr/local/bin/simpleos-search:498 usr/local/bin/simpleos-windows-app:723 usr/local/bin/simpleos-windows-app:839
+#: usr/local/bin/simpleos-backup:115 usr/local/bin/simpleos-cleaner:203 usr/local/bin/simpleos-control-center:1926 usr/local/bin/simpleos-control-center:2012 usr/local/bin/simpleos-control-center:2095 usr/local/bin/simpleos-control-center:2259 usr/local/bin/simpleos-control-center:2400 usr/local/bin/simpleos-control-center:2513 usr/local/bin/simpleos-control-center:2548 usr/local/bin/simpleos-control-center:2572 usr/local/bin/simpleos-control-center:2724 usr/local/bin/simpleos-powermenu:124 usr/local/bin/simpleos-report:301 usr/local/bin/simpleos-search:498 usr/local/bin/simpleos-windows-app:723 usr/local/bin/simpleos-windows-app:839
 msgid "Cancel"
 msgstr ""
 
@@ -164,7 +164,7 @@ msgstr ""
 msgid "This restore point is listed by Timeshift (stored on another disk)."
 msgstr ""
 
-#: usr/local/bin/simpleos-backup:130 usr/local/sbin/simpleos-backup-helper:302
+#: usr/local/bin/simpleos-backup:130 usr/local/sbin/simpleos-backup-helper:305
 msgid "Deleting %s"
 msgstr ""
 
@@ -304,7 +304,7 @@ msgstr ""
 msgid "Bluetooth could not be turned on."
 msgstr ""
 
-#: usr/local/bin/simpleos-bluetooth:92 usr/local/bin/simpleos-wifi:183 usr/local/bin/simpleos-wifi:204
+#: usr/local/bin/simpleos-bluetooth:92 usr/local/bin/simpleos-wifi:193 usr/local/bin/simpleos-wifi:216
 msgid "Connected to %s."
 msgstr ""
 
@@ -1750,7 +1750,7 @@ msgstr ""
 msgid "Create"
 msgstr ""
 
-#: usr/local/bin/simpleos-control-center:2206 usr/local/bin/simpleos-control-center:2408 usr/local/bin/simpleos-control-center:2418 usr/local/bin/simpleos-wifi:190
+#: usr/local/bin/simpleos-control-center:2206 usr/local/bin/simpleos-control-center:2408 usr/local/bin/simpleos-control-center:2418 usr/local/bin/simpleos-wifi:201
 msgid "Password"
 msgstr ""
 
@@ -2066,7 +2066,7 @@ msgstr ""
 msgid "Setup Wizard"
 msgstr ""
 
-#: usr/local/bin/simpleos-control-center:2609 usr/local/bin/simpleos-report:288
+#: usr/local/bin/simpleos-control-center:2609 usr/local/bin/simpleos-report:302
 msgid "Report a problem"
 msgstr ""
 
@@ -2630,7 +2630,7 @@ msgstr ""
 msgid "Switching users is not available in Live Mode."
 msgstr ""
 
-#: usr/local/bin/simpleos-progress:58 usr/local/sbin/simpleos-backup-helper:284 usr/local/sbin/simpleos-backup-helper:298 usr/local/sbin/simpleos-backup-helper:305 usr/local/sbin/simpleos-system-setup:263 usr/local/sbin/simpleos-system-setup:674 usr/local/sbin/simpleos-system-setup:738 usr/local/sbin/simpleos-system-setup:880
+#: usr/local/bin/simpleos-progress:58 usr/local/sbin/simpleos-backup-helper:287 usr/local/sbin/simpleos-backup-helper:301 usr/local/sbin/simpleos-backup-helper:308 usr/local/sbin/simpleos-system-setup:280 usr/local/sbin/simpleos-system-setup:692 usr/local/sbin/simpleos-system-setup:756 usr/local/sbin/simpleos-system-setup:898
 msgid "Done"
 msgstr ""
 
@@ -2638,51 +2638,51 @@ msgstr ""
 msgid " · {remaining} left"
 msgstr ""
 
-#: usr/local/bin/simpleos-report:284
+#: usr/local/bin/simpleos-report:298
 msgid "Create report"
 msgstr ""
 
-#: usr/local/bin/simpleos-report:284
+#: usr/local/bin/simpleos-report:298
 msgid "includes system logs – asks for your password"
 msgstr ""
 
-#: usr/local/bin/simpleos-report:285
+#: usr/local/bin/simpleos-report:299
 msgid "Create report without system logs"
 msgstr ""
 
-#: usr/local/bin/simpleos-report:286
+#: usr/local/bin/simpleos-report:300
 msgid "Open the issue page only"
 msgstr ""
 
-#: usr/local/bin/simpleos-report:289
+#: usr/local/bin/simpleos-report:303
 msgid "Saves details about this computer to a text file you can attach."
 msgstr ""
 
-#: usr/local/bin/simpleos-report:290
-msgid "Your name, user name, network names and addresses are removed."
-msgstr ""
-
-#: usr/local/bin/simpleos-report:300
-msgid "Collecting details… this takes a few seconds."
-msgstr ""
-
 #: usr/local/bin/simpleos-report:304
-msgid "The report could not be created. Details: ~/.cache/simpleos-report.log"
-msgstr ""
-
-#: usr/local/bin/simpleos-report:309
-msgid "%s (without system logs – no password entered)"
-msgstr ""
-
-#: usr/local/bin/simpleos-report:312
-msgid "Saved in your home folder: %s"
+msgid "Names, network names and addresses are replaced where they are found – please read the file before you post it."
 msgstr ""
 
 #: usr/local/bin/simpleos-report:314
+msgid "Collecting details… this takes a few seconds."
+msgstr ""
+
+#: usr/local/bin/simpleos-report:318
+msgid "The report could not be created. Details: ~/.cache/simpleos-report.log"
+msgstr ""
+
+#: usr/local/bin/simpleos-report:323
+msgid "%s (without system logs – no password entered)"
+msgstr ""
+
+#: usr/local/bin/simpleos-report:326
+msgid "Saved in your home folder: %s"
+msgstr ""
+
+#: usr/local/bin/simpleos-report:328
 msgid "Saved on your desktop: %s"
 msgstr ""
 
-#: usr/local/bin/simpleos-report:319
+#: usr/local/bin/simpleos-report:333
 msgid "Drag this file into the issue page that just opened."
 msgstr ""
 
@@ -4134,19 +4134,19 @@ msgstr ""
 msgid "Could not connect. Check that the network cable is plugged in at both ends."
 msgstr ""
 
-#: usr/local/bin/simpleos-wifi:190
+#: usr/local/bin/simpleos-wifi:201
 msgid "Enter the password"
 msgstr ""
 
-#: usr/local/bin/simpleos-wifi:196
+#: usr/local/bin/simpleos-wifi:207
 msgid "Connecting to %s …"
 msgstr ""
 
-#: usr/local/bin/simpleos-wifi:211
+#: usr/local/bin/simpleos-wifi:223
 msgid "Could not connect to %s. The password may be wrong – click the network display and try again."
 msgstr ""
 
-#: usr/local/bin/simpleos-wifi:213
+#: usr/local/bin/simpleos-wifi:225
 msgid "Could not connect to %s. Move closer to the router and try again."
 msgstr ""
 
@@ -4318,63 +4318,63 @@ msgstr ""
 msgid "The file does not exist."
 msgstr ""
 
-#: usr/local/sbin/simpleos-backup-helper:58
+#: usr/local/sbin/simpleos-backup-helper:61
 msgid "Usage: --list | --create TEXT | --restore NAME | --delete NAME | --check NAME | --auto on|off|status | --before-update | --setup | --space"
 msgstr ""
 
-#: usr/local/sbin/simpleos-backup-helper:60 usr/local/sbin/simpleos-users-helper:44
+#: usr/local/sbin/simpleos-backup-helper:63 usr/local/sbin/simpleos-users-helper:44
 msgid "must run as root (pkexec)"
 msgstr ""
 
-#: usr/local/sbin/simpleos-backup-helper:62
+#: usr/local/sbin/simpleos-backup-helper:65
 msgid "timeshift missing"
 msgstr ""
 
-#: usr/local/sbin/simpleos-backup-helper:264 usr/local/sbin/simpleos-backup-helper:269 usr/local/sbin/simpleos-backup-helper:287
+#: usr/local/sbin/simpleos-backup-helper:267 usr/local/sbin/simpleos-backup-helper:272 usr/local/sbin/simpleos-backup-helper:290
 msgid "Live session"
 msgstr ""
 
-#: usr/local/sbin/simpleos-backup-helper:279
+#: usr/local/sbin/simpleos-backup-helper:282
 msgid "invalid description"
 msgstr ""
 
-#: usr/local/sbin/simpleos-backup-helper:282
+#: usr/local/sbin/simpleos-backup-helper:285
 msgid "Creating a restore point (the first one can take 10–20 minutes)"
 msgstr ""
 
-#: usr/local/sbin/simpleos-backup-helper:290 usr/local/sbin/simpleos-backup-helper:301 usr/local/sbin/simpleos-backup-helper:308
+#: usr/local/sbin/simpleos-backup-helper:293 usr/local/sbin/simpleos-backup-helper:304 usr/local/sbin/simpleos-backup-helper:311
 msgid "point %s not found"
 msgstr ""
 
-#: usr/local/sbin/simpleos-backup-helper:291
+#: usr/local/sbin/simpleos-backup-helper:294
 msgid "Restoring %s – the computer restarts when it is done"
 msgstr ""
 
-#: usr/local/sbin/simpleos-backup-helper:297
+#: usr/local/sbin/simpleos-backup-helper:300
 msgid "timeshift --restore failed"
 msgstr ""
 
-#: usr/local/sbin/simpleos-backup-helper:304
+#: usr/local/sbin/simpleos-backup-helper:307
 msgid "timeshift --delete: %s still there"
 msgstr ""
 
-#: usr/local/sbin/simpleos-backup-helper:311
+#: usr/local/sbin/simpleos-backup-helper:314
 msgid "%s: info.json missing"
 msgstr ""
 
-#: usr/local/sbin/simpleos-backup-helper:312
+#: usr/local/sbin/simpleos-backup-helper:315
 msgid "%s: info.json damaged"
 msgstr ""
 
-#: usr/local/sbin/simpleos-backup-helper:313
+#: usr/local/sbin/simpleos-backup-helper:316
 msgid "%s: system files missing (localhost/etc/os-release)"
 msgstr ""
 
-#: usr/local/sbin/simpleos-backup-helper:314
+#: usr/local/sbin/simpleos-backup-helper:317
 msgid "%s: system files missing (localhost/usr/bin)"
 msgstr ""
 
-#: usr/local/sbin/simpleos-backup-helper:334
+#: usr/local/sbin/simpleos-backup-helper:337
 msgid "Creating a restore point before the update"
 msgstr ""
 
@@ -4413,203 +4413,203 @@ msgstr ""
 msgid "Not enough free space: %s MB free, about %s MB needed"
 msgstr ""
 
-#: usr/local/sbin/simpleos-system-setup:249
+#: usr/local/sbin/simpleos-system-setup:266
 msgid "Downloading drivers"
 msgstr ""
 
-#: usr/local/sbin/simpleos-system-setup:389
+#: usr/local/sbin/simpleos-system-setup:407
 msgid "Installing new Simple OS components"
 msgstr ""
 
-#: usr/local/sbin/simpleos-system-setup:395
+#: usr/local/sbin/simpleos-system-setup:413
 msgid "new Simple OS components could not be installed"
 msgstr ""
 
-#: usr/local/sbin/simpleos-system-setup:442
+#: usr/local/sbin/simpleos-system-setup:460
 msgid "Installing language packs"
 msgstr ""
 
-#: usr/local/sbin/simpleos-system-setup:452
+#: usr/local/sbin/simpleos-system-setup:470
 msgid "Updating package lists"
 msgstr ""
 
-#: usr/local/sbin/simpleos-system-setup:539
+#: usr/local/sbin/simpleos-system-setup:557
 msgid "Checking package sources"
 msgstr ""
 
-#: usr/local/sbin/simpleos-system-setup:551
+#: usr/local/sbin/simpleos-system-setup:569
 msgid "Turning on the firewall"
 msgstr ""
 
-#: usr/local/sbin/simpleos-system-setup:554
+#: usr/local/sbin/simpleos-system-setup:572
 msgid "Turning off the firewall"
 msgstr ""
 
-#: usr/local/sbin/simpleos-system-setup:562 usr/local/sbin/simpleos-system-setup:628
+#: usr/local/sbin/simpleos-system-setup:580 usr/local/sbin/simpleos-system-setup:646
 msgid "Checking for updates"
 msgstr ""
 
-#: usr/local/sbin/simpleos-system-setup:565 usr/local/sbin/simpleos-system-setup:639
+#: usr/local/sbin/simpleos-system-setup:583 usr/local/sbin/simpleos-system-setup:657
 msgid "package lists could not be downloaded"
 msgstr ""
 
-#: usr/local/sbin/simpleos-system-setup:599
+#: usr/local/sbin/simpleos-system-setup:617
 msgid "Setting the language"
 msgstr ""
 
-#: usr/local/sbin/simpleos-system-setup:600
+#: usr/local/sbin/simpleos-system-setup:618
 msgid "Preparing the language"
 msgstr ""
 
-#: usr/local/sbin/simpleos-system-setup:636
+#: usr/local/sbin/simpleos-system-setup:654
 msgid "an interrupted installation could not be repaired"
 msgstr ""
 
-#: usr/local/sbin/simpleos-system-setup:649
+#: usr/local/sbin/simpleos-system-setup:667
 msgid "Repairing the software installation"
 msgstr ""
 
-#: usr/local/sbin/simpleos-system-setup:654
+#: usr/local/sbin/simpleos-system-setup:672
 msgid "the software installation is damaged and could not be repaired"
 msgstr ""
 
-#: usr/local/sbin/simpleos-system-setup:673
+#: usr/local/sbin/simpleos-system-setup:691
 msgid "Already up to date"
 msgstr ""
 
-#: usr/local/sbin/simpleos-system-setup:681 usr/local/sbin/simpleos-system-setup:692
+#: usr/local/sbin/simpleos-system-setup:699 usr/local/sbin/simpleos-system-setup:710
 msgid "Not enough free disk space"
 msgstr ""
 
-#: usr/local/sbin/simpleos-system-setup:682
+#: usr/local/sbin/simpleos-system-setup:700
 msgid "not enough free disk space for the updates – nothing was changed"
 msgstr ""
 
-#: usr/local/sbin/simpleos-system-setup:693
+#: usr/local/sbin/simpleos-system-setup:711
 msgid "not enough free disk space for the updates after the restore point – the updates were not installed"
 msgstr ""
 
-#: usr/local/sbin/simpleos-system-setup:698
+#: usr/local/sbin/simpleos-system-setup:716
 msgid "Installing updates"
 msgstr ""
 
-#: usr/local/sbin/simpleos-system-setup:715
+#: usr/local/sbin/simpleos-system-setup:733
 msgid "updates could not be installed"
 msgstr ""
 
-#: usr/local/sbin/simpleos-system-setup:721
+#: usr/local/sbin/simpleos-system-setup:739
 msgid "Updating apps from the Software Store"
 msgstr ""
 
-#: usr/local/sbin/simpleos-system-setup:728
+#: usr/local/sbin/simpleos-system-setup:746
 msgid "Flatpak apps could not be updated"
 msgstr ""
 
-#: usr/local/sbin/simpleos-system-setup:734
+#: usr/local/sbin/simpleos-system-setup:752
 msgid "Updating firmware (BIOS and devices)"
 msgstr ""
 
-#: usr/local/sbin/simpleos-system-setup:735
+#: usr/local/sbin/simpleos-system-setup:753
 msgid "Don't turn off the computer"
 msgstr ""
 
-#: usr/local/sbin/simpleos-system-setup:748
+#: usr/local/sbin/simpleos-system-setup:766
 msgid "Installing Firefox ESR"
 msgstr ""
 
-#: usr/local/sbin/simpleos-system-setup:749
+#: usr/local/sbin/simpleos-system-setup:767
 msgid "Firefox ESR could not be installed"
 msgstr ""
 
-#: usr/local/sbin/simpleos-system-setup:754
+#: usr/local/sbin/simpleos-system-setup:772
 msgid "Installing Chromium"
 msgstr ""
 
-#: usr/local/sbin/simpleos-system-setup:755
+#: usr/local/sbin/simpleos-system-setup:773
 msgid "Chromium could not be installed"
 msgstr ""
 
-#: usr/local/sbin/simpleos-system-setup:759
+#: usr/local/sbin/simpleos-system-setup:777
 msgid "Installing Mullvad Browser"
 msgstr ""
 
-#: usr/local/sbin/simpleos-system-setup:760
+#: usr/local/sbin/simpleos-system-setup:778
 msgid "Mullvad Browser could not be installed"
 msgstr ""
 
-#: usr/local/sbin/simpleos-system-setup:772
+#: usr/local/sbin/simpleos-system-setup:790
 msgid "Removing Firefox ESR"
 msgstr ""
 
-#: usr/local/sbin/simpleos-system-setup:781
+#: usr/local/sbin/simpleos-system-setup:799
 msgid "Firefox ESR could not be removed"
 msgstr ""
 
-#: usr/local/sbin/simpleos-system-setup:796
+#: usr/local/sbin/simpleos-system-setup:814
 msgid "Installing LibreOffice (this can take a while)"
 msgstr ""
 
-#: usr/local/sbin/simpleos-system-setup:799
+#: usr/local/sbin/simpleos-system-setup:817
 msgid "LibreOffice could not be installed"
 msgstr ""
 
-#: usr/local/sbin/simpleos-system-setup:804
+#: usr/local/sbin/simpleos-system-setup:822
 msgid "Installing ONLYOFFICE (about 1 GB download – this takes several minutes)"
 msgstr ""
 
-#: usr/local/sbin/simpleos-system-setup:805
+#: usr/local/sbin/simpleos-system-setup:823
 msgid "ONLYOFFICE could not be installed"
 msgstr ""
 
-#: usr/local/sbin/simpleos-system-setup:813
+#: usr/local/sbin/simpleos-system-setup:831
 msgid "Enabling contrib and non-free repositories"
 msgstr ""
 
-#: usr/local/sbin/simpleos-system-setup:817
+#: usr/local/sbin/simpleos-system-setup:835
 msgid "Enabling 32-bit support"
 msgstr ""
 
-#: usr/local/sbin/simpleos-system-setup:822
+#: usr/local/sbin/simpleos-system-setup:840
 msgid "Gaming package: package lists (32-bit) could not be downloaded – check the internet connection"
 msgstr ""
 
-#: usr/local/sbin/simpleos-system-setup:841
+#: usr/local/sbin/simpleos-system-setup:859
 msgid "Installing Steam, Lutris and MangoHud (this can take a while)"
 msgstr ""
 
-#: usr/local/sbin/simpleos-system-setup:846
+#: usr/local/sbin/simpleos-system-setup:864
 msgid "Gaming package could not be installed completely"
 msgstr ""
 
-#: usr/local/sbin/simpleos-system-setup:855
+#: usr/local/sbin/simpleos-system-setup:873
 msgid "Installing SOS Bridge (Bottles – about 700 MB download)"
 msgstr ""
 
-#: usr/local/sbin/simpleos-system-setup:856
+#: usr/local/sbin/simpleos-system-setup:874
 msgid "SOS Bridge (Bottles) could not be installed"
 msgstr ""
 
-#: usr/local/sbin/simpleos-system-setup:866
+#: usr/local/sbin/simpleos-system-setup:884
 msgid "Installing developer tools (Git, compilers, Python)"
 msgstr ""
 
-#: usr/local/sbin/simpleos-system-setup:868
+#: usr/local/sbin/simpleos-system-setup:886
 msgid "developer packages could not be installed:%s"
 msgstr ""
 
-#: usr/local/sbin/simpleos-system-setup:871
+#: usr/local/sbin/simpleos-system-setup:889
 msgid "Installing the code editor VSCodium"
 msgstr ""
 
-#: usr/local/sbin/simpleos-system-setup:872
+#: usr/local/sbin/simpleos-system-setup:890
 msgid "the code editor VSCodium could not be installed"
 msgstr ""
 
-#: usr/local/sbin/simpleos-system-setup:882
+#: usr/local/sbin/simpleos-system-setup:900
 msgid "Done – not installed: %s"
 msgstr ""
 
-#: usr/local/sbin/simpleos-system-setup:885
+#: usr/local/sbin/simpleos-system-setup:903
 msgid "Finished with errors"
 msgstr ""
 
@@ -4841,19 +4841,19 @@ msgstr ""
 msgid "Weak signal"
 msgstr ""
 
-#: usr/local/lib/simpleos/python/simpleos/network.py:138 usr/local/lib/simpleos/python/simpleos/network.py:146 usr/local/lib/simpleos/python/simpleos/network.py:152
+#: usr/local/lib/simpleos/python/simpleos/network.py:153 usr/local/lib/simpleos/python/simpleos/network.py:157 usr/local/lib/simpleos/python/simpleos/network.py:171
 msgid "Connected to {ssid}. You're online."
 msgstr ""
 
-#: usr/local/lib/simpleos/python/simpleos/network.py:157
-msgid "That didn't work. The password may be wrong – please check it and try again."
-msgstr ""
-
-#: usr/local/lib/simpleos/python/simpleos/network.py:159
+#: usr/local/lib/simpleos/python/simpleos/network.py:159 usr/local/lib/simpleos/python/simpleos/network.py:178
 msgid "That didn't work. The saved password may be wrong – please type the password and try again."
 msgstr ""
 
-#: usr/local/lib/simpleos/python/simpleos/network.py:160
+#: usr/local/lib/simpleos/python/simpleos/network.py:176
+msgid "That didn't work. The password may be wrong – please check it and try again."
+msgstr ""
+
+#: usr/local/lib/simpleos/python/simpleos/network.py:179
 msgid "That didn't work. Move closer to your router and try again."
 msgstr ""
 

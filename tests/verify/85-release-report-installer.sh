@@ -58,8 +58,10 @@ cat > "$rt/mock/id" <<'MOCK'
 exec /usr/bin/id "$@"
 MOCK
 printf '#!/bin/sh\necho aarons-thinkbook\n' > "$rt/mock/hostname"
-printf '#!/bin/sh\necho "aaron:x:1000:1000:Aaron Example,,,:/home/aaron:/bin/bash"\n' > "$rt/mock/getent"
-printf '#!/bin/sh\nprintf "FRITZ!Box 7590 XY\\nWired connection 1\\nlo\\n"\n' > "$rt/mock/nmcli"
+# "getent passwd aaron" and "getent passwd" (all accounts, #233): bob is another account, www-data a system one
+printf '#!/bin/sh\necho "aaron:x:1000:1000:Aaron Example,,,:/home/aaron:/bin/bash"\n[ $# -eq 1 ] || exit 0\necho "bob:x:1001:1001:Bobby Tables,,,:/home/bob:/bin/bash"\necho "www-data:x:33:33:www-data:/var/www:/usr/sbin/nologin"\n' > "$rt/mock/getent"
+mkdir -p "$rt/homes/carol" "$rt/homes/simple"
+printf '#!/bin/sh\ncase "$*" in *"--escape no"*) c="Cafe: Guest" ;; *) c="Cafe\\\\: Guest" ;; esac\nprintf "FRITZ!Box 7590 XY\\n%%s\\nWired connection 1\\nlo\\n" "$c"\n' > "$rt/mock/nmcli"
 chmod 0755 "$rt/mock/"*
 cat > "$rt/in" <<'IN'
 log: /home/aaron/.cache/simpleos-wifi.log user aaron logged in (Aaron Example) on aarons-thinkbook
@@ -68,19 +70,22 @@ wireplumber: (bluez_output.90_7A_58_E9_D9_5F.1-23) running -> error
 inet 192.168.178.23/24 gw 10.0.0.1 DHCPACK from 192.168.1.1.
 inet6 fe80::1c2d:3eff:fe4f:5a6b%wlp0s20f3 and 2a02:8106:21:4f00::1/64
 usb 1-2: SerialNumber: 4C530001230817116183 mail aaron.example@example.org
+Requested-By: bob (1001) sudo: Bobby: 3 incorrect password attempts; Tables wrote /home/carol/notes.txt
+Example only, guest Wi-Fi Cafe: Guest up
 keep: Simple OS v1.0 simple-os /home/simple alsa-topology-conf 1.2.5.1-2 v1.2.3.4 127.0.0.1 ::1
-keep: 12:34:56 00:02.0 VGA [8086:a7a0] Mesa 22.3.6 Wired connection 1 aaronson firmware 1.2.3.4.5
+keep: 12:34:56 00:02.0 VGA [8086:a7a0] Mesa 22.3.6 Wired connection 1 aaronson firmware 1.2.3.4.5 www-data
 IN
 # HOME=/home/aaron only for the redaction (the path must disappear) – its log goes to $rt: with ~/.cache it created
 # /home/aaron/.cache (root's) in every image since 1.0, and an account named "aaron" could never sign in (migration 110)
-XDG_CACHE_HOME=$rt/cache HOME=/home/aaron PATH="$rt/mock:/usr/bin:/bin" $RP --redact < "$rt/in" > "$rt/out" 2>/dev/null
+SIMPLEOS_REPORT_HOMES=$rt/homes XDG_CACHE_HOME=$rt/cache HOME=/home/aaron PATH="$rt/mock:/usr/bin:/bin" $RP --redact < "$rt/in" > "$rt/out" 2>/dev/null
 for bad in aaron Aaron aarons-thinkbook FRITZ a4:5E 00-1A-7D 90_7A_58 192.168.178.23 10.0.0.1 192.168.1.1 fe80:: 2a02:8106 \
-           4C530001230817116183 example.org; do
+           4C530001230817116183 example.org bob Bobby Tables carol Example 'Cafe: Guest'; do
     check "Report redaction: '$bad' still there" "! grep -v '^keep:' $rt/out | grep -qF '$bad'"
 done
 for good in 'Simple OS v1.0' 'simple-os' '/home/simple ' '1.2.5.1-2' 'v1.2.3.4' '127.0.0.1' ' ::1' '12:34:56' '00:02.0 VGA' \
             '[8086:a7a0]' 'Mesa 22.3.6' 'Wired connection 1' 'aaronson' '1.2.3.4.5' 'DHCPACK from <ip>.' '/home/<user>/.cache' \
-            'user <user> logged in (<name>) on <hostname>' 'connected to <network> via' 'bluez_output.XX:XX:XX:XX:XX:XX.1-23'; do
+            'user <user> logged in (<name>) on <hostname>' 'connected to <network> via' 'bluez_output.XX:XX:XX:XX:XX:XX.1-23' \
+            'Requested-By: <user> (1001)' 'wrote /home/<user>/notes.txt' 'www-data'; do
     check "Report redaction: '$good' changed" "grep -qF -- '$good' $rt/out"
 done
 
