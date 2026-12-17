@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Simple OS – file types (shared-mime-info, update-mime-database via its dpkg trigger).
+     #190: the Linux kernel and EFI programs start with the header of a Windows program ("MZ", PE): without a type of
+     their own the file manager showed /vmlinuz with the Windows logo and offered "Run with SOS Bridge". A name match
+     (glob) wins over the header (magic). -->
+<mime-info xmlns="http://www.freedesktop.org/standards/shared-mime-info">
+  <mime-type type="application/x-simpleos-linux-kernel">
+    <comment>Linux kernel</comment>
+    <generic-icon name="application-x-executable"/>
+    <glob pattern="vmlinuz"/>
+    <glob pattern="vmlinuz-*"/>
+    <glob pattern="vmlinuz.*"/>
+    <glob pattern="vmlinux"/>
+    <glob pattern="vmlinux-*"/>
+    <glob pattern="bzImage"/>
+  </mime-type>
+  <mime-type type="application/x-simpleos-efi-program">
+    <comment>EFI program (part of the computer's start-up)</comment>
+    <generic-icon name="application-x-executable"/>
+    <glob pattern="*.efi"/>
+  </mime-type>
+</mime-info>

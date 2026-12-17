@@ -89,6 +89,22 @@ wdir=$(mktemp -d); : > "$wdir/SteamSetup.exe"; : > "$wdir/MediaCreationTool_22H2
 check "Windows programs: SteamSetup.exe not pointed to the Simple OS Steam" "[ \"\$(SIMPLEOS_WA_INSTALLED=1 python3 $WA --decide $wdir/SteamSetup.exe)\" = 'native steam' ]"
 check "Windows programs: Media Creation Tool not called Windows-only" "[ \"\$(SIMPLEOS_WA_INSTALLED=1 python3 $WA --decide $wdir/MediaCreationTool_22H2.exe)\" = windows-only ]"
 check "Windows programs: an ordinary installer (Notepad++) not run with SOS Bridge" "[ \"\$(SIMPLEOS_WA_INSTALLED=1 python3 $WA --decide $wdir/npp.8.7.Installer.x64.exe)\" = open ]"
+# #190: the kernel and EFI programs start like a Windows program (MZ/PE header): their own file types (glob beats the
+# header) keep the file manager from offering SOS Bridge, and SOS Bridge itself says "not a Windows program"
+printf 'MZ' > "$wdir/vmlinuz-6.1.0-28-amd64"; head -c 200 /dev/zero >> "$wdir/vmlinuz-6.1.0-28-amd64"; printf 'PE\000\000' >> "$wdir/vmlinuz-6.1.0-28-amd64"
+cp "$wdir/vmlinuz-6.1.0-28-amd64" "$wdir/grubx64.efi"; cp "$wdir/vmlinuz-6.1.0-28-amd64" "$wdir/setup.exe"
+check "SOS Bridge: the Linux kernel / an EFI program not refused, or setup.exe refused (#190)" \
+      "[ \"\$(SIMPLEOS_WA_INSTALLED=1 python3 $WA --decide $wdir/vmlinuz-6.1.0-28-amd64)\" = not-windows ] &&
+       [ \"\$(SIMPLEOS_WA_INSTALLED=1 python3 $WA --decide $wdir/grubx64.efi)\" = not-windows ] &&
+       [ \"\$(SIMPLEOS_WA_INSTALLED=1 python3 $WA --decide $wdir/setup.exe)\" = open ] && [ \"\$(SIMPLEOS_WA_INSTALLED=1 python3 $WA --decide $wdir/SETUP2.EXE 2>/dev/null; :)\" != not-windows ]"
+mt=$(mktemp -d); mkdir -p "$mt/mime/packages"; cp /usr/share/mime/packages/*.xml "$mt/mime/packages/"
+update-mime-database "$mt/mime" >/dev/null 2>&1
+check "File types: /vmlinuz or an .efi file is a 'Windows program' in the file manager (SOS Bridge offered, #190)" \
+      "env -i XDG_DATA_HOME=/nonexistent XDG_DATA_DIRS=$mt python3 -c \"from gi.repository import Gio; import sys
+d = open('$wdir/setup.exe', 'rb').read()
+r = {n: Gio.content_type_guess(n, d)[0] for n in ('vmlinuz', 'vmlinuz-6.1.0-28-amd64', 'BOOTX64.EFI', 'setup.exe')}
+assert r['vmlinuz'] == r['vmlinuz-6.1.0-28-amd64'] == 'application/x-simpleos-linux-kernel' and r['BOOTX64.EFI'] == 'application/x-simpleos-efi-program' and r['setup.exe'] == 'application/x-ms-dos-executable', r\" 2>/dev/null"
+rm -rf "$mt"
 check "Windows programs: a catalog key of the native list missing in the Software Center" \
       "python3 -c \"$PYLOAD; import subprocess; a = load('a', '$WA'); keys = {l.split(chr(9))[0] for l in subprocess.run(['/usr/local/bin/simpleos-software-center', '--list'], capture_output=True, text=True).stdout.splitlines()}; missing = {k for _p, _n, k in a.NATIVE} - keys; assert not missing, missing\""
 : > "$wdir/HandBrake-1.11.2-x86_64-Win_GUI.exe"; : > "$wdir/anki-26.09.4-windows.msi"

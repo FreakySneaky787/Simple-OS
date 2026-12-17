@@ -190,10 +190,17 @@ def native_app(path):
     return None
 
 
+# Endings of what SOS Bridge can start. A Windows program header alone is not enough (#190): the Linux kernel
+# (/vmlinuz) and EFI programs have one too – opened "with SOS Bridge" they only failed
+WINDOWS_SUFFIXES = (".exe", ".msi", ".com", ".lnk", ".bat", ".cmd", ".scr")
+
+
 def decide(path, anyway=False):
-    """'open' (Bottles there), 'offer' (ask to install), 'native KEY', 'windows-only' or 'error: …'"""
+    """'open' (Bottles there), 'offer' (ask to install), 'native KEY', 'windows-only', 'not-windows' or 'error: …'"""
     if not path or not os.path.isfile(path):
         return "error: the file does not exist"
+    if not anyway and not path.lower().endswith(WINDOWS_SUFFIXES):
+        return "not-windows"
     if not anyway:
         if WINDOWS_ONLY.search(os.path.basename(path).lower()):
             return "windows-only"
@@ -898,6 +905,10 @@ def main(argv):
         return 0 if open_in_bottles(path) else 1
     if what.startswith("error"):
         notify(_("Windows program"), _("The file does not exist."), "SOS Bridge", "dialog-warning")
+        return 1
+    if what == "not-windows":
+        notify(_("Windows program"), _("{file} is not a Windows program – SOS Bridge starts programs that end in "
+                                       ".exe or .msi.").format(file=os.path.basename(path)), "SOS Bridge", "dialog-information")
         return 1
     return ask(path)
 
