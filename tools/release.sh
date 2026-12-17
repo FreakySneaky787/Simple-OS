@@ -189,6 +189,9 @@ cmd_publish() {
         # without the marker build_iso.sh writes; file times do not help – live-build dates the ISO to the build start)
         (cd "$REPO" && sha256sum --quiet -c .in-iso >/dev/null 2>&1) ||
             die "output/repo is not from the ISO build – run ./build_iso.sh again, then sign and publish"
+        # Hook 98 switched the update channel off because GitHub was not reachable during the build (#233)
+        [ "$(sed -n 's/^channel=//p' "$REPO/.build-state")" != off ] ||
+            die "the ISO was built while the update channel was not reachable (hook 98 switched it off in the image) – build again with internet"
         # The automatic boot test (tools/qemu-test.sh, #124) must have passed with exactly this ISO, BIOS and UEFI
         local qt=output/.qemu-test
         [ -f "$qt" ] || die "no boot test of this ISO – run ./tools/qemu-test.sh first"

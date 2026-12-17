@@ -92,7 +92,11 @@ sudo cp build/live-image-amd64.packages output/Simple-OS.packages.txt
 dirty=$START_DIRTY
 uncommitted && dirty=1
 if [[ $START_COMMIT == unknown ]] || ! git diff --quiet "$START_COMMIT" HEAD -- "${BUILT_FROM[@]}" 2>/dev/null; then dirty=1; fi
-printf 'commit=%s\ndirty=%s\n' "$START_COMMIT" "$dirty" | sudo tee output/repo/.build-state >/dev/null
+# channel=off: hook 98 could not reach the update channel and switched it off in the image (#233) – fine for a test
+# ISO, but a live session of a released ISO would never see Simple OS updates; release.sh refuses it
+channel=on
+grep -q 'Simple OS update channel: .* not reachable – switched off' build/build.log && channel=off
+printf 'commit=%s\ndirty=%s\nchannel=%s\n' "$START_COMMIT" "$dirty" "$channel" | sudo tee output/repo/.build-state >/dev/null
 
 echo "Done: output/Simple-OS.iso (log: build/build.log)"
 echo "  Checksum:     output/Simple-OS.iso.sha256  ($(cut -d' ' -f1 output/Simple-OS.iso.sha256))"
