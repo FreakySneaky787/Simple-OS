@@ -88,6 +88,62 @@ for comp in contrib non-free non-free-firmware; do
 done
 check "simpleos-post-install does not add the APT components" "grep -q 'simpleos-system-setup --repos' /usr/local/sbin/simpleos-post-install"
 check "helper: --repos missing" "grep -q -- '--repos)' /usr/local/sbin/simpleos-system-setup"
+# #233: ensure_repos completes only Debian's own servers (by host, per deb822 stanza), never a third-party repository
+# with "debian" in its path or the live medium, and never writes a short file (awk failed / empty result)
+ER=$(mktemp -d); mkdir -p "$ER/apt/sources.list.d" "$ER/bin"
+cat > "$ER/apt/sources.list" <<'ERS'
+deb http://deb.debian.org/debian bookworm main non-free-firmware
+deb [signed-by=/usr/share/keyrings/winehq.key] https://dl.winehq.org/wine-builds/debian/ bookworm main
+deb http://security.debian.org/debian-security bookworm-security main
+deb file:/run/live/medium bookworm main
+# deb http://deb.debian.org/debian bookworm-backports main
+ERS
+cat > "$ER/apt/sources.list.d/mixed.sources" <<'ERS'
+Types: deb
+URIs: https://ftp.de.debian.org/debian/
+Suites: bookworm-updates
+Components: main
+
+Types: deb
+Components: main
+URIs: https://repo.example.org/debian/
+Suites: stable
+ERS
+cat > "$ER/run.sh" <<'ERR'
+. "$SETUPLIB"
+ensure_repos "$ER/apt" >/dev/null; echo "rc=$?"
+ERR
+check "APT sources: contrib/non-free not added to Debian's servers (classic + deb822 stanza) (#233)" \
+      "env ER=$ER SETUPLIB=$SETUPLIB sh $ER/run.sh | grep -qx 'rc=0' &&
+       grep -qx 'deb http://deb.debian.org/debian bookworm main non-free-firmware contrib non-free' $ER/apt/sources.list &&
+       grep -qx 'deb http://security.debian.org/debian-security bookworm-security main contrib non-free non-free-firmware' $ER/apt/sources.list &&
+       [ \$(grep -c '^Components: main contrib non-free non-free-firmware\$' $ER/apt/sources.list.d/mixed.sources) -eq 1 ] &&
+       sed -n '1,4p' $ER/apt/sources.list.d/mixed.sources | grep -qx 'Components: main contrib non-free non-free-firmware'"
+check "APT sources: a third-party repository, the live medium or a comment changed (#233)" \
+      "grep -qx 'deb \[signed-by=/usr/share/keyrings/winehq.key\] https://dl.winehq.org/wine-builds/debian/ bookworm main' $ER/apt/sources.list &&
+       grep -qx 'deb file:/run/live/medium bookworm main' $ER/apt/sources.list && grep -qx '# deb http://deb.debian.org/debian bookworm-backports main' $ER/apt/sources.list &&
+       sed -n '6,\$p' $ER/apt/sources.list.d/mixed.sources | grep -qx 'Components: main' && ! ls -A $ER/apt | grep -q simpleos-repos"
+cp "$ER/apt/sources.list" "$ER/before"; sed -i 's/ contrib non-free non-free-firmware$//; s/ non-free-firmware contrib non-free$/ non-free-firmware/' "$ER/apt/sources.list"
+cp "$ER/apt/sources.list" "$ER/short-before"
+printf '#!/bin/sh\nexit 2\n' > "$ER/bin/awk"; chmod 0755 "$ER/bin/awk"
+check "APT sources: a failing awk (full disk) cuts sources.list short (#233)" \
+      "env PATH=$ER/bin:\$PATH ER=$ER SETUPLIB=$SETUPLIB sh $ER/run.sh | grep -qx 'rc=1' && cmp -s $ER/short-before $ER/apt/sources.list"
+rm -rf "$ER"
+# #233: a failing "apt-get purge calamares" (set -e) skipped everything after it – the update channel stayed off on an
+# ISO built offline, no GRUB install device on BIOS. Run in a fake root (all absolute paths below $PR) with a purge
+# that fails.
+PR=$(mktemp -d); mkdir -p "$PR/etc/apt/sources.list.d" "$PR/usr/local/sbin" "$PR/usr/local/lib/simpleos" "$PR/bin" "$PR/boot/grub"
+printf 'Types: deb\nURIs: https://example.invalid/\nEnabled: no\n' > "$PR/etc/apt/sources.list.d/simpleos.sources"
+for t in usr/local/sbin/simpleos-efi-refresh usr/local/lib/simpleos/grub-pc-devices usr/local/sbin/simpleos-system-setup; do
+    printf '#!/bin/sh\necho "%s $*" >> "%s/ran"\n' "${t##*/}" "$PR" > "$PR/$t"; chmod 0755 "$PR/$t"
+done
+printf '#!/bin/sh\necho "apt-get $*" >> "%s/ran"\ncase "$1" in purge) exit 100 ;; esac\n' "$PR" > "$PR/bin/apt-get"; chmod 0755 "$PR/bin/apt-get"
+sed -e "s#^/\(etc\|usr\|home\|root\|boot\)/#$PR/\1/#" -e "s#\([ \"'=(]\)/\(etc\|usr\|home\|root\|boot\)/#\1$PR/\2/#g" /usr/local/sbin/simpleos-post-install > "$PR/post-install"
+check "post-install: a failed installer purge skips the update channel / EFI / GRUB steps (#233)" \
+      "env PATH=$PR/bin:\$PATH sh $PR/post-install 2>/dev/null && ! grep -q 'Enabled: no' $PR/etc/apt/sources.list.d/simpleos.sources &&
+       grep -q '^simpleos-efi-refresh' $PR/ran && grep -q '^grub-pc-devices' $PR/ran && grep -q '^simpleos-system-setup --repos' $PR/ran &&
+       [ \$(grep -n '^grub-pc-devices' $PR/ran | cut -d: -f1) -lt \$(grep -n '^apt-get purge' $PR/ran | cut -d: -f1) ]"
+rm -rf "$PR"
 check "Calamares: sources-final not before the Simple OS cleanup" "awk '/^  - sources-final\$/{s=NR} /^  - shellprocess@simpleos-cleanup\$/{c=NR} END{exit !(s && c && s < c)}' /etc/calamares/settings.conf"
 check "browser choice still uses sudo in a terminal" "! grep -q 'sudo apt-get' /usr/local/bin/simpleos-browser-select"
 check "browser choice does not use pkexec" "grep -q 'pkexec /usr/local/sbin/simpleos-system-setup' /usr/local/bin/simpleos-browser-select"

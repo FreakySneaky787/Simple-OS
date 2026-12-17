@@ -205,15 +205,18 @@ flatpak_install() {
 fp_installed() { flatpak info --system "$1" >/dev/null 2>&1; }
 
 # Debian sources: add contrib, non-free and non-free-firmware (classic format and deb822).
-# Only entries with "main" from Debian servers; the live medium (file:) and third-party repos stay untouched.
+# Only entries with "main" on a Debian server (host *.debian.org – not a third-party repository that merely has
+# "debian" in its path, like dl.winehq.org/wine-builds/debian, #233); the live medium (file:/cdrom:) stays untouched.
+# deb822 per stanza (a file may hold Debian and another repository). The new content goes to a temp file in /etc/apt
+# and replaces the old one with mv – only when awk succeeded and wrote something: a full disk once left a short or
+# empty sources.list behind, and apt "updated" nothing from then on (#233). DIR (tests): instead of /etc/apt.
 ensure_repos() {
-    rc=1
-    for f in /etc/apt/sources.list /etc/apt/sources.list.d/*.list /etc/apt/sources.list.d/*.sources; do
+    rc=1 _dir=${1:-/etc/apt}
+    for f in "$_dir/sources.list" "$_dir"/sources.list.d/*.list "$_dir"/sources.list.d/*.sources; do
         [ -f "$f" ] || continue
-        deb822=0
-        grep -q '^URIs:.*debian' "$f" && ! grep -q '^URIs:.*file:' "$f" && deb822=1
-        new=$(mktemp)
-        awk -v deb822="$deb822" '
+        case $f in *.sources) deb822=1 ;; *) deb822=0 ;; esac
+        new=$(mktemp "$_dir/.simpleos-repos.XXXXXX") || continue
+        if awk -v deb822="$deb822" '
             function add(line,   n, i, c) {
                 sub(/[ \t]+$/, "", line)
                 n = split("contrib non-free non-free-firmware", c, " ")
@@ -221,13 +224,27 @@ ensure_repos() {
                     if (line !~ ("[ \t]" c[i] "([ \t]|$)")) line = line " " c[i]
                 return line
             }
-            /^[ \t]*deb(-src)?[ \t]/ && /debian/ && !/file:/ && /[ \t]main([ \t]|$)/ { print add($0); next }
-            deb822 && /^Components:.*[ \t]main([ \t]|$)/ { print add($0); next }
-            { print }' "$f" > "$new"
-        if ! cmp -s "$f" "$new"; then
-            cat "$new" > "$f"  # replace the content, permissions/owner stay
-            echo "APT sources completed: $f"
-            rc=0
+            function debian(uri) { return uri ~ /^[a-z+]+:\/\/([^\/@]*@)?([a-z0-9.-]+\.)?debian\.org(:[0-9]+)?(\/|$)/ }
+            function flush(   i, d) {
+                d = 0
+                for (i = 1; i <= ns; i++)
+                    if (st[i] ~ /^URIs:/) { split(st[i], u, /[ \t]+/); for (k = 2; k in u; k++) if (debian(u[k])) d = 1 }
+                for (i = 1; i <= ns; i++) print (d && st[i] ~ /^Components:.*[ \t]main([ \t]|$)/) ? add(st[i]) : st[i]
+                ns = 0
+            }
+            !deb822 && /^[ \t]*deb(-src)?[ \t]/ {
+                l = $0; sub(/^[ \t]*deb(-src)?[ \t]+/, "", l); sub(/^\[[^]]*\][ \t]*/, "", l); split(l, w, /[ \t]+/)
+                if (debian(w[1]) && $0 ~ /[ \t]main([ \t]|$)/) { print add($0); next }
+            }
+            !deb822 { print; next }
+            /^[ \t]*$/ { flush(); print; next }
+            { st[++ns] = $0 }
+            END { if (deb822) flush() }' "$f" > "$new" && [ -s "$new" ] && ! cmp -s "$f" "$new"; then
+            chmod --reference="$f" "$new" 2>/dev/null; chown --reference="$f" "$new" 2>/dev/null
+            if mv -f "$new" "$f"; then
+                echo "APT sources completed: $f"
+                rc=0
+            fi
         fi
         rm -f "$new"
     done
