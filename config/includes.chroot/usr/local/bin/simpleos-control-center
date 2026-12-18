@@ -2466,7 +2466,8 @@ def main(argv):
             after = {}
 
             def close_then(fn):
-                """the action runs once the dialog is closed (it may open its own dialog)"""
+                """the action runs once the dialog is closed (it may open its own dialog) – so it must not read the
+                widgets: a destroyed Gtk.Entry returns "" (#150, #242). Read them in the handler and pass them in."""
                 return lambda *_: (after.setdefault("fn", fn), d.response(Gtk.ResponseType.CLOSE))
 
             head = Gtk.Box(spacing=12)
@@ -2479,7 +2480,8 @@ def main(argv):
             box.add(head)
 
             name = Gtk.Entry(text=u["full"], activates_default=False)
-            save = button(_("Save"), close_then(lambda: self.set_name(u, name.get_text().strip())))
+            save = button(_("Save"), lambda *_: close_then(
+                lambda full=name.get_text().strip(): self.set_name(u, full))())
             row = Gtk.Box(spacing=8)
             row.pack_start(name, True, True, 0)
             row.pack_start(save, False, False, 0)
@@ -2491,9 +2493,9 @@ def main(argv):
             kind.append("standard", _("Standard user"))
             kind.set_active_id("admin" if u["admin"] else "standard")
             kind.set_sensitive(not me and not last_admin)
-            kind.connect("changed", lambda c: close_then(lambda: self.run_helper(
-                _("The account type could not be changed"), "--admin", u["name"],
-                "on" if c.get_active_id() == "admin" else "off"))())
+            kind.connect("changed", lambda c: close_then(
+                lambda on="on" if c.get_active_id() == "admin" else "off": self.run_helper(
+                    _("The account type could not be changed"), "--admin", u["name"], on))())
             box.add(label(_("Account type")))
             box.add(kind)
             if me or last_admin:

@@ -381,6 +381,19 @@ assert ('users', 'Users', 'system-users') in c.PAGES and c.ALIASES['accounts'] =
 # #150: a destroyed Gtk.Entry returns "" – the passwords must be read before the dialog is destroyed
 check "Control Center → Users: password read after the dialog is destroyed (new accounts get no password, #150)" \
       "! grep -A2 -F 'd.destroy()' /usr/local/bin/simpleos-control-center | grep -q 'password=pw.get_text()'"
+# #242: what close_then() stores runs after d.destroy() – a widget read in it gets "" / None ("Save" for the full name
+# did nothing). Every action handed to close_then must get its values as arguments (lambda full=entry.get_text(): …)
+cat > "$wt/close-then.py" <<'PYCT'
+import ast, sys
+tree = ast.parse(open(sys.argv[1], encoding="utf-8").read())
+READ = {"get_text", "get_active_id", "get_active", "get_value", "get_active_text", "get_filename"}
+calls = [n for n in ast.walk(tree) if isinstance(n, ast.Call) and getattr(n.func, "id", "") == "close_then"]
+bad = [n.lineno for n in calls for a in n.args if isinstance(a, ast.Lambda) for x in ast.walk(a.body)
+       if isinstance(x, ast.Attribute) and x.attr in READ]
+assert len(calls) >= 5 and not bad, f"{len(calls)} close_then calls, widget read after destroy on line(s) {bad}"
+PYCT
+check "Control Center → Users → Change…: a widget is read after the dialog is destroyed (Save does nothing, #242)" \
+      "python3 -B $wt/close-then.py /usr/local/bin/simpleos-control-center"
 check "Users: an empty password is accepted" "printf '\\n' | env SIMPLEOS_USERS_TEST=1 SIMPLEOS_USERS_ETC=$ue SIMPLEOS_USERS_CALLER=pax $UH --create bob Bob standard >/dev/null 2>&1; [ \$? -eq 2 ]"
 check "Password & Security: password still changed in a terminal" "! grep -q '\"kitty\", \"--title\", \"Change password\"' /usr/local/bin/simpleos-control-center"
 rm -rf "${ue:?}"
