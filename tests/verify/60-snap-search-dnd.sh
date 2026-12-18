@@ -54,6 +54,9 @@ EOF
 esac
 exit 0
 MOCK
+# The display dummy (01-sandbox.sh) answers everything but --listactivemonitors – this part has its own sandbox since
+# #222, so it makes it here (before, part 30 had made it in the shared one: the mv failed and stopped the hook)
+display_mocks
 mv "$wt/mock/xrandr" "$wt/xrandr-display"
 cat > "$wt/mock/xrandr" <<MOCK
 #!/bin/sh
