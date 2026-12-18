@@ -85,7 +85,7 @@ Every test on real hardware, every bug report and every idea makes Simple OS bet
 
 - [Hardware compatibility](docs/HARDWARE.md) – which computers Simple OS runs on, and how to add yours
 - [Release notes](RELEASE_NOTES.md) – what is new, known issues
-- [Roadmap](ROADMAP.md) – what comes next (1.2.3, 2.0 on Debian 13)
+- [Roadmap](ROADMAP.md) – what comes next (1.2.3, 1.2.4, 2.0 on Debian 13)
 - [Contributing](CONTRIBUTING.md) – reporting bugs, ideas, pull requests
 - [For developers](docs/DEVELOPING.md) – building the ISO, updates and one-time steps, how we work, the structure
 - [The tools](docs/TOOLS.md) – what each of Simple OS's own tools does
