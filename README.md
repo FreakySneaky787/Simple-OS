@@ -10,7 +10,7 @@
 
 <!-- simpleos-next-branch: the progress of 1.2.3 on this branch – remove it together with the notice above. -->
 <details>
-<summary><b>1.2.3 so far – what is already done on <code>next</code></b> (updated 2026-12-15)</summary>
+<summary><b>1.2.3 so far – what is already done on <code>next</code></b> (updated 2026-12-17)</summary>
 
 A cleanup release: the same behavior, except the few points marked *visible*. One commit per item, each one checked
 with `tools/verify-local.sh` (the whole verify hook in about 3 minutes, without an ISO build) and with a broken copy of
@@ -65,7 +65,27 @@ without extra processes, Super+arrows asks X once, the search loads the calculat
 - #192 (*visible*): in the Apps launcher, "Dateien" / "files" / "fichiers" find the file manager, and Enter on text
   that matches no program opens the search with it instead of the error "Failed to execute" (a small Rofi patch).
 
-**Still to do:** the other issues of the milestone, then a test ISO with tests in a VM and on real hardware.
+**Bugs from the code review of 2026-12-17** (round 7)
+- #235: four slips of the cleanup fixed before they shipped – a broken menu-language stamp no longer ends the
+  sign-in, the scale follows a changed resolution again, Flathub's network check reports its reason, the update helper
+  works without its shared files.
+- #227, #226 (*visible*): Software Updates no longer say "up to date" without internet, and one source that cannot be
+  read (a third-party repository, a moved mirror) no longer blocks all updates – the others install, the broken one
+  is named.
+- #228 (*visible*): a wrong new Wi-Fi password no longer deletes the saved network (password, fixed IP, DNS) – the new
+  one replaces it only when it works; names with ":" and a VPN of the same name are handled.
+- #229: the release checks check again (skel merge in the real build, full git history, translations in the build
+  state, boot test needs a running system).
+- #233: the installer clean-up does its must-do steps first; APT source files are completed only for Debian's own
+  servers and never cut short; the backup helper's temp files; the problem report replaces the names of all accounts.
+- #234: a failed screen lock says so; the clipboard history no longer collides with itself; USB sticks named "-…";
+  changing the own password works for an account without one.
+- #190 (*visible*): the Linux kernel and EFI files are no longer "Windows programs" (no "Run with SOS Bridge").
+- #193 (*visible*): the installer in German/French: "Europe/Berlin", the partition line in the summary translated,
+  "Größe"; the suggested computer name is "<first name>-pc".
+
+**Still to do:** #194 (LibreOffice check boxes – not reproduced yet), #239, the cleanup issues of rounds 8 and 9,
+then a test ISO with tests in a VM and on real hardware.
 </details>
 
 <p align="center"><img src="docs/sos-banner.png" alt="SOS – Simple Operating System. Keep it Simple." width="100%"></p>
