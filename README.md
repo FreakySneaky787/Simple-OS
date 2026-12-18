@@ -95,7 +95,16 @@ without extra processes, Super+arrows asks X once, the search loads the calculat
 - #254: a release must contain the last published one (a hotfix made on `main`), the release tool refuses it
   otherwise.
 
-**Still to do:** the test ISO with tests in a VM and on real hardware. The larger refactors and the other findings of
+**Second code review of 2026-12-18, on the release candidate** (#264)
+- Wi-Fi (*visible*): a network without a password that does not connect gets its message again – the Setup Wizard
+  stayed on "Connecting …"; "Search again" is in the Wi-Fi menu also while connected.
+- Software Updates (*visible*): a third-party package source that is never reached no longer turns every check into
+  "could not be checked".
+- Sleep lock: two gaps in the #247 fix closed. Display: a monitor of another size with the same resolution refreshes
+  the scale. Browser Selector: the progress window keeps its first lines. A new check finds Python names that are
+  never set.
+
+**Still to do:** the release ISO again (these fixes), with tests in a VM and on real hardware. The larger refactors and the other findings of
 the code review go into 1.2.4 (see [ROADMAP](ROADMAP.md)).
 </details>
 
