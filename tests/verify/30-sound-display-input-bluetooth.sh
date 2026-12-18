@@ -117,7 +117,13 @@ hcase "$DISP --hotplug" "hotplug: nothing changed -> nothing happens" "" "XR=dua
 printf 'Virtual-1 HDMI-1 \nVirtual-1 HDMI-1 \nVirtual-1:1280x720+0+0 HDMI-1:1280x1024+1280+0 \n' > "$HPS"
 hcase "$DISP --hotplug" "hotplug: only the resolution changed -> scale refreshed (#235)" "" "XR=dual SIMPLEOS_DISPLAY_STATE=$HPS" "" \
     '! grep -q -- "--output" $S/xrandr && [ ! -s $S/notify ] && grep -qx "xrandr --current" $S/xrandr &&
-     [ "$(sed -n 3p '"$HPS"')" = "Virtual-1:1920x1080+0+0 HDMI-1:1280x1024+1920+0 " ]'
+     [ "$(sed -n 3p '"$HPS"')" = "Virtual-1:1920x1080+0+0:0mmx0mm HDMI-1:1280x1024+1920+0:376mmx301mm " ]'
+# the same resolution on a monitor of another size (a 4K TV instead of the 4K monitor on the dock): the scale is
+# counted from pixels and millimetres, so it is refreshed too (review 2026-12-18)
+printf 'Virtual-1 HDMI-1 \nVirtual-1 HDMI-1 \nVirtual-1:1920x1080+0+0:0mmx0mm HDMI-1:1280x1024+1920+0:597mmx336mm \n' > "$HPS"
+hcase "$DISP --hotplug" "hotplug: only the monitor's size changed -> scale refreshed" "" "XR=dual SIMPLEOS_DISPLAY_STATE=$HPS" "" \
+    '! grep -q -- "--output" $S/xrandr && [ ! -s $S/notify ] && grep -qx "xrandr --current" $S/xrandr &&
+     sed -n 3p '"$HPS"' | grep -q "HDMI-1:1280x1024+1920+0:376mmx301mm "'
 hcase "$DISP --hotplug" "hotplug: monitor unplugged -> released, silent" "" "SIMPLEOS_DISPLAY_STATE=$HPS" "" \
     'grep -qx "xrandr --output HDMI-1 --off" $S/xrandr && ! grep -q -- "--right-of" $S/xrandr && [ ! -s $S/notify ]'
 printf 'HDMI-1 ' > "$HPS"

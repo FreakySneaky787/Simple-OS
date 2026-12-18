@@ -56,12 +56,17 @@ query() { Q=$(LC_ALL=C xrandr --query 2>/dev/null); }
 connected() { printf '%s\n' "$Q" | awk '$2 == "connected" { print $1 }'; }
 # Output active (has a geometry WxH+X+Y)?
 is_on() { printf '%s\n' "$Q" | awk -v o="$1" '$1 == o { for (i = 3; i <= NF; i++) if ($i ~ /^[0-9]+x[0-9]+\+/) f = 1 } END { exit !f }'; }
-# Connected outputs with their geometry ("eDP-1:1920x1080+0+0 HDMI-1:off "): a new resolution or position changes it
-# although nothing was plugged in or out (#235: a resized VM window, another monitor on the same port after sleep)
+# Connected outputs with their geometry and size ("eDP-1:1920x1080+0+0:344mmx194mm HDMI-1:off: "): a new resolution or
+# position changes it although nothing was plugged in or out (#235: a resized VM window, another monitor on the same
+# port after sleep) – and so does a monitor of another size with the same resolution (the scale is counted from
+# pixels and millimetres)
 geometry() {
-    printf '%s\n' "$Q" | awk '$2 == "connected" { g = "off"
-        for (i = 3; i <= NF; i++) if ($i ~ /^[0-9]+x[0-9]+\+/) { g = $i; break }
-        printf "%s:%s ", $1, g }'
+    printf '%s\n' "$Q" | awk '$2 == "connected" { g = "off"; mm = ""
+        for (i = 3; i <= NF; i++) {
+            if (g == "off" && $i ~ /^[0-9]+x[0-9]+\+/) g = $i
+            if ($i ~ /^[0-9]+mm$/) mm = mm (mm == "" ? "" : "x") $i
+        }
+        printf "%s:%s:%s ", $1, g, mm }'
 }
 is_primary() { printf '%s\n' "$Q" | awk -v o="$1" '$1 == o && $3 == "primary" { f = 1 } END { exit !f }'; }
 # Mode lines of an output: "mode<TAB>rate<TAB>active(1/0)" (one line per rate)
