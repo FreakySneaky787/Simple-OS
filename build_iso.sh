@@ -49,7 +49,7 @@ PREPARE='rm -rf config && cp -a ../config config && find config -name __pycache_
 if [[ $CONFIG_ONLY == 1 ]]; then
     STEPS="$PREPARE && ../tools/lb_config.sh"
 else
-    STEPS="trap 'chown -R $OWNER /project/build /project/output 2>/dev/null || true' EXIT; $PREPARE && lb clean --purge && ../tools/lb_config.sh && { lb build 2>&1 | tee build.log; exit \${PIPESTATUS[0]}; }"
+    STEPS="trap 'grep -q \" /project/build/chroot/\" /proc/mounts || chown -R $OWNER /project/build /project/output 2>/dev/null || true' EXIT; $PREPARE && lb clean --purge && ../tools/lb_config.sh && { lb build 2>&1 | tee build.log; exit \${PIPESTATUS[0]}; }"
 fi
 # A git worktree (e.g. ~/simple-os-next): its .git is only a pointer to the main repository's .git. Without that
 # directory in the container, tools/managed_history.py finds no history – the edition package would know only the
