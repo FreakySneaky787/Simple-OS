@@ -44,7 +44,9 @@ and one way to install a Flathub app with one table of the space each app needs 
 Center, Setup Wizard);
 sound and Bluetooth read once in the menus and the Control Center (a volume key press starts `pactl` 3 times instead of
 5, the Bluetooth menu asks each device once instead of up to three times); one live-session test and one
-"end with the session" watcher for the taskbar icons in the shell tools.
+"end with the session" watcher for the taskbar icons in the shell tools; SOS Bridge restarts itself and says
+"Starting …" in one place each (#208), and the result of Software Updates is reported by one function per outcome
+(#218).
 
 **Faster on old hardware** (#201, #209, #211, #215, #216): the Control Center shows its window first and loads
 the slow pages in the background, one tool call per answer; signing in skips the menu translation and the folder
@@ -85,8 +87,16 @@ without extra processes, Super+arrows asks X once, the search loads the calculat
 - #193 (*visible*): the installer in German/French: "Europe/Berlin", the partition line in the summary translated,
   "Größe"; the suggested computer name is "<first name>-pc".
 
-**Still to do:** #194 (LibreOffice check boxes – not reproduced yet), #239, the cleanup issues of rounds 8 and 9,
-then a test ISO with tests in a VM and on real hardware.
+**Bugs from the code review of 2026-12-18**
+- #247 (*visible*): when the screen lock does not happen before sleep (LightDM refused it or was too slow), it is
+  tried again at once and, if the desktop is still there, right after waking up – the computer no longer wakes up
+  unlocked.
+- #242: Control Center → Users → "Change…": "Save" for the full name works again.
+- #254: a release must contain the last published one (a hotfix made on `main`), the release tool refuses it
+  otherwise.
+
+**Still to do:** the test ISO with tests in a VM and on real hardware. The larger refactors and the other findings of
+the code review go into 1.2.4 (see [ROADMAP](ROADMAP.md)).
 </details>
 
 <p align="center"><img src="docs/sos-banner.png" alt="SOS – Simple Operating System. Keep it Simple." width="100%"></p>
