@@ -206,7 +206,8 @@ cat > "$lk/loginctl" <<'MOCK'
 #!/bin/sh
 echo "loginctl $*" >> "$LK/calls"
 case "$*" in
-    "list-sessions --no-legend") echo "  3 1000 simple seat0 tty7"; echo " c1  110 lightdm seat0 tty8" ;;
+    # NOVT: logind does not answer, so the hook knows no user and no VT
+    "list-sessions --no-legend") [ -n "$NOVT" ] || { echo "  3 1000 simple seat0 tty7"; echo " c1  110 lightdm seat0 tty8"; } ;;
     "show-session 3 -p VTNr --value") echo 7 ;;
 esac
 exit 0
@@ -262,7 +263,10 @@ rm -f "$lk/run/1000/simpleos-lock"
 lockrun "SIMPLEOS_LIVE=0 LOCKFAIL=all" pre
 check "Lock before sleep: LightDM refuses every Lock -> no 'refused' marker for waking up (#247)" \
       "[ \$(cat $lk/locks) -eq 2 ] && grep -q 'still not visible' $lk/out && [ \"\$(cat $lk/relock)\" = refused ] && set -- \$(cat $lk/t) && [ \$1 -eq 0 ]"
-rm -f "$lk/run/1000/simpleos-lock"
+# Review 2026-12-18: the refused Lock must not leave its "locked a moment ago" note – the "post" run right behind it
+# (a sleep that ended at once) took it for a lock on its way and locked nothing. So no rm of the note here.
+check "Lock before sleep: a refused Lock leaves its 'locked a moment ago' note (waking up at once would not lock)" \
+      "[ ! -e $lk/run/1000/simpleos-lock ]"
 lockrun "SIMPLEOS_LIVE=0" post   # no SWITCH: its delayed "tty8" would reach the next runs
 check "Lock after waking up: a refused lock is not done at once (#247)" \
       "[ \$(cat $lk/locks) -eq 1 ] && [ ! -e $lk/relock ] && set -- \$(cat $lk/t) && [ \$1 -eq 0 ] && [ \$2 -le 5 ]"
@@ -275,6 +279,18 @@ lockrun "SIMPLEOS_LIVE=0 SWITCH=1" post
 check "Lock after waking up: a lock started a moment ago is locked a second time (#96, #247)" \
       "[ \$(cat $lk/locks) -eq 0 ] && grep -q 'being locked already' $lk/out"
 rm -f "$lk/run/1000/simpleos-lock"
+# no VT known: nothing to wait for, but a refused Lock still gets its second try and the marker
+lockrun "SIMPLEOS_LIVE=0 NOVT=1 LOCKFAIL=1" pre
+check "Lock before sleep: VT unknown and the first Lock refused -> not asked again" \
+      "[ \$(cat $lk/locks) -eq 2 ] && [ ! -e $lk/relock ]"
+lockrun "SIMPLEOS_LIVE=0 NOVT=1 LOCKFAIL=all" pre
+check "Lock before sleep: VT unknown and every Lock refused -> no second try or no marker for waking up" \
+      "[ \$(cat $lk/locks) -eq 2 ] && [ \"\$(cat $lk/relock)\" = refused ]"
+lockrun "SIMPLEOS_LIVE=0 NOVT=1" post
+check "Lock after waking up: VT unknown -> the refused lock is not done" "[ \$(cat $lk/locks) -eq 1 ] && [ ! -e $lk/relock ]"
+lockrun "SIMPLEOS_LIVE=0 NOVT=1" pre
+check "Lock before sleep: VT unknown and the Lock accepted -> locked twice or a marker left" \
+      "[ \$(cat $lk/locks) -eq 1 ] && [ ! -e $lk/relock ]"
 lockrun "SIMPLEOS_LIVE=0 SWITCH=1 NOSESS1=1" pre
 check "Lock before sleep: one empty answer of LightDM's session list -> not locked (#247)" \
       "[ \$(cat $lk/locks) -eq 1 ] && ! grep -q 'lock-sessions' $lk/calls && grep -q 'lock screen active (tty8)' $lk/out"

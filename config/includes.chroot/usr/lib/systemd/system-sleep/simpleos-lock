@@ -98,8 +98,11 @@ lock() {
     if $BUSCTL --system call $DM "$1" $DM.Session Lock >/dev/null 2>&1; then
         echo "simpleos-lock: $1 (${2:-?}) locked"
     else
-        # refused or no answer: LightDM did not start switching, so a second request is no #96 double lock
+        # refused or no answer: LightDM did not start switching, so a second request is no #96 double lock – and the
+        # marker goes again (as in simpleos-power, #234): left there, "post" right after a sleep that ended at once
+        # (a wake-up event during suspend) took this failed try for a lock on its way and locked nothing
         echo "simpleos-lock: $1 could not be locked"
+        [ -n "$3" ] && as_owner "$3" rm -f "$RUN/$3/$SOS_LOCK_FILE" 2>/dev/null
         failed="$failed $1"
     fi
 }
@@ -165,7 +168,16 @@ if [ "$phase" = post ]; then
 fi
 pass "$sessions" first
 all=$vts
-[ -n "$all" ] || exit 0
+if [ -z "$all" ]; then
+    # no VT known (loginctl did not answer): nothing to wait for. A refused Lock still gets its second try, and after
+    # a second refusal the marker for waking up
+    if [ -n "$failed" ]; then
+        retry=$failed failed=
+        pass "$retry" last
+        [ -z "$failed" ] || echo refused > "$RELOCK"
+    fi
+    exit 0
+fi
 wait_lock && exit 0
 # a lock still on its way that did not come, or a Lock that LightDM refused (#247): once more
 if [ -n "$waiting$failed" ]; then
