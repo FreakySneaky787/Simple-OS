@@ -54,42 +54,6 @@ check "helper: a failing Simple OS source blocks Debian's updates" \
       "M=sos sh -c '. $ew/fn.sh; SOS_SOURCE=$ew/src APT_GET=$ew/apt-get apt_update_once' 2>/dev/null"
 check "helper: a Debian error is ignored together with the Simple OS source" \
       "! M=deb sh -c '. $ew/fn.sh; SOS_SOURCE=$ew/src APT_GET=$ew/apt-get apt_update_once' 2>/dev/null"
-# #227: apt-get update with Error-Mode=any (a source that cannot be reached is only a warning for apt, exit 0 – it
-# counted as fresh lists); #226: which sources failed while others came through, named for simpleos-update
-cat > "$ew/apt-get" <<'MOCK'
-#!/bin/sh
-echo "$*" >> "$EW/args"
-case "$M" in
-    part) echo "Hit:1 http://deb.debian.org/debian bookworm InRelease"
-          echo "Err:2 http://deb.debian.org/debian bookworm-backports InRelease"
-          echo "  404  Not Found [IP: 151.101.2.132 80]"
-          echo "Err:3 https://github.com/x/y/releases/latest/download ./ InRelease"
-          echo "E: The repository 'http://deb.debian.org/debian bookworm-backports Release' does not have a Release file."
-          echo "E: The repository 'https://github.com/x/y/releases/latest/download ./ Release' does not have a Release file." ;;
-    off)  echo "Err:1 http://deb.debian.org/debian bookworm InRelease"
-          echo "Err:2 http://security.debian.org bookworm-security InRelease"
-          echo "E: Failed to fetch http://deb.debian.org/debian/dists/bookworm/InRelease  Temporary failure resolving 'deb.debian.org'" ;;
-    sos)  echo "Hit:1 http://deb.debian.org/debian bookworm InRelease"
-          echo "Err:2 https://github.com/x/y/releases/latest/download ./ InRelease"
-          echo "E: Failed to fetch https://github.com/x/y/releases/latest/download/./InRelease  Could not resolve 'github.com'" ;;
-esac
-echo "E: Some index files failed to download. They have been ignored, or old ones used instead."
-exit 100
-MOCK
-chmod 0755 "$ew/apt-get"
-ewrun() { EW=$ew M=$1 sh -c ". $ew/fn.sh; SOS_SOURCE=$ew/src APT_GET=$ew/apt-get; apt_update_once; echo \"rc=\$? ok=\$APT_SOME_OK\"; printf '%s\n' \"\$APT_FAILED\"; some_sources_failed; echo sf=\$?" 2>/dev/null; }
-check "helper: apt-get update without Error-Mode=any – a source that cannot be reached counted as fresh lists (#227)" \
-      "rm -f $ew/args; ewrun sos >/dev/null; grep -q -- '-o APT::Update::Error-Mode=any update' $ew/args"
-check "helper: only the Simple OS source failing (with Error-Mode=any) blocks Debian's updates (#227)" \
-      "[ \"\$(ewrun sos | head -n 1)\" = 'rc=0 ok=0' ]"
-check "helper: a broken Debian source not named, or it blocks the others (#226)" \
-      "[ \"\$(ewrun part | tr '\n' '|')\" = 'rc=100 ok=1|deb.debian.org/debian bookworm-backports|SOURCE_FAILED: deb.debian.org/debian bookworm-backports|sf=0|' ]"
-check "helper: no network at all counts as 'some sources failed' (#226)" \
-      "ewrun off | grep -qx 'sf=1' && ewrun off | grep -qx 'rc=100 ok=0'"
-check "helper: --upgrade / --refresh stop at one broken source (#226)" \
-      "grep -qF 'apt_get_update || some_sources_failed || { fail' /usr/local/sbin/simpleos-system-setup &&
-       sed -n '/^if \[ \"\$refresh\" -eq 1 \]; then/,/^fi/p' /usr/local/sbin/simpleos-system-setup | grep -q 'some_sources_failed ||' &&
-       sed -n '/^if \[ \"\$refresh\" -eq 1 \]; then/,/^fi/p' /usr/local/sbin/simpleos-system-setup | grep -q 'exit 3'"
 rm -rf "${ew:?}"
 # Edition tool: unchanged files follow the edition, changed/deleted ones stay, new ones come, migrations run once
 et=$(mktemp -d)

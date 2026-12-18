@@ -22,16 +22,12 @@
 #                                    (line "APPS: failed"). Updates that would only work by
 #                                    removing other packages are left alone: line "HELD: <count>". Not enough free
 #                                    space for them: line "NOSPACE: <path> <needed MB> <free MB>", nothing changed, exit 1.
-#                                    A software source that cannot be read while others can: line
-#                                    "SOURCE_FAILED: <host/path suite>" each, the update goes on with the others (#226).
 #                                    kernel, microcode, firmware, libc, systemd updated -> /run/reboot-required
 #                                    A new Simple OS edition (package "simpleos") comes with the other updates; the
 #                                    packages it adds to Simple OS are installed once afterwards (edition --todo-packages)
 #   pkexec simpleos-system-setup --refresh   only check (simpleos-update when opening): download package lists and
 #                                    firmware metadata, install nothing. Without a password for everyone in the
 #                                    active local session (polkit rule 50-simpleos-update-refresh.rules, hook 14)
-#                                    Exit 0 = all lists fresh (only the Simple OS source may fail), 3 = some sources
-#                                    could not be read ("SOURCE_FAILED: …" lines), 1 = none (no internet, #227).
 #   pkexec simpleos-system-setup --firewall on|off   switch the firewall (ufw) on/off (Control Center → Password & Security)
 #   pkexec simpleos-system-setup --locale LOCALE [--formats LOCALE]   system language (Control Center → Language &
 #                                    Region, #42): generate the locales (locale-gen only if missing), write
@@ -133,18 +129,13 @@ apt_get_update() {
 }
 # One "apt-get update". If only the Simple OS source failed (GitHub not reachable, before the first release) it still
 # counts as success: Debian's lists are fresh, and Debian's (security) updates must never wait for Simple OS.
-# Error-Mode=any (#227): a source that cannot be reached for a passing reason (no network, DNS, captive portal) is only
-# a warning for apt (exit 0) – it counted as fresh lists, "Your system is up to date." and no new check for 30 minutes.
-# After a failure: APT_FAILED = the other sources that could not be read ("deb.debian.org/debian bookworm-backports",
-# one per line), APT_SOME_OK = 1 if at least one of them came through (#226: then the update goes on with those).
 SOS_SOURCE=/etc/apt/sources.list.d/simpleos.sources
 apt_update_once() {
     # in English like aptget(): the test below needs apt's English summary line – in German it has another text and
     # no URI, so a failure of only the Simple OS source stopped the Debian (security) updates too
-    _out=$(LANGUAGE= LC_ALL=C.UTF-8 ${APT_GET:-apt-get} -o DPkg::Lock::Timeout=300 -o APT::Update::Error-Mode=any update 2>&1)
+    _out=$(LANGUAGE= LC_ALL=C.UTF-8 ${APT_GET:-apt-get} -o DPkg::Lock::Timeout=300 update 2>&1)
     _rc=$?
     [ -n "$_out" ] && printf '%s\n' "$_out" >&2
-    APT_FAILED='' APT_SOME_OK=0
     [ "$_rc" -eq 0 ] && return 0
     _uri=$(sed -n 's/^URIs: *//p' "$SOS_SOURCE" 2>/dev/null | head -n 1)
     _uri=${_uri%/}
@@ -153,21 +144,7 @@ apt_update_once() {
         echo "Simple OS updates could not be checked ($_uri) – Debian updates go on" >&2
         return 0
     fi
-    # "Err:6 http://deb.debian.org/debian bookworm-backports InRelease" – without the Simple OS source and the medium
-    APT_FAILED=$(printf '%s\n' "$_out" | awk -v sos="$_uri" '$1 ~ /^Err:/ && $2 !~ /^(file|cdrom):/ &&
-        (sos == "" || index($2, sos) != 1) { u = $2; sub(/^[a-z+]*:\/\//, "", u); sub(/\/+$/, "", u); print u, $3 }' | sort -u)
-    printf '%s\n' "$_out" | awk -v sos="$_uri" '$1 ~ /^(Hit|Get):/ && $2 !~ /^(file|cdrom):/ &&
-        (sos == "" || index($2, sos) != 1) { f = 1 } END { exit !f }' && APT_SOME_OK=1
     return "$_rc"
-}
-# Some sources failed, others came through (after apt_get_update failed): name them for simpleos-update – one line
-# "SOURCE_FAILED: deb.debian.org/debian bookworm-backports" each – and go on with the lists that did download
-# (#226: one broken source blocked every update, also the Simple OS fix for it). Nothing came through: 1.
-some_sources_failed() {
-    [ "${APT_SOME_OK:-0}" = 1 ] && [ -n "${APT_FAILED:-}" ] || return 1
-    printf '%s\n' "$APT_FAILED" | sed 's/^/SOURCE_FAILED: /'
-    echo "these software sources could not be read – going on with the others:" $APT_FAILED >&2
-    return 0
 }
 # Restart needed? stdin = package names that were just updated/installed. Debian creates /run/reboot-required
 # only for dbus itself (unattended-upgrades is missing) – without this marker simpleos-update reported "up to date"
@@ -578,12 +555,7 @@ fi
 # ------------------------------------------------------------ Only check (simpleos-update when opening)
 if [ "$refresh" -eq 1 ]; then
     step "$(_t 'Checking for updates')"
-    if ! apt_get_update; then
-        # some sources fresh, some not (#226/#227): exit 3, the window names them instead of "up to date"
-        some_sources_failed || { fail "$(_t 'package lists could not be downloaded')"; exit 1; }
-        fw_refresh
-        exit 3
-    fi
+    apt_get_update || { fail "$(_t 'package lists could not be downloaded')"; exit 1; }
     fw_refresh
     exit 0
 fi
@@ -652,9 +624,7 @@ if [ "$upgrade" -eq 1 ]; then
     # ended with "Some updates could not be installed" although everything else went through.
     apt_wait
     dpkg --configure -a >&2 || fail "$(_t 'an interrupted installation could not be repaired')"
-    # a source that fails for good (a third-party one, or bookworm-backports once Debian moves it) must not block the
-    # updates of all the others (#226) – they are named (SOURCE_FAILED) and the update goes on
-    apt_get_update || some_sources_failed || { fail "$(_t 'package lists could not be downloaded')"; exit 1; }
+    apt_get_update || { fail "$(_t 'package lists could not be downloaded')"; exit 1; }
     # Check first what is pending: without system and app updates done right away ("UPTODATE: 1", the progress window
     # shows "Already up to date") – before, everything still ran with a progress bar ("Nothing to do").
     # If Flatpak cannot check (network), rather update normally.
