@@ -154,8 +154,13 @@ check "Progress: a tool whose output progress-filter reads runs in the system la
 # ended in Bottles' bottle picker. Now: half-made bottle removed, one retry, a plain "could not be set up" window.
 check "SOS Bridge: a half-made bottle blocks every later try / failure opens Bottles' bottle picker (#151)" \
       "python3 -c \"$PYLOAD; w = load('w', '/usr/local/bin/simpleos-windows-app')
-import inspect; src = inspect.getsource(w.create_bottle); o = inspect.getsource(w.open_in_bottles)
-assert w.CREATE_TRIES >= 2 and 'remove_half_made_bottle()' in src and '--setup-failed' in o and 'open_in_bottles_window' not in o.split('create_bottle()')[1].split('notify(')[0]\""
+import inspect; src = inspect.getsource(w.create_bottle)
+assert w.CREATE_TRIES >= 2 and 'remove_half_made_bottle()' in src
+calls = []
+w.DRYRUN = False; w.bottle_ready = lambda: False; w.create_bottle = lambda: False
+w.respawn = lambda *a: calls.append(a); w.notify = lambda *a, **k: calls.append(('notify',))
+w.open_in_bottles_window = lambda p: calls.append(('bottles window', p))
+assert w.open_in_bottles('/tmp/setup.exe') is False and calls == [('--setup-failed', '/tmp/setup.exe')], calls\""
 # #153: Windows programs started from the menu saw none of the person's folders (Bottles' sandbox, the bottle's own
 # Documents/Downloads … in ~/.var/app); shortcuts directly in "Start Menu" (SumatraPDF) got no menu entry; repair and
 # variant shortcuts (VLC reset/skinned, LibreOffice troubleshoot mode) cluttered the menu.
