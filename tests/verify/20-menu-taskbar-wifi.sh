@@ -145,7 +145,8 @@ wcase() {
 # Wi-Fi (connected to Home): first row the active network, then sorted by signal without the active one, then actions
 wcase "Wi-Fi: flyout layout" "" "NET=wifi" "-" \
     '[ "$(row 0 1)" = "Connected: Home" ] && row 0 2 | grep -q "^Office  Good" && row 0 3 | grep -q "^Cafe  Weak" &&
-     [ "$(row 0 4)" = "Turn off Wi-Fi" ] && [ "$(row 0 5)" = "Network Details" ] && [ $(grep -c . $S/rofi.0) -eq 5 ] &&
+     [ "$(row 0 4)" = "Search again" ] && [ "$(row 0 5)" = "Turn off Wi-Fi" ] && [ "$(row 0 6)" = "Network Details" ] &&
+     [ $(grep -c . $S/rofi.0) -eq 6 ] &&
      grep -q "<b>Select network</b>" $S/rofi.args && ! grep -q "Wi-Fi Hardware" $S/rofi.0'
 wcase "Wi-Fi: nmcli always runs with English messages (a German system prints verbunden/aktiviert)" "" "NET=wifi LANG=de_DE.UTF-8" "-" \
     '[ -s $S/nmcli-locale ] && ! grep -qv "^C.UTF-8$" $S/nmcli-locale'
@@ -179,13 +180,30 @@ wcase "Wi-Fi: saved network, the new password fails too -> the saved profile sta
      ! grep -q "connection.id" $S/calls && grep -q "password may be wrong" $S/notify'
 wcase "Wi-Fi: open network without a password" "" "NET=wifi" "2" \
     '! grep -q "\-password" $S/rofi.args && grep -q "device wifi connect Cafe ifname wlan0 name Cafe (new [0-9]*)$" $S/calls'
-wcase "Wi-Fi: Turn Off Wi-Fi" "" "NET=wifi" "3" 'grep -q "radio wifi off" $S/calls && grep -q "Wi-Fi is off" $S/notify'
-wcase "Wi-Fi: Network Details" "" "NET=wifi" "4" 'grep -q "^LAN IP  *192.168.0.5" $S/out'
+# connected and other networks listed: "Search again" scans for real (before, no row did – review 2026-12-18)
+wcase "Wi-Fi: connected, Search again" "" "NET=wifi" "3 -" \
+    'grep -q "device wifi list ifname wlan0 --rescan yes$" $S/calls && [ "$(row 1 1)" = "Connected: Home" ]'
+wcase "Wi-Fi: Turn Off Wi-Fi" "" "NET=wifi" "4" 'grep -q "radio wifi off" $S/calls && grep -q "Wi-Fi is off" $S/notify'
+wcase "Wi-Fi: Network Details" "" "NET=wifi" "5" 'grep -q "^LAN IP  *192.168.0.5" $S/out'
 wcase "Wi-Fi not connected: all networks" "" "NET=wifi-down" "-" \
     '[ "$(row 0 1)" = "Not connected" ] && row 0 2 | grep -q "^Home  Strong" &&
      row 0 3 | grep -q "^Office" && row 0 4 | grep -q "^Cafe" && [ "$(row 0 5)" = "Turn off Wi-Fi" ]'
+# a network name with "\": awk -v read it as an escape, so its saved profile was never found (review 2026-12-18)
+mkdir -p "$wt/bs"
+cat > "$wt/bs/nmcli" <<'MOCK'
+#!/bin/sh
+printf '%s\n' 'uuid-b:802-11-wireless:My\Net' 'uuid-o:802-11-wireless:MyNet'
+MOCK
+chmod 0755 "$wt/bs/nmcli"
+cat > "$wt/bs/t.sh" <<'T'
+. "$1"
+[ "$(wifi_profiles 'My\Net')" = uuid-b ] && [ "$(wifi_profiles MyNet)" = uuid-o ]
+T
+sed -n '/^wifi_profiles() {/,/^}/p' "$W" > "$wt/bs/fn"
+check "simpleos-wifi: the saved profile of a network with a backslash in its name is not found" \
+      "PATH=$wt/bs:\$PATH sh $wt/bs/t.sh $wt/bs/fn"
 wcase "cable + Wi-Fi free: the list stays" "" "NET=wifi-eth" "-" \
-    '[ "$(row 0 1)" = "Connected: Ethernet" ] && row 0 2 | grep -q "^Home" && [ $(grep -c . $S/rofi.0) -eq 6 ] &&
+    '[ "$(row 0 1)" = "Connected: Ethernet" ] && row 0 2 | grep -q "^Home" && [ "$(row 0 5)" = "Search again" ] && [ $(grep -c . $S/rofi.0) -eq 7 ] &&
      ! grep -q "Wi-Fi Hardware" $S/rofi.0'
 wcase "Wi-Fi off: switch on" "" "NET=wifi-off" "1 -" \
     '[ "$(row 0 2)" = "Turn on Wi-Fi" ] && grep -q "radio wifi on" $S/calls && grep -q "Turn off Wi-Fi" $S/rofi.1 &&

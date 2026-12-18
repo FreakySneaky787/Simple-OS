@@ -130,7 +130,11 @@ while :; do
         done <<EOF
 $rows_nets
 EOF
-        [ "$others" -gt 0 ] || sos_add "$(sos_fa "$I_SEARCH")  $(_t 'Search again')" "rescan"
+        # Also while connected (review 2026-12-18): the list above is NetworkManager's known one (--rescan no, #216),
+        # and while connected it hardly scans on its own – with another network listed there was no way to find a
+        # new one (a phone hotspot just switched on). Not connected, the first row "Not connected" searches.
+        { [ "$others" -gt 0 ] && [ -z "$wifi_up$eth_up$route_dev" ]; } ||
+            sos_add "$(sos_fa "$I_SEARCH")  $(_t 'Search again')" "rescan"
     fi
 
     # ---- At the bottom: actions
@@ -182,10 +186,11 @@ done
 # "Cafe: Guest" never matched and asked for the password every time; only Wi-Fi profiles – a VPN or cable profile
 # that happens to have the same name is never touched (#228)
 wifi_profiles() {
-    nmcli -t --escape no -f UUID,TYPE,NAME connection show 2>/dev/null | awk -v n="$1" '{
+    # the name through the environment: awk -v would read "\" in it as an escape ("My\Net" never matched)
+    nmcli -t --escape no -f UUID,TYPE,NAME connection show 2>/dev/null | SOS_WIFI_NAME=$1 awk '{
         u = $0; sub(/:.*/, "", u); r = substr($0, length(u) + 2)
         t = r; sub(/:.*/, "", t)
-        if (t == "802-11-wireless" && substr(r, length(t) + 2) == n) print u }'
+        if (t == "802-11-wireless" && substr(r, length(t) + 2) == ENVIRON["SOS_WIFI_NAME"]) print u }'
 }
 old=$(wifi_profiles "$ssid")
 for u in $old; do
