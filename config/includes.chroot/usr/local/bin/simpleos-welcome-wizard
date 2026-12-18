@@ -527,7 +527,11 @@ class Wizard(Gtk.Window):
         self.net_action_btn.set_sensitive(False)
 
         def run_work():
-            ok, message = work()
+            try:
+                ok, message = work()
+            except Exception as err:  # never leave the page on "Connecting ..." with its buttons greyed out
+                print(f"simpleos-welcome-wizard: connect {ssid}: {err!r}", file=sys.stderr)
+                ok, message = False, _("That didn't work. Move closer to your router and try again.")
             GLib.idle_add(self.network_connected, ok, message)
         threading.Thread(target=run_work, daemon=True).start()
 

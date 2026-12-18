@@ -174,6 +174,5 @@ def connect_wifi(dev, ssid, password, secured=False):
         nmcli("connection", "delete", "uuid", uuid)
     if password:
         return False, _("That didn't work. The password may be wrong – please check it and try again.")
-    if saved and secured:
-        return False, _("That didn't work. The saved password may be wrong – please type the password and try again.")
+    # (a saved, secured network without a new password already returned above with "saved password may be wrong")
     return False, _("That didn't work. Move closer to your router and try again.")

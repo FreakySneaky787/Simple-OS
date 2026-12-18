@@ -394,6 +394,44 @@ assert len(calls) >= 5 and not bad, f"{len(calls)} close_then calls, widget read
 PYCT
 check "Control Center → Users → Change…: a widget is read after the dialog is destroyed (Save does nothing, #242)" \
       "python3 -B $wt/close-then.py /usr/local/bin/simpleos-control-center"
+# Review 2026-12-18: a name that is read but never set anywhere in its file is a NameError waiting in a branch nobody
+# ran – "if saved and secured" in connect_wifi after #228 renamed the variable: a Wi-Fi without a password that did not
+# connect left the Setup Wizard on "Connecting …" for good. Every Python tool and the shared module; a syntax check does
+# not see it. (Coarse on purpose: set in ANY scope of the file counts, so it never complains about correct code.)
+cat > "$wt/names.py" <<'PYNM'
+import ast, builtins, sys
+bad, seen = [], []
+for path in sys.argv[1:]:
+    try:
+        src = open(path, encoding="utf-8").read()
+    except (UnicodeDecodeError, OSError):
+        continue
+    if not (path.endswith(".py") or src.startswith(("#!/usr/bin/python3", "#!/usr/bin/env python3"))):
+        continue
+    tree = ast.parse(src, path)
+    bound = set(dir(builtins)) | {"__file__", "__name__", "__doc__"}
+    for n in ast.walk(tree):
+        if isinstance(n, ast.Name) and isinstance(n.ctx, (ast.Store, ast.Del)):
+            bound.add(n.id)
+        elif isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
+            bound.add(n.name)
+        elif isinstance(n, ast.arg):
+            bound.add(n.arg)
+        elif isinstance(n, ast.alias):
+            bound.add((n.asname or n.name).split(".")[0])
+        elif isinstance(n, ast.ExceptHandler) and n.name:
+            bound.add(n.name)
+        elif isinstance(n, (ast.Global, ast.Nonlocal)):
+            bound.update(n.names)
+        elif isinstance(n, (ast.MatchAs, ast.MatchStar)) and n.name:
+            bound.add(n.name)
+    bad += [f"{path}:{n.lineno} {n.id}" for n in ast.walk(tree)
+            if isinstance(n, ast.Name) and isinstance(n.ctx, ast.Load) and n.id not in bound]
+    seen.append(path)
+assert len(seen) >= 20 and not bad, f"{len(seen)} Python files, never set: {bad}"
+PYNM
+check "a Python tool reads a name that is never set in its file (NameError in a branch nobody ran)" \
+      "python3 -B $wt/names.py /usr/local/bin/* /usr/local/sbin/* /usr/local/lib/simpleos/* /usr/local/lib/simpleos/python/simpleos/*.py"
 check "Users: an empty password is accepted" "printf '\\n' | env SIMPLEOS_USERS_TEST=1 SIMPLEOS_USERS_ETC=$ue SIMPLEOS_USERS_CALLER=pax $UH --create bob Bob standard >/dev/null 2>&1; [ \$? -eq 2 ]"
 check "Password & Security: password still changed in a terminal" "! grep -q '\"kitty\", \"--title\", \"Change password\"' /usr/local/bin/simpleos-control-center"
 rm -rf "${ue:?}"
