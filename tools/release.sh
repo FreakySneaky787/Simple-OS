@@ -213,6 +213,13 @@ cmd_publish() {
         if [ "$latest" = "$v" ] || [ "$(printf '%s\n%s\n' "$latest" "$v" | sort -V | tail -n 1)" != "$v" ]; then
             die "version $v is not newer than the latest release $latest"
         fi
+        # The latest release must be part of this commit (#254): a hotfix made on main (1.2.2.1) and not merged into
+        # next would be missing in a higher edition without any other check noticing – its fixes gone again, and its
+        # file versions unknown to the edition tool (they would count as "changed by the user" on systems that have it)
+        git rev-parse -q --verify "refs/tags/v$latest^{commit}" >/dev/null ||
+            die "the tag v$latest of the latest release is missing here – git fetch --tags origin, then publish again"
+        git merge-base --is-ancestor "v$latest" "$head" ||
+            die "the latest release v$latest is not part of commit ${head:0:7} – merge it first (git merge v$latest), build again, then publish"
     fi
     echo "Creating draft release $tag on $repo (commit ${head:0:7}) …"
     gh release create "$tag" -R "$repo" --target "$head" --draft --title "Simple OS $v" --notes-file RELEASE_NOTES.md "${assets[@]}" ||
