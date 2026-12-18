@@ -37,25 +37,34 @@ The details are in [TESTING.md](../TESTING.md) (checklist) and the developer ove
    the ROADMAP table, a TESTING section. After the release, remove the version from ROADMAP.md, its TESTING section
    and the website's roadmap page – they only show what is still coming.
 4. **Release day:** `git fetch origin` (merge if something was changed on GitHub), `git push`.
-5. **Build:** `./build_iso.sh` – sudo asks for the password once, at the start; the steps after the build need none,
+5. **Review:** a full code review of what goes out, **before** the ISO is built and before the test on real
+   hardware – then one build is enough and the laptop test happens once, on the final ISO. Three passes: (a) every
+   line that changed since the last review; (b) the whole diff against the previous release, old and new code side by
+   side ("does it still behave the same?"); (c) the release-critical paths in full, changed or not: root helpers and
+   polkit, lock and sleep, the update path with its migrations, the installer. Every finding is checked again (run it
+   or read both sides) before it becomes an issue. Into this release go only: security, data loss, a regression
+   against the previous release, a broken update, boot, sign-in or lock – each with a check in `tests/verify/`.
+   Everything else gets an issue in the next milestone. A code fix after the build means a new build and the tests
+   of step 7 again.
+6. **Build:** `./build_iso.sh` – sudo asks for the password once, at the start; the steps after the build need none,
    so you can leave the computer alone (`sudo ./build_iso.sh` works too). Podman container from `Containerfile`, log
    in `build/build.log`; the verify hook must end with `Simple OS verify: OK`. Then `cd output && sha256sum -c Simple-OS.iso.sha256`. Build as often as
    needed: the package version carries the build time (`X.Y.Z+YYYYMMDDHHMMSS`), so machines installed from an earlier
    test build still get the published build. Careful: `./build_iso.sh --config-only` also rebuilds `output/repo` –
    never run it between the final build and `publish`.
-6. **Test:** first `./tools/qemu-test.sh` (#124): it boots the new ISO headless in QEMU, BIOS and UEFI, presses
+7. **Test:** first `./tools/qemu-test.sh` (#124): it boots the new ISO headless in QEMU, BIOS and UEFI, presses
    Enter in the boot menu and waits for the live session's report on the serial port – the desktop runs and no system
    service failed (about 2–3 minutes per mode, screenshots in `output/qemu-test/`). `publish` refuses an ISO without
    a passed test of both modes. Then TESTING.md – at least a fresh VM install (BIOS and UEFI) and an **update from the
    previous release** through Software Updates (a VM installed from the old ISO).
-7. **Publish:** `./tools/release.sh sign && ./tools/release.sh publish` (asks for the key's passphrase). **Every
+8. **Publish:** `./tools/release.sh sign && ./tools/release.sh publish` (asks for the key's passphrase). **Every
    release comes with a new ISO** (#114): `publish` marks the release as "latest", and README and website send new
    users to the latest release for the ISO – one without an ISO would leave them without a download. `--no-iso` is
    refused unless `SIMPLEOS_ALLOW_NO_ISO=1` (an emergency hotfix only; then point README, website and the release text
    to the last ISO by hand).
    `publish` creates a draft, uploads the ISO and the signed repository, checks everything, and only then marks it as
    "latest" – from that moment installed systems are offered the new edition.
-8. **After publishing:** the website (section 6), close the milestone, an announcement in Discussions → Announcements
+9. **After publishing:** the website (section 6), close the milestone, an announcement in Discussions → Announcements
    (title "Simple OS X.Y.Z is out", the previous one is the template), thank testers in their issues. Merge `main` into
    `next` and `trixie` (section 7).
 
