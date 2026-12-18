@@ -37,8 +37,9 @@ The details are in [TESTING.md](../TESTING.md) (checklist) and the developer ove
    the ROADMAP table, a TESTING section. After the release, remove the version from ROADMAP.md, its TESTING section
    and the website's roadmap page – they only show what is still coming.
 4. **Release day:** `git fetch origin` (merge if something was changed on GitHub), `git push`.
-5. **Build:** `sudo ./build_iso.sh` (Podman container from `Containerfile`, log in `build/build.log`; the verify hook
-   must end with `Simple OS verify: OK`). Then `cd output && sha256sum -c Simple-OS.iso.sha256`. Build as often as
+5. **Build:** `./build_iso.sh` – sudo asks for the password once, at the start; the steps after the build need none,
+   so you can leave the computer alone (`sudo ./build_iso.sh` works too). Podman container from `Containerfile`, log
+   in `build/build.log`; the verify hook must end with `Simple OS verify: OK`. Then `cd output && sha256sum -c Simple-OS.iso.sha256`. Build as often as
    needed: the package version carries the build time (`X.Y.Z+YYYYMMDDHHMMSS`), so machines installed from an earlier
    test build still get the published build. Careful: `./build_iso.sh --config-only` also rebuilds `output/repo` –
    never run it between the final build and `publish`.
