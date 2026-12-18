@@ -100,7 +100,9 @@ if [ "$window" = 1 ] && [ -r "$LIBDIR/common.sh" ]; then
     rc=$? out=$SOS_OUT
 else
     exec 4>&1     # the lines go out at once (the Software Center shows them) and are kept for the reason
-    out=$(install_app | tee /dev/fd/4)
+    # -a: /dev/fd/4 is opened again by its path – when it is a file (the Browser Selector's feed for the progress
+    # window) tee would empty it and write from the start, over what the window has already read
+    out=$(install_app | tee -a /dev/fd/4)
     rc=$(cat "$rcf" 2>/dev/null); rc=${rc:-1}
 fi
 rm -f "$rcf"

@@ -120,6 +120,12 @@ FI=/usr/local/lib/simpleos/flathub-install
 check "flathub-install: Flatpak installation without progress (--noninteractive, or no PROGRESS lines)" \
       "! grep -E '^[^#]*flatpak install[^|]*--noninteractive' $FI && rm -f $wt/fp-done &&
        env -i HOME=$wt/home WT=$wt PATH=$wt/mock:$wt/sys $FI --run io.github.kolunmi.Bazaar --no-window 2>/dev/null | grep -q '^PROGRESS: '"
+# standard output a file that is appended to (the Browser Selector's feed for its progress window): "tee /dev/fd/4"
+# opened it again, emptied it and wrote from the start – over what the window had read (review 2026-12-18)
+check "flathub-install: empties the file its output is appended to (progress feed of the Browser Selector)" \
+      "rm -f $wt/fp-done && echo 'STEP: first' > $wt/feed &&
+       { env -i HOME=$wt/home WT=$wt PATH=$wt/mock:$wt/sys $FI --run io.github.kolunmi.Bazaar --no-window >> $wt/feed 2>/dev/null; :; } &&
+       [ \"\$(head -n 1 $wt/feed)\" = 'STEP: first' ] && grep -q '^PROGRESS: ' $wt/feed"
 # flathub-install (#204): one size table, one check before installing, one reason line – for the Software Store,
 # SOS Bridge, the Software Center and the Setup Wizard's helper (FP_RUNTIME=1: GNOME runtime there; FP_INSTALLED=1:
 # "flatpak info" finds everything, also ONLYOFFICE's runtime)
