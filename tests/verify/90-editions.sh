@@ -101,24 +101,88 @@ W: Failed to fetch https://github.com/x/y/releases/latest/download/./InRelease  
 W: Some index files failed to download. They have been ignored, or old ones used instead.
 OUT
     exit 0 ;;
+third) cat <<'OUT'
+Ign:1 http://repo.dead-host.invalid/apt stable InRelease
+Hit:2 http://deb.debian.org/debian bookworm InRelease
+Get:3 http://security.debian.org/debian-security bookworm-security InRelease [48.0 kB]
+Err:1 http://repo.dead-host.invalid/apt stable InRelease
+  Could not resolve 'repo.dead-host.invalid'
+Reading package lists...
+W: Failed to fetch http://repo.dead-host.invalid/apt/dists/stable/InRelease  Could not resolve 'repo.dead-host.invalid'
+W: Some index files failed to download. They have been ignored, or old ones used instead.
+OUT
+    exit 0 ;;
+thirdmirror) cat <<'OUT'
+Hit:1 http://mirror.example.net/debian bookworm InRelease
+Err:2 http://repo.dead-host.invalid/apt stable InRelease
+  Could not resolve 'repo.dead-host.invalid'
+Reading package lists...
+W: Failed to fetch http://repo.dead-host.invalid/apt/dists/stable/InRelease  Could not resolve 'repo.dead-host.invalid'
+W: Some index files failed to download. They have been ignored, or old ones used instead.
+OUT
+    exit 0 ;;
+mirrordown) cat <<'OUT'
+Get:1 http://security.debian.org/debian-security bookworm-security InRelease [48.0 kB]
+Err:2 http://mirror.example.net/debian bookworm InRelease
+  Could not connect to mirror.example.net:80 (192.0.2.7), connection timed out
+Reading package lists...
+W: Failed to fetch http://mirror.example.net/debian/dists/bookworm/InRelease  Could not connect to mirror.example.net:80 (192.0.2.7), connection timed out
+W: Some index files failed to download. They have been ignored, or old ones used instead.
+OUT
+    exit 0 ;;
+thirdoffline) cat <<'OUT'
+Err:1 http://deb.debian.org/debian bookworm InRelease
+  Temporary failure resolving 'deb.debian.org'
+Err:2 http://repo.dead-host.invalid/apt stable InRelease
+  Temporary failure resolving 'repo.dead-host.invalid'
+Reading package lists...
+W: Failed to fetch http://deb.debian.org/debian/dists/bookworm/InRelease  Temporary failure resolving 'deb.debian.org'
+W: Failed to fetch http://repo.dead-host.invalid/apt/dists/stable/InRelease  Temporary failure resolving 'repo.dead-host.invalid'
+W: Some index files failed to download. They have been ignored, or old ones used instead.
+OUT
+    exit 0 ;;
 lock) echo "E: Could not get lock /var/lib/apt/lists/lock. It is held by process 4711 (apt-get)"
     exit 100 ;;
 esac
 MOCK
-chmod 0755 "$ew/apt-get"
-auo() { M=$1 sh -c ". $ew/fn.sh; SOS_SOURCE=$ew/src APT_GET=$ew/apt-get apt_update_once" 2>"$ew/log.$1"; }
+# apt-cache policy as apt 2.6 prints it: a Debian mirror somebody chose (not on debian.org) and a third-party source
+cat > "$ew/apt-cache" <<'MOCK'
+#!/bin/sh
+cat <<'OUT'
+Package files:
+ 100 /var/lib/dpkg/status
+     release a=now
+ 500 http://repo.dead-host.invalid/apt stable/main amd64 Packages
+     release o=Docker,a=stable,l=Docker CE,c=main,b=amd64
+     origin repo.dead-host.invalid
+ 500 http://mirror.example.net/debian bookworm/main amd64 Packages
+     release v=12.8,o=Debian,a=stable,n=bookworm,l=Debian,c=main,b=amd64
+     origin mirror.example.net
+Pinned packages:
+OUT
+MOCK
+chmod 0755 "$ew/apt-get" "$ew/apt-cache"
+auo() { M=$1 sh -c ". $ew/fn.sh; SOS_SOURCE=$ew/src APT_GET=$ew/apt-get APT_CACHE=$ew/apt-cache apt_update_once" 2>"$ew/log.$1"; }
 check "helper: a removed Debian suite stops every update, also the Simple OS fix (#226)" \
       "auo gone && grep -q 'bookworm-backports' $ew/log.gone"
 check "helper: no network counts as checked – 'Your system is up to date' without a check (#227)" \
       "auo offline; [ \$? -eq 1 ]"
 check "helper: a security mirror that was not reached counts as checked (#227)" "auo security; [ \$? -eq 1 ]"
 check "helper: GitHub not reached this time stops the Debian updates" "auo github"
+# Review 2026-12-18: a third-party source that fails on every check (server gone, key expired) – apt 2.6's own lines
+check "helper: a dead third-party source makes every check 'could not be checked' although Debian answered" \
+      "auo third && grep -q 'not reached: http://repo.dead-host.invalid/apt stable – not a Debian' $ew/log.third"
+check "helper: a dead third-party source is ignored although no Debian source answered (offline) (#227)" \
+      "auo thirdoffline; [ \$? -eq 1 ] && grep -c 'not reached this time' $ew/log.thirdoffline | grep -qx 2"
+check "helper: a Debian mirror outside debian.org is not known as Debian's (apt's Origin) – down = 'up to date' (#227), or a dead third-party source beside it = never checked" \
+      "auo mirrordown; [ \$? -eq 1 ] && grep -q 'not reached this time: http://mirror.example.net/debian bookworm' $ew/log.mirrordown && auo thirdmirror && grep -q 'not a Debian' $ew/log.thirdmirror"
 check "helper: apt itself failing (lock) counts as usable package lists" "auo lock; [ \$? -eq 2 ]"
 # apt_get_update: usable lists -> 0; the time stamp (no new check for 30 minutes) only when everything came
 mkdir -p "$ew/bin"; printf '#!/bin/sh\nexit 0\n' > "$ew/bin/sleep"; chmod 0755 "$ew/bin/sleep"
-agu() { M=$1 PATH="$ew/bin:$PATH" sh -c ". $ew/fn.sh; apt_wait() { :; }; SOS_SOURCE=$ew/src APT_GET=$ew/apt-get APT_STAMP=$ew/stamp.$1
+agu() { M=$1 PATH="$ew/bin:$PATH" sh -c ". $ew/fn.sh; apt_wait() { :; }; SOS_SOURCE=$ew/src APT_GET=$ew/apt-get APT_CACHE=$ew/apt-cache APT_STAMP=$ew/stamp.$1
         apt_get_update; rc=\$?; echo \"\$rc \$APT_FRESH\"" 2>/dev/null; }
 check "helper: a removed suite stops the update or leaves no time stamp (#226)" "[ \"\$(agu gone)\" = '0 1' ] && [ -e $ew/stamp.gone ]"
+check "helper: a dead third-party source leaves no time stamp (two apt-get update at every opening)" "[ \"\$(agu third)\" = '0 1' ] && [ -e $ew/stamp.third ]"
 check "helper: time stamp without network – no new check for 30 minutes (#227)" "[ \"\$(agu offline)\" = '0 0' ] && [ ! -e $ew/stamp.offline ]"
 check "helper: --refresh reports success although not every source was reached (#227)" \
       "sed -n '/^if \[ \"\$refresh\" -eq 1 \]; then/,/^fi/p' /usr/local/sbin/simpleos-system-setup | grep -q '\"\$APT_FRESH\" = 1 ] || '"

@@ -146,6 +146,12 @@ apt_get_update() {
 #       wait for Simple OS
 #     - a source that fails for good: before, one removed suite stopped every update for good – Debian's security
 #       updates and the Simple OS package that could repair it too (#226)
+#     - a source that is neither Debian's nor ours and was not reached, while a Debian source answered: a
+#       third-party repository whose server is gone or whose key expired fails like that on every check – it must
+#       not turn every check into "could not be checked – are you connected to the internet?" for good (review
+#       2026-12-18). Debian's = host *.debian.org, or apt's lists name Debian as its origin (a mirror somebody put
+#       into sources.list: when IT is not reached, that is "not checked", #227). Without an answer from a Debian
+#       source every failed source counts (offline).
 # 1 = usable but not fresh: a source was not reached this time (offline, DNS, captive portal, only the security
 #     mirror). apt exits 0 then and only warns – that was "Your system is up to date" without a check (#227)
 # 2 = not usable: apt failed and no source answered (lock, a broken sources file)
@@ -156,9 +162,17 @@ apt_update_once() {
     _rc=$?
     [ -n "$_out" ] && printf '%s\n' "$_out" >&2
     _sos=$(sed -n 's/^URIs: *//p' "$SOS_SOURCE" 2>/dev/null | head -n 1)
-    # One line per failed source: OURS|GONE|FAILED <URI SUITE or URL>, and REACHED if any source answered.
+    # URIs whose lists (the old ones stay when a download fails) say "Origin: Debian" – only looked up when a source failed
+    _deb=
+    if printf '%s\n' "$_out" | grep -q '^Err:\|^[WE]: '; then
+        _deb=$(LC_ALL=C ${APT_CACHE:-apt-cache} policy 2>/dev/null | awk '
+            $1 ~ /^-?[0-9]+$/ && $2 ~ /:\/\// { u = $2; sub(/\/+$/, "", u); next }
+            $1 == "release" && /[ ,]o=Debian( Backports)?(,|$)/ && u != "" { print u }' | sort -u)
+    fi
+    # One line per failed source: OURS|GONE|OTHER|FAILED <URI SUITE or URL>, and REACHED if any source answered.
     # A source's key is the start of every URL apt fetches from it: URI/dists/SUITE/ (flat sources: URI/./)
-    _res=$(printf '%s\n' "$_out" | awk -v sos="${_sos%/}" '
+    _res=$(printf '%s\n' "$_out" | SOS_DEB=$_deb awk -v sos="${_sos%/}" '
+        BEGIN { nd = split(ENVIRON["SOS_DEB"], dl, "\n"); for (i = 1; i <= nd; i++) if (dl[i] != "") isdeb[dl[i]] = 1 }
         function key(uri, suite) {
             sub(/\/+$/, "", uri)
             if (suite ~ /\/$/) return uri "/" suite
@@ -166,12 +180,16 @@ apt_update_once() {
             return uri "/dists/" suite "/"
         }
         function add(k, name) { if (!(k in seen)) { seen[k] = 1; ks[++n] = k; nm[k] = name } }
-        /^(Hit|Get):/ { reached = 1; next }
-        /^Err:/ { add(key($2, $3), $2 " " $3); next }
+        function debian(uri,   b) {
+            b = uri; sub(/\/+$/, "", b)
+            return (b in isdeb) || uri ~ /^[a-z+]+:\/\/([^\/@]*@)?([a-z0-9.-]+\.)?debian\.org(:[0-9]+)?(\/|$)/
+        }
+        /^(Hit|Get):/ { reached = 1; if (debian($2)) dreached = 1; next }
+        /^Err:/ { add(key($2, $3), $2 " " $3); if (debian($2)) isd[key($2, $3)] = 1; next }
         /^[WE]: Failed to fetch / { url[++u] = $5; next }
         /^E: (The r|R)epository \047/ {
             split($0, q, "\047"); split(q[2], f, " ")
-            k = key(f[1], f[2]); gone[k] = 1; add(k, f[1] " " f[2]); next
+            k = key(f[1], f[2]); gone[k] = 1; add(k, f[1] " " f[2]); if (debian(f[1])) isd[k] = 1; next
         }
         END {
             for (i = 1; i <= u; i++) {
@@ -183,6 +201,7 @@ apt_update_once() {
                 k = ks[j]
                 if (sos != "" && index(k, sos "/") == 1) print "OURS " nm[k]
                 else if (k in gone) print "GONE " nm[k]
+                else if (dreached && !(k in isd) && !debian(k)) print "OTHER " nm[k]
                 else print "FAILED " nm[k]
             }
             if (reached) print "REACHED"
@@ -190,11 +209,12 @@ apt_update_once() {
     printf '%s\n' "$_res" | sed -n \
         -e 's/^OURS \(.*\)/Simple OS updates could not be checked (\1) – Debian updates go on/p' \
         -e 's/^GONE \(.*\)/package source skipped, it fails for good: \1 – the other updates go on/p' \
+        -e 's/^OTHER \(.*\)/package source not reached: \1 – not a Debian or Simple OS source, the other updates go on/p' \
         -e 's/^FAILED \(.*\)/package source not reached this time: \1/p' >&2
     if [ "$_rc" -ne 0 ] && ! printf '%s\n' "$_res" | grep -qx REACHED; then return 2; fi
     printf '%s\n' "$_res" | grep -q '^FAILED ' && return 1
     # apt failed for a reason not tied to a source: the lists may be fine, but not "checked"
-    [ "$_rc" -eq 0 ] || printf '%s\n' "$_res" | grep -q '^\(OURS\|GONE\) ' || return 1
+    [ "$_rc" -eq 0 ] || printf '%s\n' "$_res" | grep -q '^\(OURS\|GONE\|OTHER\) ' || return 1
     return 0
 }
 # Restart needed? stdin = package names that were just updated/installed. Debian creates /run/reboot-required
