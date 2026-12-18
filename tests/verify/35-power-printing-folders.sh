@@ -199,7 +199,8 @@ pwr pc XDG_VTNR=7 SIMPLEOS_TTY_ACTIVE=$wt/tty-active XDG_RUNTIME_DIR=$wt/rt -- -
 check "simpleos-power --lock-now: an old lock (unlocked since) blocks a new one" 'grep -qx "dm-tool lock" $S/power'
 # #234: a failed dm-tool lock must not leave the marker – the next request (xss-lock, sleep hook) would skip its lock
 rm -f "$wt/rt/simpleos-lock"
-pwr pc XDG_VTNR=7 SIMPLEOS_TTY_ACTIVE=$wt/tty-active XDG_RUNTIME_DIR=$wt/rt DMTOOL_RC=1 -- --lock-now; echo "rc=$?" > "$wt/rt.rc"
+rc=0; pwr pc XDG_VTNR=7 SIMPLEOS_TTY_ACTIVE=$wt/tty-active XDG_RUNTIME_DIR=$wt/rt DMTOOL_RC=1 -- --lock-now || rc=$?
+echo "rc=$rc" > "$wt/rt.rc"   # with || – a plain failing call would end the hook (set -e)
 check "simpleos-power --lock-now: a failed lock reported as done / its marker kept (#234)" \
       'grep -qx "dm-tool lock" $S/power && ! grep -qx "rc=0" $wt/rt.rc && [ ! -e $wt/rt/simpleos-lock ]'
 rm -f "$wt/rt.rc"
