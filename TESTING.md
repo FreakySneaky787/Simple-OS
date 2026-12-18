@@ -307,3 +307,28 @@ Before publishing (Sunday 2026-11-15), with the new ISO (built 2026-11-11 from f
       sysrq 176, `50-simpleos-no-session-switch.rules` there, `Seat.SwitchTo` as the user "Access denied", migration
       140-lock-sysrq done, `dpkg --audit` clean, 0 failed units. VM 2026-12-17 evening.
 - [ ] **ThinkPad E16:** lid closed and opened (real sleep) → locked once, the password unlocks (#96 not back).
+
+## 12. What changed in 1.2.3 (cleanup release)
+
+Release ISO 61fd3b05 (built 2026-12-18 from b5c8ce7, verify hook OK, `dirty=0`, `channel=on`); qemu-test BIOS + UEFI
+PASS (desktop "Simple OS 1.2.3" after 7/8 s). VM tests on an overlay of the 1.2.2 system (German, alex + sam), 2026-12-18:
+- [x] **Update 1.2.2 → 1.2.2.1 → 1.2.3:** 1.2.2.1 from GitHub ("latest"), restart, then the local repo of this build:
+      Software Updates "2 Updates verfügbar: Simple OS 1.2.3, rofi" → Install now → password → "Simple OS 1.2.3 ist
+      installiert. Melde dich ab und wieder an …"; simpleos 1.2.3+20261218155416, rofi +simpleos2, `dpkg --audit`
+      clean; after a restart 0 failed units, the edition log updated `~/.config/openbox/autostart`.
+- [x] **Sleep lock is tried again** (#247), fake suspend (systemd-suspend runs the sleep hooks pre/5 s/post), counted in
+      lightdm.log: with xss-lock (default) one lock, one greeter, no marker; xss-lock stopped and LightDM refusing the
+      first Lock (busctl wrapper) → asked again, locked once; refusing every Lock before sleep → "sleeping anyway,
+      locking again after waking up", marker `refused`, locked right after waking (lock screen on screen).
+- [x] **Software Updates and broken sources** (#226, #227): an extra `buster-backports` source → "package source
+      skipped, it fails for good", "Dein System ist aktuell", `--upgrade` exit 0; network cut → "Updates konnten gerade
+      nicht geprüft werden – bist du mit dem Internet verbunden?", no time stamp; network back → checks at once.
+- [x] **Software Updates result** (#218): a pending update (tzdata) → password cancelled → "Kein Passwort eingegeben –
+      nichts wurde geändert."; installed → "Dein System ist aktuell." (as before the split).
+- [x] **Users → Change…** (#242): Sam's full name changed and saved (password asked, `/etc/passwd` and the list show
+      it); account type Standard → Administrator puts sam into `sudo`.
+- [x] **SOS Bridge** (#208, #190): `--status`, `--decide` (kernel → not-windows, .exe → open); an .exe double-click →
+      "test.exe wird gestartet …", started in Bottles.
+- [x] **Apps launcher** (#192): "Dateien" finds Thunar-Dateiverwaltung; Enter on text without a match opens the search
+      with that text (no "Failed to execute").
+- [ ] **ThinkPad E16:** lid closed and opened (real sleep) → locked once, the password unlocks (#96, #247).
