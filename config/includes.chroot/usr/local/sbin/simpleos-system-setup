@@ -114,37 +114,88 @@ apt_wait() {
         sleep 2
     done
 }
-# apt-get update after apt_wait; if it fails (lock, a short network dropout), a second attempt after 5 s
-# Success -> time stamp $APT_STAMP (simpleos-update only checks again when opening if it is older than 30 minutes)
+# apt-get update after apt_wait; if not everything came (lock, a short network dropout), a second attempt after 5 s.
+# 0 = the package lists can be used (also when some sources failed, see apt_update_once), 1 = not.
+# APT_FRESH=1 only when every source that counts was really downloaded – only then the time stamp $APT_STAMP
+# (simpleos-update only checks again when opening if it is older than 30 minutes) and "up to date" (#227)
 APT_STAMP=/var/lib/simpleos/apt-refreshed
+APT_FRESH=0
 apt_get_update() {
+    APT_FRESH=0
     apt_wait
-    if ! apt_update_once; then
+    apt_update_once; _aur=$?
+    if [ "$_aur" -ne 0 ]; then
         sleep 5
         apt_wait
-        apt_update_once || return 1
+        apt_update_once; _aur=$?
     fi
+    [ "$_aur" -le 1 ] || return 1
+    [ "$_aur" -eq 0 ] || return 0
+    APT_FRESH=1
     [ -n "${APT_STAMP:-}" ] && mkdir -p "${APT_STAMP%/*}" 2>/dev/null && : > "$APT_STAMP" 2>/dev/null
     return 0
 }
-# One "apt-get update". If only the Simple OS source failed (GitHub not reachable, before the first release) it still
-# counts as success: Debian's lists are fresh, and Debian's (security) updates must never wait for Simple OS.
+# One "apt-get update", judged source by source from apt's English lines (#226, #227):
+#   Hit:/Get: URI SUITE …                    a source answered
+#   Err:N URI SUITE …                        a source failed this time
+#   E: The repository 'URI SUITE Release' …  a source that fails for good: its suite was removed from the server (one
+#                                            day bookworm-backports, like buster-backports), it is no longer signed …
+#   W:/E: Failed to fetch URL                a file that did not come (network, DNS, a mirror being synced)
+# 0 = fresh. Two kinds of failure do not count, they are named in the log and the others go on:
+#     - the Simple OS source (GitHub not reachable, before the first release): Debian's (security) updates must never
+#       wait for Simple OS
+#     - a source that fails for good: before, one removed suite stopped every update for good – Debian's security
+#       updates and the Simple OS package that could repair it too (#226)
+# 1 = usable but not fresh: a source was not reached this time (offline, DNS, captive portal, only the security
+#     mirror). apt exits 0 then and only warns – that was "Your system is up to date" without a check (#227)
+# 2 = not usable: apt failed and no source answered (lock, a broken sources file)
+# In English like aptget(): the lines above have another text in German (and no URI).
 SOS_SOURCE=/etc/apt/sources.list.d/simpleos.sources
 apt_update_once() {
-    # in English like aptget(): the test below needs apt's English summary line – in German it has another text and
-    # no URI, so a failure of only the Simple OS source stopped the Debian (security) updates too
     _out=$(LANGUAGE= LC_ALL=C.UTF-8 ${APT_GET:-apt-get} -o DPkg::Lock::Timeout=300 update 2>&1)
     _rc=$?
     [ -n "$_out" ] && printf '%s\n' "$_out" >&2
-    [ "$_rc" -eq 0 ] && return 0
-    _uri=$(sed -n 's/^URIs: *//p' "$SOS_SOURCE" 2>/dev/null | head -n 1)
-    _uri=${_uri%/}
-    _err=$(printf '%s\n' "$_out" | grep '^E: ' | grep -v 'Some index files failed to download')
-    if [ -n "$_uri" ] && [ -n "$_err" ] && ! printf '%s\n' "$_err" | grep -qvF "$_uri"; then
-        echo "Simple OS updates could not be checked ($_uri) – Debian updates go on" >&2
-        return 0
-    fi
-    return "$_rc"
+    _sos=$(sed -n 's/^URIs: *//p' "$SOS_SOURCE" 2>/dev/null | head -n 1)
+    # One line per failed source: OURS|GONE|FAILED <URI SUITE or URL>, and REACHED if any source answered.
+    # A source's key is the start of every URL apt fetches from it: URI/dists/SUITE/ (flat sources: URI/./)
+    _res=$(printf '%s\n' "$_out" | awk -v sos="${_sos%/}" '
+        function key(uri, suite) {
+            sub(/\/+$/, "", uri)
+            if (suite ~ /\/$/) return uri "/" suite
+            sub(/\/.*/, "", suite)
+            return uri "/dists/" suite "/"
+        }
+        function add(k, name) { if (!(k in seen)) { seen[k] = 1; ks[++n] = k; nm[k] = name } }
+        /^(Hit|Get):/ { reached = 1; next }
+        /^Err:/ { add(key($2, $3), $2 " " $3); next }
+        /^[WE]: Failed to fetch / { url[++u] = $5; next }
+        /^E: (The r|R)epository \047/ {
+            split($0, q, "\047"); split(q[2], f, " ")
+            k = key(f[1], f[2]); gone[k] = 1; add(k, f[1] " " f[2]); next
+        }
+        END {
+            for (i = 1; i <= u; i++) {
+                m = 0
+                for (j = 1; j <= n; j++) if (index(url[i], ks[j]) == 1) m = 1
+                if (!m) add(url[i], url[i])
+            }
+            for (j = 1; j <= n; j++) {
+                k = ks[j]
+                if (sos != "" && index(k, sos "/") == 1) print "OURS " nm[k]
+                else if (k in gone) print "GONE " nm[k]
+                else print "FAILED " nm[k]
+            }
+            if (reached) print "REACHED"
+        }')
+    printf '%s\n' "$_res" | sed -n \
+        -e 's/^OURS \(.*\)/Simple OS updates could not be checked (\1) – Debian updates go on/p' \
+        -e 's/^GONE \(.*\)/package source skipped, it fails for good: \1 – the other updates go on/p' \
+        -e 's/^FAILED \(.*\)/package source not reached this time: \1/p' >&2
+    if [ "$_rc" -ne 0 ] && ! printf '%s\n' "$_res" | grep -qx REACHED; then return 2; fi
+    printf '%s\n' "$_res" | grep -q '^FAILED ' && return 1
+    # apt failed for a reason not tied to a source: the lists may be fine, but not "checked"
+    [ "$_rc" -eq 0 ] || printf '%s\n' "$_res" | grep -q '^\(OURS\|GONE\) ' || return 1
+    return 0
 }
 # Restart needed? stdin = package names that were just updated/installed. Debian creates /run/reboot-required
 # only for dbus itself (unattended-upgrades is missing) – without this marker simpleos-update reported "up to date"
@@ -519,6 +570,9 @@ if [ "$refresh" -eq 1 ]; then
     step "$(_t 'Checking for updates')"
     apt_get_update || { fail "$(_t 'package lists could not be downloaded')"; exit 1; }
     fw_refresh
+    # A source was not reached this time (#227): no "up to date" from this check – simpleos-update says it could not
+    # check and checks again the next time it opens (no time stamp). The lists that came are used all the same.
+    [ "$APT_FRESH" = 1 ] || { echo "ERROR: not every package source could be reached – updates not fully checked" >&2; exit 1; }
     exit 0
 fi
 

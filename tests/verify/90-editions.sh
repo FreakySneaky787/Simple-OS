@@ -54,6 +54,74 @@ check "helper: a failing Simple OS source blocks Debian's updates" \
       "M=sos sh -c '. $ew/fn.sh; SOS_SOURCE=$ew/src APT_GET=$ew/apt-get apt_update_once' 2>/dev/null"
 check "helper: a Debian error is ignored together with the Simple OS source" \
       "! M=deb sh -c '. $ew/fn.sh; SOS_SOURCE=$ew/src APT_GET=$ew/apt-get apt_update_once' 2>/dev/null"
+# Each source on its own (#226, #227) – the lines are apt 2.6's own (bookworm, 2026-12-18): a source that is gone for
+# good (removed suite, one day bookworm-backports) is named and skipped, the other updates go on; a source that was
+# not reached this time (offline, DNS) is no "up to date" (apt exits 0 then); apt itself failing stops
+cat > "$ew/apt-get" <<'MOCK'
+#!/bin/sh
+case "$M" in
+gone) cat <<'OUT'
+Get:1 http://deb.debian.org/debian bookworm InRelease [151 kB]
+Ign:4 http://deb.debian.org/debian bookworm-backports InRelease
+Err:5 http://deb.debian.org/debian bookworm-backports Release
+  404  Not Found [IP: 146.75.118.132 80]
+Get:6 http://deb.debian.org/debian bookworm/main amd64 Packages [8790 kB]
+Reading package lists...
+E: The repository 'http://deb.debian.org/debian bookworm-backports Release' does not have a Release file.
+OUT
+    exit 100 ;;
+offline) cat <<'OUT'
+Ign:1 http://deb.debian.org/debian bookworm InRelease
+Err:1 http://deb.debian.org/debian bookworm InRelease
+  Temporary failure resolving 'deb.debian.org'
+Err:3 http://deb.debian.org/debian-security bookworm-security InRelease
+  Temporary failure resolving 'deb.debian.org'
+Reading package lists...
+W: Failed to fetch http://deb.debian.org/debian/dists/bookworm/InRelease  Temporary failure resolving 'deb.debian.org'
+W: Failed to fetch http://deb.debian.org/debian-security/dists/bookworm-security/InRelease  Temporary failure resolving 'deb.debian.org'
+W: Some index files failed to download. They have been ignored, or old ones used instead.
+OUT
+    exit 0 ;;
+security) cat <<'OUT'
+Get:1 http://deb.debian.org/debian bookworm InRelease [151 kB]
+Err:3 http://deb.debian.org/debian-security bookworm-security InRelease
+  Could not connect to deb.debian.org:80 (151.101.2.132), connection timed out
+Reading package lists...
+W: Failed to fetch http://deb.debian.org/debian-security/dists/bookworm-security/InRelease  Could not connect to deb.debian.org:80 (151.101.2.132), connection timed out
+W: Some index files failed to download. They have been ignored, or old ones used instead.
+OUT
+    exit 0 ;;
+github) cat <<'OUT'
+Ign:1 https://github.com/x/y/releases/latest/download ./ InRelease
+Get:2 http://deb.debian.org/debian bookworm InRelease [151 kB]
+Err:1 https://github.com/x/y/releases/latest/download ./ InRelease
+  Could not resolve 'github.com'
+Reading package lists...
+W: Failed to fetch https://github.com/x/y/releases/latest/download/./InRelease  Could not resolve 'github.com'
+W: Some index files failed to download. They have been ignored, or old ones used instead.
+OUT
+    exit 0 ;;
+lock) echo "E: Could not get lock /var/lib/apt/lists/lock. It is held by process 4711 (apt-get)"
+    exit 100 ;;
+esac
+MOCK
+chmod 0755 "$ew/apt-get"
+auo() { M=$1 sh -c ". $ew/fn.sh; SOS_SOURCE=$ew/src APT_GET=$ew/apt-get apt_update_once" 2>"$ew/log.$1"; }
+check "helper: a removed Debian suite stops every update, also the Simple OS fix (#226)" \
+      "auo gone && grep -q 'bookworm-backports' $ew/log.gone"
+check "helper: no network counts as checked – 'Your system is up to date' without a check (#227)" \
+      "auo offline; [ \$? -eq 1 ]"
+check "helper: a security mirror that was not reached counts as checked (#227)" "auo security; [ \$? -eq 1 ]"
+check "helper: GitHub not reached this time stops the Debian updates" "auo github"
+check "helper: apt itself failing (lock) counts as usable package lists" "auo lock; [ \$? -eq 2 ]"
+# apt_get_update: usable lists -> 0; the time stamp (no new check for 30 minutes) only when everything came
+mkdir -p "$ew/bin"; printf '#!/bin/sh\nexit 0\n' > "$ew/bin/sleep"; chmod 0755 "$ew/bin/sleep"
+agu() { M=$1 PATH="$ew/bin:$PATH" sh -c ". $ew/fn.sh; apt_wait() { :; }; SOS_SOURCE=$ew/src APT_GET=$ew/apt-get APT_STAMP=$ew/stamp.$1
+        apt_get_update; rc=\$?; echo \"\$rc \$APT_FRESH\"" 2>/dev/null; }
+check "helper: a removed suite stops the update or leaves no time stamp (#226)" "[ \"\$(agu gone)\" = '0 1' ] && [ -e $ew/stamp.gone ]"
+check "helper: time stamp without network – no new check for 30 minutes (#227)" "[ \"\$(agu offline)\" = '0 0' ] && [ ! -e $ew/stamp.offline ]"
+check "helper: --refresh reports success although not every source was reached (#227)" \
+      "sed -n '/^if \[ \"\$refresh\" -eq 1 \]; then/,/^fi/p' /usr/local/sbin/simpleos-system-setup | grep -q '\"\$APT_FRESH\" = 1 ] || '"
 rm -rf "${ew:?}"
 # Edition tool: unchanged files follow the edition, changed/deleted ones stay, new ones come, migrations run once
 et=$(mktemp -d)
