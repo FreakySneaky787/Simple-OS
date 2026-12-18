@@ -301,4 +301,9 @@ Before publishing (Sunday 2026-11-15), with the new ISO (built 2026-11-11 from f
       hook as root leaves the symlink target alone (marker 0600 owned by the user), a FIFO marker does not hold up
       sleeping, the second hook run within 4 s sees "already locked"; after a restart 0 failed units, What's New
       lists 1.2.3, then 1.2.2.1, then 1.2.2. VM 2026-12-17.
+- [x] **After the release: update 1.2.2 → 1.2.2.1 from GitHub** (the published release, not the local repo), fresh
+      overlay on the 1.2.2 system (German): Software Updates offers "15 updates: Simple OS 1.2.2.1, login, bluez,
+      passwd …" → Install now → password → simpleos 1.2.2.1+20261217172708, sleep hook with `as_owner`/`setpriv`,
+      sysrq 176, `50-simpleos-no-session-switch.rules` there, `Seat.SwitchTo` as the user "Access denied", migration
+      140-lock-sysrq done, `dpkg --audit` clean, 0 failed units. VM 2026-12-17 evening.
 - [ ] **ThinkPad E16:** lid closed and opened (real sleep) → locked once, the password unlocks (#96 not back).
