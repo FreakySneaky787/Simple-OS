@@ -378,6 +378,19 @@ def open_in_bottles_window(path):
         return False
 
 
+def respawn(flag, path):
+    """This tool again as its own detached process: "--run", "--start" or "--setup-failed" with the file. OSError goes
+    to the caller (it decides what happens then)."""
+    subprocess.Popen([sys.executable, os.path.abspath(__file__), flag, path], start_new_session=True,
+                     stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+
+def notify_starting(program):
+    """ "Starting {program} …" – a Windows program takes a few seconds to show its window"""
+    notify(_("Starting {program} …").format(program=program), _("Windows programs take a few seconds to open."),
+           "SOS Bridge", APP, expire_ms=8000)
+
+
 def open_in_bottles(path):
     """Start the program in the bottle "Windows" (created the first time); detached, output in the log"""
     path = str(Path(path).resolve())
@@ -388,16 +401,13 @@ def open_in_bottles(path):
         # not Bottles' bottle picker (#151): it confused people and never fixed anything
         log("the bottle could not be created – the window 'could not be set up' opens")
         try:
-            subprocess.Popen([sys.executable, os.path.abspath(__file__), "--setup-failed", path], start_new_session=True,
-                             stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            respawn("--setup-failed", path)
         except OSError as err:
             log(f"--setup-failed: {err}")
         return False
-    notify(_("Starting {program} …").format(program=os.path.basename(path)),
-           _("Windows programs take a few seconds to open."), "SOS Bridge", APP, expire_ms=8000)
+    notify_starting(os.path.basename(path))
     try:
-        subprocess.Popen([sys.executable, os.path.abspath(__file__), "--run", path], start_new_session=True,
-                         stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        respawn("--run", path)
         return True
     except OSError as err:
         log(f"--run: {err}")
@@ -623,8 +633,7 @@ def start_shortcut(lnk):
                "SOS Bridge", "dialog-warning")
         return 1
     program = Path(lnk).stem
-    notify(_("Starting {program} …").format(program=program), _("Windows programs take a few seconds to open."),
-           "SOS Bridge", APP, expire_ms=8000)
+    notify_starting(program)
     command = bottles_cli("shell", "-b", BOTTLE, "-i", "start /unix " + shlex.quote(lnk))
     before = program_pids()
     # a program that is already open may only come to the front (no new process): then no second try. Only THIS
@@ -756,8 +765,7 @@ def ask(path, start=False):
             GLib.idle_add(dialog.hide)
             sync_menu()
             if start:
-                subprocess.Popen([sys.executable, os.path.abspath(__file__), "--start", path], start_new_session=True,
-                                 stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                respawn("--start", path)
                 GLib.idle_add(finished, True, "", True)
                 return
             GLib.idle_add(finished, True, "", open_in_bottles(path))
@@ -864,28 +872,28 @@ def native_window(path, what):
     return 2 if response == 2 else 0
 
 
+def print_status():
+    print("bottles: " + ("installed" if bottles_installed() else "missing"))
+
+
+def run_program(path):
+    """--run: the program in the bottle; waits for Wine to end, then updates the menu entries"""
+    run_and_watch(bottles_cli("run", "-b", BOTTLE, "-e", path, extra=(f"--filesystem={sandbox_access(path)}",)),
+                  cwd=os.path.dirname(path) or None)
+
+
 def main(argv):
-    if len(argv) > 1 and argv[1] == "--help-page":
-        open_help()
+    # The options (docstring). Those of the first table return 0; an option of the second one without its file is
+    # taken as a file name below, as before.
+    without_file = {"--help-page": open_help, "--status": print_status, "--sync-menu": sync_menu}
+    with_file = {"--decide": lambda path: print(decide(path)), "--start": start_shortcut,
+                 "--setup-failed": setup_failed, "--run": run_program}
+    if len(argv) > 1 and argv[1] in without_file:
+        without_file[argv[1]]()
         return 0
-    if len(argv) > 1 and argv[1] == "--status":
-        print("bottles: " + ("installed" if bottles_installed() else "missing"))
-        return 0
-    if len(argv) > 2 and argv[1] == "--decide":
-        print(decide(argv[2]))
-        return 0
-    if len(argv) > 1 and argv[1] == "--sync-menu":
-        sync_menu()
-        return 0
-    if len(argv) > 2 and argv[1] == "--start":
-        return start_shortcut(argv[2])
-    if len(argv) > 2 and argv[1] == "--setup-failed":
-        return setup_failed(argv[2])
-    if len(argv) > 2 and argv[1] == "--run":
-        path = argv[2]
-        run_and_watch(bottles_cli("run", "-b", BOTTLE, "-e", path, extra=(f"--filesystem={sandbox_access(path)}",)),
-                      cwd=os.path.dirname(path) or None)
-        return 0
+    if len(argv) > 2 and argv[1] in with_file:
+        rc = with_file[argv[1]](argv[2])
+        return 0 if rc is None else rc
     anyway = "--anyway" in argv[1:]
     args = [a for a in argv[1:] if not a.startswith("--")]
     if not args:

@@ -179,6 +179,15 @@ lists_fresh() {
     return 1
 }
 
+# Updates left alone because they would remove other software ($1 = how many) – never skipped silently
+notify_held() {
+    if [ "$1" -eq 1 ]; then
+        sos_notify "$(_t '1 update could not be installed automatically: it would remove other software. Details: ~/.cache/simpleos-update.log')" critical
+    else
+        sos_notify "$(printf "$(_t '%s updates could not be installed automatically: they would remove other software. Details: ~/.cache/simpleos-update.log')" "$1")" critical
+    fi
+}
+
 install_updates() {
     if [ ! -x "$HELPER" ] || ! command -v pkexec >/dev/null; then
         sos_notify "$(_t 'Updates cannot be installed on this system (update helper missing).')" critical
@@ -207,87 +216,91 @@ install_updates() {
     [ "$err" != /dev/null ] && rm -f "$err"
     sos_log "helper exit $rc"
     case "$rc" in
-        0)  fwnote=
-            case "$log" in
-                *"FIRMWARE: needs-power"*)
-                    fwnote=$(_t 'A firmware update (BIOS) is waiting: plug in the charger, then open Software Updates again.') ;;
-                *"FIRMWARE: failed"*)
-                    fwnote=$(_t 'The firmware update could not be installed. Details: ~/.cache/simpleos-update.log') ;;
-            esac
-            [ -n "$fwnote" ] && sos_notify "$fwnote" critical
-            # Apps from the Software Store (Flatpak) failed: the system updates are installed all the same – say it,
-            # then go on (restart offer, new edition). Before, the whole update counted as failed.
-            appnote=
-            if printf '%s\n' "$log" | grep -qx 'APPS: failed'; then
-                appnote=1
-                sos_notify "$(_t 'Some apps from the Software Store could not be updated. Try again later from Menu → Tools → Software Updates. Details: ~/.cache/simpleos-update.log')" critical
-            fi
-            # Updates that would only work by removing other software – never skip them silently
-            held=$(printf '%s\n' "$log" | sed -n 's/^HELD: *\([0-9][0-9]*\)$/\1/p' | head -n 1)
-            if [ -n "$held" ]; then
-                if [ "$held" -eq 1 ]; then
-                    sos_notify "$(_t '1 update could not be installed automatically: it would remove other software. Details: ~/.cache/simpleos-update.log')" critical
-                else
-                    sos_notify "$(printf "$(_t '%s updates could not be installed automatically: they would remove other software. Details: ~/.cache/simpleos-update.log')" "$held")" critical
-                fi
-            fi
-            restart=$(_t 'Your computer needs a restart to finish the update. Restart when it suits you.')
-            [ -n "$edition" ] && restart=$(printf "$(_t 'Simple OS %s is installed. Your computer needs a restart to finish the update. Restart when it suits you.')" "$edition")
-            if printf '%s\n' "$log" | grep -qx 'FIRMWARE: installed'; then
-                restart=$(_t 'Your computer needs a restart to finish the update. Firmware is installed during the restart – keep the charger plugged in.')
-                # Remember the devices: if they are still pending after the restart, applying them did not work
-                [ -n "$fw_before" ] && mkdir -p "${FW_MARK%/*}" 2>/dev/null &&
-                    printf '%s\n' "$fw_before" > "$FW_MARK" 2>/dev/null
-            fi
-            if [ -e "$REBOOT_FLAG" ]; then
-                offer_restart "$restart"
-            elif [ -n "$edition" ]; then
-                sos_notify "$(printf "$(_t 'Simple OS %s is installed. Sign out and back in to see everything that is new.')" "$edition")"
-            elif [ -n "$fwnote$held$appnote" ]; then
-                :
-            elif printf '%s\n' "$log" | grep -qx 'UPTODATE: 1'; then
-                sos_notify "$(_t 'Your system is up to date – there was nothing to install.')"
-            else
-                sos_notify "$(_t 'Your system is up to date.')"
-            fi ;;
+        0) report_success ;;
         126|127) sos_notify "$(_t 'No password entered – nothing was changed.')" ;;
-        *)  # the cause instead of always "internet": space, network, otherwise the log. The keywords: the one list
-            # of all tools (simpleos/failure.py, #204)
-            case "$log" in
-                *"NOSPACE: "*) why=nospace ;;
-                *) why=$(printf '%s\n' "$log" | /usr/local/lib/simpleos/progress-filter --reason 2>/dev/null) ;;
-            esac
-            case "$why" in
-                nospace)   # checked before installing (#91): "NOSPACE: <path> <needed MB> <free MB>"
-                    # shellcheck disable=SC2046
-                    set -- $(printf '%s\n' "$log" | sed -n 's/^NOSPACE: //p' | head -n 1)
-                    if [ "${1:-}" = /boot ]; then
-                        text=$(printf "$(_t 'Not enough free disk space for the updates on the boot partition: about %s MB are needed, %s MB are free. Nothing was changed. Free up space with the Storage Cleaner, then try again.')" "${2:-?}" "${3:-?}")
-                    else
-                        text=$(printf "$(_t 'Not enough free disk space for the updates: about %s MB are needed, %s MB are free. Nothing was changed. Free up space with the Storage Cleaner, then try again.')" "${2:-?}" "${3:-?}")
-                    fi
-                    if sos_ask "$SOS_TITLE" "$text" "$(_t 'Open Storage Cleaner')"; then
-                        command -v simpleos-cleaner >/dev/null && simpleos-cleaner >/dev/null 2>&1 &
-                    fi ;;
-                space)
-                    sos_notify "$(_t 'Some updates could not be installed: not enough free disk space. Free up space with the Storage Cleaner and try again.')" critical ;;
-                network)
-                    sos_notify "$(_t 'Some updates could not be installed: no internet connection. Check your network and try again from Menu → Tools → Software Updates.')" critical ;;
-                lock)
-                    sos_notify "$(_t 'Some updates could not be installed: another installation was still running. Try again in a few minutes.')" critical ;;
-                *)  # send the first apt/dpkg error line along instead of only pointing to the log; if a restart is
-                    # pending (new kernel), often only a restart helps
-                    reason=$(printf '%s\n' "$log" | sed -n 's/^E: //p; s/^dpkg: error[^:]*: //p; s/^error: //p' | head -n 1 | cut -c1-140)
-                    reason=$(sos_esc "$reason")
-                    hint=
-                    [ -e "$REBOOT_FLAG" ] && hint=" $(_t 'Restart your computer first, then try again.')"
-                    if [ -n "$reason" ]; then
-                        msg=$(printf "$(_t 'Some updates could not be installed: %s.')" "$reason")
-                    else
-                        msg=$(_t 'Some updates could not be installed.')
-                    fi
-                    sos_notify "$msg$hint $(_t 'Details: ~/.cache/simpleos-update.log')" critical ;;
-            esac ;;
+        *) report_failure ;;
+    esac
+}
+
+# The helper went through (exit 0): firmware, apps, held updates, then a restart offer or "up to date". Uses $log,
+# $edition and $fw_before of install_updates.
+report_success() {
+    fwnote=
+    case "$log" in
+        *"FIRMWARE: needs-power"*)
+            fwnote=$(_t 'A firmware update (BIOS) is waiting: plug in the charger, then open Software Updates again.') ;;
+        *"FIRMWARE: failed"*)
+            fwnote=$(_t 'The firmware update could not be installed. Details: ~/.cache/simpleos-update.log') ;;
+    esac
+    [ -n "$fwnote" ] && sos_notify "$fwnote" critical
+    # Apps from the Software Store (Flatpak) failed: the system updates are installed all the same – say it,
+    # then go on (restart offer, new edition). Before, the whole update counted as failed.
+    appnote=
+    if printf '%s\n' "$log" | grep -qx 'APPS: failed'; then
+        appnote=1
+        sos_notify "$(_t 'Some apps from the Software Store could not be updated. Try again later from Menu → Tools → Software Updates. Details: ~/.cache/simpleos-update.log')" critical
+    fi
+    # Updates that would only work by removing other software – never skip them silently
+    held=$(printf '%s\n' "$log" | sed -n 's/^HELD: *\([0-9][0-9]*\)$/\1/p' | head -n 1)
+    [ -n "$held" ] && notify_held "$held"
+    restart=$(_t 'Your computer needs a restart to finish the update. Restart when it suits you.')
+    [ -n "$edition" ] && restart=$(printf "$(_t 'Simple OS %s is installed. Your computer needs a restart to finish the update. Restart when it suits you.')" "$edition")
+    if printf '%s\n' "$log" | grep -qx 'FIRMWARE: installed'; then
+        restart=$(_t 'Your computer needs a restart to finish the update. Firmware is installed during the restart – keep the charger plugged in.')
+        # Remember the devices: if they are still pending after the restart, applying them did not work
+        [ -n "$fw_before" ] && mkdir -p "${FW_MARK%/*}" 2>/dev/null &&
+            printf '%s\n' "$fw_before" > "$FW_MARK" 2>/dev/null
+    fi
+    if [ -e "$REBOOT_FLAG" ]; then
+        offer_restart "$restart"
+    elif [ -n "$edition" ]; then
+        sos_notify "$(printf "$(_t 'Simple OS %s is installed. Sign out and back in to see everything that is new.')" "$edition")"
+    elif [ -n "$fwnote$held$appnote" ]; then
+        :
+    elif printf '%s\n' "$log" | grep -qx 'UPTODATE: 1'; then
+        sos_notify "$(_t 'Your system is up to date – there was nothing to install.')"
+    else
+        sos_notify "$(_t 'Your system is up to date.')"
+    fi
+}
+
+# The helper failed: the cause instead of always "internet" – space, network, otherwise the log. The keywords: the one
+# list of all tools (simpleos/failure.py, #204)
+report_failure() {
+    case "$log" in
+        *"NOSPACE: "*) why=nospace ;;
+        *) why=$(printf '%s\n' "$log" | /usr/local/lib/simpleos/progress-filter --reason 2>/dev/null) ;;
+    esac
+    case "$why" in
+        nospace)   # checked before installing (#91): "NOSPACE: <path> <needed MB> <free MB>"
+            # shellcheck disable=SC2046
+            set -- $(printf '%s\n' "$log" | sed -n 's/^NOSPACE: //p' | head -n 1)
+            if [ "${1:-}" = /boot ]; then
+                text=$(printf "$(_t 'Not enough free disk space for the updates on the boot partition: about %s MB are needed, %s MB are free. Nothing was changed. Free up space with the Storage Cleaner, then try again.')" "${2:-?}" "${3:-?}")
+            else
+                text=$(printf "$(_t 'Not enough free disk space for the updates: about %s MB are needed, %s MB are free. Nothing was changed. Free up space with the Storage Cleaner, then try again.')" "${2:-?}" "${3:-?}")
+            fi
+            if sos_ask "$SOS_TITLE" "$text" "$(_t 'Open Storage Cleaner')"; then
+                command -v simpleos-cleaner >/dev/null && simpleos-cleaner >/dev/null 2>&1 &
+            fi ;;
+        space)
+            sos_notify "$(_t 'Some updates could not be installed: not enough free disk space. Free up space with the Storage Cleaner and try again.')" critical ;;
+        network)
+            sos_notify "$(_t 'Some updates could not be installed: no internet connection. Check your network and try again from Menu → Tools → Software Updates.')" critical ;;
+        lock)
+            sos_notify "$(_t 'Some updates could not be installed: another installation was still running. Try again in a few minutes.')" critical ;;
+        *)  # send the first apt/dpkg error line along instead of only pointing to the log; if a restart is
+            # pending (new kernel), often only a restart helps
+            reason=$(printf '%s\n' "$log" | sed -n 's/^E: //p; s/^dpkg: error[^:]*: //p; s/^error: //p' | head -n 1 | cut -c1-140)
+            reason=$(sos_esc "$reason")
+            hint=
+            [ -e "$REBOOT_FLAG" ] && hint=" $(_t 'Restart your computer first, then try again.')"
+            if [ -n "$reason" ]; then
+                msg=$(printf "$(_t 'Some updates could not be installed: %s.')" "$reason")
+            else
+                msg=$(_t 'Some updates could not be installed.')
+            fi
+            sos_notify "$msg$hint $(_t 'Details: ~/.cache/simpleos-update.log')" critical ;;
     esac
 }
 
@@ -343,11 +356,7 @@ if [ "$count" -eq 0 ]; then
     sos_is_num "$held" || held=0
     if [ "$held" -gt 0 ]; then
         sos_log "held back (would remove other packages): $(printf '%s\n' "$held_names" | tr '\n' ' ')"
-        if [ "$held" -eq 1 ]; then
-            sos_notify "$(_t '1 update could not be installed automatically: it would remove other software. Details: ~/.cache/simpleos-update.log')" critical
-        else
-            sos_notify "$(printf "$(_t '%s updates could not be installed automatically: they would remove other software. Details: ~/.cache/simpleos-update.log')" "$held")" critical
-        fi
+        notify_held "$held"
     elif [ "$online" = 1 ]; then
         sos_notify "$(_t 'Your system is up to date.')"
     else

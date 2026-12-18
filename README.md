@@ -10,7 +10,7 @@
 
 <!-- simpleos-next-branch: the progress of 1.2.3 on this branch – remove it together with the notice above. -->
 <details>
-<summary><b>1.2.3 so far – what is already done on <code>next</code></b> (updated 2026-12-17)</summary>
+<summary><b>1.2.3 so far – what is already done on <code>next</code></b> (updated 2026-12-18)</summary>
 
 A cleanup release: the same behavior, except the few points marked *visible*. One commit per item, each one checked
 with `tools/verify-local.sh` (the whole verify hook in about 3 minutes, without an ISO build) and with a broken copy of
@@ -55,6 +55,10 @@ without extra processes, Super+arrows asks X once, the search loads the calculat
 *Visible:* the Wi-Fi menu shows NetworkManager's list at once – "Search again" scans for new networks.
 
 **Fixes**
+- #226, #227 (*visible*): Software Updates judges every package source on its own. A source that is gone for good
+  (a removed suite, one day `bookworm-backports`) is named in the log and skipped. Before, it stopped every update, also
+  the Simple OS one that could repair it. Without a connection the window says "could not be checked" instead of
+  "Your system is up to date", and it checks again the next time it opens.
 - #220 (*visible*): the search and the Control Center use the power menu's checks – no screen lock in the live
   session, a question before restarting while the installer runs or someone else is signed in.
 - #195: no more CSS error message from every GTK app (the accent colors).
@@ -69,9 +73,6 @@ without extra processes, Super+arrows asks X once, the search loads the calculat
 - #235: four slips of the cleanup fixed before they shipped – a broken menu-language stamp no longer ends the
   sign-in, the scale follows a changed resolution again, Flathub's network check reports its reason, the update helper
   works without its shared files.
-- #227, #226 (*visible*): Software Updates no longer say "up to date" without internet, and one source that cannot be
-  read (a third-party repository, a moved mirror) no longer blocks all updates – the others install, the broken one
-  is named.
 - #228 (*visible*): a wrong new Wi-Fi password no longer deletes the saved network (password, fixed IP, DNS) – the new
   one replaces it only when it works; names with ":" and a VPN of the same name are handled.
 - #229: the release checks check again (skel merge in the real build, full git history, translations in the build
