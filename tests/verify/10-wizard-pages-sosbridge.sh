@@ -93,10 +93,11 @@ check "Windows programs: an ordinary installer (Notepad++) not run with SOS Brid
 # header) keep the file manager from offering SOS Bridge, and SOS Bridge itself says "not a Windows program"
 printf 'MZ' > "$wdir/vmlinuz-6.1.0-28-amd64"; head -c 200 /dev/zero >> "$wdir/vmlinuz-6.1.0-28-amd64"; printf 'PE\000\000' >> "$wdir/vmlinuz-6.1.0-28-amd64"
 cp "$wdir/vmlinuz-6.1.0-28-amd64" "$wdir/grubx64.efi"; cp "$wdir/vmlinuz-6.1.0-28-amd64" "$wdir/setup.exe"
+cp "$wdir/setup.exe" "$wdir/SETUP2.EXE"   # the ending in capitals (the file was missing: its test could not fail)
 check "SOS Bridge: the Linux kernel / an EFI program not refused, or setup.exe refused (#190)" \
       "[ \"\$(SIMPLEOS_WA_INSTALLED=1 python3 $WA --decide $wdir/vmlinuz-6.1.0-28-amd64)\" = not-windows ] &&
        [ \"\$(SIMPLEOS_WA_INSTALLED=1 python3 $WA --decide $wdir/grubx64.efi)\" = not-windows ] &&
-       [ \"\$(SIMPLEOS_WA_INSTALLED=1 python3 $WA --decide $wdir/setup.exe)\" = open ] && [ \"\$(SIMPLEOS_WA_INSTALLED=1 python3 $WA --decide $wdir/SETUP2.EXE 2>/dev/null; :)\" != not-windows ]"
+       [ \"\$(SIMPLEOS_WA_INSTALLED=1 python3 $WA --decide $wdir/setup.exe)\" = open ] && [ \"\$(SIMPLEOS_WA_INSTALLED=1 python3 $WA --decide $wdir/SETUP2.EXE 2>/dev/null; :)\" = open ]"
 mt=$(mktemp -d); mkdir -p "$mt/mime/packages"; cp /usr/share/mime/packages/*.xml "$mt/mime/packages/"
 update-mime-database "$mt/mime" >/dev/null 2>&1
 check "File types: /vmlinuz or an .efi file is a 'Windows program' in the file manager (SOS Bridge offered, #190)" \

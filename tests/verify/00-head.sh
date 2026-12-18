@@ -1,7 +1,8 @@
 #!/bin/sh
 set -e
 fail=0
-check() { if ! eval "$2"; then echo "SIMPLEOS VERIFY FAILED: $1" >&2; fail=1; fi; }
+# (the name kept in _cn: a check that runs "set -- …" replaces $1, and its failure was reported as "0")
+check() { _cn=$1; if ! eval "$2"; then echo "SIMPLEOS VERIFY FAILED: $_cn" >&2; fail=1; fi; }
 # Load a Python tool as a module (#197): python3 -c "$PYLOAD; c = load('c', '/usr/local/bin/simpleos-control-center')".
 # Same as the old SourceFileLoader(...).load_module() (also in sys.modules), which is deprecated and gone in Python 3.15.
 PYLOAD="import sys, importlib.util as _u, importlib.machinery as _m; load = lambda n, p: [s := _u.spec_from_loader(n, _m.SourceFileLoader(n, p)), mod := _u.module_from_spec(s), sys.modules.__setitem__(n, mod), s.loader.exec_module(mod), mod][-1]"

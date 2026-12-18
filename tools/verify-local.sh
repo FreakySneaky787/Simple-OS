@@ -63,7 +63,9 @@ run() {
     fi
     sed -i 's/^set -e$/set +e/' "$tree/hook"   # go on after a failed command, report every check
     # name the checks that pass too: a check that no longer runs at all shows up in the comparison (#222)
-    sed -i 's/^\(check() { if ! eval "\$2"; then echo "SIMPLEOS VERIFY FAILED: \$1" >&2; fail=1;\) fi; }$/\1 else echo "SIMPLEOS VERIFY PASSED: $1" >\&2; fi; }/' "$tree/hook"
+    # (two forms of check(): up to 1.2.3's review it printed $1, since then the name kept in _cn)
+    sed -i -e 's/^\(check() { if ! eval "\$2"; then echo "SIMPLEOS VERIFY FAILED: \$1" >&2; fail=1;\) fi; }$/\1 else echo "SIMPLEOS VERIFY PASSED: $1" >\&2; fi; }/' \
+           -e 's/^\(check() { _cn=\$1; if ! eval "\$2"; then echo "SIMPLEOS VERIFY FAILED: \$_cn" >&2; fail=1;\) fi; }$/\1 else echo "SIMPLEOS VERIFY PASSED: $_cn" >\&2; fi; }/' "$tree/hook"
     podman run --rm --network=none -v "$tree:/src:ro,Z" "$IMAGE" /bin/sh -c '
         cp -a /src/config/includes.chroot/. / 2>/dev/null
         for h in /src/config/hooks/live/*.hook.chroot; do   # the hooks an update runs again (idempotent, HOOK_MARK)
