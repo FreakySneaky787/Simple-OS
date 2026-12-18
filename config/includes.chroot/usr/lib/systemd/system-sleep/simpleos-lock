@@ -17,13 +17,26 @@
 #   2. wait until the lock screen is really visible: the active VT is no longer the VT of a session (loginctl VTNr) –
 #      at most 3 s (twice if it still had to lock after waiting). Otherwise the computer would sleep before LightDM has
 #      switched, and when opening the lid the desktop would be visible briefly.
+#   3. a lock that did not happen (#247) is not left at that: a refused or unanswered Session.Lock is tried once more,
+#      an empty session list is read once more. If the lock screen is still not in front when the computer goes to
+#      sleep (a sleep hook cannot stop it), the root-only marker /run/simpleos-relock is left with the reason, and on
+#      "post" (waking up) every session whose desktop is still in front is locked – with the same #96 guards (not a
+#      session whose lock screen is in front, not one whose lock started a moment ago). Reason "slow" (LightDM took the
+#      Lock but had not switched yet): it goes on switching after waking, so first wait for that, then lock.
 # Not in the live session (the live user has no known password). Never an error exit: sleeping
 # must not fail because of locking. Messages go to the journal (journalctl -u systemd-suspend).
 # Tests: SIMPLEOS_BUSCTL / SIMPLEOS_LOGINCTL / SIMPLEOS_PGREP replace busctl/loginctl/pgrep, SIMPLEOS_TTY_ACTIVE the file
 # of the active VT, SIMPLEOS_RUN_USER /run/user, SIMPLEOS_LOCK_WAIT the waiting time in tenths of a second (systemd calls
-# the hook with an empty environment).
+# the hook with an empty environment), SIMPLEOS_RELOCK the marker of step 3.
 PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
-[ "${1:-}" = pre ] || exit 0
+# In /run itself: only root can write there (never in a user's runtime folder, GHSA-579f-4xx5-rmmj)
+RELOCK=${SIMPLEOS_RELOCK:-/run/simpleos-relock}
+case "${1:-}" in
+    pre) rm -f "$RELOCK" ;;
+    post) [ -f "$RELOCK" ] || exit 0; read -r reason < "$RELOCK"; rm -f "$RELOCK" ;;   # only after a lock that did not happen
+    *) exit 0 ;;
+esac
+phase=$1
 
 if [ -x /usr/local/bin/simpleos-live ] && /usr/local/bin/simpleos-live --check; then
     echo "simpleos-lock: live session – not locked"
@@ -44,12 +57,20 @@ else   # cannot happen (same package); sleeping must not fail and the desktop mu
     sos_lock_recent() { return 1; }; sos_lock_mark() { :; }; sos_vt_in_front() { return 0; }; SOS_LOCK_FILE=simpleos-lock
 fi
 
-# LightDM user sessions: 'ao 1 "/org/freedesktop/DisplayManager/Session0"'
-sessions=$($BUSCTL --system get-property $DM /org/freedesktop/DisplayManager $DM Sessions 2>/dev/null |
-    grep -o '"/org/freedesktop/DisplayManager/Session[0-9]*"' | tr -d '"')
+# LightDM user sessions: 'ao 1 "/org/freedesktop/DisplayManager/Session0"' – read twice if the first answer is empty
+# (LightDM busy or restarting, #247)
+dm_sessions() {
+    $BUSCTL --system get-property $DM /org/freedesktop/DisplayManager $DM Sessions 2>/dev/null |
+        grep -o '"/org/freedesktop/DisplayManager/Session[0-9]*"' | tr -d '"'
+}
+sessions=$(dm_sessions)
+[ -n "$sessions" ] || { sleep 0.5; sessions=$(dm_sessions); }
 if [ -z "$sessions" ]; then
     echo "simpleos-lock: no LightDM session – loginctl lock-sessions"
     $LOGINCTL lock-sessions 2>/dev/null
+    # that locks only through xss-lock, which may not run: try again after waking up (#247). Not when there is no
+    # graphical session at all (nothing to lock, e.g. the login screen alone)
+    [ "$phase" = pre ] && $LOGINCTL list-sessions --no-legend 2>/dev/null | grep -q . && echo nosessions > "$RELOCK"
     exit 0
 fi
 
@@ -77,11 +98,14 @@ lock() {
     if $BUSCTL --system call $DM "$1" $DM.Session Lock >/dev/null 2>&1; then
         echo "simpleos-lock: $1 (${2:-?}) locked"
     else
+        # refused or no answer: LightDM did not start switching, so a second request is no #96 double lock
         echo "simpleos-lock: $1 could not be locked"
+        failed="$failed $1"
     fi
 }
 # One pass over $1 (session paths). $2 = first: leave a session alone whose lock is on its way (only remember it in
-# $waiting); last: lock it now. Afterwards $vts = the VTs of all these sessions.
+# $waiting); last: lock it now; post (after waking up): leave alone only a lock started a moment ago; probe: lock
+# nothing. Afterwards $vts = the VTs of all these sessions.
 pass() {
     vts=
     for s in $1; do
@@ -97,6 +121,7 @@ pass() {
             uid=$(printf '%s\n' "$list" | awk 'NF { print $2; exit }')
         fi
         vts="$vts$svts"
+        [ "$2" = probe ] && continue
         if [ -z "$svts" ]; then
             lock "$s" "$user" "$uid"                  # VT unknown: lock as before, nothing to check
         elif ! sos_vt_in_front "$svts"; then
@@ -106,7 +131,7 @@ pass() {
         elif just_locked "$uid"; then
             echo "simpleos-lock: $s ($user) is being locked already – waiting for it"
             waiting="$waiting $s"
-        elif $PGREP -u "$user" -x xss-lock >/dev/null 2>&1; then
+        elif [ "$2" = first ] && $PGREP -u "$user" -x xss-lock >/dev/null 2>&1; then
             echo "simpleos-lock: $s ($user) is locked by xss-lock – waiting for it"
             waiting="$waiting $s"
         else
@@ -128,16 +153,29 @@ wait_lock() {
     return 1
 }
 
-waiting=
+waiting= failed= reason=${reason:-}
+if [ "$phase" = post ]; then
+    echo "simpleos-lock: woke up after a lock that did not happen (${reason:-?})"
+    if [ "$reason" = slow ]; then
+        pass "$sessions" probe
+        [ -n "$vts" ] && wait_lock && exit 0
+    fi
+    pass "$sessions" post
+    exit 0
+fi
 pass "$sessions" first
 all=$vts
 [ -n "$all" ] || exit 0
 wait_lock && exit 0
-if [ -n "$waiting" ]; then
+# a lock still on its way that did not come, or a Lock that LightDM refused (#247): once more
+if [ -n "$waiting$failed" ]; then
     echo "simpleos-lock: the lock screen did not come – locking now"
-    pass "$waiting" last
+    retry="$waiting$failed" failed=
+    pass "$retry" last
     vts=$all
     wait_lock && exit 0
 fi
-echo "simpleos-lock: lock screen still not visible after $((WAIT / 10)) s – sleeping anyway"
+echo "simpleos-lock: lock screen still not visible after $((WAIT / 10)) s – sleeping anyway, locking again after waking up"
+# refused/unanswered twice: lock at once after waking; otherwise LightDM has the Lock and may still be switching
+if [ -n "$failed" ]; then echo refused > "$RELOCK"; else echo slow > "$RELOCK"; fi
 exit 0

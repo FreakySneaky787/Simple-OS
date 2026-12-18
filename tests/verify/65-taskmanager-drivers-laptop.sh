@@ -192,9 +192,13 @@ cat > "$lk/busctl" <<'MOCK'
 #!/bin/sh
 echo "busctl $*" >> "$LK/calls"
 case "$*" in
-    *" Sessions") if [ -n "$NOSESS" ]; then echo 'ao 0'; else echo 'ao 1 "/org/freedesktop/DisplayManager/Session0"'; fi ;;
+    *" Sessions") # NOSESS1: only the first answer is empty (LightDM busy, #247)
+        if [ -n "$NOSESS" ] || { [ -n "$NOSESS1" ] && [ ! -e "$LK/sess1" ] && : > "$LK/sess1"; }; then echo 'ao 0'
+        else echo 'ao 1 "/org/freedesktop/DisplayManager/Session0"'; fi ;;
     *"Session UserName") echo 's "simple"' ;;
-    *"Session Lock") [ -n "$SWITCH" ] && { (/bin/sleep 0.3; echo tty8 > "$LK/active") & } ;;
+    *"Session Lock") # LOCKFAIL=all: LightDM refuses every Lock, =1: only the first one (#247)
+        if [ "$LOCKFAIL" = all ] || { [ "$LOCKFAIL" = 1 ] && [ ! -e "$LK/lock1" ] && : > "$LK/lock1"; }; then exit 1; fi
+        [ -n "$SWITCH" ] && { (/bin/sleep 0.3; echo tty8 > "$LK/active") & } ;;
 esac
 exit 0
 MOCK
@@ -218,11 +222,12 @@ chmod 0755 "$lk/busctl" "$lk/loginctl" "$lk/pgrep"
 # lockrun "variables" argument [active VT at the start] -> output in $lk/out, calls in $lk/calls, number of
 # Session.Lock calls in $lk/locks, duration in tenths of a second in $lk/t; the marker of user 1000 in $lk/run/1000
 lockrun() {
-    echo "${3:-tty7}" > "$lk/active"; : > "$lk/calls"; mkdir -p "$lk/run/1000"
+    echo "${3:-tty7}" > "$lk/active"; : > "$lk/calls"; mkdir -p "$lk/run/1000"; rm -f "$lk/sess1" "$lk/lock1"
     t0=$(date +%s%N)
     # shellcheck disable=SC2086
     $ENV -i LK="$lk" SIMPLEOS_BUSCTL="$lk/busctl" SIMPLEOS_LOGINCTL="$lk/loginctl" SIMPLEOS_PGREP="$lk/pgrep" \
-        SIMPLEOS_TTY_ACTIVE="$lk/active" SIMPLEOS_RUN_USER="$lk/run" SIMPLEOS_LOCK_WAIT=10 $1 sh $SL $2 suspend > "$lk/out" 2>&1
+        SIMPLEOS_TTY_ACTIVE="$lk/active" SIMPLEOS_RUN_USER="$lk/run" SIMPLEOS_LOCK_WAIT=10 SIMPLEOS_RELOCK="$lk/relock" \
+        $1 sh $SL $2 suspend > "$lk/out" 2>&1
     echo "$? $(( ($(date +%s%N) - t0) / 100000000 ))" > "$lk/t"
     # 0 locks: grep -c exits 1, which would end this hook (set -e) without a word
     grep -c 'org.freedesktop.DisplayManager.Session Lock' "$lk/calls" > "$lk/locks" || true
@@ -238,6 +243,42 @@ rm -f "$lk/run/1000/simpleos-lock"
 lockrun "SIMPLEOS_LIVE=0" pre
 check "Lock before sleep: LightDM never switches -> sleep blocked, error exit or locked again" \
       "grep -q 'still not visible' $lk/out && [ \$(cat $lk/locks) -eq 1 ] && set -- \$(cat $lk/t) && [ \$1 -eq 0 ] && [ \$2 -le 25 ]"
+# #247: a lock that did not happen is tried again after waking up (marker /run/simpleos-relock with the reason)
+check "Lock before sleep: LightDM took the Lock but never switched -> no 'slow' marker for waking up (#247)" "[ \"\$(cat $lk/relock)\" = slow ]"
+rm -f "$lk/run/1000/simpleos-lock"
+lockrun "SIMPLEOS_LIVE=0" post
+check "Lock after waking up: desktop still in front after a slow lock -> not waited and locked once (#247)" \
+      "[ \$(cat $lk/locks) -eq 1 ] && [ ! -e $lk/relock ] && set -- \$(cat $lk/t) && [ \$1 -eq 0 ] && [ \$2 -ge 9 ]"
+echo slow > "$lk/relock"; rm -f "$lk/run/1000/simpleos-lock"
+(sleep 0.3; echo tty8 > "$lk/active") &
+lockrun "SIMPLEOS_LIVE=0" post
+check "Lock after waking up: LightDM finishes the slow lock by itself -> locked a second time (#96, #247)" \
+      "[ \$(cat $lk/locks) -eq 0 ] && grep -q 'lock screen active (tty8)' $lk/out"
+rm -f "$lk/run/1000/simpleos-lock"
+lockrun "SIMPLEOS_LIVE=0 SWITCH=1 LOCKFAIL=1" pre
+check "Lock before sleep: LightDM refuses the first Lock -> not asked again (#247)" \
+      "[ \$(cat $lk/locks) -eq 2 ] && grep -q 'lock screen active (tty8)' $lk/out && [ ! -e $lk/relock ]"
+rm -f "$lk/run/1000/simpleos-lock"
+lockrun "SIMPLEOS_LIVE=0 LOCKFAIL=all" pre
+check "Lock before sleep: LightDM refuses every Lock -> no 'refused' marker for waking up (#247)" \
+      "[ \$(cat $lk/locks) -eq 2 ] && grep -q 'still not visible' $lk/out && [ \"\$(cat $lk/relock)\" = refused ] && set -- \$(cat $lk/t) && [ \$1 -eq 0 ]"
+rm -f "$lk/run/1000/simpleos-lock"
+lockrun "SIMPLEOS_LIVE=0" post   # no SWITCH: its delayed "tty8" would reach the next runs
+check "Lock after waking up: a refused lock is not done at once (#247)" \
+      "[ \$(cat $lk/locks) -eq 1 ] && [ ! -e $lk/relock ] && set -- \$(cat $lk/t) && [ \$1 -eq 0 ] && [ \$2 -le 5 ]"
+echo refused > "$lk/relock"
+lockrun "SIMPLEOS_LIVE=0 SWITCH=1" post tty8
+check "Lock after waking up: lock screen already in front -> locked again (#96, #247)" \
+      "[ \$(cat $lk/locks) -eq 0 ] && grep -q 'already locked' $lk/out && [ ! -e $lk/relock ]"
+echo refused > "$lk/relock"; date +%s > "$lk/run/1000/simpleos-lock"; chown 1000:1000 "$lk/run/1000/simpleos-lock"
+lockrun "SIMPLEOS_LIVE=0 SWITCH=1" post
+check "Lock after waking up: a lock started a moment ago is locked a second time (#96, #247)" \
+      "[ \$(cat $lk/locks) -eq 0 ] && grep -q 'being locked already' $lk/out"
+rm -f "$lk/run/1000/simpleos-lock"
+lockrun "SIMPLEOS_LIVE=0 SWITCH=1 NOSESS1=1" pre
+check "Lock before sleep: one empty answer of LightDM's session list -> not locked (#247)" \
+      "[ \$(cat $lk/locks) -eq 1 ] && ! grep -q 'lock-sessions' $lk/calls && grep -q 'lock screen active (tty8)' $lk/out"
+rm -f "$lk/run/1000/simpleos-lock"
 echo tty8 > "$lk/active"
 check "Lock before sleep: already locked (power menu) -> waited anyway" \
       "$ENV -i LK=$lk SIMPLEOS_LIVE=0 SIMPLEOS_BUSCTL=$lk/busctl SIMPLEOS_LOGINCTL=$lk/loginctl SIMPLEOS_PGREP=$lk/pgrep SIMPLEOS_TTY_ACTIVE=$lk/active SIMPLEOS_RUN_USER=$lk/run SIMPLEOS_LOCK_WAIT=30 timeout 1 sh $SL pre suspend >/dev/null 2>&1"
@@ -298,13 +339,15 @@ check "Lock before sleep: root writes the marker into a runtime folder that does
 chown 1000:1000 "$lk/run/1000"
 check "Lock before sleep: the hook writes into the user's runtime folder as root (chown/redirect, GHSA-579f)" \
       "! grep -v '^ *#' $SL | grep -q 'chown' && grep -q 'setpriv --reuid' $SL"
+rm -f "$lk/relock"
 lockrun "SIMPLEOS_LIVE=0 SWITCH=1" post
-check "Lock before sleep: also called after waking up ('post')" "[ ! -s $lk/calls ]"
+check "Lock before sleep: also called after waking up ('post') without a lock that failed" "[ ! -s $lk/calls ]"
 lockrun "SIMPLEOS_LIVE=1 SWITCH=1" pre
 check "Lock before sleep: live session locked (the live user has no password)" "[ ! -s $lk/calls ]"
 lockrun "SIMPLEOS_LIVE=0 NOSESS=1" pre
 check "Lock before sleep: without a LightDM session no fallback to loginctl lock-sessions" \
       "grep -qx 'loginctl lock-sessions' $lk/calls && set -- \$(cat $lk/t) && [ \$1 -eq 0 ]"
+check "Lock before sleep: without a LightDM session no marker to lock again after waking up (#247)" "[ \"\$(cat $lk/relock)\" = nosessions ]"
 rm -rf "${lk:?}"
 # #97: power button on the lock screen = sleep (before: logind shut down at once – the session's inhibitor only counts
 # while it is the active one), at the login screen with nobody signed in = shut down, on the desktop = the power menu
