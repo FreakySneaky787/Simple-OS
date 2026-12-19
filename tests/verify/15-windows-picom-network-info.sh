@@ -165,6 +165,9 @@ check "spice-vdagentd: udev activation missing" "[ -f /lib/udev/rules.d/70-spice
 # Snappiness: picom with short fades for windows only (GLX + VSync, xrender fallback), Openbox without menu/animation delay,
 # fast shutdown
 check "systemd: DefaultTimeoutStopSec=5s missing" "grep -qx 'DefaultTimeoutStopSec=5s' /etc/systemd/system.conf.d/10-simpleos-timeout.conf"
+# the session's programs run under the user manager, which reads user.conf – there 90 s applied (#266)
+check "systemd: DefaultTimeoutStopSec=10s for the user manager missing (#266)" \
+      "grep -qx '\[Manager\]' /etc/systemd/user.conf.d/10-simpleos-timeout.conf && grep -qx 'DefaultTimeoutStopSec=10s' /etc/systemd/user.conf.d/10-simpleos-timeout.conf"
 for home in /etc/skel /home/simple; do
     picom=$home/.config/picom/picom.conf
     # GPU compositing only for changed areas (use-damage), Intel-friendly GLX options – otherwise picom

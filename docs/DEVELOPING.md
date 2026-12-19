@@ -186,6 +186,7 @@ the lb default files, the generated graphics and the fastfetch package.
 | `usr/share/polkit-1/actions/` | Polkit action for the root helper (pkexec with a graphical password dialog) |
 | `etc/sysctl.d/99-simpleos-perf.conf` | kernel tuning for desktop and gaming |
 | `etc/systemd/system.conf.d/` | fast shutdown (`DefaultTimeoutStopSec=5s`) |
+| `etc/systemd/user.conf.d/` | fast shutdown for the session's programs (`DefaultTimeoutStopSec=10s`, #266) |
 | `usr/share/simpleos/` | Welcome page, fastfetch logo (the wizard logo is generated) |
 | `usr/share/themes/SimpleOS/` | Openbox theme (Catppuccin Mocha) |
 | `etc/lightdm/` | login manager: greeter theme, Openbox as default session, live autologin |

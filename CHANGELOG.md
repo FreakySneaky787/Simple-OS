@@ -5,6 +5,17 @@ system requirements and known issues – are in [RELEASE_NOTES.md](RELEASE_NOTES
 [releases page](https://github.com/FreakySneaky787/Simple-OS/releases), which also has the notes of versions before
 1.1.
 
+## 1.2.4 – not released yet
+
+The second part of the cleanup before Simple OS 2.0, and fixes for what the code reviews of 1.2.3 found.
+
+### Fixed
+
+- **Shutting down is quick again** (issue #266). Programs started in your session – apps, Windows programs run
+  through SOS Bridge, Flatpak apps – got up to 90 seconds to close when the computer shut down, because the 5-second
+  limit Simple OS sets since 1.0 only applied to system services. Now they get 10 seconds, enough to save their state,
+  before Simple OS ends them and switches off. Takes effect after the next sign-in.
+
 ## 1.2.3 – 19 December 2026
 
 A cleanup release before Simple OS 2.0. We went through Simple OS's own code three times, made it simpler, and fixed
