@@ -34,7 +34,10 @@ The details are in [TESTING.md](../TESTING.md) (checklist) and the developer ove
    open with the label `verify`.
 3. **Version:** `./tools/release.sh version X.Y.Z`, then `RELEASE_NOTES.md` (it is the release text and the target of
    the installer's "Known issues" button), the "What's new" text (`config/includes.chroot/usr/share/simpleos/whats-new`),
-   the ROADMAP table, a TESTING section. After the release, remove the version from ROADMAP.md, its TESTING section
+   the ROADMAP table, a TESTING section. `RELEASE_NOTES.md` and "What's new" (all three languages) are about **this
+   version only**: the previous version's section moves out, and the new section goes to the top of `CHANGELOG.md`
+   (heading "X.Y.Z – not released yet", the date on release day). "What's new" has an "All changes" button for the
+   release on GitHub. After the release, remove the version from ROADMAP.md, its TESTING section
    and the website's roadmap page – they only show what is still coming.
 4. **Release day:** `git fetch origin` (merge if something was changed on GitHub), `git push`.
 5. **Review:** a full code review of what goes out, **before** the ISO is built and before the test on real
@@ -153,7 +156,7 @@ every release – and only after `publish`, because the links point to the new r
     release: write `RELEASE_NOTES.md` for it (the list helps) and remove both – `./tools/release.sh publish` refuses
     otherwise. When `next` starts the following release, both come back.
   - Merging a hotfix (`main`) into `next` conflicts in `usr/lib/os-release`, the installer branding and `whats-new`:
-    keep `next`'s version, and add the hotfix's notes to its "What's new" if they matter.
+    keep `next`'s version (only its own notes), and add the hotfix to `CHANGELOG.md`.
 - `trixie` – Simple OS 2.0 "Rigi" on Debian 13 (ROADMAP "2.0"). Merge `main` into it regularly so fixes are not lost.
   Before 2.0 is published, 1.x systems need their own update channel (ROADMAP, issue #106).
 
