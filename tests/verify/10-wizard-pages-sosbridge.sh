@@ -356,6 +356,42 @@ mkdir -p "$wa156/h" "$wa156/exports"
 check "SOS Bridge: launcher not named SOS Bridge / program entries without TryExec / empty ~/Games/umu kept (#154 #156 #165)" \
       "env -i PATH=/usr/bin:/bin HOME=$wa156/h USER=t XDG_CACHE_HOME=$wa156/h/.cache SIMPLEOS_WA_EXPORTS=$wa156/exports python3 $wa156/t.py $wa156/h"
 rm -rf "$wa156"
+# #261: while a Windows program runs, the menu entries are made again only when a start menu folder changed (it was
+# the whole sync_menu() every 15 s for up to 3 hours); one try_until() for the waits
+wa261=$(mktemp -d); mkdir -p "$wa261/h"
+cat > "$wa261/t.py" <<'PY'
+import importlib.machinery as m, importlib.util as u, subprocess, sys
+ld = m.SourceFileLoader("w", "/usr/local/bin/simpleos-windows-app")
+w = u.module_from_spec(u.spec_from_loader("w", ld)); ld.exec_module(w)
+calls = []
+assert w.try_until(lambda: calls.append(1) or len(calls) >= 3, 5, 0) is True and len(calls) == 3
+calls.clear()
+assert not w.try_until(lambda: calls.append(1), 2, 0) and len(calls) == 2
+menu = w.BOTTLES_DATA / "bottles/Windows/drive_c/ProgramData/Microsoft/Windows/Start Menu/Programs/7-Zip"
+menu.mkdir(parents=True)
+(menu / "7-Zip File Manager.lnk").write_text("lnk")
+a = w.menu_stamp()
+assert a and a == w.menu_stamp()
+(menu / "7-Zip File Manager.lnk").write_text("lnk2")
+assert a == w.menu_stamp(), "the content of a shortcut is not read"
+syncs, polls = [], []
+w.sync_menu = lambda: syncs.append(1)
+w.link_user_folders = lambda: None
+w.time.sleep = lambda s: None
+def fake_run(args, **kw):
+    if args[0] == "pgrep":
+        polls.append(1)
+        if len(polls) == 3:
+            (menu / "Help.lnk").write_text("lnk")     # the installer adds a shortcut while it runs
+        return subprocess.CompletedProcess(args, 0 if len(polls) < 6 else 1)
+    return subprocess.CompletedProcess(args, 0)
+w.subprocess.run = fake_run
+w.run_and_watch(["bottles-cli", "run"])
+assert len(polls) == 6 and len(syncs) == 3, (polls, syncs)   # the start, the one change, the end
+PY
+check "SOS Bridge: the menu entries made again every 15 s while a program runs / try_until() wrong (#261)" \
+      "env -i PATH=/usr/bin:/bin HOME=$wa261/h USER=t XDG_CACHE_HOME=$wa261/h/.cache SIMPLEOS_WA_EXPORTS=$wa261/h python3 $wa261/t.py"
+rm -rf "$wa261"
 check "SOS Bridge: a program entry clicked without SOS Bridge does nothing / no second try (#165)" \
       "python3 -c \"$PYLOAD; import inspect; w = load('w', '/usr/local/bin/simpleos-windows-app')
 s = inspect.getsource(w.start_shortcut); r = inspect.getsource(w.run_and_watch)
