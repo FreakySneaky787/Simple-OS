@@ -98,8 +98,11 @@ case "${1:-}" in
         sos_single_instance "${XDG_RUNTIME_DIR:-$SOS_LOG_DIR}/simpleos-input-watch.pid" || exit 0
         apply
         command -v udevadm >/dev/null || exit 0
-        udevadm monitor --udev --subsystem-match=input 2>/dev/null | while read -r _ _ ev _; do
+        udevadm monitor --udev --subsystem-match=input 2>/dev/null | while read -r _ _ ev path _; do
             [ "$ev" = add ] || continue
+            # one event per input device (…/input23), not again for each of its nodes (…/input23/event5, mouse2, js0 –
+            # #215: a mouse or keyboard ran everything below 2–4 times)
+            case ${path##*/} in input[0-9]*) ;; *) continue ;; esac
             sos_session_alive || exit 0   # signed out: this session's X server is gone (ends the udevadm pipe too)
             sleep 2
             apply

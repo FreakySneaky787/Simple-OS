@@ -1,0 +1,168 @@
+new_sandbox; helper_mocks   # this part's own $wt and dummies (01-sandbox.sh, #222)
+# ---- Live mode: detection, desktop icon, menu, taskbar badge, Welcome banner, cleanup after the installation
+LV=/usr/local/bin/simpleos-live
+for f in $LV /usr/local/bin/simpleos-install; do
+    check "$f: syntax error (dash)" "sh -n $f"
+    check "$f: set -e/-u (aborts silently)" "! grep -qE '^[[:space:]]*set -[a-z]*[eu]' $f"
+done
+lt=$(mktemp -d)
+echo "BOOT_IMAGE=/live/vmlinuz boot=live components quiet splash" > "$lt/live"
+echo "BOOT_IMAGE=/boot/vmlinuz root=UUID=1234 ro quiet splash" > "$lt/installed"
+check "simpleos-live: live kernel (boot=live) not detected" "SIMPLEOS_CMDLINE=$lt/live $LV --check"
+if [ ! -d /run/live/medium ]; then
+    check "simpleos-live: installed system detected as live" "! SIMPLEOS_CMDLINE=$lt/installed $LV --check"
+fi
+mkdir -p "$lt/home/Desktop" "$lt/home/.config/openbox"
+cp /etc/skel/.config/openbox/menu.xml "$lt/home/.config/openbox/"
+touch "$lt/home/Desktop/install-debian.desktop"
+LS="env -u DISPLAY -u XDG_CONFIG_HOME HOME=$lt/home XDG_RUNTIME_DIR=$lt"
+$LS SIMPLEOS_LIVE=1 $LV --setup
+check "live: desktop icon 'Install Simple OS' missing or not executable" \
+      "[ -x $lt/home/Desktop/simpleos-install.desktop ] && cmp -s /usr/share/applications/simpleos-install.desktop $lt/home/Desktop/simpleos-install.desktop"
+check "live: Debian's 'Install Debian' icon still on the desktop" "[ ! -e $lt/home/Desktop/install-debian.desktop ]"
+check "live: installer entry removed from the menu" "grep -q 'simpleos-installer-begin' $lt/home/.config/openbox/menu.xml"
+$LS SIMPLEOS_LIVE=0 $LV --setup
+check "installed: desktop icon 'Install Simple OS' still there" "[ ! -e $lt/home/Desktop/simpleos-install.desktop ]"
+check "installed: installer entry still in the menu" \
+      "! grep -q 'simpleos-install' $lt/home/.config/openbox/menu.xml && python3 -c 'import sys, xml.dom.minidom as m; m.parse(sys.argv[1])' $lt/home/.config/openbox/menu.xml"
+check "installer: USB drives stay mounted / udiskie mounts them again during the install (#166)" \
+      "grep -qF 'pkill -u \"\$(id -u)\" -x udiskie' /usr/local/bin/simpleos-install && grep -q 'run install-debian; udiskie_again' /usr/local/bin/simpleos-install"
+check "installer launcher: wrong Exec" "grep -qx 'Exec=/usr/local/bin/simpleos-install' /usr/share/applications/simpleos-install.desktop"
+check "installer launcher: icon missing" "[ -n \"\$(ls /usr/share/icons/Papirus-Dark/*/apps/system-os-installer.svg 2>/dev/null)\" ]"
+check "simpleos-post-install does not remove the installer launcher" "grep -q '/usr/share/applications/simpleos-install.desktop' /usr/local/sbin/simpleos-post-install"
+check "launcher: Debian's 'Install Debian' not hidden" \
+      "[ ! -f /usr/share/applications/install-debian.desktop ] || grep -qx 'NoDisplay=true' /usr/local/share/applications/install-debian.desktop"
+# Taskbar: badge only live, between network and tray; power stays on the far right; without live exactly the default again
+mkdir -p "$lt/tb/.config/tint2"
+cp /etc/skel/.config/tint2/tint2rc "$lt/tb/.config/tint2/"
+TL="env -u DISPLAY HOME=$lt/tb SIMPLEOS_POWER_SUPPLY=$lt/no-power-supply SIMPLEOS_DATE_FMT= /usr/local/bin/simpleos-taskbar-select --apply"
+TRC=$lt/tb/.config/tint2/tint2rc
+check "taskbar (live): badge missing" \
+      "SIMPLEOS_LIVE=1 $TL >/dev/null 2>&1 && grep -qx 'panel_items = PTEEEPSCP' $TRC && [ \$(grep -cx 'button = new' $TRC) -eq 3 ] &&
+       grep -qx 'button_lclick_command = /usr/local/bin/simpleos-install' $TRC && grep -qx 'button_background_id = 8' $TRC"
+check "taskbar (live): the badge button is not between the app and power button" \
+      "awk '/^button_lclick_command/{n++; c[n]=\$0} END{exit !(c[1] ~ /rofi/ && c[2] ~ /simpleos-install/ && c[3] ~ /powermenu/)}' $TRC"
+check "taskbar (live): applied twice -> duplicate badge" "SIMPLEOS_LIVE=1 $TL >/dev/null 2>&1 && [ \$(grep -cx 'button = new' $TRC) -eq 3 ]"
+check "taskbar: not the default again after the installation" "SIMPLEOS_LIVE=0 $TL >/dev/null 2>&1 && cmp -s /etc/skel/.config/tint2/tint2rc $TRC"
+check "tint2: background 8 (badge, mauve) missing" \
+      "awk '/^# 8: Live-Badge/{f=1} f && /^background_color = /{print; exit}' /etc/skel/.config/tint2/tint2rc | grep -qx 'background_color = #cba6f7 100'"
+# Welcome: banner only live (probe without a screen), text and button in the viewer
+WV=/usr/local/lib/simpleos/welcome-viewer
+check "Welcome: live banner not active (live)" "env -u DISPLAY SIMPLEOS_LIVE=1 python3 $WV --probe 2>/dev/null | grep -qx 'live banner: on'"
+check "Welcome: live banner outside the live session" "env -u DISPLAY SIMPLEOS_LIVE=0 python3 $WV --probe 2>/dev/null | grep -qx 'live banner: off'"
+check "Welcome: banner text/button missing" \
+      "grep -qF 'You are running Simple OS in Live Mode! Try out everything safely or install it to your system.' $WV && grep -qF 'Install Simple OS Now' $WV && grep -qF '/usr/local/bin/simpleos-install' $WV"
+rm -rf "${lt:?}"
+# End of the installer: "Restart now" asks to remove the USB stick first, then restarts – the normal way while the live
+# medium is still readable, through the kernel (sysrq) when it is gone (a normal shutdown would load programs from it)
+IR=/usr/local/sbin/simpleos-installer-restart
+check "installer: finished.conf does not restart via $IR" \
+      "grep -qx 'restartNowCommand: \"$IR\"' /etc/calamares/modules/finished.conf && grep -qx 'restartNowChecked: true' /etc/calamares/modules/finished.conf"
+check "$IR missing or broken" "[ -x $IR ] && python3 -c 'import ast,sys; ast.parse(open(sys.argv[1]).read())' $IR"
+check "$IR: medium gone -> not through the kernel" \
+      "[ \"\$(env -i SIMPLEOS_RESTART_DRYRUN=1 SIMPLEOS_MOUNTS=/dev/null SIMPLEOS_LIVE_MEDIUM_DEV=/dev/simpleos-gone python3 $IR --no-dialog)\" = 'restart: sysrq' ]"
+check "$IR: medium readable -> not a normal restart" \
+      "[ \"\$(env -i SIMPLEOS_RESTART_DRYRUN=1 SIMPLEOS_MOUNTS=/dev/null SIMPLEOS_LIVE_MEDIUM_DEV=/etc/os-release python3 $IR --no-dialog)\" = 'restart: systemctl' ]"
+check "$IR: unknown medium -> not a normal restart" \
+      "[ \"\$(env -i SIMPLEOS_RESTART_DRYRUN=1 SIMPLEOS_MOUNTS=/dev/null SIMPLEOS_LIVE_MEDIUM_DEV= python3 $IR --no-dialog)\" = 'restart: systemctl' ]"
+# Calamares' umount step ignores errors: what is left of the new system is unmounted before the window (only the
+# top mount, umount -R takes the rest); the live system's own mounts stay
+irm=$(mktemp)
+printf '%s\n' '/dev/sr0 /run/live/medium iso9660 ro 0 0' '/dev/sda1 /tmp/calamares-root-ab12 ext4 rw 0 0' \
+    'udev /tmp/calamares-root-ab12/dev devtmpfs rw 0 0' '/dev/sda2 /tmp/calamares-root-ab12/boot/efi vfat rw 0 0' > "$irm"
+check "$IR: does not unmount exactly the new system's root left by Calamares" \
+      "[ \"\$(env -i SIMPLEOS_RESTART_DRYRUN=1 SIMPLEOS_MOUNTS=$irm SIMPLEOS_LIVE_MEDIUM_DEV= python3 $IR --no-dialog | tr '\n' ' ')\" = 'unmount: /tmp/calamares-root-ab12 restart: systemctl ' ]"
+rm -f "$irm"
+# #160: the window was English after a German installation (the live session is English) – the new system's language
+irr=$(mktemp -d)
+mkdir -p "$irr/tmp/calamares-root-x9/etc/default"
+echo 'LANG=de_DE.UTF-8' > "$irr/tmp/calamares-root-x9/etc/default/locale"
+printf '%s\n' "/dev/sda1 $irr/tmp/calamares-root-x9 ext4 rw 0 0" > "$irr/mounts"
+sed "s#\"/tmp/calamares-root-\")\(.*\)target.count(\"/\") == 2#\"$irr/tmp/calamares-root-\")\1True#" $IR > "$irr/ir.py"
+check "$IR: the restart window is not in the new system's language (#160)" \
+      "env -i SIMPLEOS_RESTART_DRYRUN=1 SIMPLEOS_MOUNTS=$irr/mounts SIMPLEOS_LIVE_MEDIUM_DEV= python3 $irr/ir.py --no-dialog 2>&1 >/dev/null | grep -qx 'language: de_DE | Simple OS ist installiert' &&
+       env -i SIMPLEOS_RESTART_DRYRUN=1 SIMPLEOS_MOUNTS=/dev/null SIMPLEOS_RESTART_LANG=fr_FR.UTF-8 SIMPLEOS_LIVE_MEDIUM_DEV= python3 $IR --no-dialog 2>&1 >/dev/null | grep -q '^language: fr_FR | Simple OS est install'"
+rm -rf "$irr"
+# #160: the slideshow stayed English in a German/French installation (no branding translations)
+for l in de fr; do
+    check "installer: slideshow translation $l missing (#160)" \
+          "[ -s /etc/calamares/branding/simpleos/lang/calamares-simpleos_$l.qm ] && grep -q 'qsTr(\"Welcome to Simple OS.<br/>\"' /etc/calamares/branding/simpleos/show.qml"
+done
+# #160: Calamares started at America/New_York (Debian's built-in default) – Europe/Berlin, no GeoIP (privacy)
+check "installer: time zone default New York / GeoIP request to an outside server (#160)" \
+      "grep -qx 'region: \"Europe\"' /etc/calamares/modules/locale.conf && grep -qx 'zone: \"Berlin\"' /etc/calamares/modules/locale.conf && ! grep -q '^geoip' /etc/calamares/modules/locale.conf"
+check "$IR: imports something only after the window (could not be loaded after the stick is pulled)" \
+      "! sed -n '/^def restart/,/^def ask/p' $IR | grep -q 'import'"
+check "simpleos-post-install does not remove $IR" "grep -qx 'rm -f $IR' /usr/local/sbin/simpleos-post-install"
+# Installer launcher: only live, only once; install-debian (removes the live fstab), otherwise pkexec calamares
+printf '#!/bin/sh\necho install-debian >> "$WT/installer"\n' > "$wt/mock/install-debian"
+printf '#!/bin/sh\nexit ${PGREP_RC:-1}\n' > "$wt/mock/pgrep"
+printf '#!/bin/sh\nexit 0\n' > "$wt/mock/calamares"
+chmod 0755 "$wt/mock/install-debian" "$wt/mock/pgrep" "$wt/mock/calamares"
+INS=/usr/local/bin/simpleos-install
+hcase "$INS" "installed system -> hint" "" "SIMPLEOS_LIVE=0" "" 'grep -q "already installed" $S/notify && [ ! -e $S/installer ]'
+hcase "$INS" "live -> install-debian" "" "SIMPLEOS_LIVE=1" "" 'grep -qx install-debian $S/installer && [ ! -s $S/notify ]'
+hcase "$INS" "installer already running -> hint" "" "SIMPLEOS_LIVE=1 PGREP_RC=0" "" 'grep -q "already open" $S/notify && [ ! -e $S/installer ]'
+hcase "$INS" "without install-debian -> pkexec calamares" "install-debian" "SIMPLEOS_LIVE=1" "" 'grep -qx calamares $S/pkexec'
+hcase "$INS" "no installer -> hint" "install-debian calamares" "SIMPLEOS_LIVE=1" "" 'grep -q "installer is missing" $S/notify'
+# #62/#64: shutdown/sleep blocked while it runs; mounted partitions under /media unmounted first – internal drives
+# and (#166) USB drives, the live medium stays; an internal one in use -> hint, no installer; a USB one in use is left
+# alone; a second start while the first one is still starting (lock) -> hint
+cat > "$wt/mock/systemd-inhibit" <<'MOCK'
+#!/bin/sh
+echo "$*" >> "$WT/inhibit"
+while [ $# -gt 0 ]; do case "$1" in --*) shift ;; *) break ;; esac; done
+[ "$1" = true ] && exit 0
+exec "$@"
+MOCK
+printf '#!/bin/sh
+printf "/dev/sda5 /media/simple/Data\n/dev/sdb1 /media/simple/STICK\n/dev/sr0 /run/live/medium\n/dev/sda2 /\n"
+' > "$wt/mock/findmnt"
+cat > "$wt/mock/lsblk" <<'MOCK'
+#!/bin/sh
+for a; do dev=$a; done
+case "$*" in
+    *HOTPLUG*) case "$dev" in /dev/sdb*) echo "      1" ;; *) echo "      0" ;; esac ;;
+    *LABEL*) [ "$dev" = /dev/sda5 ] && echo Data ;;
+esac
+exit 0
+MOCK
+printf '#!/bin/sh
+echo "udisksctl $*" >> "$WT/unmount"
+case "$*" in *"${UNMOUNT_FAIL:-none}"*) exit 1 ;; esac
+exit ${UNMOUNT_RC:-0}
+' > "$wt/mock/udisksctl"
+printf '#!/bin/sh
+echo "umount $*" >> "$WT/unmount"
+case "$*" in *"${UNMOUNT_FAIL:-none}"*) exit 1 ;; esac
+exit ${UNMOUNT_RC:-0}
+' > "$wt/mock/umount"
+chmod 0755 "$wt/mock/systemd-inhibit" "$wt/mock/findmnt" "$wt/mock/lsblk" "$wt/mock/udisksctl" "$wt/mock/umount"
+hcase "$INS" "installer runs with shutdown/sleep/lid blocked" "" "SIMPLEOS_LIVE=1" "" \
+    'grep -qx install-debian $S/installer && grep -q -- "--what=shutdown:sleep:idle:handle-power-key:.*handle-lid-switch .*--mode=block install-debian" $S/inhibit'
+hcase "$INS" "internal and USB partitions unmounted, live medium not (#166)" "" "SIMPLEOS_LIVE=1" "" \
+    '[ "$(cat $S/unmount | tr "\n" " ")" = "udisksctl unmount -b /dev/sda5 --no-user-interaction udisksctl unmount -b /dev/sdb1 --no-user-interaction " ] && grep -qx install-debian $S/installer'
+hcase "$INS" "USB partition in use -> installer starts anyway, no hint (#166)" "" "SIMPLEOS_LIVE=1 UNMOUNT_FAIL=sdb1" "" \
+    'grep -qx install-debian $S/installer && [ ! -s $S/notify ]'
+hcase "$INS" "internal partition in use -> hint, no installer" "" "SIMPLEOS_LIVE=1 UNMOUNT_RC=1" "" \
+    'grep -q "still in use: Data\." $S/notify && [ ! -e $S/installer ]'
+ln -s "$(command -v flock)" "$wt/sys/flock"
+mkdir -p "$wt/rundir"
+# The first start holds the lock for 3 s (no kill: wait would return 143 and end this hook with set -e)
+flock "$wt/rundir/simpleos-install.lock" sleep 3 & lockpid=$!
+sleep 1
+hcase "$INS" "second start while the first one is starting -> hint" "" "SIMPLEOS_LIVE=1 XDG_RUNTIME_DIR=$wt/rundir" "" \
+    'grep -q "already open" $S/notify && [ ! -e $S/installer ]'
+wait $lockpid || true
+hcase "$INS" "lock free -> installer starts" "" "SIMPLEOS_LIVE=1 XDG_RUNTIME_DIR=$wt/rundir" "" 'grep -qx install-debian $S/installer'
+rm -f "$wt/sys/flock" "$wt/mock/systemd-inhibit" "$wt/mock/findmnt" "$wt/mock/lsblk" "$wt/mock/udisksctl" "$wt/mock/umount"
+# Power menu while the installer runs: asks once more, "Keep installing"/Esc does nothing
+hcase "$P" "installer running: shut down -> warning" "" "PGREP_RC=0" "3 -" \
+    '[ "$(row 1 1)" = "Keep installing" ] && [ "$(row 1 2)" = "Shut down anyway" ] && [ ! -s $S/power ]'
+hcase "$P" "installer running: Keep installing" "" "PGREP_RC=0" "3 0" '[ ! -s $S/power ]'
+hcase "$P" "installer running: shut down anyway" "" "PGREP_RC=0" "3 1" 'grep -qx "systemctl poweroff" $S/power'
+hcase "$P" "installer running: restart anyway" "" "PGREP_RC=0" "2 1" 'grep -qx "systemctl reboot" $S/power'
+hcase "$P" "installer running: Lock does not ask" "" "PGREP_RC=0 SIMPLEOS_LIVE=0" "0" 'grep -qx "dm-tool lock" $S/power && [ ! -e $S/rofi.1 ]'
+hcase "$P" "installer not running: shut down at once" "" "PGREP_RC=1" "3" 'grep -qx "systemctl poweroff" $S/power && [ ! -e $S/rofi.1 ]'
+rm -f "$wt/mock/pgrep"
+

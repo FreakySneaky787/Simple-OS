@@ -34,11 +34,13 @@ import os
 import re
 import subprocess
 import sys
-import tempfile
-import gettext
 
-# Translations (#43): the system language from /usr/share/locale/<lang>/LC_MESSAGES/simpleos.mo, else English
-_ = gettext.translation("simpleos", fallback=True).gettext
+sys.dont_write_bytecode = True  # the shared module (#198): no __pycache__ in /usr/local (#99)
+sys.path.insert(0, "/usr/local/lib/simpleos/python")
+from simpleos.i18n import _  # noqa: E402  translations (#43): the system language, else English
+from simpleos.notify import notify as send  # noqa: E402  category x-simpleos (dunst battery filter)
+from simpleos.log import log_path  # noqa: E402  ~/.cache/<tool>.log, XDG_CACHE_HOME honoured
+from simpleos import progress  # noqa: E402  the progress window, fed through a file (#203)
 
 PCI_HEAD = re.compile(r"^(\S+) (.+?) \[([0-9a-f]{4})\]: (.+?) \[([0-9a-f]{4}):([0-9a-f]{4})\](?: \(rev \w+\))?$")
 USB_LINE = re.compile(r"^Bus \d+ Device \d+: ID ([0-9a-f]{4}):([0-9a-f]{4}) ?(.*)$")
@@ -325,12 +327,7 @@ def summary(rep):
 
 # ---------------------------------------------------------------- Installation
 def notify(text, urgency="normal"):
-    try:
-        subprocess.run(["notify-send", "-u", urgency, "-c", "x-simpleos", "-a", _("Hardware & Drivers"),
-                        "-i", "preferences-system", _("Hardware & Drivers"), text], timeout=5,
-                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-    except (OSError, subprocess.SubprocessError):
-        pass
+    send(_("Hardware & Drivers"), text, _("Hardware & Drivers"), "preferences-system", urgency)
 
 
 def install(rep):
@@ -338,23 +335,12 @@ def install(rep):
     if not pkgs:
         notify(_("All recommended drivers are already installed."), "low")
         return 0
-    log = os.path.join(os.environ.get("XDG_CACHE_HOME") or os.path.expanduser("~/.cache"), "simpleos-drivers.log")
-    os.makedirs(os.path.dirname(log), exist_ok=True)
-    with tempfile.NamedTemporaryFile("w", prefix="simpleos-drivers.", delete=False) as out:
-        feed = out.name
-    prog = None
-    if os.access("/usr/local/bin/simpleos-progress", os.X_OK):
-        prog = subprocess.Popen(["/usr/local/bin/simpleos-progress", "--follow", feed, "--title", _("Installing drivers"),
-                                 "--done", _("Drivers installed"), "--hint", _("Restart afterwards to use them"),
-                                 "--app", _("Hardware & Drivers"), "--icon-name", "preferences-system",
-                                 "--pid", str(os.getpid())], stderr=subprocess.DEVNULL)
-    with open(feed, "a") as fo, open(log, "a") as fl:
-        rc = subprocess.call(["pkexec", "/usr/local/sbin/simpleos-system-setup", "--drivers", *pkgs],
-                             stdout=fo, stderr=fl)
-        fo.write(f"EXIT: {rc}\n")
-    if prog:
-        prog.wait()
-    os.unlink(feed)
+    log = log_path("simpleos-drivers")
+    log.parent.mkdir(parents=True, exist_ok=True)
+    with open(log, "a") as fl:
+        rc = progress.run(["pkexec", "/usr/local/sbin/simpleos-system-setup", "--drivers", *pkgs],
+                          _("Installing drivers"), _("Drivers installed"), hint=_("Restart afterwards to use them"),
+                          app=_("Hardware & Drivers"), icon="preferences-system", stderr=fl, prefix="simpleos-drivers.")
     if rc == 0:
         notify(_("Drivers installed. Restart the computer to use them."))
     elif rc in (126, 127):

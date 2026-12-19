@@ -20,10 +20,11 @@ Exit 3 = WebKit/GTK not available or no screen -> simpleos-welcome takes the nex
 import os
 import subprocess
 import sys
-import gettext
 
-# Translations (#43): the system language from /usr/share/locale/<lang>/LC_MESSAGES/simpleos.mo, else English
-_ = gettext.translation("simpleos", fallback=True).gettext
+sys.dont_write_bytecode = True  # the shared module (#198): no __pycache__ in /usr/local (#99)
+sys.path.insert(0, "/usr/local/lib/simpleos/python")
+from simpleos.i18n import _  # noqa: E402  translations (#43): the system language, else English
+from simpleos.live import is_live  # noqa: E402  same rule as simpleos-live --check, no process
 
 PAGE_DIR = "/usr/share/simpleos"
 DEFAULT_PAGE = PAGE_DIR + "/welcome.html"
@@ -99,13 +100,6 @@ BANNER_CSS = b"""
 .live-banner button.install:hover { background-color: #313244; }
 .live-banner button.install label { color: #cba6f7; }
 """
-
-
-def is_live():
-    try:
-        return subprocess.run(["/usr/local/bin/simpleos-live", "--check"], timeout=5).returncode == 0
-    except (OSError, subprocess.SubprocessError):
-        return False
 
 
 def install_now(_button=None):

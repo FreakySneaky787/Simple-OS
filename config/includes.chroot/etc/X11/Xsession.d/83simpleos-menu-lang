@@ -1,6 +1,23 @@
 # Simple OS: the Openbox menu in the system language (#43) – ~/.config/openbox/menu-simpleos.xml from the account's
 # English menu.xml (/usr/local/lib/simpleos/menu-lang), after 81simpleos-office-menu and before Openbox reads the
 # menu. Sourced by Xsession: never exits, never fails.
-if [ -x /usr/local/lib/simpleos/menu-lang ]; then
-    timeout 10 /usr/local/lib/simpleos/menu-lang >/dev/null 2>&1 || true
+# Only when something changed (#209: a Python start at every sign-in, even in English): menu-simpleos.xml older than
+# menu.xml or a translation (simpleos.mo), or another session language than last time (the stamp next to it).
+_sos_m=${XDG_CONFIG_HOME:-$HOME/.config}/openbox
+_sos_key="${LANGUAGE:-}|${LC_ALL:-}|${LC_MESSAGES:-}|${LANG:-}"
+_sos_go=0
+if [ ! -f "$_sos_m/menu-simpleos.xml" ] || [ ! "$_sos_m/menu-simpleos.xml" -nt "$_sos_m/menu.xml" ] ||
+   [ "$(cat "$_sos_m/.menu-simpleos.lang" 2>/dev/null)" != "$_sos_key" ]; then
+    _sos_go=1
+else
+    for _sos_mo in /usr/share/locale/*/LC_MESSAGES/simpleos.mo; do
+        [ "$_sos_mo" -nt "$_sos_m/menu-simpleos.xml" ] && { _sos_go=1; break; }
+    done
 fi
+if [ "$_sos_go" = 1 ] && [ -x /usr/local/lib/simpleos/menu-lang ]; then
+    timeout 10 /usr/local/lib/simpleos/menu-lang >/dev/null 2>&1 || true
+    # "|| true": Xsession runs with set -e – a failed write (disk full, folder not writable) must not end the sign-in
+    # (#235)
+    { [ -f "$_sos_m/menu-simpleos.xml" ] && printf '%s\n' "$_sos_key" > "$_sos_m/.menu-simpleos.lang"; } 2>/dev/null || true
+fi
+unset _sos_m _sos_key _sos_go _sos_mo

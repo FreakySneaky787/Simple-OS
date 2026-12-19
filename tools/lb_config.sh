@@ -2,7 +2,8 @@
 # Simple OS – configure live-build.
 # Runs in the build container in the working directory build/, into which build_iso.sh has copied the
 # source configuration (../config) beforehand. Only adds what is not stored as a file in the repo:
-# the lb config basics, the branding graphics, the fastfetch package and our rofi build (tools/build_rofi.sh).
+# the lb config basics, the branding graphics, the fastfetch package, our rofi build (tools/build_rofi.sh) and the
+# verify hook joined from tests/verify/.
 set -euo pipefail
 TOOLS=$(cd "$(dirname "$0")" && pwd)
 
@@ -59,6 +60,11 @@ cp "$FASTFETCH_DEB" config/packages.chroot/
 
 # rofi: Debian's package with Simple OS's patches (#144: no selection under a resting pointer, best match after typing)
 "$TOOLS/build_rofi.sh"
+
+# The verify hook (99) is kept in parts, tests/verify/NN-topic.sh (#222): live-build runs every hook file on its own, so
+# the parts are joined here into the one hook it runs last, in name order. Not in includes.chroot: no test ships.
+cat "$TOOLS"/../tests/verify/[0-9][0-9]-*.sh > config/hooks/live/99_verify_simpleos.hook.chroot
+chmod 0755 config/hooks/live/99_verify_simpleos.hook.chroot
 
 # Edition package "simpleos" (installed into the image, updates installed systems) + repository files in output/repo
 "$TOOLS/build_deb.sh"

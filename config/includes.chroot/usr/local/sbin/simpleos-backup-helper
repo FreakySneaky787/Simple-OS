@@ -50,12 +50,15 @@ UPDATE_COMMENT="Before system update"
 CONF=$ROOT/etc/timeshift/timeshift.json
 MIN_FIRST=5000000000   # 5 GB before the first point (full copy) when the system's size cannot be measured
 MIN_NEXT=1000000000    # 1 GB before further points (rsync hard links: only changed files take space)
-TSOUT=$(mktemp) || exit 1
-trap 'rm -f "$TSOUT" "$TSOUT.rc"' EXIT
+# Both files in a folder of our own (#233): "$TSOUT.rc" next to a mktemp file was a name another local account could
+# create first in /tmp – root's write was then refused and --restore reported "failed" although it ran
+TSDIR=$(mktemp -d) || exit 1
+TSOUT=$TSDIR/out
+trap 'rm -rf "$TSDIR"' EXIT
 
 step() { echo "STEP: $*"; }
 die() { echo "simpleos-backup-helper: $*" >&2; exit "${2:-1}"; }
-usage() { die "$(_t 'Usage: --list | --create TEXT | --restore NAME | --delete NAME | --check NAME | --auto on|off|status | --before-update')" 2; }
+usage() { die "$(_t 'Usage: --list | --create TEXT | --restore NAME | --delete NAME | --check NAME | --auto on|off|status | --before-update | --setup | --space')" 2; }
 
 [ "$(id -u)" -eq 0 ] || [ -n "$ROOT" ] || die "$(_t 'must run as root (pkexec)')"
 live() { [ -x /usr/local/bin/simpleos-live ] && /usr/local/bin/simpleos-live --check; }
@@ -231,7 +234,7 @@ progress_filter() {
 # Runs through progress_filter at the same time so the window counts along live (stdbuf: otherwise timeshift
 # only writes into the pipe at the end).
 ts() {
-    rcf=$TSOUT.rc
+    rcf=$TSDIR/rc
     unbuf=; command -v stdbuf >/dev/null && unbuf="stdbuf -o0 -e0"
     # English lines for progress-filter and classify (LANGUAGE= too: it wins over LC_ALL otherwise)
     { LANGUAGE= LC_ALL=C.UTF-8 $unbuf timeshift "$@" 2>&1; echo $? > "$rcf"; } | tee "$TSOUT" | progress_filter
@@ -251,7 +254,7 @@ create_point() {  # $1 description -> 0 only if there really is a new point in t
     return "$rc"
 }
 precheck() {  # before creating: live, target device, minimum space
-    live && { echo "Live-Session" >&2; return 4; }
+    live && { echo "Live session" >&2; return 4; }
     ensure_config || return $?
     report=$(space_report) || { printf '%s\n' "$report"; return 6; }
     return 0
@@ -261,12 +264,12 @@ case "${1:-}" in
     --space)
         [ $# -eq 1 ] || usage
         need_ts
-        live && die "$(_t 'Live-Session')" 4
+        live && die "$(_t 'Live session')" 4
         ensure_config || exit $?
         space_report; exit $? ;;
     --setup)
         [ $# -eq 1 ] || usage
-        live && die "$(_t 'Live-Session')" 4
+        live && die "$(_t 'Live session')" 4
         ensure_config || exit $? ;;
     --list)
         [ $# -eq 1 ] || usage
@@ -284,7 +287,7 @@ case "${1:-}" in
         step "$(_t 'Done')" ;;
     --restore)
         [ $# -eq 2 ] && valid_name "$2" || usage
-        live && die "$(_t 'Live-Session')" 4
+        live && die "$(_t 'Live session')" 4
         need_ts
         ensure_config || exit $?
         exists "$2" || die "$(printf "$(_t 'point %s not found')" "$2")"

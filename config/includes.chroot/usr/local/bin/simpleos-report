@@ -85,7 +85,7 @@ collect() {
     if [ -d "$SYS/sys/firmware/efi" ]; then boot=UEFI; else boot="BIOS (legacy)"; fi
     sb=$(run mokutil --sb-state | head -n 1)
     echo "Boot mode:    $boot${sb:+ – $sb}"
-    if command -v simpleos-live >/dev/null && simpleos-live --check >/dev/null 2>&1; then
+    if sos_is_live; then
         echo "Session:      live USB"
     else
         echo "Session:      installed"
@@ -178,11 +178,14 @@ collect() {
     run journalctl --user -b -p warning -n 150 --no-pager -o short-monotonic
 }
 
-# Replace personal data. Words: user name, real name, computer name, saved connections (Wi-Fi names)
+# Replace personal data. Words: the login and real names of ALL accounts (each part of a real name on its own too –
+# apt's "Requested-By:", sudo lines in the journal name other accounts), the folders in /home, computer name, saved
+# connections (Wi-Fi names; "--escape no": nmcli -t writes "Cafe\: Guest" otherwise, #233)
 redact() {
     real=$(getent passwd "$(id -un 2>/dev/null)" 2>/dev/null | cut -d: -f5 | cut -d, -f1)
-    conns=$(timeout 10 nmcli -t -f NAME connection show 2>/dev/null)
-    R_USER=$(id -un 2>/dev/null) R_REAL=$real R_HOST=$(hostname 2>/dev/null) R_HOME=$HOME R_CONNS=$conns python3 -c '
+    conns=$(timeout 10 nmcli -t --escape no -f NAME connection show 2>/dev/null)
+    R_USER=$(id -un 2>/dev/null) R_REAL=$real R_HOST=$(hostname 2>/dev/null) R_HOME=$HOME R_CONNS=$conns \
+    R_PASSWD=$(getent passwd 2>/dev/null) R_HOMES=$(ls -1 "${SIMPLEOS_REPORT_HOMES:-/home}" 2>/dev/null) python3 -c '
 import ipaddress, os, re, sys
 
 text = sys.stdin.read()
@@ -193,9 +196,20 @@ keep = {"", "simple", "simple-os", "root", "user", "live", "debian", "localhost"
 words = [(os.environ.get("R_HOME", ""), "/home/<user>")]
 words += [(os.environ.get(k, ""), r) for k, r in (("R_REAL", "<name>"), ("R_USER", "<user>"), ("R_HOST", "<hostname>"))]
 words += [(c, "<network>") for c in os.environ.get("R_CONNS", "").splitlines() if not c.startswith("Wired connection")]
+# every account of a person (uid 1000-59999): login, full real name and each of its words; the folders in /home
+for line in os.environ.get("R_PASSWD", "").splitlines():
+    f = line.split(":")
+    if len(f) < 5 or not f[2].isdigit() or not 1000 <= int(f[2]) < 60000:
+        continue
+    full = f[4].split(",")[0].strip()
+    words += [("/home/" + f[0], "/home/<user>"), (f[0], "<user>"), (full, "<name>")]
+    words += [(part, "<name>") for part in full.split()]
+for h in os.environ.get("R_HOMES", "").splitlines():
+    words += [("/home/" + h, "/home/<user>"), (h, "<user>")]
 for w, r in sorted(words, key=lambda x: -len(x[0])):
     w = w.strip()
-    if len(w) < 3 or w.lower() in keep or w in ("/home", "/root"):
+    base = w[len("/home/"):] if w.startswith("/home/") else w
+    if len(base) < 3 or base.lower() in keep or w in ("/home", "/root"):
         continue
     # Whole words; paths (/home/name) also in the middle of a line
     pat = re.escape(w) if w.startswith("/") else r"(?<![\w-])" + re.escape(w) + r"(?![\w-])"
@@ -287,7 +301,7 @@ sos_add "$(sos_fa "$I_FILE")  $(_t 'Create report without system logs')" "report
 sos_add "$(sos_fa "$I_BACK")  $(_t 'Cancel')" "cancel"
 sos_pick "<b>$(_t 'Report a problem')</b>
 $(sos_dim "$(_t 'Saves details about this computer to a text file you can attach.')")
-$(sos_dim "$(_t 'Your name, user name, network names and addresses are removed.')")" 560
+$(sos_dim "$(_t 'Names, network names and addresses are replaced where they are found – please read the file before you post it.')")" 560
 
 case "$action" in
     web) open_url "$url"; exit 0 ;;

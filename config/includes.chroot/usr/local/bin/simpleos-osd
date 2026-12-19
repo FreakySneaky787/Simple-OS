@@ -37,24 +37,17 @@ osd() {  # $1 title, $2 text, $3 value 0–100, $4 icon
 volume() {
     command -v pactl >/dev/null || { sos_log "pactl missing"; exit 0; }
     case "$1" in
-        up|down)
-            pactl set-sink-mute @DEFAULT_SINK@ 0 2>/dev/null
-            cur=$(pactl get-sink-volume @DEFAULT_SINK@ 2>/dev/null | grep -o '[0-9]*%' | head -n 1 | tr -d %)
-            sos_is_num "$cur" || cur=0
-            if [ "$1" = up ]; then new=$((cur + STEP)); else new=$((cur - STEP)); fi
-            [ "$new" -gt 100 ] && new=100      # like Windows: never above 100 % (distorts otherwise)
-            [ "$new" -lt 0 ] && new=0
-            # already above 100 % (e.g. set in pavucontrol): "up" keeps it instead of lowering it to 100 %
-            # (like "Volume up" in the sound menu, simpleos-volume)
-            [ "$1" = up ] && [ "$new" -lt "$cur" ] && new=$cur
-            pactl set-sink-volume @DEFAULT_SINK@ "$new%" 2>/dev/null ;;
+        # ±5 %, the rule of sos_volume_step (like "Volume up" in the sound menu); it unmutes and prints the new value –
+        # the OSD shows that instead of asking pactl twice more (#212: 5 pactl calls per key press, at autorepeat rate)
+        up)   vol=$(sos_volume_step "+$STEP") || vol=$(sos_volume); muted=no ;;
+        down) vol=$(sos_volume_step "-$STEP") || vol=$(sos_volume); muted=no ;;
         mute)
-            pactl set-sink-mute @DEFAULT_SINK@ toggle 2>/dev/null ;;
+            pactl set-sink-mute @DEFAULT_SINK@ toggle 2>/dev/null
+            vol=$(sos_volume); muted=no; sos_muted && muted=yes ;;
         *) echo "Usage: simpleos-osd volume up|down|mute" >&2; exit 2 ;;
     esac
-    vol=$(pactl get-sink-volume @DEFAULT_SINK@ 2>/dev/null | grep -o '[0-9]*%' | head -n 1 | tr -d %)
     sos_is_num "$vol" || vol=0
-    if LC_ALL=C pactl get-sink-mute @DEFAULT_SINK@ 2>/dev/null | grep -q 'yes'; then
+    if [ "$muted" = yes ]; then
         osd Volume "Muted" 0 notification-audio-volume-muted
     else
         # notification-*: Papirus has these in notification size (48 px); audio-volume-* only as 16–24 px panel icons

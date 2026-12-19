@@ -66,6 +66,7 @@ fi
 #   first defaults that the installer (Calamares) and the user own afterwards
 EXCLUDE=(
     etc/calamares/
+    usr/share/calamares/
     usr/sbin/bootloader-config
     usr/local/sbin/simpleos-post-install
     usr/local/sbin/simpleos-installer-restart

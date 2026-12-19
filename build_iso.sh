@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Simple OS – build the ISO.
-#   ./build_iso.sh                 build the ISO -> output/Simple-OS.iso (privileged container, needs sudo)
+#   ./build_iso.sh                 build the ISO -> output/Simple-OS.iso (privileged container: sudo asks once, at the start)
 #   ./build_iso.sh --config-only   only generate the live-build configuration in build/config (without sudo, for checking)
 #                                  – also builds the edition package "simpleos" and output/repo (tools/build_deb.sh)
 #
@@ -14,7 +14,9 @@ IMAGE="simple-os-builder"
 # was built from uncommitted files or from another commit than the one it tags (recorded now, checked again after the
 # build). Only config/ and tools/ count: a commit of README/ROADMAP during the build moved HEAD and marked the 1.0.5
 # build dirty (#72). --no-optional-locks: as root (sudo ./build_iso.sh) git must not rewrite the user's .git/index.
-uncommitted() { [[ -n "$(git --no-optional-locks status --porcelain -- config tools 2>/dev/null)" ]]; }
+# Everything that ends up in the ISO or the update package (po/: the translations are compiled in, #229)
+BUILT_FROM=(config tools po Containerfile build_iso.sh)
+uncommitted() { [[ -n "$(git --no-optional-locks status --porcelain -- "${BUILT_FROM[@]}" 2>/dev/null)" ]]; }
 START_COMMIT=$(git rev-parse HEAD 2>/dev/null || echo unknown)
 START_DIRTY=0
 uncommitted && START_DIRTY=1
@@ -30,11 +32,14 @@ esac
 
 $CONTAINER_CMD build -t "$IMAGE" -f Containerfile .
 mkdir -p build output
-# The privileged build writes into build/ and output/ as root. Always give them back – also if the build
-# fails (set -e): otherwise the directories belong to root and the next call (also --config-only, which
-# runs rootless) aborts with "operation not permitted".
+# The privileged build writes into build/ and output/ as root. The container gives them back itself when it ends
+# (also after a failed build, see STEPS) – so the steps after the build need no sudo: an hour later sudo has
+# forgotten the password and asked again at the very end, with nobody at the computer. Here only a fallback if root
+# files are left anyway (container killed; or the whole script run with "sudo ./build_iso.sh": then this is root and
+# asks nothing): otherwise the next call (also --config-only, which runs rootless) aborts with "operation not permitted".
 if [[ $CONFIG_ONLY == 0 ]]; then
-    trap 'sudo chown -R "$OWNER" build output 2>/dev/null || true' EXIT
+    trap 'if [[ -n "$(find build output ! -user "${OWNER%%:*}" -print -quit 2>/dev/null)" ]]; then
+              sudo chown -R "$OWNER" build output 2>/dev/null || true; fi' EXIT
 fi
 
 # A fresh copy of the source configuration; lb clean --purge also removes the stage marker .build/config,
@@ -44,7 +49,7 @@ PREPARE='rm -rf config && cp -a ../config config && find config -name __pycache_
 if [[ $CONFIG_ONLY == 1 ]]; then
     STEPS="$PREPARE && ../tools/lb_config.sh"
 else
-    STEPS="$PREPARE && lb clean --purge && ../tools/lb_config.sh && { lb build 2>&1 | tee build.log; exit \${PIPESTATUS[0]}; }"
+    STEPS="trap 'grep -q \" /project/build/chroot/\" /proc/mounts || chown -R $OWNER /project/build /project/output 2>/dev/null || true' EXIT; $PREPARE && lb clean --purge && ../tools/lb_config.sh && { lb build 2>&1 | tee build.log; exit \${PIPESTATUS[0]}; }"
 fi
 # A git worktree (e.g. ~/simple-os-next): its .git is only a pointer to the main repository's .git. Without that
 # directory in the container, tools/managed_history.py finds no history – the edition package would know only the
@@ -76,21 +81,25 @@ if grep -qE "$NET_FAIL" build/build.log; then
     echo "The ISO stays in $ISO (not moved to output/). Check the internet connection and build again." >&2
     exit 1
 fi
-sudo mv "$ISO" output/Simple-OS.iso
+mv "$ISO" output/Simple-OS.iso
 
 # For the download: checksum (only the file name in it, so "sha256sum -c" works in the download folder) and the
 # package list with exact versions – it leads to the source code of every package (snapshot.debian.org, GPL).
-(cd output && sha256sum Simple-OS.iso) | sudo tee output/Simple-OS.iso.sha256 >/dev/null
-sudo cp build/live-image-amd64.packages output/Simple-OS.packages.txt
+(cd output && sha256sum Simple-OS.iso) > output/Simple-OS.iso.sha256
+cp build/live-image-amd64.packages output/Simple-OS.packages.txt
 # Marker for tools/release.sh: this repository's simpleos package is the one in this ISO (a later --config-only
 # rebuilds output/repo without the marker). Dot file: not uploaded as a release asset.
-(cd output/repo && sha256sum simpleos_*_all.deb) | sudo tee output/repo/.in-iso >/dev/null
-# ... and the state of the sources it was built from: dirty if config/ or tools/ were not committed at the start, are
+(cd output/repo && sha256sum simpleos_*_all.deb) > output/repo/.in-iso
+# ... and the state of the sources it was built from: dirty if they (BUILT_FROM) were not committed at the start, are
 # not now, or changed in a commit made during the build (another HEAD with only docs changed stays clean)
 dirty=$START_DIRTY
 uncommitted && dirty=1
-if [[ $START_COMMIT == unknown ]] || ! git diff --quiet "$START_COMMIT" HEAD -- config tools 2>/dev/null; then dirty=1; fi
-printf 'commit=%s\ndirty=%s\n' "$START_COMMIT" "$dirty" | sudo tee output/repo/.build-state >/dev/null
+if [[ $START_COMMIT == unknown ]] || ! git diff --quiet "$START_COMMIT" HEAD -- "${BUILT_FROM[@]}" 2>/dev/null; then dirty=1; fi
+# channel=off: hook 98 could not reach the update channel and switched it off in the image (#233) – fine for a test
+# ISO, but a live session of a released ISO would never see Simple OS updates; release.sh refuses it
+channel=on
+grep -q 'Simple OS update channel: .* not reachable – switched off' build/build.log && channel=off
+printf 'commit=%s\ndirty=%s\nchannel=%s\n' "$START_COMMIT" "$dirty" "$channel" > output/repo/.build-state
 
 echo "Done: output/Simple-OS.iso (log: build/build.log)"
 echo "  Checksum:     output/Simple-OS.iso.sha256  ($(cut -d' ' -f1 output/Simple-OS.iso.sha256))"

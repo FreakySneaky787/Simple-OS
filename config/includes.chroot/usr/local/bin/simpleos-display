@@ -56,6 +56,18 @@ query() { Q=$(LC_ALL=C xrandr --query 2>/dev/null); }
 connected() { printf '%s\n' "$Q" | awk '$2 == "connected" { print $1 }'; }
 # Output active (has a geometry WxH+X+Y)?
 is_on() { printf '%s\n' "$Q" | awk -v o="$1" '$1 == o { for (i = 3; i <= NF; i++) if ($i ~ /^[0-9]+x[0-9]+\+/) f = 1 } END { exit !f }'; }
+# Connected outputs with their geometry and size ("eDP-1:1920x1080+0+0:344mmx194mm HDMI-1:off: "): a new resolution or
+# position changes it although nothing was plugged in or out (#235: a resized VM window, another monitor on the same
+# port after sleep) – and so does a monitor of another size with the same resolution (the scale is counted from
+# pixels and millimetres)
+geometry() {
+    printf '%s\n' "$Q" | awk '$2 == "connected" { g = "off"; mm = ""
+        for (i = 3; i <= NF; i++) {
+            if (g == "off" && $i ~ /^[0-9]+x[0-9]+\+/) g = $i
+            if ($i ~ /^[0-9]+mm$/) mm = mm (mm == "" ? "" : "x") $i
+        }
+        printf "%s:%s:%s ", $1, g, mm }'
+}
 is_primary() { printf '%s\n' "$Q" | awk -v o="$1" '$1 == o && $3 == "primary" { f = 1 } END { exit !f }'; }
 # Mode lines of an output: "mode<TAB>rate<TAB>active(1/0)" (one line per rate)
 mode_lines() {
@@ -115,7 +127,7 @@ pretty() {
 }
 
 # Plugged in / unplugged since the last check ($HP_STATE: line 1 = connected outputs, line 2 = every output seen in this
-# session). New: if the saved layout (~/.config/simpleos/display, confirmed in Super+P) knows it, that layout is applied
+# session, line 3 = their geometry). New: if the saved layout (~/.config/simpleos/display, confirmed in Super+P) knows it, that layout is applied
 # again – a monitor that drops its signal when it goes to standby comes back where it was; otherwise it is switched on
 # to the right of an active screen (the same as "Extend right" in the menu), several new ones next to each other.
 # Gone: release the output. Nothing active afterwards (e.g. only the external screen was on and was unplugged): all on.
@@ -123,10 +135,18 @@ pretty() {
 hotplug() {
     query
     now=$(connected | tr '\n' ' ')
-    if [ ! -e "$HP_STATE" ]; then printf '%s\n%s\n' "$now" "$now" > "$HP_STATE"; return 0; fi
+    if [ ! -e "$HP_STATE" ]; then printf '%s\n%s\n%s\n' "$now" "$now" "$(geometry)" > "$HP_STATE"; return 0; fi
     prev=$(sed -n 1p "$HP_STATE" 2>/dev/null)
     seen=$(sed -n 2p "$HP_STATE" 2>/dev/null)
-    [ "$now" = "$prev" ] && return 0
+    if [ "$now" = "$prev" ]; then
+        # nothing plugged in or out: the caller refreshes the scale only if a resolution or position changed (#211:
+        # resume, lid and dock events change nothing; #235: a new resolution on the same outputs does)
+        geo=$(geometry)
+        [ "$geo" = "$(sed -n 3p "$HP_STATE" 2>/dev/null)" ] && return 1
+        sos_log "hotplug: geometry [$geo]"
+        printf '%s\n%s\n%s\n' "$now" "$seen" "$geo" > "$HP_STATE"
+        return 0
+    fi
     sos_log "hotplug: [$prev] -> [$now]"
     args= added= anchor= known=
     for o in $prev; do
@@ -169,25 +189,28 @@ hotplug() {
     for o in $added; do
         case " $seen " in *" $o "*) ;; *) fresh="$fresh $o"; seen="$seen $o " ;; esac
     done
-    printf '%s\n%s\n' "$now" "$seen" > "$HP_STATE"
+    Q=$(LC_ALL=C xrandr --current 2>/dev/null)   # the geometry after the changes above, without probing again
+    printf '%s\n%s\n%s\n' "$now" "$seen" "$(geometry)" > "$HP_STATE"
     if [ -n "$fresh" ]; then
         names=
         for o in $fresh; do names="${names:+$names, }$(pretty "$o")"; done
         sos_notify "$(printf "$(_t 'Display connected: %s. The desktop now extends onto it – Super+P changes that.')" "$names")" low
     fi
+    return 0
 }
 scale_refresh() { [ -x /usr/local/bin/simpleos-scale ] && /usr/local/bin/simpleos-scale --refresh >/dev/null 2>&1; }
 watch_displays() {
     command -v udevadm >/dev/null || { sos_log "udevadm missing"; return 0; }
-    query
+    # the start state without probing every connector again (#211: --restore probed a moment ago; xrandr --query takes
+    # 100 ms to over a second on old laptops with VGA/DVI)
+    Q=$(LC_ALL=C xrandr --current 2>/dev/null)
     now=$(connected | tr '\n' ' ')
-    printf '%s\n%s\n' "$now" "$now" > "$HP_STATE"
+    printf '%s\n%s\n%s\n' "$now" "$now" "$(geometry)" > "$HP_STATE"
     udevadm monitor --udev --subsystem-match=drm 2>/dev/null | while read -r _ _ ev _; do
         [ "$ev" = change ] || continue
         sos_session_alive || exit 0   # signed out: this session's X server is gone (ends the udevadm pipe too)
         sleep 1
-        hotplug
-        scale_refresh
+        hotplug && scale_refresh     # only when a screen came or went or its resolution changed (#211, #235)
     done
 }
 case "${1:-}" in
@@ -206,7 +229,7 @@ case "${1:-}" in
         scale_refresh
         exit 0 ;;
     --best) best; scale_refresh; exit 0 ;;
-    --hotplug) hotplug; scale_refresh; exit 0 ;;
+    --hotplug) hotplug && scale_refresh; exit 0 ;;
     --watch)   # one per session; a watcher of a signed-out session is ended (common.sh)
         sos_single_instance "${XDG_RUNTIME_DIR:-$SOS_LOG_DIR}/simpleos-display-watch.pid" || exit 0
         watch_displays; exit 0 ;;

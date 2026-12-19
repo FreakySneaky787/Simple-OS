@@ -15,15 +15,18 @@ Text only, at most 50 entries of 100 000 characters each, identical texts move t
 Robust like the shell tools: errors as a notification, always exit 0 (except on wrong usage).
 Tests: SIMPLEOS_CLIPBOARD_FILE replaces the path of the history.
 """
+import contextlib
 import json
 import os
 import shutil
 import subprocess
 import sys
-import gettext
+import tempfile
 
-# Translations (#43): the system language from /usr/share/locale/<lang>/LC_MESSAGES/simpleos.mo, else English
-_ = gettext.translation("simpleos", fallback=True).gettext
+sys.dont_write_bytecode = True  # the shared module (#198): no __pycache__ in /usr/local (#99)
+sys.path.insert(0, "/usr/local/lib/simpleos/python")
+from simpleos.i18n import _  # noqa: E402  translations (#43): the system language, else English
+from simpleos.notify import notify as send  # noqa: E402  category x-simpleos (dunst battery filter)
 
 MAX_ITEMS = 50
 MAX_CHARS = 100_000
@@ -34,9 +37,7 @@ ROFI_RETRY = "/usr/local/lib/simpleos/rofi-retry"
 
 
 def notify(text, urgency="normal"):
-    if shutil.which("notify-send"):
-        subprocess.run(["notify-send", "-u", urgency, "-c", "x-simpleos", "-a", TITLE, "-i", "edit-paste",
-                        TITLE, text], stderr=subprocess.DEVNULL, check=False)
+    send(TITLE, text, TITLE, "edit-paste", urgency)
 
 
 def load():
@@ -50,11 +51,17 @@ def load():
 
 def save(items):
     os.makedirs(os.path.dirname(HISTORY), exist_ok=True)
-    tmp = HISTORY + ".tmp"
-    fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
-    with os.fdopen(fd, "w", encoding="utf-8") as f:
-        json.dump(items[:MAX_ITEMS], f, ensure_ascii=False)
-    os.replace(tmp, HISTORY)
+    # a temp file of its own (#234): the daemon and the Super+V window can save at the same moment – with one shared
+    # ".tmp" name the second os.replace found nothing ("The clipboard history ran into a problem"). mkstemp: 0600
+    fd, tmp = tempfile.mkstemp(prefix=".history.", dir=os.path.dirname(HISTORY))
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as f:
+            json.dump(items[:MAX_ITEMS], f, ensure_ascii=False)
+        os.replace(tmp, HISTORY)
+    except BaseException:
+        with contextlib.suppress(OSError):
+            os.unlink(tmp)
+        raise
 
 
 def add(text):

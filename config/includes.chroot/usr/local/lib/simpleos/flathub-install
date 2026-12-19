@@ -1,0 +1,113 @@
+#!/bin/sh
+# Simple OS – install one app from Flathub, the one way for every tool (#204: the Software Store, SOS Bridge, the
+# Software Center and the Setup Wizard's helper each did it step for step themselves, with drifted sizes and checks).
+#   flathub-install --need APP            MB of free space it needs (table lib/simpleos/flathub-apps: less when its
+#                                         runtime is already there)
+#   flathub-install --check APP [--no-net]
+#                                         before installing, fast instead of failing after minutes: the Flathub source
+#                                         set up? enough space (live mode: the RAM overlay)? Flathub reachable? Exit 0,
+#                                         or 1 with one line "REASON: flathub" | "REASON: space FREE NEED" |
+#                                         "REASON: network"
+#   flathub-install --run APP [--no-window] [--title T --done D --hint H --step S --app NAME --icon ICON]
+#                                         flatpak install with progress (progress-filter): in the progress window
+#                                         (common.sh sos_progress_run; the lines also on stderr for the caller's log),
+#                                         or with --no-window as PROGRESS/STAGE lines on stdout. Exit code of flatpak;
+#                                         on failure a last stdout line "REASON: <space|network|auth|lock|flathub>"
+#                                         (simpleos/failure.py) when the cause is known – not with --no-reason (the
+#                                         Setup Wizard shows every line of its helper).
+# Each tool says it in its own sentences. Flatpak runs in English (LANGUAGE= LC_ALL=C.UTF-8): progress-filter and
+# the reason list read its English lines – in German there were no percentages at all.
+# Tests: SIMPLEOS_FLATHUB_FREE_MB (free space), SIMPLEOS_FLATHUB_NET=0/1 (reachable), SIMPLEOS_FLATHUB_APPS (table).
+
+LIBDIR=/usr/local/lib/simpleos
+TABLE=${SIMPLEOS_FLATHUB_APPS:-$LIBDIR/flathub-apps}
+FP_PROGRESS=$LIBDIR/progress-filter
+
+need_mb() {
+    _row=$(awk -F'\t' -v app="$1" '$1 == app { print $2 "\t" $3 "\t" $4; exit }' "$TABLE" 2>/dev/null)
+    [ -n "$_row" ] || { echo 1200; return; }
+    _rt=$(printf '%s' "$_row" | cut -f1) _with=$(printf '%s' "$_row" | cut -f2) _without=$(printf '%s' "$_row" | cut -f3)
+    case "$_rt" in
+        -|'') echo "$_with"; return ;;
+        */*)  flatpak info --system "$_rt" >/dev/null 2>&1 && { echo "$_with"; return; } ;;
+        *)    flatpak list --system --runtime --columns=application 2>/dev/null | grep -qx "$_rt" &&
+                  { echo "$_with"; return; } ;;
+    esac
+    echo "$_without"
+}
+free_mb() {
+    if [ -n "${SIMPLEOS_FLATHUB_FREE_MB:-}" ]; then echo "$SIMPLEOS_FLATHUB_FREE_MB"; return; fi
+    for _d in /var/lib/flatpak /var/lib /; do
+        _f=$(df -Pm "$_d" 2>/dev/null | awk 'NR == 2 { print $4 }')
+        [ -n "$_f" ] && { echo "$_f"; return; }
+    done
+}
+reachable() {
+    case "${SIMPLEOS_FLATHUB_NET:-}" in 1) return 0 ;; 0) return 1 ;; esac
+    timeout 20 python3 -c 'import urllib.request as u; u.urlopen("https://dl.flathub.org/repo/summary.idx", timeout=15)' >&2   # the error goes to the log (#235)
+}
+
+mode=${1:-}; app=${2:-}
+[ -n "$app" ] || { echo "Usage: flathub-install --need|--check|--run APP [options]" >&2; exit 2; }
+shift 2
+
+case "$mode" in
+    --need) need_mb "$app"; exit 0 ;;
+    --check)
+        flatpak remotes --system --columns=name 2>/dev/null | grep -qx flathub || { echo "REASON: flathub"; exit 1; }
+        need=$(need_mb "$app") free=$(free_mb)
+        case "$free" in ''|*[!0-9]*) free= ;; esac
+        if [ -n "$free" ] && [ "$free" -lt "$need" ]; then echo "REASON: space $free $need"; exit 1; fi
+        [ "${1:-}" = --no-net ] || reachable || { echo "REASON: network"; exit 1; }
+        exit 0 ;;
+    --run) ;;
+    *) echo "Usage: flathub-install --need|--check|--run APP [options]" >&2; exit 2 ;;
+esac
+
+window=1 reason=1 title= done= hint= step= papp= icon=
+while [ $# -gt 0 ]; do
+    case "$1" in
+        --no-window) window=0 ;;
+        --no-reason) reason=0 ;;
+        --title) title=$2; shift ;;
+        --done)  done=$2; shift ;;
+        --hint)  hint=$2; shift ;;
+        --step)  step=$2; shift ;;
+        --app)   papp=$2; shift ;;
+        --icon)  icon=$2; shift ;;
+    esac
+    shift
+done
+
+filter() { if [ -x "$FP_PROGRESS" ]; then "$FP_PROGRESS" flatpak; else cat; fi; }
+rcf=$(mktemp) || exit 1
+# without --noninteractive (otherwise Flatpak prints no progress; -y answers all questions); the exit code of
+# flatpak through $rcf (it is in a pipe)
+install_app() {
+    [ -n "$step" ] && echo "STEP: $step"
+    { LANGUAGE= LC_ALL=C.UTF-8 flatpak install --system -y flathub "$app" </dev/null 2>&1; echo $? > "$rcf"; } | filter
+    _rc=$(cat "$rcf" 2>/dev/null)
+    return "${_rc:-1}"
+}
+
+if [ "$window" = 1 ] && [ -r "$LIBDIR/common.sh" ]; then
+    . "$LIBDIR/common.sh"
+    exec 3>&2
+    SOS_LOG=/dev/fd/3 SOS_TITLE=$papp SOS_ICON=${icon:-system-software-install}
+    # the lines into the window and into the caller's log (stderr)
+    logged() { install_app | tee -a /dev/fd/3; _rc=$(cat "$rcf" 2>/dev/null); return "${_rc:-1}"; }
+    sos_progress_run "$title" "$done" "$hint" logged
+    rc=$? out=$SOS_OUT
+else
+    exec 4>&1     # the lines go out at once (the Software Center shows them) and are kept for the reason
+    # -a: /dev/fd/4 is opened again by its path – when it is a file (the Browser Selector's feed for the progress
+    # window) tee would empty it and write from the start, over what the window has already read
+    out=$(install_app | tee -a /dev/fd/4)
+    rc=$(cat "$rcf" 2>/dev/null); rc=${rc:-1}
+fi
+rm -f "$rcf"
+if [ "$rc" -ne 0 ] && [ "$reason" = 1 ]; then
+    why=$(printf '%s\n' "$out" | "$FP_PROGRESS" --reason 2>/dev/null)
+    [ -n "$why" ] && echo "REASON: $why"
+fi
+exit "$rc"

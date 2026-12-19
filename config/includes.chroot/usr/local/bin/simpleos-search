@@ -15,31 +15,30 @@ every selection (ROFI_RETV 0 = start, 1 = row selected, 2 = own text), the answe
 the window stays open until something is started.
   simpleos-search             open the window (Rofi missing -> notification, grab error -> new attempt)
   simpleos-search --calc EXPRESSION   only calculate (tests), exit 1 = not a calculation
+  simpleos-search --query TEXT        open the window with TEXT already typed (Enter searches files): the Apps
+                                      launcher's text that matched no program (patched Rofi, tools/rofi, #192)
 Tests: SIMPLEOS_SEARCH_ROOT replaces the searched folder ($HOME).
 """
-import ast
 import math
 import operator
 import os
-import pwd
 import re
-import shlex
 import shutil
 import subprocess
 import sys
 import time
-from decimal import ROUND_HALF_UP, Decimal
 from pathlib import Path
-import gettext
 
-# Translations (#43): the system language from /usr/share/locale/<lang>/LC_MESSAGES/simpleos.mo, else English
-_ = gettext.translation("simpleos", fallback=True).gettext
+sys.dont_write_bytecode = True  # the shared module (#198): no __pycache__ in /usr/local (#99)
+sys.path.insert(0, "/usr/local/lib/simpleos/python")
+from simpleos.i18n import _  # noqa: E402  translations (#43): the system language, else English
+from simpleos.desktop import app_dirs, read_desktop  # noqa: E402  .desktop files: folders (Flatpak included) and keys
+from simpleos.notify import notify as send  # noqa: E402  category x-simpleos (dunst battery filter)
 
 SEP = "\x1f"
 HOME = Path(os.environ.get("SIMPLEOS_SEARCH_ROOT") or Path.home())
 MAX_FILES = 60
 FILE_TIMEOUT = 3.0   # seconds for the file search
-LIVE = "/usr/local/bin/simpleos-live"
 SYSTEM = [  # (key, name, icon, keywords incl. German synonyms for German speakers, confirmation)
     ("lock", _("Lock"), "system-lock-screen", "lock screen sperren", None),
     ("sleep", _("Sleep"), "system-suspend", "sleep suspend standby ruhezustand", None),
@@ -81,11 +80,22 @@ SETTINGS = [
 
 
 # ------------------------------------------------------------------ Calculations (safe, without eval)
-_BIN = {ast.Add: operator.add, ast.Sub: operator.sub, ast.Mult: operator.mul, ast.Div: operator.truediv,
-        ast.FloorDiv: operator.floordiv, ast.Mod: operator.mod, ast.Pow: operator.pow}
-_UNARY = {ast.UAdd: operator.pos, ast.USub: operator.neg}
+# ast and decimal are imported only for a calculation (#216: the start page – every Super tap – does not need them)
+_BIN = _UNARY = None
+
+
+def _ops():
+    global _BIN, _UNARY
+    if _BIN is None:
+        import ast
+        _BIN = {ast.Add: operator.add, ast.Sub: operator.sub, ast.Mult: operator.mul, ast.Div: operator.truediv,
+                ast.FloorDiv: operator.floordiv, ast.Mod: operator.mod, ast.Pow: operator.pow}
+        _UNARY = {ast.UAdd: operator.pos, ast.USub: operator.neg}
+
+
 def _round(x, digits=0):
     """Rounds half up like a pocket calculator (Python's round() gives round(2.5) = 2)."""
+    from decimal import ROUND_HALF_UP, Decimal
     digits = int(digits)
     r = Decimal(repr(x)).quantize(Decimal(1).scaleb(-digits), rounding=ROUND_HALF_UP)
     return int(r) if digits <= 0 else float(r)
@@ -116,6 +126,8 @@ def _check(value):
 
 
 def _eval(node):
+    import ast
+    _ops()
     if isinstance(node, ast.Expression):
         return _eval(node.body)
     if isinstance(node, ast.Constant) and isinstance(node.value, (int, float)) and not isinstance(node.value, bool):
@@ -255,6 +267,7 @@ def calculate(text):
         return None
     py = _decimal_commas(expr).replace("^", "**").replace("×", "*").replace("÷", "/")
     try:
+        import ast
         value = _eval(ast.parse(py, mode="eval"))
     except ZeroDivisionError:
         return _("{expr} – can't divide by zero").format(expr=expr), None
@@ -281,48 +294,18 @@ def calculate(text):
 
 
 # ------------------------------------------------------------------ Apps (.desktop files)
-def data_dirs():
-    home = os.environ.get("XDG_DATA_HOME") or str(Path.home() / ".local/share")
-    dirs = os.environ.get("XDG_DATA_DIRS") or "/usr/local/share:/usr/share"
-    return [home] + [d for d in dirs.split(":") if d]
-
-
-def read_desktop(path):
-    """Keys of the [Desktop Entry] section; Name/GenericName/Keywords in the language of $LANG."""
-    entry, section = {}, None
-    try:
-        lines = path.read_text(encoding="utf-8", errors="replace").splitlines()
-    except OSError:
-        return None
-    for line in lines:
-        line = line.strip()
-        if line.startswith("["):
-            section = line
-        elif section == "[Desktop Entry]" and "=" in line and not line.startswith("#"):
-            key, value = (x.strip() for x in line.split("=", 1))
-            entry.setdefault(key, value)
-    lang = (os.environ.get("LANG") or "").split(".")[0].split("@")[0]
-    for key in ("Name", "GenericName", "Keywords"):
-        for variant in (f"{key}[{lang}]", f"{key}[{lang.split('_')[0]}]"):
-            if lang and variant in entry:
-                entry[key] = entry[variant]
-                break
-    return entry
-
-
 def apps():
     """[(desktop_id, path, entry)] – visible programs sorted by name; the first location wins."""
     found = {}
     desktop = (os.environ.get("XDG_CURRENT_DESKTOP") or "openbox").lower().split(":")
-    for d in data_dirs():
-        base = Path(d) / "applications"
+    for base in app_dirs():
         if not base.is_dir():
             continue
         for path in sorted(base.rglob("*.desktop")):
             did = str(path.relative_to(base)).replace("/", "-")
             if did in found:
                 continue
-            e = read_desktop(path)
+            e = read_desktop(path, localized=True)
             found[did] = (path, e)
     result = []
     for did, (path, e) in found.items():
@@ -343,13 +326,13 @@ def apps():
 def launch_app(path):
     did = path.name
     if shutil.which("gtk-launch"):
-        base = next((Path(d) / "applications" for d in data_dirs()
-                     if str(path).startswith(str(Path(d) / "applications") + "/")), None)
+        base = next((d for d in app_dirs() if str(path).startswith(str(d) + "/")), None)
         if base:
             did = str(path.relative_to(base)).replace("/", "-")
         if spawn(["gtk-launch", did]):
             return True
-    e = read_desktop(path) or {}
+    e = read_desktop(path, localized=True)
+    import shlex   # only here: gtk-launch is the usual way (#216: not loaded for every Super tap)
     try:
         argv = [a for a in shlex.split(e.get("Exec", "")) if not re.fullmatch(r"%[fFuUdDnNickvm]", a)]
     except ValueError:
@@ -415,9 +398,7 @@ def spawn(argv):
 
 
 def notify(text, urgency="normal"):
-    if shutil.which("notify-send"):
-        spawn(["notify-send", "-u", urgency, "-c", "x-simpleos", "-a", _("Search"), "-i", "system-search", _("Search"),
-               text])
+    send(_("Search"), text, _("Search"), "system-search", urgency, wait=False)  # the Rofi script answers right away
 
 
 def clean(text):
@@ -480,68 +461,13 @@ def search_page(text):
     row(_("Back"), "back:", "go-previous")
 
 
-def signed_in_others():
-    """The other people signed in right now, by full name (", " between them): restarting ends their sessions too"""
-    forced = os.environ.get("SIMPLEOS_SIGNED_IN")
-    if forced is not None:
-        return forced
-    try:
-        sessions = subprocess.run(["loginctl", "list-sessions", "--no-legend"], capture_output=True, text=True,
-                                  timeout=5).stdout.split("\n")
-        me, names = pwd.getpwuid(os.getuid()).pw_name, []
-        for line in sessions:
-            parts = line.split()
-            if len(parts) < 3 or not parts[1].isdigit() or not 1000 <= int(parts[1]) <= 60000:
-                continue
-            props = dict(l.split("=", 1) for l in subprocess.run(
-                ["loginctl", "show-session", parts[0], "-p", "Name", "-p", "State", "-p", "Class"],
-                capture_output=True, text=True, timeout=5).stdout.splitlines() if "=" in l)
-            user = props.get("Name", "")
-            if props.get("Class") != "user" or props.get("State") == "closing" or not user or user == me:
-                continue
-            try:
-                full = pwd.getpwnam(user).pw_gecos.split(",")[0]
-            except KeyError:
-                full = ""
-            if (full or user) not in names:
-                names.append(full or user)
-        return ", ".join(names)
-    except (OSError, subprocess.SubprocessError, ValueError):
-        return ""
+POWERMENU = "/usr/local/bin/simpleos-powermenu"
 
 
 def run_system(key):
-    def first(*cmds):
-        for c in cmds:
-            if shutil.which(c[0]) and subprocess.run(c, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode == 0:
-                return True
-        return False
-    # simpleos-power --lock-now = dm-tool lock, noted so that the sleep hook does not lock a second time (#96)
-    lock = (["/usr/local/bin/simpleos-power", "--lock-now"], ["loginctl", "lock-session"])
-    # lock before sleeping – not in the live session (password unknown, like system-sleep/simpleos-lock)
-    live = os.access(LIVE, os.X_OK) and subprocess.run([LIVE, "--check"], stdout=subprocess.DEVNULL,
-                                                        stderr=subprocess.DEVNULL).returncode == 0
-    if key == "switch":
-        if live:
-            notify(_("Switching users is not available in Live Mode."))
-            return
-        os.environ.setdefault("XDG_SEAT_PATH", "/org/freedesktop/DisplayManager/Seat0")   # dm-tool finds LightDM by it
-    # restart / shut down with the screen dark first, so no hidden window flashes up (#167); simpleos-power falls back
-    # to loginctl and asks for a password itself – no second attempt here
-    power = "/usr/local/bin/simpleos-power"
-
-    def off(opt, verb):
-        if os.access(power, os.X_OK):
-            return first([power, opt])
-        return first(["systemctl", verb], ["loginctl", verb])
-    ok = {"lock": lambda: first(*lock),
-          "sleep": lambda: ((live or first(*lock)), first(["systemctl", "suspend"], ["loginctl", "suspend"]))[1],
-          "restart": lambda: off("--restart", "reboot"),
-          "shutdown": lambda: off("--shut-down", "poweroff"),
-          "logout": lambda: first(["openbox", "--exit"]),
-          # the login screen next to this session (#68); not in the live session: nobody else can sign in there
-          "switch": lambda: first(["dm-tool", "switch-to-greeter"])}[key]()
-    if not ok:
+    """Lock, sleep, restart … through the power menu and all of its checks – installer still running, others signed in,
+    no lock in Live mode (#220). Started on its own, so this Rofi window closes before the power menu asks."""
+    if not spawn([POWERMENU, "--run", key]):
         notify(_("That did not work. Please try again."), "critical")
 
 
@@ -566,10 +492,8 @@ def selected(info, text):
         notify(_('{value} copied to the clipboard.').format(value=value), "low")
     elif kind == "sys":
         confirm = next((c for k, _n, _i, _w, c in SYSTEM if k == value), None)
-        if confirm:   # restart/off/sign out: ask first (a search for "sh…" should never switch off)
-            others = signed_in_others() if value in ("restart", "shutdown") else ""
-            header(_("Also signed in: {names} – anything they have not saved is lost.").format(names=others)
-                   if others else _("Save your work first."))
+        if confirm:   # restart/off/sign out: ask first (a search for "sh…" should never switch off); whether others
+            header(_("Save your work first."))   # are still signed in, the power menu asks then
             row(confirm, f"do:{value}", next(i for k, _n, i, _w, _c in SYSTEM if k == value))
             row(_("Cancel"), "back:", "go-previous")
             return
@@ -580,7 +504,7 @@ def selected(info, text):
         start_page()
 
 
-def open_window():
+def open_window(query=""):
     if not shutil.which("rofi"):
         notify(_("Search is not available (rofi missing). Press Super+Space again later."), "critical")
         return 0
@@ -589,6 +513,8 @@ def open_window():
              _("Search apps, files, or calculate").replace('"', "'") + "\"; }")
     cmd = ["rofi", "-show", "search", "-modi", f"search:{os.path.abspath(sys.argv[0])}", "-show-icons",
            "-i", "-matching", "normal", "-sort", "-sorting-method", "fzf", "-theme-str", theme]
+    if query:
+        cmd += ["-filter", query]   # the Apps launcher hands over text that matched no program (#192)
     for _attempt in range(40):
         proc = subprocess.run(cmd, stderr=subprocess.PIPE, text=True)
         err = proc.stderr.lower()
@@ -611,7 +537,7 @@ def main(argv):
         return 0
     retv = os.environ.get("ROFI_RETV")
     if retv is None:
-        return open_window()
+        return open_window(" ".join(argv[2:]) if len(argv) > 2 and argv[1] == "--query" else "")
     text = argv[1] if len(argv) > 1 else ""
     info = os.environ.get("ROFI_INFO", "")
     if retv == "0":

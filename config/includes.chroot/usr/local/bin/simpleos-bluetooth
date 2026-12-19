@@ -9,6 +9,11 @@
 #                 "More Bluetooth settings" -> blueman-manager
 # No Bluetooth adapter (e.g. VM) -> a clear notification instead of an empty menu.
 # Robust like simpleos-wifi: no set -e, exit 0, errors as a notification, details in ~/.cache/simpleos-bluetooth.log.
+# For the Control Center (#212: it had its own copy of the device list, types, battery, search and pairing):
+#   simpleos-bluetooth --devices        paired devices, one per line: MAC<TAB>name<TAB>connected (1/0)<TAB>type (in the
+#                                       system language)<TAB>paired (1/0)<TAB>battery % or empty
+#   simpleos-bluetooth --scan SECONDS   search, then the found devices with a name that are not paired, same columns
+#   simpleos-bluetooth --pair MAC       pair, trust, connect, without notifications; exit 0 = connected
 # Tests: SIMPLEOS_BT_SCAN = search time in seconds.
 
 SOS_NAME=simpleos-bluetooth SOS_TITLE=Bluetooth SOS_ICON=bluetooth SOS_PROMPT=Bluetooth SOS_CORNER=1
@@ -32,27 +37,38 @@ sos_rofi_failed() {
 }
 
 command -v bluetoothctl >/dev/null || { sos_notify "$(_t 'Bluetooth is not available (bluez missing).')" critical; exit 0; }
-command -v rofi >/dev/null || { sos_log "rofi missing"; sos_rofi_failed; }
+case "${1:-}" in
+    --devices|--scan|--pair) ;;     # for the Control Center, no menu
+    *) command -v rofi >/dev/null || { sos_log "rofi missing"; sos_rofi_failed; } ;;
+esac
 
 bt() { timeout "${BT_TIMEOUT:-15}" bluetoothctl "$@" 2>&1; }
 has_adapter() { bt list | grep -q '^Controller '; }
 powered() { bt show | grep -q 'Powered: yes'; }
 # "MAC<TAB>name" per device; $1 = Paired (paired) or empty (all known)
 devices() {
-    out=$(bt devices ${1:+"$1"})
-    # bluez < 5.65 does not know "devices Paired"
-    if [ "$1" = Paired ] && ! printf '%s\n' "$out" | grep -q '^Device '; then out=$(bt paired-devices); fi
+    out=$(bt devices ${1:+"$1"})   # "devices Paired": bluez 5.65 and newer (bookworm: 5.66)
     printf '%s\n' "$out" | sed -n 's/^Device \([0-9A-Fa-f:]\{17\}\) \(.*\)$/\1\t\2/p'
 }
-info_field() { bt info "$1" | sed -n "s/^[[:space:]]*$2: //p" | head -n 1; }
-# " · Battery 80 %" if the device reports its battery (headphones via PipeWire need bluetoothd --experimental)
-battery() {
-    _b=$(info_field "$1" "Battery Percentage" | sed -n 's/^0x[0-9A-Fa-f]* (\([0-9]*\))$/\1/p')
-    [ -n "$_b" ] && printf "$(_t ' · Battery %s %%')" "$_b"
+# Field $2 of "bluetoothctl info" output $1
+field() { printf '%s\n' "$1" | sed -n "s/^[[:space:]]*$2: //p" | head -n 1; }
+# " · Battery 80 %" for a battery % (headphones report it via PipeWire: bluetoothd --experimental)
+battery() { [ -n "$1" ] && printf "$(_t ' · Battery %s %%')" "$1"; }
+# Device list with one "bluetoothctl info" per device (#212: three before – connected, type, battery – about 15
+# bluetoothctl starts with 4 devices before the menu showed). $1 = Paired or empty; columns: see --devices above
+device_list() {
+    devices "$1" | while IFS="$TAB" read -r _mac _name; do
+        [ -n "$_mac" ] || continue
+        _info=$(bt info "$_mac")
+        _c=0; [ "$(field "$_info" Connected)" = yes ] && _c=1
+        _p=0; [ "$(field "$_info" Paired)" = yes ] && _p=1
+        _b=$(field "$_info" "Battery Percentage" | sed -n 's/^0x[0-9A-Fa-f]* (\([0-9]*\))$/\1/p')
+        printf '%s\t%s\t%s\t%s\t%s\t%s\n' "$_mac" "$_name" "$_c" "$(kind "$(field "$_info" Icon)")" "$_p" "$_b"
+    done
 }
-# Device type in plain language from the bluez icon
+# Device type in plain language from the bluez icon ($1)
 kind() {
-    case "$(info_field "$1" Icon)" in
+    case "$1" in
         audio-headset|audio-headphones) _t "Headphones" ;;
         audio-card|audio-speakers)      _t "Speaker" ;;
         input-mouse)                    _t "Mouse" ;;
@@ -89,36 +105,42 @@ agent_pair() {
     case "$out" in *AlreadyExists*) return 0 ;; esac
     return 1
 }
+# Pair (BlueZ agent if blueman-applet runs, otherwise bluetoothctl) and trust; 0 = paired
+pair_trust() {
+    if command -v busctl >/dev/null && pgrep -x blueman-applet >/dev/null 2>&1; then
+        agent_pair "$1" || return 1
+    elif ! BT_TIMEOUT=40 bt pair "$1" | grep -qiE 'successful|AlreadyExists'; then
+        return 1
+    fi
+    bt trust "$1" >&2
+}
 pair_new() {
     sos_notify "$(printf "$(_t 'Pairing with %s…')" "$2")" low
     if command -v busctl >/dev/null && pgrep -x blueman-applet >/dev/null 2>&1; then
         sos_notify "$(printf "$(_t 'If %s asks for a code, a window with the code or a field for it opens.')" "$2")" low
-        if ! agent_pair "$1"; then
-            sos_notify "$(printf "$(_t 'Could not pair with %s. Put it in pairing mode and try again.')" "$2")" critical
-            return
-        fi
-    elif ! BT_TIMEOUT=40 bt pair "$1" | grep -qiE 'successful|AlreadyExists'; then
+    fi
+    if ! pair_trust "$1"; then
         sos_notify "$(printf "$(_t 'Could not pair with %s. Put it in pairing mode and try again.')" "$2")" critical
         return
     fi
-    bt trust "$1" >&2
     connect "$1" "$2"
+}
+# Search: SCAN seconds (or $1), then the found devices with a real name that are not paired yet (device_list columns;
+# a device without a name shows its address with hyphens)
+scan_list() {
+    BT_TIMEOUT=$((${1:-$SCAN} + 5)) bt --timeout "${1:-$SCAN}" scan on >&2
+    device_list | awk -F'\t' '$5 == 0 { m = $1; gsub(":", "-", m); if ($2 != m) print }'
 }
 # Search: SCAN seconds, then all known devices with a name that are not paired yet
 scan_menu() {
     sos_notify "$(_t 'Searching for devices. Put your device in pairing mode…')" low
-    BT_TIMEOUT=$((SCAN + 5)) bt --timeout "$SCAN" scan on >&2
-    paired=$(devices Paired | cut -f1)
     found=0
-    while IFS="$TAB" read -r mac name; do
+    while IFS="$TAB" read -r mac name _c type _p _b; do
         [ -n "$mac" ] || continue
-        printf '%s\n' "$paired" | grep -qx "$mac" && continue
-        # Skip devices without a real name (bluez then shows the address with hyphens)
-        [ "$name" = "$(printf '%s' "$mac" | tr ':' '-')" ] && continue
-        sos_add "$(sos_fa "$I_BT")  $(sos_esc "$name")  $(sos_dim "$(kind "$mac")")" "pair$TAB$mac$TAB$name"
+        sos_add "$(sos_fa "$I_BT")  $(sos_esc "$name")  $(sos_dim "$type")" "pair$TAB$mac$TAB$name"
         found=1
     done <<EOF
-$(devices)
+$(scan_list)
 EOF
     [ "$found" = 1 ] || sos_add "$(sos_fa "$I_SEARCH")  $(_t 'Nothing found – search again')" "rescan"
     sos_add "$(sos_fa "$I_BACK")  $(_t 'Back')" "back"
@@ -129,12 +151,12 @@ EOF
     esac
 }
 device_menu() {
-    conn=$(info_field "$1" Connected)
-    if [ "$conn" = yes ]; then sos_add "$(sos_fa "$I_UNLINK")  $(_t 'Disconnect')" "disconnect"
+    info=$(bt info "$1")
+    if [ "$(field "$info" Connected)" = yes ]; then sos_add "$(sos_fa "$I_UNLINK")  $(_t 'Disconnect')" "disconnect"
     else sos_add "$(sos_fa "$I_LINK")  $(_t 'Connect')" "connect"; fi
     sos_add "$(sos_fa "$I_TRASH")  $(_t 'Remove device')" "remove"
     sos_add "$(sos_fa "$I_BACK")  $(_t 'Back')" "back"
-    sos_pick "<b>$(sos_esc "$2")</b>   $(sos_dim "$(kind "$1")")" 360
+    sos_pick "<b>$(sos_esc "$2")</b>   $(sos_dim "$(kind "$(field "$info" Icon)")")" 360
     case "$action" in
         connect)    connect "$1" "$2" ;;
         # bluetoothctl: "Successful disconnected"; otherwise (device does not respond, timeout) report it honestly
@@ -150,6 +172,12 @@ device_menu() {
 I_BT='\357\212\223' I_POWER='\357\200\221' I_SEARCH='\357\200\202' I_COG='\357\200\223' I_LINK='\357\203\201'
 I_UNLINK='\357\204\247' I_TRASH='\357\207\270' I_BACK='\357\201\240' I_CHECK='\357\200\214'
 
+case "${1:-}" in
+    --devices) device_list Paired; exit 0 ;;
+    --scan)    scan_list "${2:-$SCAN}"; exit 0 ;;
+    --pair)    pair_trust "${2:-}" && BT_TIMEOUT=30 bt connect "$2" | grep -qi 'successful'; exit $? ;;
+esac
+
 if ! has_adapter; then
     sos_notify "$(_t 'No Bluetooth adapter found. Virtual machines and many desktop PCs have none – a USB Bluetooth stick adds it.')"
     exit 0
@@ -157,15 +185,15 @@ fi
 while :; do
     if powered; then
         sos_add "$(sos_fa "$I_POWER")  $(_t 'Turn off Bluetooth')" "off"
-        while IFS="$TAB" read -r mac name; do
+        while IFS="$TAB" read -r mac name conn type _p bat; do
             [ -n "$mac" ] || continue
-            if [ "$(info_field "$mac" Connected)" = yes ]; then
-                sos_add "$(sos_fa "$I_CHECK")  $(sos_esc "$name")  $(sos_dim "$(kind "$mac") · $(_t 'Connected')$(battery "$mac")")" "device$TAB$mac$TAB$name"
+            if [ "$conn" = 1 ]; then
+                sos_add "$(sos_fa "$I_CHECK")  $(sos_esc "$name")  $(sos_dim "$type · $(_t 'Connected')$(battery "$bat")")" "device$TAB$mac$TAB$name"
             else
-                sos_add "$(sos_fa "$I_BT")  $(sos_esc "$name")  $(sos_dim "$(kind "$mac")")" "device$TAB$mac$TAB$name"
+                sos_add "$(sos_fa "$I_BT")  $(sos_esc "$name")  $(sos_dim "$type")" "device$TAB$mac$TAB$name"
             fi
         done <<EOF
-$(devices Paired)
+$(device_list Paired)
 EOF
         sos_add "$(sos_fa "$I_SEARCH")  $(_t 'Add device…')" "scan"
         state=$(_t On)

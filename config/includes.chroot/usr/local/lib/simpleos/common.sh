@@ -1,4 +1,5 @@
-# Simple OS – shared helpers of the Rofi tools (simpleos-wifi, -powermenu, -update, -help, -usb-notify).
+# Simple OS – shared helpers of the shell tools (flyouts like simpleos-wifi/-volume/-powermenu, simpleos-update,
+# -backup, -display … – "grep -l common.sh" lists them; rofi-retry for scripts that cannot include it).
 # Include with ". /usr/local/lib/simpleos/common.sh" after SOS_NAME=<tool> (log name, notification sender).
 # Pure POSIX sh (dash), no set -e/-u: every caller ends with exit 0 itself and a clear
 # notification. Technical details go to ~/.cache/<SOS_NAME>.log.
@@ -55,6 +56,62 @@ sos_session_alive() {
     xprop -root -notype _NET_SUPPORTING_WM_CHECK >/dev/null 2>&1
 }
 
+# Taskbar indicators (tint2 executors: volume, DND): end with the session (#130). tint2 starts executors as "sh -c …" in
+# their own process group and does not end them when the X server goes away (only a reload does); $PPID is that
+# "sh -c", which never ends – the helpers stayed after signing out, one more set per sign-in. xprop -spy waits on the
+# X connection and ends when it closes: then the whole group (the script, its loop, pactl/sleep) goes.
+sos_panel_guard() {
+    if [ -n "${DISPLAY:-}" ] && command -v xprop >/dev/null 2>&1; then
+        { xprop -root -spy _SIMPLEOS_PANEL >/dev/null 2>&1; kill 0; } &
+    fi
+}
+# Sound (#212: parsed in three tools before): volume of the default output in percent (first channel), its mute
+# state, and one step with the one rule – never above 100 % (distorts otherwise), never below 0 %, and "up" keeps a
+# value already above 100 % (set in pavucontrol) instead of lowering it. sos_volume_step ±N unmutes, prints the new
+# value (the caller needs not ask pactl again) and sets it; exit code that of pactl.
+sos_volume() { LC_ALL=C pactl get-sink-volume @DEFAULT_SINK@ 2>/dev/null | sed -n 's/^[^/]*\/ *\([0-9]*\)%.*/\1/p' | head -n 1; }
+sos_muted() { LC_ALL=C pactl get-sink-mute @DEFAULT_SINK@ 2>/dev/null | grep -q yes; }
+sos_volume_step() {
+    _sos_old=$(sos_volume); sos_is_num "$_sos_old" || _sos_old=0
+    _sos_v=$((_sos_old + $1))
+    [ "$_sos_v" -gt 100 ] && _sos_v=100
+    [ "$_sos_v" -lt 0 ] && _sos_v=0
+    [ "$1" -gt 0 ] && [ "$_sos_v" -lt "$_sos_old" ] && _sos_v=$_sos_old
+    pactl set-sink-mute @DEFAULT_SINK@ 0 >&2 2>&1
+    echo "$_sos_v"
+    pactl set-sink-volume @DEFAULT_SINK@ "$_sos_v%" >&2 2>&1
+}
+# Progress window (#203: started, fed and ended by hand in Backups, Software Store and Software Updates).
+# sos_progress_run TITLE DONE HINT CMD [ARG…] runs CMD – a program or a shell function, in this shell – with its
+# stdout into simpleos-progress --follow (the window appears with the first line, so after a password dialog) and
+# its stderr into the log. Empty TITLE: CMD's STEP lines are the heading; empty HINT: none. The window's app name and
+# icon: $SOS_PROGRESS_APP (else $SOS_TITLE), $SOS_ICON. Afterwards: exit code = CMD's, SOS_OUT = its output,
+# SOS_SHOWN = 1 if there was a window. "EXIT: rc" ends the window; it waits for it (on success the full bar stands
+# briefly, only then the caller's notification). Without the progress tool (sos_progress_ok) or a temp file CMD runs
+# without a window – the caller says so itself.
+SOS_PROGRESS_BIN=/usr/local/bin/simpleos-progress
+sos_progress_ok() { [ -x "$SOS_PROGRESS_BIN" ]; }
+sos_progress_run() {
+    _sp_title=$1 _sp_done=$2 _sp_hint=$3; shift 3
+    SOS_OUT= SOS_SHOWN=0 _sp_pid=
+    if ! _sp_feed=$(mktemp 2>/dev/null); then
+        SOS_OUT=$("$@" 2>>"${SOS_LOG:-/dev/null}")
+        return
+    fi
+    if sos_progress_ok; then
+        "$SOS_PROGRESS_BIN" --follow "$_sp_feed" ${_sp_title:+--title "$_sp_title"} --done "$_sp_done" \
+            ${_sp_hint:+--hint "$_sp_hint"} --app "${SOS_PROGRESS_APP:-$SOS_TITLE}" --icon-name "$SOS_ICON" --pid $$ \
+            2>>"${SOS_LOG:-/dev/null}" &
+        _sp_pid=$! SOS_SHOWN=1
+    fi
+    "$@" >>"$_sp_feed" 2>>"${SOS_LOG:-/dev/null}"
+    _sp_rc=$?
+    SOS_OUT=$(cat "$_sp_feed")
+    echo "EXIT: $_sp_rc" >> "$_sp_feed"
+    [ -n "$_sp_pid" ] && wait "$_sp_pid" 2>/dev/null
+    rm -f "$_sp_feed"
+    return "$_sp_rc"
+}
 # sos_notify "text" [low|normal|critical]
 # Category x-simpleos: the dunst battery filter (simpleos-dunst) lets our own notifications like "Power" through
 sos_notify() {
@@ -71,12 +128,27 @@ sos_ask() {
     return 1
 }
 
-sos_esc() { printf '%s' "$1" | sed 's/&/\&amp;/g; s/</\&lt;/g; s/>/\&gt;/g'; }
+# sed only when there is something to escape (#216: one sed per row – ~160 processes for a Wi-Fi list of 20 networks)
+sos_esc() {
+    case "$1" in
+        *[\&\<\>]*) printf '%s' "$1" | sed 's/&/\&amp;/g; s/</\&lt;/g; s/>/\&gt;/g' ;;
+        *) printf '%s' "$1" ;;
+    esac
+}
+# Live session (started from the USB stick or ISO)? The one rule is simpleos-live --check: boot=live or a mounted live
+# medium (#214: five tools spelled it themselves). Same package, so no "is it there" test.
+sos_is_live() { /usr/local/bin/simpleos-live --check >/dev/null 2>&1; }
 sos_is_num() { case "$1" in ''|*[!0-9]*) return 1 ;; esac; return 0; }
 # FontAwesome 4 (like the taskbar), $1 = UTF-8 as an octal escape
-sos_fa() { printf "<span font_desc='FontAwesome 11'>%s</span>" "$(printf "$1")"; }
+# (the escape goes into the format itself: no subshell, #216)
+sos_fa() { printf "<span font_desc='FontAwesome 11'>$1</span>"; }
 # Quiet addition in a menu row ("Connected", "Good" …)
-sos_dim() { printf "<span alpha='55%%'>%s</span>" "$(sos_esc "$1")"; }
+sos_dim() {
+    case "$1" in
+        *[\&\<\>]*) printf "<span alpha='55%%'>%s</span>" "$(sos_esc "$1")" ;;
+        *) printf "<span alpha='55%%'>%s</span>" "$1" ;;
+    esac
+}
 
 # Rofi does not start at all -> sos_rofi_failed (callers can override the function)
 sos_rofi_failed() {
@@ -137,9 +209,15 @@ sos_pick() {
     action= arg1= arg2=
     if sos_is_num "$idx"; then
         line=$(printf '%s' "$SOS_ACTS" | sed -n "$((idx + 1))p")
-        action=$(printf '%s' "$line" | cut -f1)
-        arg1=$(printf '%s' "$line" | cut -f2)
-        arg2=$(printf '%s' "$line" | cut -f3)
+        # fields 1–3 like "cut -f1/-f2/-f3" (a line without a tab: the whole line each time), without 3 processes (#216)
+        _t1='	'
+        case "$line" in
+            *"$_t1"*)
+                action=${line%%"$_t1"*} _r=${line#*"$_t1"}
+                arg1=${_r%%"$_t1"*}
+                case "$_r" in *"$_t1"*) _r=${_r#*"$_t1"}; arg2=${_r%%"$_t1"*} ;; *) arg2= ;; esac ;;
+            *) action=$line arg1=$line arg2=$line ;;
+        esac
     fi
     SOS_ROWS= SOS_ACTS=
 }

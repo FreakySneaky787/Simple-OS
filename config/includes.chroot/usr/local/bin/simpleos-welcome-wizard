@@ -24,29 +24,21 @@ import sys
 import threading
 import time
 from pathlib import Path
-import gettext
 
-# Translations (#43): the system language from /usr/share/locale/<lang>/LC_MESSAGES/simpleos.mo, else English
-_ = gettext.translation("simpleos", fallback=True).gettext
+sys.dont_write_bytecode = True  # the shared module (#198): no __pycache__ in /usr/local (#99)
+sys.path.insert(0, "/usr/local/lib/simpleos/python")
+from simpleos.i18n import _, N_  # noqa: E402  translations (#43): the system language, else English
+from simpleos.paths import config_dir, wizard_done  # noqa: E402  $XDG_CONFIG_HOME/simpleos, else ~/.config/simpleos
+from simpleos.desktop import app_dirs  # noqa: E402  .desktop files: folders (Flatpak included) and keys
+from simpleos.live import is_live  # noqa: E402  same rule as simpleos-live --check, no process
+from simpleos import failure  # noqa: E402  why an installation failed: one keyword list (#204)
 
-
-def N_(text):
-    """marks a text for translation (tools/i18n.py) that is translated later, where it is shown"""
-    return text
-
-CONFIG_DIR = Path.home() / ".config/simpleos"
-FLAG = CONFIG_DIR / "wizard-done"
+CONFIG_DIR = config_dir()
+FLAG = wizard_done()
 DRYRUN = os.environ.get("SIMPLEOS_WIZARD_DRYRUN") == "1"
 
 
-def is_live_session():
-    try:
-        return "boot=live" in Path("/proc/cmdline").read_text().split()
-    except OSError:
-        return False
-
-
-if "--first-run" in sys.argv and (FLAG.exists() or is_live_session()):
+if "--first-run" in sys.argv and (FLAG.exists() or is_live()):
     sys.exit(0)
 
 import gi  # noqa: E402  (load only after the quick exit)
@@ -114,6 +106,8 @@ window.simpleos { background-color: @BASE@; }
 .simpleos button.suggested-action { background-image: none; background-color: @ACCENT@;
                                    border-color: @ACCENT@; color: @ONACCENT@; font-weight: 600; }
 .simpleos button.suggested-action label { color: @ONACCENT@; }
+/* #196: while installing, the buttons are insensitive – show it (the label colors above hid the grey) */
+.simpleos button:disabled { opacity: 0.4; }
 .simpleos .footer { border-top: 1px solid @SURFACE@; padding: 12px 20px; background-color: @MANTLE@; }
 .simpleos .online { color: @ONLINE@; }
 .simpleos .offline { color: @OFFLINE@; }
@@ -182,14 +176,8 @@ def system_info():
 
 
 # ------------------------------------------------------- Current state
-def data_dirs():
-    home = os.environ.get("XDG_DATA_HOME", str(Path.home() / ".local/share"))
-    dirs = os.environ.get("XDG_DATA_DIRS", "/usr/local/share:/usr/share").split(":")
-    return [home, *dirs, "/var/lib/flatpak/exports/share"]
-
-
 def is_installed(desktop_id):
-    return any(Path(d, "applications", desktop_id).is_file() for d in data_dirs())
+    return any((d / desktop_id).is_file() for d in app_dirs())
 
 
 def current_browser():
@@ -247,152 +235,8 @@ def run(cmd, wait=True):
 
 
 # ---------------------------------------------------------- Network (nmcli)
-# The same logic as simpleos-wifi, only as a GTK page. All calls catch errors: if nmcli is missing or
-# hangs, the page shows "not connected" instead of crashing.
-def nmcli(*args, timeout=15, input=None):
-    try:
-        # English messages (states, "enabled"/"disabled" are compared below), UTF-8 for names with umlauts
-        return subprocess.run(["nmcli", *args], capture_output=True, text=True, timeout=timeout, input=input,
-                              env=dict(os.environ, LC_ALL="C.UTF-8"))
-    except (OSError, subprocess.TimeoutExpired) as err:
-        return subprocess.CompletedProcess(["nmcli", *args], 1, "", str(err))
-
-
-def split_terse(line):
-    """nmcli -t: fields separated by ':', ':' and '\\' in values escaped with '\\'."""
-    fields, cur, escaped = [], "", False
-    for ch in line:
-        if escaped:
-            cur, escaped = cur + ch, False
-        elif ch == "\\":
-            escaped = True
-        elif ch == ":":
-            fields.append(cur)
-            cur = ""
-        else:
-            cur += ch
-    fields.append(cur)
-    return fields
-
-
-def ipv4(dev):
-    try:
-        out = subprocess.run(["ip", "-4", "-o", "addr", "show", "dev", dev, "scope", "global"],
-                             capture_output=True, text=True, timeout=5).stdout.split()
-        return out[3].split("/")[0] if len(out) > 3 else ""
-    except (OSError, subprocess.TimeoutExpired):
-        return ""
-
-
-def network_state():
-    """{'wifi': device|None, 'radio': bool, 'kind': 'wifi'|'ethernet'|None, 'name': connection, 'ip': IPv4}"""
-    state = {"wifi": None, "radio": True, "kind": None, "name": "", "ip": ""}
-    for line in nmcli("-t", "-f", "DEVICE,TYPE,STATE,CONNECTION", "device").stdout.splitlines():
-        dev, typ, st, conn = (split_terse(line) + ["", "", "", ""])[:4]
-        if typ == "wifi" and not state["wifi"]:
-            state["wifi"] = dev
-        if typ in ("wifi", "ethernet") and st.startswith("connected") and not state["kind"]:
-            state.update(kind=typ, name=conn, ip=ipv4(dev))
-    state["radio"] = nmcli("radio", "wifi").stdout.strip() != "disabled"
-    return state
-
-
-def wifi_networks(dev, rescan="auto"):
-    """[(ssid, signal, secured, in_use)] – one line per network, the connected and strongest first."""
-    best = {}
-    out = nmcli("-t", "-f", "IN-USE,SIGNAL,SECURITY,SSID", "device", "wifi", "list", "ifname", dev,
-                "--rescan", rescan, timeout=30).stdout
-    for line in out.splitlines():
-        in_use, signal, security, ssid = (split_terse(line) + ["", "", "", ""])[:4]
-        if not ssid:
-            continue  # hidden networks
-        sig = int(signal) if signal.isdigit() else 0
-        old = best.get(ssid)
-        if not old or sig > old[1] or in_use == "*":
-            best[ssid] = (ssid, max(sig, old[1] if old else 0), security not in ("", "--"),
-                          in_use == "*" or bool(old and old[3]))
-    return sorted(best.values(), key=lambda n: (not n[3], -n[1]))
-
-
-def network_view(state, nets, other_network=False):
-    """What the Internet page shows. Online: only "You're online" and Next – the Wi-Fi list stays hidden until
-    "Use a different network" is clicked (other_network). Offline: the Wi-Fi list with numbered steps. The
-    connected network can't be disconnected here (nobody should end up offline in a setup wizard).
-    No interface names. Returns: status, online, hint, show_list, rows [(ssid, info, secured, in_use)], action
-    (button text or None = no button)"""
-    has_wifi, radio = bool(state.get("wifi")), bool(state.get("radio", True))
-    current = next((n[0] for n in nets if n[3]), "")
-    kind = state.get("kind")
-    if kind == "wifi":
-        status = _("You're online – connected to {network}").format(network=current or state.get('name') or 'Wi-Fi')
-    elif kind == "ethernet":
-        status = _("You're online – connected with a network cable")
-    else:
-        status = _("Not connected yet")
-    rows = [(ssid, _("Connected") if in_use else signal_word(signal) + (_(" · needs password") if secured else _(" · open")),
-             secured, in_use)
-            for ssid, signal, secured, in_use in nets]
-    show_list = has_wifi and radio and (not kind or other_network)
-    if kind and not show_list:
-        hint = _("Click Next to continue.")
-        action = _("Use a different network") if has_wifi and radio else None
-    elif not has_wifi:
-        hint = _("This computer has no Wi-Fi. Plug in a network cable – it connects by itself.")
-        action = _("Check again")
-    elif not radio:
-        hint = _("Wi-Fi is turned off. Click \"Turn on Wi-Fi\" to see the networks around you.")
-        action = _("Turn on Wi-Fi")
-    elif not rows:
-        hint = _("No Wi-Fi networks found nearby. Move closer to your router and click \"Search again\".")
-        action = _("Search again")
-    elif kind:
-        hint = _("To switch, click another network, type its password if it needs one, then click Connect.")
-        action = _("Search again")
-    else:
-        hint = (_("1. Click your Wi-Fi network.   2. Type its password (often on a sticker on your router).   "
-                "3. Click Connect."))
-        action = _("Search again")
-    return {"status": status, "online": bool(kind), "hint": hint, "show_list": show_list,
-            "rows": rows, "action": action}
-
-
-def signal_word(signal):
-    return _("Strong signal") if signal >= 70 else _("Good signal") if signal >= 40 else _("Weak signal")
-
-
-def saved_networks():
-    """Names of the saved connections (nmcli -t escapes ':' and '\\')."""
-    return [split_terse(line)[0] for line in nmcli("-t", "-f", "NAME", "connection", "show").stdout.splitlines()]
-
-
-def connect_wifi(dev, ssid, password, secured=False):
-    """(ok, message in plain language). Saved network + new password: delete the old profile and connect again
-    (otherwise NetworkManager would keep trying the old, wrong one)."""
-    if DRYRUN:
-        print(f"DRYRUN: nmcli device wifi connect {ssid} ifname {dev}", flush=True)
-        return True, _("Connected to {ssid}. You're online.").format(ssid=ssid)
-    saved = ssid in saved_networks()
-    if saved and password:
-        # a new password for a saved network: delete the old profile, the connection below creates a new one
-        # (the password is given on stdin, never on the command line – visible in the process list)
-        nmcli("connection", "delete", "id", ssid)
-        saved = False
-    if saved and nmcli("--wait", "20", "connection", "up", "id", ssid, timeout=40).returncode == 0:
-        return True, _("Connected to {ssid}. You're online.").format(ssid=ssid)
-    cmd = ["--wait", "30", "device", "wifi", "connect", ssid, "ifname", dev]
-    if password:
-        cmd = ["--ask", *cmd]    # nmcli asks for the password and reads it from stdin
-    result = nmcli(*cmd, timeout=60, input=f"{password}\n" if password else None)
-    if result.returncode == 0:
-        return True, _("Connected to {ssid}. You're online.").format(ssid=ssid)
-    print(f"simpleos-welcome-wizard: connect {ssid}: {result.stderr.strip()}", file=sys.stderr)
-    if not saved:  # do not leave a failed, newly created profile behind
-        nmcli("connection", "delete", "id", ssid)
-    if password:
-        return False, _("That didn't work. The password may be wrong – please check it and try again.")
-    if saved and secured:
-        return False, _("That didn't work. The saved password may be wrong – please type the password and try again.")
-    return False, _("That didn't work. Move closer to your router and try again.")
+# In the shared module, also used by the Control Center's Wi-Fi page (#199)
+from simpleos.network import connect_wifi, network_state, network_view, nmcli, saved_networks, wifi_networks  # noqa: E402
 
 
 # ------------------------------------------------------------------ Window
@@ -683,7 +527,11 @@ class Wizard(Gtk.Window):
         self.net_action_btn.set_sensitive(False)
 
         def run_work():
-            ok, message = work()
+            try:
+                ok, message = work()
+            except Exception as err:  # never leave the page on "Connecting ..." with its buttons greyed out
+                print(f"simpleos-welcome-wizard: connect {ssid}: {err!r}", file=sys.stderr)
+                ok, message = False, _("That didn't work. Move closer to your router and try again.")
             GLib.idle_add(self.network_connected, ok, message)
         threading.Thread(target=run_work, daemon=True).start()
 
@@ -788,7 +636,7 @@ class Wizard(Gtk.Window):
         """Card with radio options (key, name, description, ...)."""
         card = self.card()
         group = None
-        for key, name, desc, *_ in options:
+        for key, name, desc, *_rest in options:
             radio = Gtk.RadioButton.new_from_widget(group)
             group = group or radio
             text = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
@@ -1148,14 +996,12 @@ def remaining_text(pct, t0):
 
 def failure_text(lines):
     """Error message by the actual cause – before, every error was "Check your internet connection"."""
-    text = "\n".join(lines).lower()
+    why = failure.reason("\n".join(lines))     # the one keyword list (#204)
     again = _(" Run the wizard again from Menu → Help → Setup Wizard.")
-    if ("not enough free space" in text or "min-free-space" in text or "no space left" in text
-            or "not enough disk space" in text):
+    if why == "space":
         return (_("Some software could not be installed: not enough free space. In Live mode, apps are kept in "
                 "memory – install Simple OS first.") + again)
-    if any(k in text for k in ("could not resolve", "temporary failure resolving", "failed to fetch",
-                               "could not connect", "network is unreachable", "timeout was reached")):
+    if why == "network":
         return _("Some software could not be installed: no internet connection. Check your network.") + again
     return _("Some software could not be installed (details below).") + again
 

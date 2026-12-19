@@ -1,58 +1,24 @@
-# Simple OS 1.2.2.1
-## Mise à jour de sécurité importante (1.2.2.1)
-- **Aucun compte ne peut plus prendre le contrôle de l’ordinateur.** Un défaut dans le verrouillage de l’écran avant
-  la mise en veille permettait à chaque compte – même un compte standard – de modifier des fichiers système et de
-  devenir ainsi administrateur.
-- **L’écran de verrouillage tient les autres à l’écart.** Deux moyens de le contourner sont fermés : une combinaison
-  de touches spéciale et – avec plusieurs comptes – le passage au bureau verrouillé d’une autre personne après
-  « Changer d’utilisateur ». Aucun redémarrage nécessaire.
-## Corrigé dans 1.2.2
-- **Un redémarrage calme.** Plus aucune fenêtre n’apparaît juste avant le redémarrage ou l’arrêt de l’ordinateur –
-  l’écran s’éteint d’abord.
-- **Les programmes Windows qui ne fonctionnent pas le disent.** Les installateurs Windows d’Anki, HandBrake, Calibre,
-  GeoGebra et FileZilla vous dirigent vers leurs versions Simple OS dans le Centre de logiciels, et un programme
-  Windows qui ne s’ouvre pas vous le dit et propose une solution. Les programmes qui démarrent avec Windows
-  n’apparaissent plus deux fois dans le menu.
-- **Les cases à cocher et les interrupteurs gardent leur aspect** dans les fenêtres ouvertes quand vous passez du
-  mode clair au mode sombre.
-- **La calculatrice** de la recherche comprend aussi « round(1.125,2) » et « max(1,5; 2) ».
-- **Vos photos restent ensemble.** Après la mise à jour vers 1.2, les nouvelles photos allaient dans un nouveau
-  dossier ; elles vont de nouveau dans votre dossier de l’appareil photo.
-- **Supprimer un compte fonctionne juste après la déconnexion** de la personne – sans redémarrer.
-- **Plus de Simple OS en français :** la force du signal Wi-Fi, les réglages de la barre des tâches, « Son coupé » et
-  le message du rapport de problème.
-- **« Ouvrir dans le Centre de logiciels »** montre la bonne application même si le Centre de logiciels est déjà ouvert.
-- **Les mises à jour des logiciels disent ce qui se passe :** elles signalent les mises à jour qui supprimeraient
-  d’autres logiciels, réparent une installation endommagée au lieu d’annoncer « à jour » et proposent toujours le
-  redémarrage quand une application de la Boutique de logiciels n’a pas pu être mise à jour.
-- **Les utilisateurs standard peuvent chercher des mises à jour** sans le mot de passe d’un administrateur.
-## Mise à jour de sécurité importante (1.2.1)
-- **L’écran de verrouillage est de nouveau sûr.** Ctrl+Alt+F7 sur l’écran de verrouillage (ou après « Changer
-  d’utilisateur ») ramenait au bureau déverrouillé sans mot de passe. Redémarrez votre ordinateur une fois après cette
-  mise à jour.
-- **Les mises à jour de sécurité de Debian arrivent toujours.** Sur les systèmes dans une autre langue que l’anglais,
-  elles restaient bloquées dès que le serveur de mises à jour de Simple OS était injoignable.
-## Nouveau dans 1.2
-- **Simple OS parle français et allemand.** Toutes les fenêtres, menus et messages de Simple OS suivent la langue
-  choisie dans Centre de contrôle → Langue et région.
-- **Utilisateurs.** Centre de contrôle → Utilisateurs : ajouter et supprimer des comptes, changer les noms, les images
-  et les mots de passe, faire de quelqu’un un administrateur, se connecter automatiquement – et « Changer
-  d’utilisateur » dans le menu d’alimentation.
-- **Programmes Windows.** Double-cliquez sur un .exe ou un .msi : SOS Bridge (Bottles) exécute de nombreux programmes
-  Windows. La première fois, il s’installe en un clic. Menu → Aide → Programmes Windows explique ce qui fonctionne et
-  ce qui ne fonctionne pas.
-- **Extras dans l’assistant de configuration.** Sa nouvelle étape « Extras » ajoute SOS Bridge, le support des jeux
-  (maintenant avec les manettes) ou les outils de développement – tout est désactivé tant que vous ne l’activez pas.
-- **AppArmor.** Les profils de sécurité fournis avec vos applications (impression, LibreOffice …) sont maintenant
-  actifs.
-## Corrigé dans 1.2
-- **La recherche choisit le meilleur résultat,** même quand le pointeur de la souris reste là où le menu s’ouvre.
-- **Chromium ne demande plus de nouveau mot de passe de trousseau** quelques minutes après la première connexion.
-- **Chromium dans votre langue** – ses traductions sont installées avec la langue.
-- **La calculatrice comprend** « round(3.14159,2) », « max(1,2) » et les nombres à virgule comme « 3,5 + 1 ».
-- **Le premier point de restauration** vérifie l’espace dont il a vraiment besoin avant de commencer.
-## Versions précédentes
-- 1.1.2 : de meilleurs menus (surbrillance sous la souris, meilleur résultat en premier, réglages dans la recherche) et
-  des corrections pour le verrouillage de l’écran, « Ne pas déranger » et la fenêtre des mises à jour.
-- 1.1.1 et 1.1 : mise à l’échelle pour les écrans haute résolution, langue et région, caméra, barre des tâches plus
-  grande, démarrage plus rapide.
+# Simple OS 1.2.3
+## Corrigé dans 1.2.3
+- **Les mises à jour ne restent plus bloquées.** Une source de logiciels qui n’existe plus n’arrête plus toutes les
+  mises à jour – pas même celle de Simple OS qui pourrait la réparer. Sans Internet, les mises à jour des logiciels
+  disent qu’elles n’ont pas pu être vérifiées au lieu de « Votre système est à jour. »
+- **Un mauvais mot de passe Wi-Fi ne supprime plus le réseau.** Le mot de passe et les réglages enregistrés restent
+  jusqu’à ce qu’un nouveau fonctionne vraiment. Un réseau ouvert qui ne se connecte pas le dit – l’assistant de
+  configuration ne reste plus bloqué sur « Connexion … ».
+- **L’ordinateur se réveille toujours verrouillé.** Si l’écran n’a pas pu être verrouillé avant la mise en veille,
+  Simple OS le verrouille de nouveau aussitôt et juste après le réveil.
+- **« Fichiers » trouve le gestionnaire de fichiers** dans le lanceur d’applications, et Entrée sur un mot qui ne
+  correspond à aucune application ouvre la recherche au lieu d’une erreur.
+- **L’installateur en français** affiche « Europe/Paris » et un résumé traduit, et propose votre prénom suivi de
+  « -pc » comme nom de l’ordinateur.
+- **Seuls les programmes Windows** proposent « Exécuter avec SOS Bridge » – plus le noyau Linux ni d’autres fichiers
+  système.
+- **Centre de contrôle → Utilisateurs → « Modifier… »** enregistre de nouveau le nom complet.
+- **Redémarrer depuis la recherche ou le Centre de contrôle** demande d’abord quand quelqu’un d’autre est connecté
+  ou que l’installateur est en cours, comme le menu d’alimentation.
+## Modifié dans 1.2.3
+- **Plus simple et plus rapide à l’intérieur.** Le code de Simple OS a été simplifié pour préparer Simple OS 2.0 sous
+  Debian 13. Le Centre de contrôle affiche sa fenêtre tout de suite, la connexion et les menus demandent moins de
+  travail aux vieux ordinateurs, et le menu Wi-Fi montre les réseaux tout de suite – « Rechercher à nouveau » cherche
+  les nouveaux.

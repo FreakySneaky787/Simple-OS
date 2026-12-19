@@ -72,10 +72,19 @@ def main():
     # Every version in git
     repo_base = PurePosixPath(REPO_PREFIX) / base
     specs = [str(repo_base / p) for p in a.path] if a.path else [str(repo_base) + "/"]
+    # Without the history, the edition knows only today's versions: every unchanged older copy on installed systems
+    # would count as "changed by the user" and never be updated again. A source tarball (no .git) can only warn;
+    # in a repository a git error or a shallow clone stops the build (#229)
+    in_repo = (Path(a.repo) / ".git").exists()
     try:
+        if in_repo and git(a.repo, "rev-parse", "--is-shallow-repository").strip() == b"true":
+            sys.exit("managed_history: shallow clone – the full history is needed (git fetch --unshallow)")
         commits = git(a.repo, "rev-list", "HEAD", "--", *specs).decode().split()
     except (subprocess.CalledProcessError, FileNotFoundError) as e:
-        print(f"managed_history: no git history ({e}) – current versions only", file=sys.stderr)
+        if in_repo:
+            err = getattr(e, "stderr", b"") or b""
+            sys.exit(f"managed_history: git cannot read the history of {a.repo}: {err.decode(errors='replace').strip() or e}")
+        print(f"managed_history: no git repository ({e}) – current versions only", file=sys.stderr)
         commits = []
     blobs = {}
     for c in commits:

@@ -1,5 +1,6 @@
 #!/bin/sh
-# Simple OS – system changes of the Setup Wizard (runs as root, called via pkexec with a GUI password dialog)
+# Simple OS – root helper for system changes: the Setup Wizard's and Software Center's choices, system updates,
+# drivers, language, firewall, APT sources (runs as root, called via pkexec with a GUI password dialog)
 #   pkexec simpleos-system-setup [--browser firefox|chromium|mullvad] [--purge-firefox]
 #                                [--office libreoffice|onlyoffice|none] [--gaming] [--bridge] [--devtools]
 #                                    the wizard's choices; --gaming, --bridge and --devtools are the optional
@@ -48,8 +49,10 @@
 set -u
 export DEBIAN_FRONTEND=noninteractive
 PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
-# Translations (#43): _t "text" in the system language (i18n.sh); English if that file is missing
-if [ -r /usr/local/lib/simpleos/i18n.sh ]; then . /usr/local/lib/simpleos/i18n.sh; else _t() { printf '%s' "$1"; }; fi
+
+# ------------------------------------------------------------ Functions and fixed values
+# All functions come first, the actions after them. The verify hook loads only this part (#197):
+#   SIMPLEOS_SETUP_LIB=1 . /usr/local/sbin/simpleos-system-setup
 
 usage() { echo "Usage: $0 [--browser firefox|chromium|mullvad] [--purge-firefox] [--office libreoffice|onlyoffice|none] [--gaming] [--bridge] [--devtools] | --repos | --upgrade | --refresh | --language | --locale LOCALE [--formats LOCALE] | --firewall on|off | --drivers PACKAGE…" >&2; exit 2; }
 # The only packages --drivers may install (the same list as ALLOWED in simpleos-drivers)
@@ -58,58 +61,12 @@ DRIVER_PACKAGES="firmware-linux-nonfree firmware-misc-nonfree firmware-intel-gra
 firmware-realtek firmware-iwlwifi firmware-atheros firmware-brcm80211 broadcom-sta-dkms nvidia-driver
 nvidia-tesla-470-driver linux-image-amd64 linux-headers-amd64 intel-microcode amd64-microcode"
 
-[ "$(id -u)" -eq 0 ] || [ "${SIMPLEOS_SETUP_DRYRUN:-}" = 1 ] || { echo "simpleos-system-setup: must run as root (pkexec)" >&2; exit 1; }
-
-browser= purge_firefox=0 office=none gaming=0 bridge=0 devtools=0 repos_only=0 upgrade=0 refresh=0 language=0 drivers=0 firewall=
-locale= formats=
-while [ $# -gt 0 ]; do
-    case "$1" in
-        --drivers)       [ $# -ge 2 ] || usage; drivers=1; shift; break ;;   # rest = package names
-        --browser)       [ $# -ge 2 ] || usage; browser=$2; shift ;;
-        --purge-firefox) purge_firefox=1 ;;
-        --office)        [ $# -ge 2 ] || usage; office=$2; shift ;;
-        --gaming)        gaming=1 ;;
-        --bridge)        bridge=1 ;;
-        --devtools)      devtools=1 ;;
-        --repos)         repos_only=1 ;;
-        --upgrade)       upgrade=1 ;;
-        --refresh)       refresh=1 ;;
-        --language)      language=1 ;;
-        --firewall)      [ $# -ge 2 ] || usage; firewall=$2; shift ;;
-        --locale)        [ $# -ge 2 ] || usage; locale=$2; shift ;;
-        --formats)       [ $# -ge 2 ] || usage; formats=$2; shift ;;
-        *)               usage ;;
-    esac
-    shift
-done
-case "$browser" in ""|firefox|chromium|mullvad) ;; *) usage ;; esac
-case "$office" in libreoffice|onlyoffice|none) ;; *) usage ;; esac
-case "$firewall" in ""|on|off) ;; *) usage ;; esac
 # A locale only as Debian lists it with UTF-8 ("de_CH.UTF-8 UTF-8", "sr_RS@latin UTF-8") – never free text
 LOCALE_FILE=${SIMPLEOS_LOCALE_FILE:-/etc/default/locale}
 utf8_locale() {
     case "$1" in ""|*[!A-Za-z0-9_.@-]*) return 1 ;; esac
     awk -v l="$1" '$1 == l && $2 == "UTF-8" { f = 1; exit } END { exit !f }' "${SIMPLEOS_SUPPORTED:-/usr/share/i18n/SUPPORTED}" 2>/dev/null
 }
-[ -z "$formats" ] || [ -n "$locale" ] || usage
-[ -z "$locale" ] || utf8_locale "$locale" || usage
-[ -z "$formats" ] || utf8_locale "$formats" || usage
-# Allowed combinations in ONE place: at most one action (--repos, --upgrade, --refresh, --firewall,
-# --drivers, --locale), and never together with wizard options (--browser, --purge-firefox, --office, --gaming,
-# --bridge, --devtools).
-# Before, every section checked itself via a string ("$browser$gaming…" = "000") – after adding
-# --refresh a count of zeros no longer matched, and every --upgrade ended as an "invalid call" (exit 2).
-actions=0
-for a in "$repos_only" "$upgrade" "$refresh" "$language" "$drivers"; do [ "$a" = 1 ] && actions=$((actions + 1)); done
-[ -n "$firewall" ] && actions=$((actions + 1))
-[ -n "$locale" ] && actions=$((actions + 1))
-wizard=0
-if [ -n "$browser" ] || [ "$purge_firefox" = 1 ] || [ "$office" != none ] || [ "$gaming" = 1 ] || [ "$bridge" = 1 ] ||
-   [ "$devtools" = 1 ]; then wizard=1; fi
-[ "$actions" -le 1 ] || usage
-[ "$actions" -eq 0 ] || [ "$wizard" -eq 0 ] || usage
-# Test (verify hook): only check the arguments; pkexec clears the environment
-[ "${SIMPLEOS_SETUP_ARGCHECK:-}" = 1 ] && { echo "ARGS: ok"; exit 0; }
 
 failed=0
 optional_failed=
@@ -157,37 +114,108 @@ apt_wait() {
         sleep 2
     done
 }
-# apt-get update after apt_wait; if it fails (lock, a short network dropout), a second attempt after 5 s
-# Success -> time stamp $APT_STAMP (simpleos-update only checks again when opening if it is older than 30 minutes)
+# apt-get update after apt_wait; if not everything came (lock, a short network dropout), a second attempt after 5 s.
+# 0 = the package lists can be used (also when some sources failed, see apt_update_once), 1 = not.
+# APT_FRESH=1 only when every source that counts was really downloaded – only then the time stamp $APT_STAMP
+# (simpleos-update only checks again when opening if it is older than 30 minutes) and "up to date" (#227)
 APT_STAMP=/var/lib/simpleos/apt-refreshed
+APT_FRESH=0
 apt_get_update() {
+    APT_FRESH=0
     apt_wait
-    if ! apt_update_once; then
+    apt_update_once; _aur=$?
+    if [ "$_aur" -ne 0 ]; then
         sleep 5
         apt_wait
-        apt_update_once || return 1
+        apt_update_once; _aur=$?
     fi
+    [ "$_aur" -le 1 ] || return 1
+    [ "$_aur" -eq 0 ] || return 0
+    APT_FRESH=1
     [ -n "${APT_STAMP:-}" ] && mkdir -p "${APT_STAMP%/*}" 2>/dev/null && : > "$APT_STAMP" 2>/dev/null
     return 0
 }
-# One "apt-get update". If only the Simple OS source failed (GitHub not reachable, before the first release) it still
-# counts as success: Debian's lists are fresh, and Debian's (security) updates must never wait for Simple OS.
+# One "apt-get update", judged source by source from apt's English lines (#226, #227):
+#   Hit:/Get: URI SUITE …                    a source answered
+#   Err:N URI SUITE …                        a source failed this time
+#   E: The repository 'URI SUITE Release' …  a source that fails for good: its suite was removed from the server (one
+#                                            day bookworm-backports, like buster-backports), it is no longer signed …
+#   W:/E: Failed to fetch URL                a file that did not come (network, DNS, a mirror being synced)
+# 0 = fresh. Two kinds of failure do not count, they are named in the log and the others go on:
+#     - the Simple OS source (GitHub not reachable, before the first release): Debian's (security) updates must never
+#       wait for Simple OS
+#     - a source that fails for good: before, one removed suite stopped every update for good – Debian's security
+#       updates and the Simple OS package that could repair it too (#226)
+#     - a source that is neither Debian's nor ours and was not reached, while a Debian source answered: a
+#       third-party repository whose server is gone or whose key expired fails like that on every check – it must
+#       not turn every check into "could not be checked – are you connected to the internet?" for good (review
+#       2026-12-18). Debian's = host *.debian.org, or apt's lists name Debian as its origin (a mirror somebody put
+#       into sources.list: when IT is not reached, that is "not checked", #227). Without an answer from a Debian
+#       source every failed source counts (offline).
+# 1 = usable but not fresh: a source was not reached this time (offline, DNS, captive portal, only the security
+#     mirror). apt exits 0 then and only warns – that was "Your system is up to date" without a check (#227)
+# 2 = not usable: apt failed and no source answered (lock, a broken sources file)
+# In English like aptget(): the lines above have another text in German (and no URI).
 SOS_SOURCE=/etc/apt/sources.list.d/simpleos.sources
 apt_update_once() {
-    # in English like aptget(): the test below needs apt's English summary line – in German it has another text and
-    # no URI, so a failure of only the Simple OS source stopped the Debian (security) updates too
     _out=$(LANGUAGE= LC_ALL=C.UTF-8 ${APT_GET:-apt-get} -o DPkg::Lock::Timeout=300 update 2>&1)
     _rc=$?
     [ -n "$_out" ] && printf '%s\n' "$_out" >&2
-    [ "$_rc" -eq 0 ] && return 0
-    _uri=$(sed -n 's/^URIs: *//p' "$SOS_SOURCE" 2>/dev/null | head -n 1)
-    _uri=${_uri%/}
-    _err=$(printf '%s\n' "$_out" | grep '^E: ' | grep -v 'Some index files failed to download')
-    if [ -n "$_uri" ] && [ -n "$_err" ] && ! printf '%s\n' "$_err" | grep -qvF "$_uri"; then
-        echo "Simple OS updates could not be checked ($_uri) – Debian updates go on" >&2
-        return 0
+    _sos=$(sed -n 's/^URIs: *//p' "$SOS_SOURCE" 2>/dev/null | head -n 1)
+    # URIs whose lists (the old ones stay when a download fails) say "Origin: Debian" – only looked up when a source failed
+    _deb=
+    if printf '%s\n' "$_out" | grep -q '^Err:\|^[WE]: '; then
+        _deb=$(LC_ALL=C ${APT_CACHE:-apt-cache} policy 2>/dev/null | awk '
+            $1 ~ /^-?[0-9]+$/ && $2 ~ /:\/\// { u = $2; sub(/\/+$/, "", u); next }
+            $1 == "release" && /[ ,]o=Debian( Backports)?(,|$)/ && u != "" { print u }' | sort -u)
     fi
-    return "$_rc"
+    # One line per failed source: OURS|GONE|OTHER|FAILED <URI SUITE or URL>, and REACHED if any source answered.
+    # A source's key is the start of every URL apt fetches from it: URI/dists/SUITE/ (flat sources: URI/./)
+    _res=$(printf '%s\n' "$_out" | SOS_DEB=$_deb awk -v sos="${_sos%/}" '
+        BEGIN { nd = split(ENVIRON["SOS_DEB"], dl, "\n"); for (i = 1; i <= nd; i++) if (dl[i] != "") isdeb[dl[i]] = 1 }
+        function key(uri, suite) {
+            sub(/\/+$/, "", uri)
+            if (suite ~ /\/$/) return uri "/" suite
+            sub(/\/.*/, "", suite)
+            return uri "/dists/" suite "/"
+        }
+        function add(k, name) { if (!(k in seen)) { seen[k] = 1; ks[++n] = k; nm[k] = name } }
+        function debian(uri,   b) {
+            b = uri; sub(/\/+$/, "", b)
+            return (b in isdeb) || uri ~ /^[a-z+]+:\/\/([^\/@]*@)?([a-z0-9.-]+\.)?debian\.org(:[0-9]+)?(\/|$)/
+        }
+        /^(Hit|Get):/ { reached = 1; if (debian($2)) dreached = 1; next }
+        /^Err:/ { add(key($2, $3), $2 " " $3); if (debian($2)) isd[key($2, $3)] = 1; next }
+        /^[WE]: Failed to fetch / { url[++u] = $5; next }
+        /^E: (The r|R)epository \047/ {
+            split($0, q, "\047"); split(q[2], f, " ")
+            k = key(f[1], f[2]); gone[k] = 1; add(k, f[1] " " f[2]); if (debian(f[1])) isd[k] = 1; next
+        }
+        END {
+            for (i = 1; i <= u; i++) {
+                m = 0
+                for (j = 1; j <= n; j++) if (index(url[i], ks[j]) == 1) m = 1
+                if (!m) add(url[i], url[i])
+            }
+            for (j = 1; j <= n; j++) {
+                k = ks[j]
+                if (sos != "" && index(k, sos "/") == 1) print "OURS " nm[k]
+                else if (k in gone) print "GONE " nm[k]
+                else if (dreached && !(k in isd) && !debian(k)) print "OTHER " nm[k]
+                else print "FAILED " nm[k]
+            }
+            if (reached) print "REACHED"
+        }')
+    printf '%s\n' "$_res" | sed -n \
+        -e 's/^OURS \(.*\)/Simple OS updates could not be checked (\1) – Debian updates go on/p' \
+        -e 's/^GONE \(.*\)/package source skipped, it fails for good: \1 – the other updates go on/p' \
+        -e 's/^OTHER \(.*\)/package source not reached: \1 – not a Debian or Simple OS source, the other updates go on/p' \
+        -e 's/^FAILED \(.*\)/package source not reached this time: \1/p' >&2
+    if [ "$_rc" -ne 0 ] && ! printf '%s\n' "$_res" | grep -qx REACHED; then return 2; fi
+    printf '%s\n' "$_res" | grep -q '^FAILED ' && return 1
+    # apt failed for a reason not tied to a source: the lists may be fine, but not "checked"
+    [ "$_rc" -eq 0 ] || printf '%s\n' "$_res" | grep -q '^\(OURS\|GONE\|OTHER\) ' || return 1
+    return 0
 }
 # Restart needed? stdin = package names that were just updated/installed. Debian creates /run/reboot-required
 # only for dbus itself (unattended-upgrades is missing) – without this marker simpleos-update reported "up to date"
@@ -207,36 +235,36 @@ installed() { dpkg-query -W -f='${Status}' "$1" 2>/dev/null | grep -q 'install o
 # Flatpak without --noninteractive: only then does it print progress (-y answers all questions); the filter turns
 # that into STAGE/PROGRESS (weighted by the size of the parts) and passes error texts through.
 FP_PROGRESS=/usr/local/lib/simpleos/flatpak-progress
-# flatpak_install ID [MB]: check space first (default 1200 MB; live mode: RAM overlay), otherwise a clear message
+# flatpak_install ID: lib/simpleos/flathub-install, the one way of every tool (#204) – the space it needs comes from
+# the shared table lib/simpleos/flathub-apps (live mode: the RAM overlay), otherwise a clear message; then Flatpak in
+# English with its progress lines for the wizard (our own texts stay translated: they come from _t/_ , not from Flatpak)
+FLATHUB=/usr/local/lib/simpleos/flathub-install
 flatpak_install() {
-    _need=${2:-1200}
-    _free=${SIMPLEOS_SETUP_FREE_MB:-$(flatpak_free_mb)}
-    if [ -n "$_free" ] && [ "$_free" -lt "$_need" ]; then
+    _chk=$(SIMPLEOS_FLATHUB_FREE_MB=${SIMPLEOS_SETUP_FREE_MB:-} "$FLATHUB" --check "$1" --no-net 2>/dev/null | sed -n 's/^REASON: space //p')
+    if [ -n "$_chk" ]; then
+        _free=${_chk%% *} _need=${_chk#* }
         step "$(printf "$(_t 'Not enough free space: %s MB free, about %s MB needed')" "$_free" "$_need")"
         echo "ERROR: $1: not enough free space ($_free MB free, ~$_need MB needed)" >&2
         return 1
     fi
-    _rcf=$(mktemp)
-    # LANGUAGE= LC_ALL=C.UTF-8 (LANGUAGE wins over LC_ALL otherwise, i18n.sh sets it): progress-filter reads the tool's English lines – in German, Flatpak printed "1 wird installiert/3 …" and
-    # the window got no percentages at all (our own texts stay translated: they come from _t/_ , not from the tool)
-    { LANGUAGE= LC_ALL=C.UTF-8 flatpak install --system -y flathub "$1" </dev/null 2>&1; echo $? > "$_rcf"; } |
-        if [ -x "$FP_PROGRESS" ]; then "$FP_PROGRESS"; else cat; fi
-    _rc=$(cat "$_rcf" 2>/dev/null); rm -f "$_rcf"
-    return "${_rc:-1}"
+    "$FLATHUB" --run "$1" --no-window --no-reason
 }
-# Free space for Flatpak in MB (live mode: RAM overlay)
-flatpak_free_mb() { df -Pm /var/lib/flatpak 2>/dev/null | awk 'NR == 2 { print $4 }'; }
+# Installed from Flathub for the whole system? fp_installed ID (also a runtime: ID//branch)
+fp_installed() { flatpak info --system "$1" >/dev/null 2>&1; }
 
 # Debian sources: add contrib, non-free and non-free-firmware (classic format and deb822).
-# Only entries with "main" from Debian servers; the live medium (file:) and third-party repos stay untouched.
+# Only entries with "main" on a Debian server (host *.debian.org – not a third-party repository that merely has
+# "debian" in its path, like dl.winehq.org/wine-builds/debian, #233); the live medium (file:/cdrom:) stays untouched.
+# deb822 per stanza (a file may hold Debian and another repository). The new content goes to a temp file in /etc/apt
+# and replaces the old one with mv – only when awk succeeded and wrote something: a full disk once left a short or
+# empty sources.list behind, and apt "updated" nothing from then on (#233). DIR (tests): instead of /etc/apt.
 ensure_repos() {
-    rc=1
-    for f in /etc/apt/sources.list /etc/apt/sources.list.d/*.list /etc/apt/sources.list.d/*.sources; do
+    rc=1 _dir=${1:-/etc/apt}
+    for f in "$_dir/sources.list" "$_dir"/sources.list.d/*.list "$_dir"/sources.list.d/*.sources; do
         [ -f "$f" ] || continue
-        deb822=0
-        grep -q '^URIs:.*debian' "$f" && ! grep -q '^URIs:.*file:' "$f" && deb822=1
-        new=$(mktemp)
-        awk -v deb822="$deb822" '
+        case $f in *.sources) deb822=1 ;; *) deb822=0 ;; esac
+        new=$(mktemp "$_dir/.simpleos-repos.XXXXXX") || continue
+        if awk -v deb822="$deb822" '
             function add(line,   n, i, c) {
                 sub(/[ \t]+$/, "", line)
                 n = split("contrib non-free non-free-firmware", c, " ")
@@ -244,23 +272,32 @@ ensure_repos() {
                     if (line !~ ("[ \t]" c[i] "([ \t]|$)")) line = line " " c[i]
                 return line
             }
-            /^[ \t]*deb(-src)?[ \t]/ && /debian/ && !/file:/ && /[ \t]main([ \t]|$)/ { print add($0); next }
-            deb822 && /^Components:.*[ \t]main([ \t]|$)/ { print add($0); next }
-            { print }' "$f" > "$new"
-        if ! cmp -s "$f" "$new"; then
-            cat "$new" > "$f"  # replace the content, permissions/owner stay
-            echo "APT sources completed: $f"
-            rc=0
+            function debian(uri) { return uri ~ /^[a-z+]+:\/\/([^\/@]*@)?([a-z0-9.-]+\.)?debian\.org(:[0-9]+)?(\/|$)/ }
+            function flush(   i, d) {
+                d = 0
+                for (i = 1; i <= ns; i++)
+                    if (st[i] ~ /^URIs:/) { split(st[i], u, /[ \t]+/); for (k = 2; k in u; k++) if (debian(u[k])) d = 1 }
+                for (i = 1; i <= ns; i++) print (d && st[i] ~ /^Components:.*[ \t]main([ \t]|$)/) ? add(st[i]) : st[i]
+                ns = 0
+            }
+            !deb822 && /^[ \t]*deb(-src)?[ \t]/ {
+                l = $0; sub(/^[ \t]*deb(-src)?[ \t]+/, "", l); sub(/^\[[^]]*\][ \t]*/, "", l); split(l, w, /[ \t]+/)
+                if (debian(w[1]) && $0 ~ /[ \t]main([ \t]|$)/) { print add($0); next }
+            }
+            !deb822 { print; next }
+            /^[ \t]*$/ { flush(); print; next }
+            { st[++ns] = $0 }
+            END { if (deb822) flush() }' "$f" > "$new" && [ -s "$new" ] && ! cmp -s "$f" "$new"; then
+            chmod --reference="$f" "$new" 2>/dev/null; chown --reference="$f" "$new" 2>/dev/null
+            if mv -f "$new" "$f"; then
+                echo "APT sources completed: $f"
+                rc=0
+            fi
         fi
         rm -f "$new"
     done
     return "$rc"  # 0 = something changed
 }
-
-if [ "$repos_only" -eq 1 ]; then
-    ensure_repos || true
-    exit 0
-fi
 
 # install_drivers PACKAGE…: download package lists, install; success = apt without errors AND all packages installed.
 # The exit code of apt counts too: linux-image-amd64 (newer kernel from backports) is always installed already as a
@@ -292,51 +329,22 @@ install_drivers() {
     return "$_rc"
 }
 
-# ------------------------------------------------------------ Drivers (simpleos-drivers --install)
-# Only packages from DRIVER_PACKAGES; nvidia-driver/broadcom-sta-dkms are in non-free/contrib -> complete the sources.
-# apt reports progress via status fd 3 ("dlstatus:…:<percent>:…", "pmstatus:<package>:<percent>:…") ->
-# "STAGE:"/"PROGRESS:" (download 5–40 %, installation 40–100 %; progress-filter streams immediately). Success = all
-# packages really installed.
-if [ "$drivers" -eq 1 ]; then
-    [ $# -ge 1 ] || usage
-    for p in "$@"; do
-        case " $(echo $DRIVER_PACKAGES) " in *" $p "*) ;; *) echo "package not allowed: $p" >&2; exit 2 ;; esac
-    done
-    dry=${SIMPLEOS_SETUP_DRYRUN:-0}
-    APT_GET=apt-get
-    [ "$dry" = 1 ] && APT_GET="echo apt-get"
-    echo "STAGE: $(_t 'Checking package sources')"
-    echo "PROGRESS: 2"
-    [ "$dry" = 1 ] || ensure_repos >&2 || true
-    install_drivers "$@"
-    exit $?
-fi
-
-# ------------------------------------------------------------ Firewall (ufw)
-# Only allowed on its own. "ufw --force enable" does not ask (there are no existing SSH connections here)
-if [ -n "$firewall" ]; then
-    command -v ufw >/dev/null || { echo "ERROR: ufw missing" >&2; exit 1; }
-    if [ "$firewall" = on ]; then
-        step "$(_t 'Turning on the firewall')"
-        ufw --force enable
-    else
-        step "$(_t 'Turning off the firewall')"
-        ufw disable
-    fi
-    exit $?
-fi
-
 # ------------------------------------------------------------ Firmware (fwupd, LVFS)
 # fw_pending: 0 = firmware updates available. Refresh the metadata first (exit 2 = already current, without a network
 # it fails – then the ones from fwupd-refresh.timer apply). In VMs there is nothing to update.
 # fw_update: installs all of them and reports "FIRMWARE: …"; BIOS capsules (UEFI) run at the next restart ->
 # restart hint via $REBOOT_FLAG. Without a charger/with a too empty battery fwupd refuses itself -> needs-power.
 FWUPD_OPTS="--assume-yes --no-unreported-check --no-reboot-check --no-device-prompt --no-security-fix"
-fw_pending() {
+# fw_refresh: new metadata from LVFS (also --refresh); 1 = no fwupd or a VM – nothing to look for
+fw_refresh() {
     command -v fwupdmgr >/dev/null || return 1
     systemd-detect-virt -q --vm 2>/dev/null && return 1
     # shellcheck disable=SC2086
     timeout 120 fwupdmgr refresh $FWUPD_OPTS >/dev/null 2>&1
+    return 0
+}
+fw_pending() {
+    fw_refresh || return 1
     # shellcheck disable=SC2086
     timeout 60 fwupdmgr get-updates --json $FWUPD_OPTS 2>/dev/null | grep -q '"Releases"'
 }
@@ -357,41 +365,31 @@ fw_update() {
     return 0
 }
 
-# ------------------------------------------------------------ System update
-# Safe: repair interrupted installations first, wait if apt is busy (aptget: lock timeout),
-# "upgrade --with-new-pkgs" never removes packages, changed configuration files stay (force-confold).
-# Exit != 0 -> simpleos-update reports "Some updates could not be installed".
-# ------------------------------------------------------------ Only check (simpleos-update when opening)
-if [ "$refresh" -eq 1 ]; then
-    step "$(_t 'Checking for updates')"
-    apt_get_update || { fail "$(_t 'package lists could not be downloaded')"; exit 1; }
-    if command -v fwupdmgr >/dev/null && ! systemd-detect-virt -q --vm 2>/dev/null; then
-        # shellcheck disable=SC2086
-        timeout 120 fwupdmgr refresh $FWUPD_OPTS >/dev/null 2>&1
-    fi
-    exit 0
+# Which apt command installs everything without removing anything, and what it would install: sos_apt_sim and the
+# rule full-upgrade / upgrade --with-new-pkgs in lib/simpleos/apt-sim.sh – shared with simpleos-update, so the window
+# and the helper count the same updates (#205)
+# "." on a missing file would end dash for every action (#235) – cannot happen (same package); then the rule that never
+# removes anything, and nothing counts as held back
+if [ -r /usr/local/lib/simpleos/apt-sim.sh ]; then
+    . /usr/local/lib/simpleos/apt-sim.sh
+else
+    sos_apt_sim() {
+        # shellcheck disable=SC2034  # the same variables as apt-sim.sh sets (its contract, read by sos_apt_held)
+        SOS_SIM_MODE=safe SOS_SIM_FULL='' SOS_SIM_FULL_RC=1
+        SOS_SIM=$(LC_ALL=C ${APT_GET:-apt-get} -s upgrade --with-new-pkgs 2>/dev/null)
+        SOS_SIM_RC=$?
+    }
+    sos_apt_pending() { awk '$1 == "Inst" && $3 ~ /^\[/ { print $2 }'; }
+    sos_apt_held() { :; }
 fi
-
-# Which apt command installs everything without removing anything? "full-upgrade" also pulls in updates that
-# have new or changed dependencies (e.g. split firmware packages from backports) – "upgrade
-# --with-new-pkgs" held them back, but simpleos-update counted them: after the update (and restart) the same
-# updates were pending again. Only if the simulation removes nothing (and to be safe with --no-remove);
-# otherwise "upgrade --with-new-pkgs", which never removes. Output: "full" or "safe".
-upgrade_mode() {
-    _sim=$(LC_ALL=C ${APT_GET:-apt-get} -s full-upgrade 2>/dev/null) || { echo safe; return 0; }
-    if printf '%s\n' "$_sim" | grep -q '^Remv '; then echo safe; else echo full; fi
-}
-# What is still pending afterwards would only work by removing other packages -> "HELD: <count>" (simpleos-update says
-# so honestly instead of reporting "up to date" and offering the same updates again at the next login)
+# After sos_apt_sim: what only "full-upgrade" would install – it would remove other packages -> "HELD: <count>"
+# (simpleos-update says so honestly instead of reporting "up to date" and offering the same updates again at the next
+# login)
 report_held() {
-    _held=$(LC_ALL=C ${APT_GET:-apt-get} -s full-upgrade 2>/dev/null | awk '$1 == "Inst" && $3 ~ /^\[/ { print $2 }')
+    _held=$(sos_apt_held)
     [ -n "$_held" ] || return 0
     echo "Held back (would need other packages removed):" $_held >&2
     echo "HELD: $(printf '%s\n' "$_held" | grep -c .)"
-}
-upgrade_sim() {  # $1 full|safe -> simulation on stdout
-    if [ "$1" = full ]; then LC_ALL=C ${APT_GET:-apt-get} -s full-upgrade 2>/dev/null
-    else LC_ALL=C ${APT_GET:-apt-get} -s upgrade --with-new-pkgs 2>/dev/null; fi
 }
 # #91: enough free space before an update? Before, "not enough space" only came when the installation failed halfway
 # (dpkg: "No space left on device") – packages could be left half installed. Needed on "/": the download (into
@@ -472,7 +470,7 @@ install_edition_pkgs() {
 # the Noto CJK font. Nothing for plain English (en_US).
 # Debian names the packages <prefix>-<language>-<country> (hunspell-de-de, firefox-esr-l10n-pt-br) or <prefix>-<language>.
 sys_locale() {
-    _l=$(sed -n 's/^LANG=//p' "${SIMPLEOS_LOCALE_FILE:-/etc/default/locale}" 2>/dev/null | head -n 1 | tr -d "\"'")
+    _l=$(sos_locale_var LANG)
     _l=${_l%%.*}
     _l=${_l%%@*}
     case "$_l" in ""|C|POSIX) return 1 ;; esac
@@ -512,6 +510,129 @@ language_install() {
     aptget --no-install-recommends install $_pk || echo "language packs could not be installed (ignored): $_pk" >&2
     return 0
 }
+
+updated=0
+apt_update() {
+    ensure_repos && updated=0
+    [ "$updated" -eq 1 ] && return 0
+    step "$(_t 'Updating package lists')"
+    # If it fails, browser/office work with the existing lists (the amd64 packages are already in them);
+    # gaming needs fresh lists (32-bit just enabled) and checks the return value
+    apt_get_update && { updated=1; return 0; }
+    echo "package lists could not be downloaded – using the existing ones" >&2
+    return 1
+}
+
+# Functions only (verify hook): stop here. pkexec clears the environment, a real call never has it.
+if [ -n "${SIMPLEOS_SETUP_LIB:-}" ]; then return 0 2>/dev/null || exit 0; fi
+
+# Translations (#43): _t "text" in the system language (i18n.sh); English if that file is missing
+# (then also the reader of /etc/default/locale that sys_locale needs – #235: without it --language did nothing)
+if [ -r /usr/local/lib/simpleos/i18n.sh ]; then
+    . /usr/local/lib/simpleos/i18n.sh
+else
+    _t() { printf '%s' "$1"; }
+    sos_locale_var() {
+        sed -n -e "/^$1=/{s/^$1=//;h;}" -e "\${x;s/[\"']//g;p;}" "${2:-${SIMPLEOS_LOCALE_FILE:-/etc/default/locale}}" 2>/dev/null
+    }
+fi
+
+[ "$(id -u)" -eq 0 ] || [ "${SIMPLEOS_SETUP_DRYRUN:-}" = 1 ] || { echo "simpleos-system-setup: must run as root (pkexec)" >&2; exit 1; }
+
+browser= purge_firefox=0 office=none gaming=0 bridge=0 devtools=0 repos_only=0 upgrade=0 refresh=0 language=0 drivers=0 firewall=
+locale= formats=
+while [ $# -gt 0 ]; do
+    case "$1" in
+        --drivers)       [ $# -ge 2 ] || usage; drivers=1; shift; break ;;   # rest = package names
+        --browser)       [ $# -ge 2 ] || usage; browser=$2; shift ;;
+        --purge-firefox) purge_firefox=1 ;;
+        --office)        [ $# -ge 2 ] || usage; office=$2; shift ;;
+        --gaming)        gaming=1 ;;
+        --bridge)        bridge=1 ;;
+        --devtools)      devtools=1 ;;
+        --repos)         repos_only=1 ;;
+        --upgrade)       upgrade=1 ;;
+        --refresh)       refresh=1 ;;
+        --language)      language=1 ;;
+        --firewall)      [ $# -ge 2 ] || usage; firewall=$2; shift ;;
+        --locale)        [ $# -ge 2 ] || usage; locale=$2; shift ;;
+        --formats)       [ $# -ge 2 ] || usage; formats=$2; shift ;;
+        *)               usage ;;
+    esac
+    shift
+done
+case "$browser" in ""|firefox|chromium|mullvad) ;; *) usage ;; esac
+case "$office" in libreoffice|onlyoffice|none) ;; *) usage ;; esac
+case "$firewall" in ""|on|off) ;; *) usage ;; esac
+[ -z "$formats" ] || [ -n "$locale" ] || usage
+[ -z "$locale" ] || utf8_locale "$locale" || usage
+[ -z "$formats" ] || utf8_locale "$formats" || usage
+# Allowed combinations in ONE place: at most one action (--repos, --upgrade, --refresh, --firewall,
+# --drivers, --locale), and never together with wizard options (--browser, --purge-firefox, --office, --gaming,
+# --bridge, --devtools).
+# Before, every section checked itself via a string ("$browser$gaming…" = "000") – after adding
+# --refresh a count of zeros no longer matched, and every --upgrade ended as an "invalid call" (exit 2).
+actions=0
+for a in "$repos_only" "$upgrade" "$refresh" "$language" "$drivers"; do [ "$a" = 1 ] && actions=$((actions + 1)); done
+[ -n "$firewall" ] && actions=$((actions + 1))
+[ -n "$locale" ] && actions=$((actions + 1))
+wizard=0
+if [ -n "$browser" ] || [ "$purge_firefox" = 1 ] || [ "$office" != none ] || [ "$gaming" = 1 ] || [ "$bridge" = 1 ] ||
+   [ "$devtools" = 1 ]; then wizard=1; fi
+[ "$actions" -le 1 ] || usage
+[ "$actions" -eq 0 ] || [ "$wizard" -eq 0 ] || usage
+# Test (verify hook): only check the arguments; pkexec clears the environment
+[ "${SIMPLEOS_SETUP_ARGCHECK:-}" = 1 ] && { echo "ARGS: ok"; exit 0; }
+
+if [ "$repos_only" -eq 1 ]; then
+    ensure_repos || true
+    exit 0
+fi
+
+# ------------------------------------------------------------ Drivers (simpleos-drivers --install)
+# Only packages from DRIVER_PACKAGES; nvidia-driver/broadcom-sta-dkms are in non-free/contrib -> complete the sources.
+# apt reports progress via status fd 3 ("dlstatus:…:<percent>:…", "pmstatus:<package>:<percent>:…") ->
+# "STAGE:"/"PROGRESS:" (download 5–40 %, installation 40–100 %; progress-filter streams immediately). Success = all
+# packages really installed.
+if [ "$drivers" -eq 1 ]; then
+    [ $# -ge 1 ] || usage
+    for p in "$@"; do
+        case " $(echo $DRIVER_PACKAGES) " in *" $p "*) ;; *) echo "package not allowed: $p" >&2; exit 2 ;; esac
+    done
+    dry=${SIMPLEOS_SETUP_DRYRUN:-0}
+    APT_GET=apt-get
+    [ "$dry" = 1 ] && APT_GET="echo apt-get"
+    echo "STAGE: $(_t 'Checking package sources')"
+    echo "PROGRESS: 2"
+    [ "$dry" = 1 ] || ensure_repos >&2 || true
+    install_drivers "$@"
+    exit $?
+fi
+
+# ------------------------------------------------------------ Firewall (ufw)
+# Only allowed on its own. "ufw --force enable" does not ask (there are no existing SSH connections here)
+if [ -n "$firewall" ]; then
+    command -v ufw >/dev/null || { echo "ERROR: ufw missing" >&2; exit 1; }
+    if [ "$firewall" = on ]; then
+        step "$(_t 'Turning on the firewall')"
+        ufw --force enable
+    else
+        step "$(_t 'Turning off the firewall')"
+        ufw disable
+    fi
+    exit $?
+fi
+
+# ------------------------------------------------------------ Only check (simpleos-update when opening)
+if [ "$refresh" -eq 1 ]; then
+    step "$(_t 'Checking for updates')"
+    apt_get_update || { fail "$(_t 'package lists could not be downloaded')"; exit 1; }
+    fw_refresh
+    # A source was not reached this time (#227): no "up to date" from this check – simpleos-update says it could not
+    # check and checks again the next time it opens (no time stamp). The lists that came are used all the same.
+    [ "$APT_FRESH" = 1 ] || { echo "ERROR: not every package source could be reached – updates not fully checked" >&2; exit 1; }
+    exit 0
+fi
 
 # Language packs only (simpleos-post-install after the installation; the package lists of a fresh system are empty,
 # so update first). No internet: no error – Software Updates and the Setup Wizard install them later.
@@ -563,6 +684,10 @@ if [ -n "$locale" ]; then
     exit 0
 fi
 
+# ------------------------------------------------------------ System update
+# Safe: repair interrupted installations first, wait if apt is busy (aptget: lock timeout),
+# "upgrade --with-new-pkgs" never removes packages, changed configuration files stay (force-confold).
+# Exit != 0 -> simpleos-update reports "Some updates could not be installed".
 if [ "$upgrade" -eq 1 ]; then
     step "$(_t 'Checking for updates')"
     # BIOS systems from before 1.0.4: grub-pc did not know its disk and stopped every GRUB update (and with it this
@@ -577,21 +702,23 @@ if [ "$upgrade" -eq 1 ]; then
     # Check first what is pending: without system and app updates done right away ("UPTODATE: 1", the progress window
     # shows "Already up to date") – before, everything still ran with a progress bar ("Nothing to do").
     # If Flatpak cannot check (network), rather update normally.
-    mode=$(upgrade_mode)
+    # One simulation decides everything below: the apt command (mode), what it installs, what is held back (#205)
+    sos_apt_sim
     # apt cannot even simulate (broken dependencies): repair first without removing anything (apt-get -f install
     # --no-remove), otherwise stop with the error. Before, the failing simulation looked like "nothing to do" and
     # the window said "Already up to date".
-    if ! upgrade_sim "$mode" >/dev/null; then
+    if [ "$SOS_SIM_RC" -ne 0 ]; then
         step "$(_t 'Repairing the software installation')"
         aptget --no-remove -f install || true
-        mode=$(upgrade_mode)
-        if ! upgrade_sim "$mode" >/dev/null; then
+        sos_apt_sim
+        if [ "$SOS_SIM_RC" -ne 0 ]; then
             LC_ALL=C ${APT_GET:-apt-get} -s full-upgrade 2>&1 | grep '^E: ' >&2
             fail "$(_t 'the software installation is damaged and could not be repaired')"
             exit 1
         fi
     fi
-    planned=$(upgrade_sim "$mode" | sim_pkgs)
+    mode=$SOS_SIM_MODE
+    planned=$(printf '%s\n' "$SOS_SIM" | sim_pkgs)
     apt_pending=0
     [ -n "$planned" ] && apt_pending=1
     [ -n "$(edition_todo)" ] && apt_pending=1
@@ -650,6 +777,7 @@ if [ "$upgrade" -eq 1 ]; then
             fail "$(_t 'updates could not be installed')"
         fi
     fi
+    [ "$apt_pending" -eq 1 ] && sos_apt_sim   # the packages changed: held back is what is still pending now
     report_held
     if [ "$fp_pending" -eq 1 ]; then
         step "$(_t 'Updating apps from the Software Store')"
@@ -673,18 +801,6 @@ if [ "$upgrade" -eq 1 ]; then
     exit "$failed"
 fi
 
-updated=0
-apt_update() {
-    ensure_repos && updated=0
-    [ "$updated" -eq 1 ] && return 0
-    step "$(_t 'Updating package lists')"
-    # If it fails, browser/office work with the existing lists (the amd64 packages are already in them);
-    # gaming needs fresh lists (32-bit just enabled) and checks the return value
-    apt_get_update && { updated=1; return 0; }
-    echo "package lists could not be downloaded – using the existing ones" >&2
-    return 1
-}
-
 # ------------------------------------------------------------------ Browser
 case "$browser" in
     firefox)
@@ -701,7 +817,7 @@ case "$browser" in
             aptget install chromium || fail "$(_t 'Chromium could not be installed')"
         fi ;;
     mullvad)
-        if ! flatpak info --system net.mullvad.MullvadBrowser >/dev/null 2>&1; then
+        if ! fp_installed net.mullvad.MullvadBrowser; then
             step "$(_t 'Installing Mullvad Browser')"
             flatpak_install net.mullvad.MullvadBrowser || fail "$(_t 'Mullvad Browser could not be installed')"
         fi ;;
@@ -711,7 +827,7 @@ esac
 if [ "$purge_firefox" -eq 1 ] && installed firefox-esr; then
     case "$browser" in
         chromium) ok=$(installed chromium && echo 1) ;;
-        mullvad)  ok=$(flatpak info --system net.mullvad.MullvadBrowser >/dev/null 2>&1 && echo 1) ;;
+        mullvad)  ok=$(fp_installed net.mullvad.MullvadBrowser && echo 1) ;;
         *)        ok= ;;
     esac
     if [ -n "$ok" ]; then
@@ -745,12 +861,10 @@ case "$office" in
                 || fail "$(_t 'LibreOffice could not be installed')"
         fi ;;
     onlyoffice)
-        if ! flatpak info --system org.onlyoffice.desktopeditors >/dev/null 2>&1; then
-            # ~615 MB download, ~1.3 GB installed + runtime/graphics extensions (~1.2 GB) if not there yet
-            need=1600
-            flatpak info --system org.freedesktop.Platform//25.08 >/dev/null 2>&1 || need=2900
+        if ! fp_installed org.onlyoffice.desktopeditors; then
+            # ~615 MB download, ~1.3 GB installed + runtime/graphics extensions (~1.2 GB) if not there yet (lib/simpleos/flathub-apps)
             step "$(_t 'Installing ONLYOFFICE (about 1 GB download – this takes several minutes)')"
-            flatpak_install org.onlyoffice.desktopeditors "$need" || fail "$(_t 'ONLYOFFICE could not be installed')"
+            flatpak_install org.onlyoffice.desktopeditors || fail "$(_t 'ONLYOFFICE could not be installed')"
         fi ;;
 esac
 
@@ -769,7 +883,7 @@ if [ "$gaming" -eq 1 ]; then
     if ! apt_update; then
         optional_fail "Gaming Support" "$(_t 'Gaming package: package lists (32-bit) could not be downloaded – check the internet connection')"
     else
-        # Accept the license in the background beforehand (choosing "Ultimate Gaming" in the wizard is the consent).
+        # Accept the license in the background beforehand (choosing "Gaming Support" in the wizard or the Software Center is the consent).
         # bookworm does not ask during installation (Steam shows the license graphically on first start),
         # older/newer steam-installer versions do so via debconf – then without a terminal prompt.
         for owner in steam steam-installer; do
@@ -798,12 +912,10 @@ fi
 # ------------------------------------------------- SOS Bridge (#85, #126)
 # Bottles from Flathub (system-wide); the double-click on .exe/.msi (simpleos-windows-app) then opens it there
 BOTTLES=com.usebottles.bottles
-if [ "$bridge" -eq 1 ] && ! flatpak info --system "$BOTTLES" >/dev/null 2>&1; then
-    # ~700 MB download; with the GNOME runtime not there yet ~2 GB on disk
-    need=600
-    flatpak list --system --runtime --columns=application 2>/dev/null | grep -qx org.gnome.Platform || need=2000
+if [ "$bridge" -eq 1 ] && ! fp_installed "$BOTTLES"; then
+    # ~700 MB download; with the GNOME runtime not there yet ~2 GB on disk (lib/simpleos/flathub-apps)
     step "$(_t 'Installing SOS Bridge (Bottles – about 700 MB download)')"
-    flatpak_install "$BOTTLES" "$need" || optional_fail "SOS Bridge" "$(_t 'SOS Bridge (Bottles) could not be installed')"
+    flatpak_install "$BOTTLES" || optional_fail "SOS Bridge" "$(_t 'SOS Bridge (Bottles) could not be installed')"
 fi
 
 # ---------------------------------------------------- Developer Tools (#126)
@@ -817,9 +929,9 @@ if [ "$devtools" -eq 1 ]; then
         # shellcheck disable=SC2086
         aptget install $missing || optional_fail "Developer Tools" "$(printf "$(_t 'developer packages could not be installed:%s')" "$missing")"
     fi
-    if ! flatpak info --system "$CODE_EDITOR" >/dev/null 2>&1; then
+    if ! fp_installed "$CODE_EDITOR"; then
         step "$(_t 'Installing the code editor VSCodium')"
-        flatpak_install "$CODE_EDITOR" 1500 || optional_fail "Developer Tools" "$(_t 'the code editor VSCodium could not be installed')"
+        flatpak_install "$CODE_EDITOR" || optional_fail "Developer Tools" "$(_t 'the code editor VSCodium could not be installed')"
     fi
 fi
 

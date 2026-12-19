@@ -37,6 +37,8 @@ BRANDING=config/includes.chroot/etc/calamares/branding/simpleos/branding.desc
 SOURCES=config/includes.chroot/etc/apt/sources.list.d/simpleos.sources
 REPO=output/repo
 ISO=output/Simple-OS.iso
+# What the ISO and the update package are built from – the same list as in build_iso.sh (po/: the translations, #229)
+BUILT_FROM=(config tools po Containerfile build_iso.sh)
 REPO_FILES=(Packages Packages.gz Release InRelease Release.gpg)
 
 die() { echo "release: $*" >&2; exit 1; }
@@ -156,7 +158,7 @@ cmd_publish() {
         die "README.md still has the notice of the branch next at the top – remove it, commit, push, then publish"
     # The next edition recognizes unchanged files by their versions in git – an edition from uncommitted files
     # would not be in it (its files would count as "changed by the user" forever)
-    [ -z "$(git status --porcelain -- config tools)" ] || die "uncommitted changes in config/ or tools/ – commit, rebuild, then publish"
+    [ -z "$(git status --porcelain -- "${BUILT_FROM[@]}")" ] || die "uncommitted changes in config/, tools/, po/, Containerfile or build_iso.sh – commit, rebuild, then publish"
     # The tag must point to the commit that was built: without --target, "gh release create" tags the newest commit of
     # GitHub's default branch – another one as soon as something is not pushed yet (the release's source code would
     # then not be the ISO's). So: this commit, and it must be on GitHub already.
@@ -173,10 +175,10 @@ cmd_publish() {
     bcommit=$(sed -n 's/^commit=//p' "$REPO/.build-state" 2>/dev/null)
     bdirty=$(sed -n 's/^dirty=//p' "$REPO/.build-state" 2>/dev/null)
     [ -n "$bcommit" ] || die "output/repo/.build-state missing – run ./build_iso.sh again (it records the commit the build is made from)"
-    [ "$bdirty" = 0 ] || die "the build was made from uncommitted changes in config/ or tools/ – commit, run ./build_iso.sh again, then sign and publish"
+    [ "$bdirty" = 0 ] || die "the build was made from uncommitted changes in config/, tools/, po/, Containerfile or build_iso.sh – commit, run ./build_iso.sh again, then sign and publish"
     git cat-file -e "$bcommit^{commit}" 2>/dev/null || die "the build commit ${bcommit:0:7} is unknown here – run ./build_iso.sh again"
-    git diff --quiet "$bcommit" "$head" -- config tools ||
-        die "config/ or tools/ changed since the build (${bcommit:0:7} → ${head:0:7}): the ISO and the update package do not contain it – run ./build_iso.sh again, then sign and publish"
+    git diff --quiet "$bcommit" "$head" -- "${BUILT_FROM[@]}" ||
+        die "config/, tools/, po/, Containerfile or build_iso.sh changed since the build (${bcommit:0:7} → ${head:0:7}): the ISO and the update package do not contain it – run ./build_iso.sh again, then sign and publish"
     local assets=()
     for f in "$REPO"/*; do assets+=("$f"); done
     if [ "$with_iso" = 1 ]; then
@@ -187,6 +189,9 @@ cmd_publish() {
         # without the marker build_iso.sh writes; file times do not help – live-build dates the ISO to the build start)
         (cd "$REPO" && sha256sum --quiet -c .in-iso >/dev/null 2>&1) ||
             die "output/repo is not from the ISO build – run ./build_iso.sh again, then sign and publish"
+        # Hook 98 switched the update channel off because GitHub was not reachable during the build (#233)
+        [ "$(sed -n 's/^channel=//p' "$REPO/.build-state")" != off ] ||
+            die "the ISO was built while the update channel was not reachable (hook 98 switched it off in the image) – build again with internet"
         # The automatic boot test (tools/qemu-test.sh, #124) must have passed with exactly this ISO, BIOS and UEFI
         local qt=output/.qemu-test
         [ -f "$qt" ] || die "no boot test of this ISO – run ./tools/qemu-test.sh first"
@@ -208,6 +213,13 @@ cmd_publish() {
         if [ "$latest" = "$v" ] || [ "$(printf '%s\n%s\n' "$latest" "$v" | sort -V | tail -n 1)" != "$v" ]; then
             die "version $v is not newer than the latest release $latest"
         fi
+        # The latest release must be part of this commit (#254): a hotfix made on main (1.2.2.1) and not merged into
+        # next would be missing in a higher edition without any other check noticing – its fixes gone again, and its
+        # file versions unknown to the edition tool (they would count as "changed by the user" on systems that have it)
+        git rev-parse -q --verify "refs/tags/v$latest^{commit}" >/dev/null ||
+            die "the tag v$latest of the latest release is missing here – git fetch --tags origin, then publish again"
+        git merge-base --is-ancestor "v$latest" "$head" ||
+            die "the latest release v$latest is not part of commit ${head:0:7} – merge it first (git merge v$latest), build again, then publish"
     fi
     echo "Creating draft release $tag on $repo (commit ${head:0:7}) …"
     gh release create "$tag" -R "$repo" --target "$head" --draft --title "Simple OS $v" --notes-file RELEASE_NOTES.md "${assets[@]}" ||

@@ -39,7 +39,11 @@ What each of Simple OS's own tools does and how (the developer overview: [DEVELO
 - Real progress everywhere (`/usr/local/lib/simpleos/progress-filter`: flatpak/apt/timeshift → PROGRESS/STAGE,
   streams immediately): Setup Wizard (bar with percent and time left, e.g. ONLYOFFICE ~1 GB), Software Center,
   Software Store, system updates (progress window), drivers, backups. Flatpak runs without `--noninteractive`
-  for this. Errors are reported by cause (space / internet / details in the log) instead of always "internet".
+  for this. Errors are reported by cause (space / internet / details in the log) instead of always "internet" –
+  one list of causes for every tool (`simpleos/failure.py`; shell: `progress-filter --reason`).
+- One way to install a Flathub app (`/usr/local/lib/simpleos/flathub-install --need|--check|--run`): the size table
+  `lib/simpleos/flathub-apps`, the checks before (source, space, network), the progress window or progress lines, the
+  reason line – for the Software Store, SOS Bridge, the Software Center and the Setup Wizard's helper.
 - Refresh rate: without a saved setting, `simpleos-display --restore` picks the highest rate of the current
   resolution at login (e.g. 144 instead of 60 Hz); if a saved monitor is unplugged it does the same. Choose it in
   Control Center → Display or with Super+P.
@@ -144,12 +148,16 @@ What each of Simple OS's own tools does and how (the developer overview: [DEVELO
   Icons + text/Icons only), look (Dark, Dark transparent, Match theme), network/clock display on/off.
   State in `~/.config/simpleos/taskbar`; changes only the affected lines in `tint2rc` and reloads tint2 with
   SIGUSR1. Directly: `--set position=top`, `--apply` (calls `simpleos-theme` itself for "Match theme").
-- Keyboard shortcut overview: `simpleos-help`, Super+H or Super+Shift+? (grouped, typing filters).
+- Keyboard shortcut overview: `simpleos-help`, Super+H or Super+Shift+? (grouped, typing filters). `simpleos-keybindings`
+  is an older name for it, kept for typing in a terminal (#219).
 - USB: `udiskie` (autostart) mounts sticks and drives automatically; `simpleos-usb-notify` reports
   "'STICK' is ready – Click to see your files" (left click = Open → Thunar), "can now be removed safely" and
   errors in plain language. A tray icon for ejecting is shown only while a drive is plugged in. pcmanfm autorun
   is off; dunst: a left click triggers a notification's action (hook 09, dunst 1.9 has no drop-ins).
 - Power menu: `simpleos-powermenu` (Super+X, taskbar button, Menu → Power); Sleep locks the screen first.
+  `simpleos-powermenu --run lock|sleep|restart|shutdown|logout|switch` does one action without the menu but with all of
+  its checks (installer still running, others signed in, no lock in Live mode) – the search, the Control Center and
+  Software Updates use it (#220).
   The power button opens it too (`XF86PowerOff` in `rc.xml`; the Openbox autostart holds a logind inhibitor
   `handle-power-key` for the session). On the lock screen and the login screen `simpleos-power-key` (root, one
   `simpleos-power-key@eventN.service` per ACPI "Power Button", started by udev rule 62) decides: somebody signed in →
@@ -157,7 +165,7 @@ What each of Simple OS's own tools does and how (the developer overview: [DEVELO
   report the button when it is held for about a second – the firmware drops a quick tap.
 - Keyring: hook 17 masks `gnome-keyring-daemon.socket` (globally) so `pam_gnome_keyring` starts the daemon at login –
   with the systemd socket the login keyring created at the first login was unusable for that whole session.
-- Screen blanking and lock (`simpleos-power --screen-off MIN | --lock on|off|status | --suspend | --apply`, Control Center
+- Screen blanking and lock (`simpleos-power --screen-off MIN | --lock on|off|status | --inhibit | --uninhibit | --apply`, Control Center
   → Power): **with a battery xfce4-power-manager owns the X screensaver time and the DPMS times** (it sets them again at
   every plug/unplug and keeps the screen on while a browser plays a video; source `xfpm-power.c`/`xfpm-dpms.c`), so the
   setting is written to its xfconf channel; without a battery `xset` is used and `simpleos-screensaver` (D-Bus-activated,
@@ -291,7 +299,8 @@ What each of Simple OS's own tools does and how (the developer overview: [DEVELO
   up to 3 attempts. No `set -e`, every path ends with exit 0; technical details in `~/.cache/simpleos-wifi.log`.
   The verify hook simulates all click paths (cable, Wi-Fi, offline, missing GUI tools) under dash.
   Additionally `nm-applet` in the tray (left click = Wi-Fi list).
-- `simpleos-setup` – short name for the Setup Wizard (`simpleos-welcome-wizard`).
+- `simpleos-setup` – short name for the Setup Wizard (`simpleos-welcome-wizard`), for typing in a terminal; nothing in
+  Simple OS calls it (kept on purpose, #219).
 - **Control Center → Users** (#68, 1.2): the people's accounts with picture and type; add (full name, a suggested
   user name, password, Standard user or Administrator = group `sudo`), delete (keep or delete the home folder), full
   name, picture, password, account type, sign in automatically, switch user (`dm-tool switch-to-greeter`, also in the

@@ -210,11 +210,19 @@ apply() {
         if (panel && key in K) { print key " = " K[key]; next }
     }
     { print }' "$TINT2RC" > "$tmp"
-    cat "$tmp" > "$TINT2RC"   # replace the content, the file (permissions, owner) stays
+    # Nothing changed (#211: every resume, lid or dock event at a scale above 100 % ended here): no write, no reload –
+    # a reload restarts all the taskbar's helpers and the bar flickers. A taskbar that is not running still starts.
+    changed=1
+    if cmp -s "$tmp" "$TINT2RC"; then changed=0
+    else cat "$tmp" > "$TINT2RC"; fi   # replace the content, the file (permissions, owner) stays
     rm -f "$tmp"
 
     if [ -n "$DISPLAY" ]; then
-        pkill -USR1 -x tint2 2>/dev/null || { setsid tint2 >/dev/null 2>&1 & }
+        if [ "$changed" = 1 ]; then
+            pkill -USR1 -x tint2 2>/dev/null || { setsid tint2 >/dev/null 2>&1 & }
+        else
+            pgrep -x tint2 >/dev/null 2>&1 || { setsid tint2 >/dev/null 2>&1 & }
+        fi
     fi
 }
 

@@ -1,0 +1,10 @@
+# Simple OS – free space a Flathub app needs, in MB (#204: the numbers were written into four tools and had drifted –
+# Bottles 400 MB in SOS Bridge, 600 MB in the Setup Wizard's helper). Read by lib/simpleos/flathub-install --need.
+# app ID <TAB> runtime <TAB> MB when the runtime is there <TAB> MB without it
+# runtime: a name (any branch counts, "flatpak list --runtime") or NAME//BRANCH (exactly that one), "-" = none to check.
+# Apps not listed: 1200 MB.
+io.github.kolunmi.Bazaar	org.gnome.Platform	300	2600
+com.usebottles.bottles	org.gnome.Platform	600	2000
+org.onlyoffice.desktopeditors	org.freedesktop.Platform//25.08	1600	2900
+com.vscodium.codium	-	1500	1500
+net.mullvad.MullvadBrowser	-	1200	1200

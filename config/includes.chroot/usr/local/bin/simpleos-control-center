@@ -41,7 +41,6 @@ Long calls (Wi-Fi search, Bluetooth, connecting) run in the background, the wind
 Test: SIMPLEOS_CC_SELFTEST=1 opens every page once and ends with exit 1 if a Python exception
 occurred (99_verify uses that with the GTK Broadway backend, without a screen).
 """
-import importlib.machinery
 import os
 import re
 import shutil
@@ -49,10 +48,18 @@ import subprocess
 import sys
 import threading
 from pathlib import Path
-import gettext
 
-# Translations (#43): the system language from /usr/share/locale/<lang>/LC_MESSAGES/simpleos.mo, else English
-_ = gettext.translation("simpleos", fallback=True).gettext
+sys.dont_write_bytecode = True  # the shared module (#198): no __pycache__ in /usr/local (#99)
+sys.path.insert(0, "/usr/local/lib/simpleos/python")
+from simpleos.i18n import _  # noqa: E402  translations (#43): the system language, else English
+from simpleos.desktop import app_dirs, read_desktop  # noqa: E402  .desktop files: folders (Flatpak included) and keys
+from simpleos.live import is_live as live_session  # noqa: E402  same rule as simpleos-live --check, no process
+from simpleos.log import log_path  # noqa: E402  ~/.cache/<tool>.log, XDG_CACHE_HOME honoured
+from simpleos import syslocale  # noqa: E402  /etc/default/locale, read like i18n.sh
+from simpleos.os_release import version as os_version  # noqa: E402
+from simpleos import network  # noqa: E402  Wi-Fi page (#199)
+from simpleos import progress  # noqa: E402  the progress window, fed through a file (#203)
+from simpleos.run import run as cmd  # noqa: E402  a command, never an exception
 
 # rfkill and iw live in /usr/sbin, which a normal user's PATH on Debian does not contain
 os.environ["PATH"] = os.environ.get("PATH", "") + ":" + os.environ.get("SIMPLEOS_SBIN", "/usr/sbin:/sbin")
@@ -76,7 +83,6 @@ ALIASES = {"dnd": "notifications", "time": "datetime", "date": "datetime", "prin
            "startup": "apps", "network": "wifi", "about": "system", "updates": "system",
            "region": "language", "locale": "language", "formats": "language", "accounts": "users",
            "user": "users"}
-WIZARD = "/usr/local/bin/simpleos-welcome-wizard"
 HELPER = "/usr/local/sbin/simpleos-system-setup"
 UFW_CONF = Path(os.environ.get("SIMPLEOS_UFW_CONF", "/etc/ufw/ufw.conf"))
 PROFILES = [("power-saver", _("Power saver"), _("Longer battery life, a bit slower")),
@@ -86,18 +92,6 @@ CONFIG = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config") / "s
 ACCENTS = ["blue", "mauve", "pink", "green", "peach", "teal"]
 SCREEN_OFF = [(0, _("Never")), (5, _("5 minutes")), (10, _("10 minutes")), (15, _("15 minutes")), (30, _("30 minutes")),
               (60, _("1 hour"))]
-
-
-def cmd(*args, timeout=15, env=None):
-    """Run a command; never an exception (missing program, timeout -> code 127/124)."""
-    try:
-        return subprocess.run(list(args), capture_output=True, text=True, timeout=timeout, env=env)
-    except FileNotFoundError:
-        return subprocess.CompletedProcess(args, 127, "", f"{args[0]}: not found")
-    except subprocess.TimeoutExpired:
-        return subprocess.CompletedProcess(args, 124, "", f"{args[0]}: timeout")
-    except OSError as err:
-        return subprocess.CompletedProcess(args, 1, "", str(err))
 
 
 def spawn(*args):
@@ -134,58 +128,23 @@ def set_mute(on, kind="sink"):
     return _c("pactl", f"set-{kind}-mute", f"@DEFAULT_{kind.upper()}@", "1" if on else "0").returncode == 0
 
 
+VOLUME = "/usr/local/bin/simpleos-volume"
+
+
 def outputs():
-    """[(sink, port, label, active)] – one entry per available port (headphones only when plugged in)."""
-    default = _c("pactl", "get-default-sink").stdout.strip()
-    result, cur = [], None
-
-    def flush():
-        if not cur:
-            return
-        ports = cur["ports"]
-        if not ports:
-            result.append((cur["name"], "", cur["desc"], cur["name"] == default))
-        for port, pdesc in ports:
-            label = f"{cur['desc']} – {pdesc}" if len(ports) > 1 else cur["desc"]
-            active = cur["name"] == default and (cur["active"] == port or len(ports) == 1)
-            result.append((cur["name"], port, label, active))
-
-    inports = False
-    for line in _c("pactl", "list", "sinks").stdout.splitlines():
-        if line.startswith("Sink #"):
-            flush()
-            cur, inports = {"name": "", "desc": "", "ports": [], "active": ""}, False
-        elif cur is None:
-            continue
-        elif line.startswith("\tName: "):
-            cur["name"] = line[7:]
-        elif line.startswith("\tDescription: "):
-            cur["desc"] = line[14:]
-        elif line.startswith("\tPorts:"):
-            inports = True
-        elif line.startswith("\tActive Port: "):
-            cur["active"], inports = line[14:], False
-        elif line.startswith("\t") and not line.startswith("\t\t"):
-            inports = False
-        elif inports and line.startswith("\t\t") and not line.startswith("\t\t\t"):
-            if "not available" in line:
-                continue
-            port, _, rest = line[2:].partition(": ")
-            cur["ports"].append((port, re.sub(r" \((type|priority):.*$", "", rest)))
-    flush()
+    """[(sink, port, label, active)] – one entry per available port (headphones only when plugged in). The parser of
+    the sound flyout (simpleos-volume --outputs), not a copy of it (#212)."""
+    result = []
+    for line in cmd(VOLUME, "--outputs").stdout.splitlines():
+        f = line.split("\t")
+        if len(f) == 4 and f[0]:
+            result.append((f[0], f[1], f[2], f[3] == "1"))
     return result
 
 
 def switch_output(sink, port):
-    if _c("pactl", "set-default-sink", sink).returncode != 0:
-        return False
-    if port:
-        _c("pactl", "set-sink-port", sink, port)
-    for line in _c("pactl", "list", "short", "sink-inputs").stdout.splitlines():
-        sid = line.split("\t", 1)[0]
-        if sid.isdigit():
-            _c("pactl", "move-sink-input", sid, sink)
-    return True
+    """Default output + running playback along, like the flyout (False: the device could not be selected)."""
+    return cmd(VOLUME, "--switch", sink, port).returncode in (0, 2)
 
 
 # ------------------------------------------------------------------ Display (xrandr, like simpleos-display)
@@ -238,11 +197,13 @@ def rate_labels(rates, cur=""):
 def pretty(name):
     num = name.rsplit("-", 1)[-1]
     num = f" {num}" if num.isdigit() else ""
-    for prefixes, label in ((("eDP", "LVDS", "DSI"), _("Built-in display")), (("HDMI",), "HDMI"),
-                            (("DP", "DisplayPort"), "DisplayPort"), (("DVI",), "DVI"), (("VGA",), "VGA"),
-                            ((_("Virtual"), "qxl", "default", "XWAYLAND"), _("Screen"))):
+    # xrandr names are never translated ("Virtual-1"); only the built-in screen has no number (#210)
+    for prefixes, label, numbered in ((("eDP", "LVDS", "DSI"), _("Built-in display"), False),
+                                      (("HDMI",), "HDMI", True), (("DP", "DisplayPort"), "DisplayPort", True),
+                                      (("DVI",), "DVI", True), (("VGA",), "VGA", True),
+                                      (("Virtual", "qxl", "default", "XWAYLAND"), _("Screen"), True)):
         if name.startswith(prefixes):
-            return label if label == "Built-in display" else label + num
+            return label + num if numbered else label
     return name
 
 
@@ -332,7 +293,7 @@ def wifi_view(state, nets):
     rows = []
     if has_wifi and radio:
         for ssid, signal, secured, in_use in nets:
-            word = _("Strong signal") if signal >= 70 else _("Good signal") if signal >= 40 else _("Weak signal")
+            word = network.signal_word(signal)
             rows.append((ssid, _("Connected") if in_use else word + (_(" · needs password") if secured else _(" · open")),
                          secured, in_use, _("Disconnect") if in_use else _("Connect")))
     if not has_wifi:
@@ -351,7 +312,7 @@ def wifi_view(state, nets):
 
 
 def disconnect_wifi(nmcli, dev):
-    """(ok, message) – nmcli = the wizard's nmcli() (English messages, never raises)."""
+    """(ok, message) – nmcli = network.nmcli (English messages, never raises)."""
     ok = nmcli("device", "disconnect", dev, timeout=30).returncode == 0
     return ok, _("Disconnected.") if ok else _("Could not disconnect. Please try again.")
 
@@ -368,57 +329,35 @@ def bt_state():
     return True, "Powered: yes" in bt("show").stdout
 
 
-BT_KINDS = {"audio-headset": _("Headphones"), "audio-headphones": _("Headphones"), "audio-card": _("Speaker"),
-            "audio-speakers": _("Speaker"), "input-mouse": _("Mouse"), "input-keyboard": _("Keyboard"),
-            "input-gaming": _("Gamepad"), "input-tablet": _("Tablet"), "phone": _("Phone"), "computer": _("Computer")}
+BLUETOOTH = "/usr/local/bin/simpleos-bluetooth"
 
 
-def bt_devices(paired=True):
-    """[(mac, name, connected, kind, paired, battery % or None)]"""
-    out = bt("devices", "Paired").stdout if paired else bt("devices").stdout
-    if paired and "Device " not in out:
-        out = bt("paired-devices").stdout   # bluez < 5.65
+def _bt_rows(out):
+    """Rows of simpleos-bluetooth --devices/--scan -> [(mac, name, connected, kind, paired, battery % or None)]"""
     result = []
-    for mac, name in re.findall(r"^Device ([0-9A-Fa-f:]{17}) (.*)$", out, re.M):
-        info = bt("info", mac).stdout
-        icon = (re.search(r"^\s*Icon: (\S+)", info, re.M) or [None, ""])[1]
-        # headphones report it through PipeWire -> BlueZ's battery provider (bluetoothd --experimental, Simple OS 1.0.5)
-        bat = re.search(r"^\s*Battery Percentage: 0x[0-9A-Fa-f]+ \((\d+)\)", info, re.M)
-        result.append((mac, name, bool(re.search(r"^\s*Connected: yes", info, re.M)),
-                       BT_KINDS.get(icon, "Device"), bool(re.search(r"^\s*Paired: yes", info, re.M)),
-                       int(bat.group(1)) if bat else None))
+    for line in out.splitlines():
+        f = line.split("\t")
+        if len(f) == 6 and f[0]:
+            result.append((f[0], f[1], f[2] == "1", f[3], f[4] == "1", int(f[5]) if f[5].isdigit() else None))
     return result
 
 
+def bt_devices():
+    """The paired devices – the list of the Bluetooth flyout, not a copy of it (#212: one "info" per device there)."""
+    return _bt_rows(cmd(BLUETOOTH, "--devices", timeout=60).stdout)
+
+
 def bt_scan(seconds=10):
-    bt("--timeout", str(seconds), "scan", "on", timeout=seconds + 5)
-    return [d for d in bt_devices(paired=False) if not d[4] and d[1] != d[0].replace(":", "-")]
+    return _bt_rows(cmd(BLUETOOTH, "--scan", str(seconds), timeout=seconds + 60).stdout)
 
 
 def bt_subtitle(kind, connected, battery):
     return kind + (_(" · Connected") if connected else "") + (_(' · Battery {battery} %').format(battery=battery) if connected and battery is not None else "")
 
 
-def _agent_running():
-    """blueman-applet is BlueZ's default agent: it shows the PIN / passkey / confirmation dialogs."""
-    return cmd("pgrep", "-x", "blueman-applet").returncode == 0 and shutil.which("busctl") is not None
-
-
 def bt_pair(mac):
-    if _agent_running():
-        # Device1.Pair via D-Bus: the agent answers keyboards (type a code) and phones (confirm a number); a one-shot
-        # "bluetoothctl pair" has nobody to answer them
-        hcis = sorted(p.name for p in Path("/sys/class/bluetooth").glob("hci[0-9]*"))
-        obj = f"/org/bluez/{hcis[0] if hcis else 'hci0'}/dev_{mac.upper().replace(':', '_')}"
-        out = cmd("busctl", "--system", "call", "org.bluez", obj, "org.bluez.Device1", "Pair", timeout=95)
-        if out.returncode != 0 and "AlreadyExists" not in out.stderr:
-            return False
-    else:
-        out = bt("pair", mac, timeout=40)
-        if not re.search(r"successful|AlreadyExists", out.stdout + out.stderr):
-            return False
-    bt("trust", mac)
-    return "successful" in bt("connect", mac, timeout=30).stdout
+    """Pair, trust, connect like the flyout (BlueZ agent for codes if blueman-applet runs); True = connected."""
+    return cmd(BLUETOOTH, "--pair", mac, timeout=180).returncode == 0
 
 
 # ------------------------------------------------------------------ Appearance / Power
@@ -438,15 +377,19 @@ def current_wallpaper():
         return ""
 
 
-def screen_off():
-    m = re.search(r"screen_off=(\d+)", cmd("simpleos-power", "--get").stdout)
-    return int(m.group(1)) if m else 10
+def power_settings():
+    """simpleos-power --get once (screen_off, lock, charge_limit) – the Power page asked it three times (#201)"""
+    return dict(l.split("=", 1) for l in cmd("simpleos-power", "--get").stdout.splitlines() if "=" in l)
 
 
-def charge_limit():
+def screen_off(p=None):
+    v = (p if p is not None else power_settings()).get("screen_off", "")
+    return int(v) if v.isdigit() else 10
+
+
+def charge_limit(p=None):
     """on | off | unsupported (battery protection via simpleos-power)"""
-    m = re.search(r"charge_limit=(\w+)", cmd("simpleos-power", "--get").stdout)
-    return m.group(1) if m else "unsupported"
+    return (p if p is not None else power_settings()).get("charge_limit") or "unsupported"
 
 
 def brightness_get():
@@ -455,9 +398,9 @@ def brightness_get():
     return int(out) if out.isdigit() else None
 
 
-def lock_idle():
-    """True if the screen locks when it turns off (simpleos-power --lock)"""
-    return cmd("simpleos-power", "--lock", "status").stdout.strip() != "off"
+def lock_idle(p=None):
+    """True if the screen locks when it turns off (simpleos-power --lock; "lock=" of --get)"""
+    return (p if p is not None else power_settings()).get("lock", "").strip() != "off"
 
 
 def power_profile():
@@ -499,10 +442,16 @@ def input_status():
     return dict(l.split("=", 1) for l in out.splitlines() if "=" in l)
 
 
-def clock_info():
+def clock_show():
+    """timedatectl show once for the page (#201: two calls before) – with the hardware clock's LocalRTC"""
+    out = _c("timedatectl", "show", "-p", "Timezone", "-p", "NTP", "-p", "CanNTP", "-p", "NTPSynchronized",
+             "-p", "LocalRTC").stdout
+    return dict(l.split("=", 1) for l in out.splitlines() if "=" in l)
+
+
+def clock_info(d=None):
     """(time zone, automatic time on, can use NTP, clock synchronized) via timedatectl"""
-    out = _c("timedatectl", "show", "-p", "Timezone", "-p", "NTP", "-p", "CanNTP", "-p", "NTPSynchronized").stdout
-    d = dict(l.split("=", 1) for l in out.splitlines() if "=" in l)
+    d = d if d is not None else clock_show()
     return d.get("Timezone", ""), d.get("NTP") == "yes", d.get("CanNTP", "yes") == "yes", d.get("NTPSynchronized") == "yes"
 
 
@@ -537,9 +486,9 @@ def windows_present():
     return any(c.get("fstype") == "ntfs" for d in disks if internal(d) for c in d.get("children") or [])
 
 
-def local_rtc():
+def local_rtc(d=None):
     """True if the hardware clock runs in local time (like Windows) instead of UTC"""
-    return _c("timedatectl", "show", "-p", "LocalRTC", "--value").stdout.strip() == "yes"
+    return (d if d is not None else clock_show()).get("LocalRTC", "").strip() == "yes"
 
 
 def timedatectl_cancelled(res):
@@ -588,7 +537,19 @@ def iso_names(file, key, codes):
     return names
 
 
+_LOCALES = {}
+
+
 def locales():
+    """Cached per process (#201: every visit of the page read ~300 glibc locale files and the iso-codes again); the
+    key is the files it reads, so a test that points them elsewhere gets its own answer"""
+    key = (str(SUPPORTED), str(I18N_LOCALES))
+    if key not in _LOCALES:
+        _LOCALES[key] = _read_locales()
+    return _LOCALES[key]
+
+
+def _read_locales():
     """{locale: (language, region)} – every UTF-8 locale Debian knows (SUPPORTED). English names from iso-codes ("German",
     "Switzerland"), the language's own name from glibc's locale source (lang_name "Deutsch") after it: "German – Deutsch".
     All locales of one language code share the same language name (one entry in the list, the countries below)."""
@@ -632,14 +593,7 @@ def locales():
 def system_locale():
     """(language, formats) of the system (/etc/default/locale): LANG and LC_TIME (the installer and the helper write
     all format variables alike); nothing set -> en_US.UTF-8 like the image"""
-    vals = {}
-    try:
-        for line in LOCALE_FILE.read_text(errors="replace").splitlines():
-            k, sep, v = line.partition("=")
-            if sep and re.fullmatch(r"[A-Z_]+", k.strip()):
-                vals[k.strip()] = v.strip().strip("\"'")
-    except OSError:
-        pass
+    vals = syslocale.read(LOCALE_FILE)
     lang = vals.get("LANG") or "en_US.UTF-8"
     return lang, vals.get("LC_TIME") or lang
 
@@ -669,12 +623,17 @@ def dnd_no_effects():
     return cmd("simpleos-dnd", "--no-effects", "status").stdout.strip() == "on"
 
 
-def dynamic_wallpaper_on():
-    return cmd("simpleos-wallpaper-schedule", "--status").stdout.split("\n")[0].strip() == "on"
+def wallpaper_schedule():
+    """simpleos-wallpaper-schedule --status once for the page (#201: twice before, each runs the night light's)"""
+    return cmd("simpleos-wallpaper-schedule", "--status").stdout
 
 
-def dynamic_theme_on():
-    return "theme=on" in cmd("simpleos-wallpaper-schedule", "--status").stdout.split()
+def dynamic_wallpaper_on(st=None):
+    return (st if st is not None else wallpaper_schedule()).split("\n")[0].strip() == "on"
+
+
+def dynamic_theme_on(st=None):
+    return "theme=on" in (st if st is not None else wallpaper_schedule()).split()
 
 
 def disk_usage(path="/"):
@@ -710,68 +669,23 @@ def battery_text():
     return ""
 
 
-def live_session():
-    return cmd("/usr/local/bin/simpleos-live", "--check").returncode == 0
-
-
-# simpleos-power --lock-now = dm-tool lock, noted so that xss-lock and the sleep hook do not lock a second time (#96)
-LOCK_NOW = ("/usr/local/bin/simpleos-power", "--lock-now")
+POWERMENU = "/usr/local/bin/simpleos-powermenu"
 
 
 def power_action(what):
-    if what == "lock":
-        return cmd(*LOCK_NOW).returncode == 0 or cmd("loginctl", "lock-session").returncode == 0
-    if what == "sleep" and not live_session():   # live session: password unknown -> do not lock
-        cmd(*LOCK_NOW)
-    verb = {"sleep": "suspend", "restart": "reboot", "shutdown": "poweroff"}[what]
-    # restart / shut down with the screen dark first, so no hidden window flashes up (#167); it falls back to
-    # loginctl and asks for a password itself
-    opt = {"restart": "--restart", "shutdown": "--shut-down"}.get(what)
-    if opt and os.access(LOCK_NOW[0], os.X_OK):
-        return cmd(LOCK_NOW[0], opt).returncode == 0
-    return cmd("systemctl", verb).returncode == 0 or cmd("loginctl", verb).returncode == 0
-
-
-def os_version():
-    """Simple OS version from os-release ("1.0.5"), "" if unknown"""
-    for f in (os.environ.get("SIMPLEOS_OS_RELEASE", "/etc/os-release"), "/usr/lib/os-release"):
-        try:
-            m = re.search(r'^VERSION_ID="?([^"\n]*)"?$', Path(f).read_text(), re.M)
-            if m:
-                return m.group(1)
-        except OSError:
-            continue
-    return ""
+    """Lock, sleep, restart, shut down through the power menu and all of its checks (#220): the installer still
+    running, others signed in, no lock in Live mode; it asks and reports errors itself. False: it could not start."""
+    try:
+        subprocess.Popen([POWERMENU, "--run", what], start_new_session=True, stdin=subprocess.DEVNULL,
+                         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        return True
+    except OSError:
+        return False
 
 
 # ------------------------------------------------------------------ Apps: default apps, startup apps
-def read_desktop(path):
-    """Keys of the [Desktop Entry] group of a .desktop file ({} if unreadable); not localized"""
-    entry, inside = {}, False
-    try:
-        lines = Path(path).read_text(errors="replace").splitlines()
-    except OSError:
-        return {}
-    for line in lines:
-        line = line.strip()
-        if line.startswith("["):
-            inside = line == "[Desktop Entry]"
-        elif inside and "=" in line and not line.startswith("#"):
-            k, _, v = line.partition("=")
-            entry.setdefault(k.strip(), v.strip())
-    return entry
-
-
 def _true(entry, key):
     return entry.get(key, "").lower() == "true"
-
-
-def app_dirs():
-    """applications folders in XDG order (user first), Flatpak exports included"""
-    home = os.environ.get("XDG_DATA_HOME") or str(Path.home() / ".local/share")
-    dirs = [home] + (os.environ.get("XDG_DATA_DIRS") or "/usr/local/share:/usr/share").split(":")
-    dirs += [home + "/flatpak/exports/share", "/var/lib/flatpak/exports/share"]
-    return [Path(d) / "applications" for d in dict.fromkeys(dirs) if d]
 
 
 def installed_apps():
@@ -825,8 +739,23 @@ SYSTEM_MIMEAPPS = os.environ.get("SIMPLEOS_SYSTEM_MIMEAPPS", "/etc/xdg/mimeapps.
 CHOOSE = "simpleos-choose"   # combo id of "Choose an app…" (desktop ids end in .desktop)
 
 
+_DEFAULTS = {}
+
+
 def read_defaults(path):
-    """{mime: desktop id} of the [Default Applications] group of a mimeapps.list/defaults.list"""
+    """{mime: desktop id} of the [Default Applications] group of a mimeapps.list/defaults.list. Read again only when
+    the file changed (#201: the Apps page read the three files once per group, ~30 reads per visit)"""
+    try:
+        st = os.stat(path)
+    except OSError:
+        return {}
+    key = (str(path), st.st_mtime_ns, st.st_size)
+    if key not in _DEFAULTS:
+        _DEFAULTS[key] = _parse_defaults(path)
+    return dict(_DEFAULTS[key])
+
+
+def _parse_defaults(path):
     result, inside = {}, False
     try:
         lines = Path(path).read_text(errors="replace").splitlines()
@@ -1144,7 +1073,10 @@ def change_own_password(old, new, timeout=30):
             os.execvp("passwd", ["passwd"])
         finally:
             os._exit(127)
-    answers, sent, out = [old, new, new], 0, b""
+    # Answered by the text of each question, not by counting them (#234): for an account without a password passwd
+    # does not ask for the current one – the old password went in as the new one. English prompts (LC_ALL=C):
+    # "Current password:", "New password:", "Retype new password:"
+    out, done_to, new_asked, retyped = b"", 0, 0, False
     end = time.monotonic() + timeout
     while time.monotonic() < end:
         ready, _w, _x = select.select([fd], [], [], 0.5)
@@ -1157,12 +1089,26 @@ def change_own_password(old, new, timeout=30):
         if not data:
             break
         out += data
-        while sent < len(answers) and out.lower().count(b"password:") > sent:
-            os.write(fd, answers[sent].encode() + b"\n")
-            sent += 1
-        # a fourth question: PAM refused the new password (too short, too simple …) and asks again – stop now
-        # instead of leaving the window on "Changing the password …" until the timeout
-        if out.lower().count(b"password:") > len(answers):
+        stop = False
+        while True:
+            i = out.lower().find(b"password:", done_to)
+            if i < 0:
+                break
+            prompt = out[out.rfind(b"\n", 0, i) + 1:i].lower()
+            done_to = i + len(b"password:")
+            if b"retype" in prompt or b"again" in prompt or b"re-enter" in prompt:
+                answer, retyped = new, True
+            elif b"new" in prompt:
+                # a second "New password:" after the repeat: PAM refused the new password (too short, too simple …)
+                # and asks again – stop now instead of leaving the window on "Changing the password …" until the timeout
+                if new_asked and retyped:
+                    stop = True
+                    break
+                answer, new_asked = new, new_asked + 1
+            else:
+                answer = old
+            os.write(fd, answer.encode() + b"\n")
+        if stop:
             break
     try:
         os.close(fd)
@@ -1217,13 +1163,6 @@ def load_gtk():
     gi.require_version("Gtk", "3.0")
     from gi.repository import GLib, Gtk
     return GLib, Gtk
-
-
-def wizard_module():
-    try:
-        return importlib.machinery.SourceFileLoader("simpleos_wizard", WIZARD).load_module()
-    except Exception:  # wizard missing/broken -> the page shows a hint
-        return None
 
 
 def main(argv):
@@ -1298,6 +1237,21 @@ def main(argv):
         def refresh(self):
             pass
 
+        def load_then(self, load, build):
+            """load() – the tool calls – in the background, then build(data) in the GTK thread (#201: they ran in
+            refresh() and froze the window for 100–400 ms per click on old hardware). The page keeps what it shows
+            until the data is there (no flicker after a change); an older answer is dropped when a newer refresh
+            is on its way; an error goes to the error hook as before."""
+            self._seq = seq = getattr(self, "_seq", 0) + 1
+
+            def done(res):
+                if seq != self._seq:
+                    return
+                if isinstance(res, Exception):
+                    raise res
+                build(res)
+            bg(load, done)
+
         def show_all_now(self):
             self.box.show_all()
 
@@ -1305,14 +1259,20 @@ def main(argv):
         title = _("Sound")
 
         def refresh(self):
-            self.clear()
             if not shutil.which("pactl"):
+                return self.build(None)
+            self.load_then(lambda: (volume(), muted(), outputs(), volume("source")), self.build)
+
+        def build(self, data):
+            self.clear()
+            if data is None:
                 self.note(_("Sound control is not available (pactl missing)."))
                 return self.show_all_now()
+            cur_vol, cur_muted, outs, cur_mic = data
             vol = Gtk.Scale.new_with_range(Gtk.Orientation.HORIZONTAL, 0, 100, 5)
-            vol.set_value(volume())
+            vol.set_value(cur_vol)
             vol.set_size_request(260, -1)
-            mute = Gtk.Switch(active=muted())
+            mute = Gtk.Switch(active=cur_muted)
             mute.connect("notify::active", lambda s, _p: set_mute(s.get_active()))
 
             # dragging fires "value-changed" for every step and set_volume runs pactl: apply only when the slider rests
@@ -1334,7 +1294,6 @@ def main(argv):
                 if mute.get_active():
                     mute.set_active(False)
             vol.connect("value-changed", lambda s: debounced(s, "sink", unmuted))
-            outs = outputs()
             combo = Gtk.ComboBoxText()
             for i, (sink, port, lab, active) in enumerate(outs):
                 combo.append(str(i), lab)
@@ -1347,7 +1306,7 @@ def main(argv):
                     switch_output(sink, port)
             combo.connect("changed", changed)
             mic = Gtk.Scale.new_with_range(Gtk.Orientation.HORIZONTAL, 0, 100, 5)
-            mic.set_value(volume("source"))
+            mic.set_value(cur_mic)
             mic.set_size_request(260, -1)
             mic.connect("value-changed", lambda s: debounced(s, "source"))
             self.put(card([(_("Volume"), None, vol), (_("Mute"), None, mute),
@@ -1362,9 +1321,12 @@ def main(argv):
         title = _("Display")
 
         def refresh(self):
+            self.load_then(lambda: (scale_status(), screens(), brightness_get(), nightlight_status()), self.build)
+
+        def build(self, data):
+            st, scr, level, (mode, temp) = data
             self.clear()
             # Scale (#41): bigger text, taskbar, menus and pointer on screens with many pixels
-            st = scale_status()
             if st.get("setting"):
                 sc = Gtk.ComboBoxText()
                 sc.append("auto", _('Automatic ({percent} %)').format(percent=st.get('recommended', '100')))
@@ -1373,7 +1335,7 @@ def main(argv):
                 sc.set_active_id(st["setting"])
                 sc.connect("changed", lambda c: self.set_scale(c.get_active_id(), st["setting"]))
                 self.put(card([(_("Scale"), _("Size of text, taskbar, menus and the mouse pointer"), sc)]))
-            scr = screens()
+            self.scr = scr
             if not scr:
                 self.note(_("No display found (xrandr missing or not running in a desktop session)."))
             for s in scr:
@@ -1414,7 +1376,6 @@ def main(argv):
                                 lay), ("", None, button(_("Apply"), lambda: self.apply(
                                     layout_args(scr, main, lay.get_active_id() or "right")), "suggested-action"))]))
             # Brightness of the built-in screen (not every keyboard has brightness keys)
-            level = brightness_get()
             if level is not None:
                 bright = Gtk.Scale.new_with_range(Gtk.Orientation.HORIZONTAL, 5, 100, 5)
                 bright.set_value(level)
@@ -1434,7 +1395,6 @@ def main(argv):
                 self.put(label("<b>" + _("Brightness") + "</b>", markup=True))
                 self.put(card([(_("Screen brightness"), _("The brightness keys do the same"), bright)]))
             # Night light
-            mode, temp = nightlight_status()
             nl = Gtk.ComboBoxText()
             for key, text in (("off", _("Off")), ("on", _("On")), ("auto", _("Automatic (20:00–07:00)"))):
                 nl.append(key, text)
@@ -1465,7 +1425,9 @@ def main(argv):
             self.show_all_now()
 
         def apply(self, args):
-            before = snapshot(screens())
+            # "before" = what the page read (#201: Apply probed every connector with xrandr --query three times –
+            # slow on old Intel graphics); after our own change xrandr --current is enough
+            before = snapshot(self.scr)
             if cmd("xrandr", *args).returncode != 0:
                 self.win.error(_("This display setting is not supported."))
                 return
@@ -1487,7 +1449,7 @@ def main(argv):
             GLib.source_remove(timer) if left[0] > 0 else None
             dialog.destroy()
             if resp == Gtk.ResponseType.OK:
-                save_display(snapshot(screens()))
+                save_display(snapshot(screens(_c("xrandr", "--current").stdout)))
             else:
                 cmd("xrandr", *before)
             cmd("simpleos-scale", "--refresh", timeout=30)   # the taskbar keeps the display scale (#41)
@@ -1516,10 +1478,7 @@ def main(argv):
 
         def refresh(self):
             self.clear()
-            self.w = wizard_module()
-            if not self.w:
-                self.note(_("Wi-Fi settings are not available (Simple OS setup wizard missing)."))
-                return self.show_all_now()
+            self.w = network
             spin = Gtk.Spinner(active=True)
             self.put(spin)
             self.note(_("Searching for networks…"))
@@ -1670,8 +1629,11 @@ def main(argv):
         title = _("Appearance")
 
         def refresh(self):
+            self.load_then(lambda: (theme_state(), wallpaper_schedule()), self.build)
+
+        def build(self, data):
+            (mode, accent), sched = data
             self.clear()
-            mode, accent = theme_state()
             dark = Gtk.ComboBoxText()
             dark.append("dark", _("Dark"))
             dark.append("light", _("Light"))
@@ -1707,11 +1669,11 @@ def main(argv):
             self.put(card([(_("Wallpaper"), _("Or right-click a picture in Files → Set as Wallpaper"), chooser),
                            (_("Default wallpaper"), None,
                             button(_("Restore"), lambda: (cmd("simpleos-wallpaper", "--default"), self.refresh())))]))
-            dyn = Gtk.Switch(active=dynamic_wallpaper_on())
+            dyn = Gtk.Switch(active=dynamic_wallpaper_on(sched))
             dyn.connect("notify::active", lambda s, _p: bg(
                 lambda: cmd("simpleos-wallpaper-schedule", "--on" if s.get_active() else "--off", timeout=30),
                 lambda _r: None))
-            follow = Gtk.Switch(active=dynamic_theme_on())
+            follow = Gtk.Switch(active=dynamic_theme_on(sched))
             follow.connect("notify::active", lambda s, _p: bg(
                 lambda: cmd("simpleos-wallpaper-schedule", "--theme", "on" if s.get_active() else "off", timeout=60),
                 lambda _r: self.refresh()))
@@ -1726,11 +1688,15 @@ def main(argv):
         title = _("Mouse & Touchpad")
 
         def refresh(self):
-            self.clear()
             if not shutil.which("simpleos-input"):
+                return self.build(None)
+            self.load_then(input_status, self.build)
+
+        def build(self, st):
+            self.clear()
+            if st is None:
                 self.note(_("Mouse and touchpad settings are not available (simpleos-input missing)."))
                 return self.show_all_now()
-            st = input_status()
             if st.get("touchpad") != "yes" and st.get("mouse") != "yes":
                 self.note(_("No mouse or touchpad found. Settings for a device appear here once it is connected."))
                 return self.show_all_now()
@@ -1777,25 +1743,27 @@ def main(argv):
         title = _("Power")
 
         def refresh(self):
+            self.load_then(lambda: (battery_text(), power_settings(), power_profile()), self.build)
+
+        def build(self, data):
+            bat, pw, (cur, avail) = data
             self.clear()
-            bat = battery_text()
             if bat:
                 self.put(card([(_("Battery"), bat, None)]))
             off = Gtk.ComboBoxText()
             for minutes, text in SCREEN_OFF:
                 off.append(str(minutes), text)
-            cur_off = screen_off()
+            cur_off = screen_off(pw)
             # another value (e.g. "simpleos-power --screen-off 20" in a terminal): as its own entry instead of an empty selection
             if not off.set_active_id(str(cur_off)):
                 off.append(str(cur_off), _('{cur_off} minutes').format(cur_off=cur_off))
                 off.set_active_id(str(cur_off))
             off.connect("changed", lambda c: cmd("simpleos-power", "--screen-off", c.get_active_id() or "10"))
             self.put(card([(_("Turn off the screen after"), _("When the computer is not used"), off)]))
-            lock = Gtk.Switch(active=lock_idle())
+            lock = Gtk.Switch(active=lock_idle(pw))
             lock.connect("notify::active", lambda sw, _p: cmd("simpleos-power", "--lock",
                                                               "on" if sw.get_active() else "off"))
             self.put(card([(_("Lock when the screen turns off"), _("Your password is asked when you come back"), lock)]))
-            cur, avail = power_profile()
             if cur != "unsupported":
                 mode = Gtk.ComboBoxText()
                 hints = {}
@@ -1806,7 +1774,7 @@ def main(argv):
                 mode.set_active_id(cur)
                 mode.connect("changed", self.set_profile)
                 self.put(card([(_("Power mode"), hints.get(cur, ""), mode)]))
-            limit = charge_limit()
+            limit = charge_limit(pw)
             if limit != "unsupported":
                 prot = Gtk.Switch(active=limit == "on")
                 prot.connect("notify::active", self.set_limit)
@@ -1848,11 +1816,15 @@ def main(argv):
         title = _("Notifications")
 
         def refresh(self):
+            self.load_then(lambda: (dnd_on(), dnd_no_effects()), self.build)
+
+        def build(self, data):
+            on, no_effects = data
             self.clear()
-            dnd = Gtk.Switch(active=dnd_on())
+            dnd = Gtk.Switch(active=on)
             dnd.connect("notify::active", lambda s, _p: bg(
                 lambda: cmd("simpleos-dnd", "--on" if s.get_active() else "--off", timeout=30), lambda _r: None))
-            quiet = Gtk.Switch(active=dnd_no_effects())
+            quiet = Gtk.Switch(active=no_effects)
             quiet.connect("notify::active", lambda s, _p: cmd("simpleos-dnd", "--no-effects",
                                                               "on" if s.get_active() else "off"))
             self.put(card([(_("Do Not Disturb"), _("Pause notifications until you turn it off"), dnd),
@@ -1865,10 +1837,13 @@ def main(argv):
         title = _("Keyboard")
 
         def refresh(self):
+            self.load_then(lambda: (keyboard_current(), keyboard_layouts()), self.build)
+
+        def build(self, data):
+            cur, layouts = data
             self.clear()
             kb = Gtk.ComboBoxText()
-            cur = keyboard_current()
-            for key, name in keyboard_layouts():
+            for key, name in layouts:
                 kb.append(key, name)
             if not kb.set_active_id(cur):
                 kb.append(cur, cur.replace(":", " – ") or _("Unknown"))
@@ -1992,8 +1967,12 @@ def main(argv):
         title = _("Date & Time")
 
         def refresh(self):
+            self.load_then(lambda: (clock_show(), windows_present()), self.build)
+
+        def build(self, data):
+            clock, windows = data
             self.clear()
-            tz, ntp, can_ntp, synced = clock_info()
+            tz, ntp, can_ntp, synced = clock_info(clock)
             auto = Gtk.Switch(active=ntp)
             auto.set_sensitive(can_ntp and bool(tz))
             auto.connect("notify::active", self.set_ntp)
@@ -2002,8 +1981,8 @@ def main(argv):
                             _("Not available on this system"), auto),
                            (_("Time zone"), tz.replace("_", " ") if tz else _("Unknown"),
                             button(_("Change…"), lambda: self.choose_timezone(tz)))]))
-            if windows_present():
-                win = Gtk.Switch(active=local_rtc())
+            if windows:
+                win = Gtk.Switch(active=local_rtc(clock))
                 win.connect("notify::active", self.set_local_rtc)
                 self.put(label(_("<b>Windows on this computer</b>"), markup=True))
                 self.put(card([(_("Keep the clock like Windows does"), _("Turn this on if the time is off by an hour or "
@@ -2189,27 +2168,12 @@ def main(argv):
             args = ["--locale", lang] + (["--formats", fmt] if locale_key(fmt) != locale_key(lang) else [])
 
             def work():
-                import tempfile
-                log = Path(os.environ.get("XDG_CACHE_HOME") or Path.home() / ".cache") / "simpleos-language.log"
+                log = log_path("simpleos-language")
                 log.parent.mkdir(parents=True, exist_ok=True)
-                with tempfile.NamedTemporaryFile("w", prefix="simpleos-language.", delete=False) as out:
-                    feed = out.name
-                prog = None
-                if os.access("/usr/local/bin/simpleos-progress", os.X_OK):
-                    prog = subprocess.Popen(["/usr/local/bin/simpleos-progress", "--follow", feed, "--title",
-                                             _("Changing the language"), "--done", _("Language changed"),
-                                             "--hint", _("Sign out to use it"), "--app", _("Control Center"),
-                                             "--icon-name", "preferences-desktop-locale", "--pid", str(os.getpid())],
-                                            stderr=subprocess.DEVNULL)
-                try:
-                    with open(feed, "a") as fo, open(log, "a") as fl:
-                        rc = subprocess.call(["pkexec", HELPER, *args], stdout=fo, stderr=fl)
-                        fo.write(f"EXIT: {rc}\n")
-                finally:
-                    if prog:
-                        prog.wait()
-                    os.unlink(feed)
-                return rc
+                with open(log, "a") as fl:
+                    return progress.run(["pkexec", HELPER, *args], _("Changing the language"), _("Language changed"),
+                                        hint=_("Sign out to use it"), app=_("Control Center"),
+                                        icon="preferences-desktop-locale", stderr=fl, prefix="simpleos-language.")
 
             def done(rc):
                 self.refresh()
@@ -2323,7 +2287,7 @@ def main(argv):
         while True:
             if d.run() != Gtk.ResponseType.OK:
                 break
-            if not old.get_text() or not new.get_text():
+            if not new.get_text():   # the current one may be empty – an account without a password (#234)
                 msg.set_markup(_("<b>Please fill in all fields.</b>"))
                 continue
             if new.get_text() != again.get_text():
@@ -2502,7 +2466,8 @@ def main(argv):
             after = {}
 
             def close_then(fn):
-                """the action runs once the dialog is closed (it may open its own dialog)"""
+                """the action runs once the dialog is closed (it may open its own dialog) – so it must not read the
+                widgets: a destroyed Gtk.Entry returns "" (#150, #242). Read them in the handler and pass them in."""
                 return lambda *_: (after.setdefault("fn", fn), d.response(Gtk.ResponseType.CLOSE))
 
             head = Gtk.Box(spacing=12)
@@ -2515,7 +2480,8 @@ def main(argv):
             box.add(head)
 
             name = Gtk.Entry(text=u["full"], activates_default=False)
-            save = button(_("Save"), close_then(lambda: self.set_name(u, name.get_text().strip())))
+            save = button(_("Save"), lambda *_: close_then(
+                lambda full=name.get_text().strip(): self.set_name(u, full))())
             row = Gtk.Box(spacing=8)
             row.pack_start(name, True, True, 0)
             row.pack_start(save, False, False, 0)
@@ -2527,9 +2493,9 @@ def main(argv):
             kind.append("standard", _("Standard user"))
             kind.set_active_id("admin" if u["admin"] else "standard")
             kind.set_sensitive(not me and not last_admin)
-            kind.connect("changed", lambda c: close_then(lambda: self.run_helper(
-                _("The account type could not be changed"), "--admin", u["name"],
-                "on" if c.get_active_id() == "admin" else "off"))())
+            kind.connect("changed", lambda c: close_then(
+                lambda on="on" if c.get_active_id() == "admin" else "off": self.run_helper(
+                    _("The account type could not be changed"), "--admin", u["name"], on))())
             box.add(label(_("Account type")))
             box.add(kind)
             if me or last_admin:
@@ -2809,8 +2775,10 @@ def main(argv):
             args = line.get_arguments()[1:]
             if not self.win:
                 self.win = Window(self)
-            self.win.open(args[0] if args else PAGES[0][0])
+            # the window first, then the page (#201): opened from the taskbar (Sound, Display, Power …) the page's
+            # tool calls ran before anything appeared – on a Core 2 Duo a few hundred ms of nothing
             self.win.present()
+            GLib.idle_add(lambda page=args[0] if args else PAGES[0][0]: self.win.open(page) and False)
             if selftest:
                 keys = [k for k, _t, _i in PAGES]
 

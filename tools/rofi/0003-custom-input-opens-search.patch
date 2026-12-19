@@ -1,0 +1,39 @@
+Description: Typed text without a matching program opens the Simple OS search
+ In the drun mode (the Apps button), Enter on text that matches no program ran the text as a shell command, so a
+ beginner typing a word like "files" got "Failed to execute: 'files'". If /usr/local/bin/simpleos-search exists, the
+ text goes to it ("--query TEXT": files, settings, a calculation) instead; without it Rofi behaves as before.
+Author: Simple OS <https://github.com/FreakySneaky787/Simple-OS>
+Bug: https://github.com/FreakySneaky787/Simple-OS/issues/192
+Forwarded: not-needed
+Last-Update: 2026-12-12
+
+--- a/source/dialogs/drun.c	2026-12-12 20:39:40.239614131 +0100
++++ b/source/dialogs/drun.c	2026-12-12 20:39:40.269205566 +0100
+@@ -57,6 +57,9 @@
+ 
+ #include "rofi-icon-fetcher.h"
+ 
++// Simple OS (#192): typed text without a matching program goes here
++#define SIMPLEOS_SEARCH "/usr/local/bin/simpleos-search"
++
+ /** The filename of the history cache file. */
+ #define DRUN_CACHE_FILE "rofi3.druncache"
+ 
+@@ -1192,6 +1195,17 @@
+       g_assert_not_reached();
+     }
+   } else if ((mretv & MENU_CUSTOM_INPUT) && *input != NULL &&
++             *input[0] != '\0' &&
++             g_file_test(SIMPLEOS_SEARCH, G_FILE_TEST_IS_EXECUTABLE)) {
++    // Simple OS: Enter on text that matches no program used to run the text as a command ("Failed to execute:
++    // 'files'"). It now opens the Simple OS search with that text – files, settings and a calculation (Simple OS
++    // issue #192). Without simpleos-search Rofi does what it always did.
++    char **args = g_new0(char *, 4);
++    args[0] = g_strdup(SIMPLEOS_SEARCH);
++    args[1] = g_strdup("--query");
++    args[2] = g_strdup(*input);
++    helper_execute(NULL, args, "", SIMPLEOS_SEARCH, NULL);
++  } else if ((mretv & MENU_CUSTOM_INPUT) && *input != NULL &&
+              *input[0] != '\0') {
+     RofiHelperExecuteContext context = {.name = NULL};
+     gboolean run_in_term = ((mretv & MENU_CUSTOM_ACTION) == MENU_CUSTOM_ACTION);

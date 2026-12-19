@@ -11,13 +11,14 @@ Openbox simply shows the English menu.
 Runs at every sign-in before Openbox starts (/etc/X11/Xsession.d/83simpleos-menu-lang) and from office-menu when it
 changed the menu during a session. Never fails (exit 0). The menu texts are listed in config/i18n/extra.txt.
 """
-import gettext
 import html
 import os
 import re
 import sys
 
-_ = gettext.translation("simpleos", fallback=True).gettext
+sys.dont_write_bytecode = True  # the shared module (#198): no __pycache__ in /usr/local (#99)
+sys.path.insert(0, "/usr/local/lib/simpleos/python")
+from simpleos.i18n import _  # noqa: E402  translations (#43): the system language, else English
 LABEL = re.compile(r'label="([^"]*)"')
 
 

@@ -36,8 +36,13 @@ sleep "$SETTLE"
 state=$(timeout 120 systemctl is-system-running --wait 2>/dev/null)
 say "state ${state:-unknown}"
 n=0
-for u in $(systemctl list-units --state=failed --plain --no-legend 2>/dev/null | awk '{print $1}'); do
-    say "failed $u"; n=$((n + 1))
-done
+if units=$(timeout 60 systemctl list-units --state=failed --plain --no-legend 2>/dev/null); then
+    for u in $(printf '%s\n' "$units" | awk '{print $1}'); do
+        say "failed $u"; n=$((n + 1))
+    done
+else
+    # the list itself could not be read: that is no pass (#229)
+    say "failed (systemctl list-units did not answer)"; n=1
+fi
 say "done failed=$n"
 exit 0

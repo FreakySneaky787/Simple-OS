@@ -12,7 +12,8 @@
 #                                           line 3: "theme=on"/"theme=off"
 #   simpleos-wallpaper-schedule --apply     check and switch now (simpleos-nightlight calls this on every
 #                                           change -> switches immediately when night light is turned on/off)
-#   simpleos-wallpaper-schedule --daemon    Openbox autostart: check every 5 minutes (runs only once)
+#   simpleos-wallpaper-schedule --daemon    Openbox autostart: the right wallpaper at sign-in (later the night light's
+#                                           5-minute loop calls --apply, #215)
 # Set via simpleos-wallpaper (pcmanfm desktop, stays after a restart). No set -e, exit 0.
 # Tests: SIMPLEOS_HOUR replaces the hour, SIMPLEOS_NIGHTLIGHT the night light program,
 #        SIMPLEOS_WALLPAPER the program that sets it, SIMPLEOS_THEME the theme program.
@@ -79,23 +80,11 @@ case "${1:-}" in
         [ "$theme" = on ] && [ "$mode" = on ] && switch_theme "$(wanted)" ;;
     --apply)  apply ;;
     --daemon)
-        # Only one instance per session (a leftover of a signed-out session is replaced; helpers: common.sh)
-        SOS_NAME=simpleos-wallpaper-schedule
-        if [ -r /usr/local/lib/simpleos/common.sh ]; then   # "." on a missing file would end dash
-            . /usr/local/lib/simpleos/common.sh
-        else
-            sos_single_instance() { return 0; }
-            sos_session_alive() { return 0; }
-        fi
-        sos_single_instance "$RUN/simpleos-wallpaper-schedule.pid" || exit 0
+        # At sign-in (autostart): the right wallpaper now. No loop of its own any more (#215: it repeated every 5
+        # minutes what the night light's loop does anyway – simpleos-nightlight --daemon calls --apply on every pass,
+        # with night light on or off). The name stays for the autostart of existing accounts.
         rm -f "$RUN/simpleos-wallpaper-schedule.state"
-        while :; do
-            sos_session_alive || exit 0   # signed out
-            mode=off previous= theme=off
-            [ -r "$CONF" ] && . "$CONF" 2>/dev/null
-            apply
-            sleep 300
-        done ;;
+        apply ;;
     *) echo "Usage: simpleos-wallpaper-schedule --on|--off|--status|--apply|--daemon" >&2; exit 2 ;;
 esac
 exit 0

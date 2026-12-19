@@ -8,16 +8,15 @@
 #                 (in case simpleos-post-install could not do that)
 # Taskbar badge: simpleos-taskbar-select --apply (asks --check). Menu entry: menu.xml between
 # simpleos-installer-begin/-end.
-# Detection: kernel parameter boot=live (live-boot) or a mounted live medium (/run/live/medium,
-# older live-boot versions /lib/live/mount/medium). The user name alone proves nothing (an installed
-# system can also have a user "simple").
+# Detection: kernel parameter boot=live (live-boot) or a mounted live medium (/run/live/medium). The user name alone
+# proves nothing (an installed system can also have a user "simple").
 # Tests: SIMPLEOS_LIVE=1/0 forces the result, SIMPLEOS_CMDLINE replaces /proc/cmdline.
 # No set -e, exit 0 (except --check).
 
 is_live() {
     case "${SIMPLEOS_LIVE:-}" in 1) return 0 ;; 0) return 1 ;; esac
     grep -qw 'boot=live' "${SIMPLEOS_CMDLINE:-/proc/cmdline}" 2>/dev/null && return 0
-    [ -d /run/live/medium ] || [ -d /lib/live/mount/medium ]
+    [ -d /run/live/medium ]
 }
 
 desktop_dir() {

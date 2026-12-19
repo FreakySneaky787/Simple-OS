@@ -70,7 +70,7 @@ case "$event" in
             sos_log "ignored: $name mounted at $path (internal disk $src)"; exit 0
         fi
         command -v notify-send >/dev/null || exit 0
-        seen=$(grep -vxF "$name" "$SEEN" 2>/dev/null)
+        seen=$(grep -vxF -e "$name" -- "$SEEN" 2>/dev/null)
         printf '%s\n%s\n' "$seen" "$name" | grep . > "$SEEN" 2>/dev/null
         sos_log "ask: $name mounted at $path"
         # yes/default = Open (a click on the notification itself), eject = Safely remove; waits for the click
@@ -84,8 +84,8 @@ case "$event" in
         esac ;;
     device_unmounted)
         # only a drive we announced (the installer unmounting its partitions said "SYSTEM can now be removed safely")
-        grep -qxF "$name" "$SEEN" 2>/dev/null || { sos_log "ignored: $name unmounted (not announced)"; exit 0; }
-        seen=$(grep -vxF "$name" "$SEEN" 2>/dev/null)
+        grep -qxF -e "$name" -- "$SEEN" 2>/dev/null || { sos_log "ignored: $name unmounted (not announced)"; exit 0; }
+        seen=$(grep -vxF -e "$name" -- "$SEEN" 2>/dev/null)
         printf '%s\n' "$seen" | grep . > "$SEEN" 2>/dev/null
         # replaces the "is ready" notification if it is still open (#159)
         notify-send -c x-simpleos -a "$SOS_TITLE" -i "$SOS_ICON" -h "string:x-dunst-stack-tag:$(tag "$name")" \

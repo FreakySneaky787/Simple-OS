@@ -15,6 +15,12 @@ Today one person does everything; this page is there so that no step lives only 
 So if nothing happens here for a while, installed systems stay safe until Debian 12 support ends (Debian LTS, June
 2028). Only new Simple OS features and fixes stop.
 
+One exception: kernel, firmware and microcode come from `bookworm-backports` (pinned, `config/archives/backports.pref.chroot`).
+When Debian removes that suite from its mirrors (as it did with `buster-backports`), they stay at their last version.
+Since 1.2.3 the removed source no longer stops the other updates. Software Updates names it in the log and skips it
+(#226). Before 1.2.3 it stopped every update, also the Simple OS edition that could repair it. Moving these systems back
+to Debian's own kernel needs a new edition.
+
 ## 2. Releasing an edition (1.0.x, 1.x)
 
 The details are in [TESTING.md](../TESTING.md) (checklist) and the developer overview, section
@@ -28,27 +34,40 @@ The details are in [TESTING.md](../TESTING.md) (checklist) and the developer ove
    open with the label `verify`.
 3. **Version:** `./tools/release.sh version X.Y.Z`, then `RELEASE_NOTES.md` (it is the release text and the target of
    the installer's "Known issues" button), the "What's new" text (`config/includes.chroot/usr/share/simpleos/whats-new`),
-   the ROADMAP table, a TESTING section. After the release, remove the version from ROADMAP.md, its TESTING section
+   the ROADMAP table, a TESTING section. `RELEASE_NOTES.md` and "What's new" (all three languages) are about **this
+   version only**: the previous version's section moves out, and the new section goes to the top of `CHANGELOG.md`
+   (heading "X.Y.Z – not released yet", the date on release day). "What's new" has an "All changes" button for the
+   release on GitHub. After the release, remove the version from ROADMAP.md, its TESTING section
    and the website's roadmap page – they only show what is still coming.
 4. **Release day:** `git fetch origin` (merge if something was changed on GitHub), `git push`.
-5. **Build:** `sudo ./build_iso.sh` (Podman container from `Containerfile`, log in `build/build.log`; the verify hook
-   must end with `Simple OS verify: OK`). Then `cd output && sha256sum -c Simple-OS.iso.sha256`. Build as often as
+5. **Review:** a full code review of what goes out, **before** the ISO is built and before the test on real
+   hardware – then one build is enough and the laptop test happens once, on the final ISO. Three passes: (a) every
+   line that changed since the last review; (b) the whole diff against the previous release, old and new code side by
+   side ("does it still behave the same?"); (c) the release-critical paths in full, changed or not: root helpers and
+   polkit, lock and sleep, the update path with its migrations, the installer. Every finding is checked again (run it
+   or read both sides) before it becomes an issue. Into this release go only: security, data loss, a regression
+   against the previous release, a broken update, boot, sign-in or lock – each with a check in `tests/verify/`.
+   Everything else gets an issue in the next milestone. A code fix after the build means a new build and the tests
+   of step 7 again.
+6. **Build:** `./build_iso.sh` – sudo asks for the password once, at the start; the steps after the build need none,
+   so you can leave the computer alone (`sudo ./build_iso.sh` works too). Podman container from `Containerfile`, log
+   in `build/build.log`; the verify hook must end with `Simple OS verify: OK`. Then `cd output && sha256sum -c Simple-OS.iso.sha256`. Build as often as
    needed: the package version carries the build time (`X.Y.Z+YYYYMMDDHHMMSS`), so machines installed from an earlier
    test build still get the published build. Careful: `./build_iso.sh --config-only` also rebuilds `output/repo` –
    never run it between the final build and `publish`.
-6. **Test:** first `./tools/qemu-test.sh` (#124): it boots the new ISO headless in QEMU, BIOS and UEFI, presses
+7. **Test:** first `./tools/qemu-test.sh` (#124): it boots the new ISO headless in QEMU, BIOS and UEFI, presses
    Enter in the boot menu and waits for the live session's report on the serial port – the desktop runs and no system
    service failed (about 2–3 minutes per mode, screenshots in `output/qemu-test/`). `publish` refuses an ISO without
    a passed test of both modes. Then TESTING.md – at least a fresh VM install (BIOS and UEFI) and an **update from the
    previous release** through Software Updates (a VM installed from the old ISO).
-7. **Publish:** `./tools/release.sh sign && ./tools/release.sh publish` (asks for the key's passphrase). **Every
+8. **Publish:** `./tools/release.sh sign && ./tools/release.sh publish` (asks for the key's passphrase). **Every
    release comes with a new ISO** (#114): `publish` marks the release as "latest", and README and website send new
    users to the latest release for the ISO – one without an ISO would leave them without a download. `--no-iso` is
    refused unless `SIMPLEOS_ALLOW_NO_ISO=1` (an emergency hotfix only; then point README, website and the release text
    to the last ISO by hand).
    `publish` creates a draft, uploads the ISO and the signed repository, checks everything, and only then marks it as
    "latest" – from that moment installed systems are offered the new edition.
-8. **After publishing:** the website (section 6), close the milestone, an announcement in Discussions → Announcements
+9. **After publishing:** the website (section 6), close the milestone, an announcement in Discussions → Announcements
    (title "Simple OS X.Y.Z is out", the previous one is the template), thank testers in their issues. Merge `main` into
    `next` and `trixie` (section 7).
 
@@ -133,10 +152,11 @@ every release – and only after `publish`, because the links point to the new r
   - Docs that are already true for the published edition (website links, issue forms) may go to `main` directly.
   - `next` says what it is: it carries the version of the coming release (`./tools/release.sh version 1.1.1`, with its
     "What's new" notes – test ISOs from `next` show "Simple OS 1.1.1"), and a notice at the top of `README.md`
-    (marker `simpleos-next-branch`). Before the release: write `RELEASE_NOTES.md` for it and remove the notice –
-    `./tools/release.sh publish` refuses otherwise. When `next` starts the following release, both come back.
+    with a list of what is already done (marker `simpleos-next-branch`; update the list with the work). Before the
+    release: write `RELEASE_NOTES.md` for it (the list helps) and remove both – `./tools/release.sh publish` refuses
+    otherwise. When `next` starts the following release, both come back.
   - Merging a hotfix (`main`) into `next` conflicts in `usr/lib/os-release`, the installer branding and `whats-new`:
-    keep `next`'s version, and add the hotfix's notes to its "What's new" if they matter.
+    keep `next`'s version (only its own notes), and add the hotfix to `CHANGELOG.md`.
 - `trixie` – Simple OS 2.0 "Rigi" on Debian 13 (ROADMAP "2.0"). Merge `main` into it regularly so fixes are not lost.
   Before 2.0 is published, 1.x systems need their own update channel (ROADMAP, issue #106).
 

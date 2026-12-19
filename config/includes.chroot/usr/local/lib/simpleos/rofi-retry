@@ -2,8 +2,8 @@
 # Simple OS – Rofi with retries for scripts that cannot include common.sh (set -e: sos_rofi
 # would abort there on the first failure). Called like rofi: menu on stdin, selection on stdout.
 #   Esc                    -> empty output
-#   grab error / "Rofi already running" -> up to 6 attempts (a click holds keyboard/pointer, or the
-#                          start menu Rofi is just closing)
+#   grab error / "Rofi already running" -> a new attempt every 0.05 s for at most about 2 s (a click holds
+#                          keyboard/pointer, or the start menu Rofi is just closing) – sos_rofi in common.sh
 #   rofi missing / does not start -> a clear notification, empty output
 # Always exit 0; details in ~/.cache/$SOS_NAME.log (SOS_NAME/SOS_TITLE from the caller, otherwise simpleos-rofi).
 SOS_NAME=${SOS_NAME:-simpleos-rofi} SOS_TITLE=${SOS_TITLE:-Simple OS}

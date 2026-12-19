@@ -1,0 +1,34 @@
+# Simple OS – which updates apt would install (#205): one rule for the root helper (simpleos-system-setup --upgrade)
+# and the update window (simpleos-update), so both count the same – and one simulation per check instead of up to six.
+# The rule: "full-upgrade" (it also takes updates with new or changed dependencies, e.g. split firmware packages from
+# backports – "upgrade --with-new-pkgs" held them back while the window counted them, and after the update the same
+# updates were pending again), unless it would remove a package ("Remv"); then "upgrade --with-new-pkgs", which never
+# removes. apt-get -s needs no root. POSIX sh, sourced; English apt output (LC_ALL=C). Test: APT_GET (the apt-get).
+#
+# sos_apt_sim   runs the simulation(s) and sets
+#   SOS_SIM_FULL, SOS_SIM_FULL_RC   "apt-get -s full-upgrade" and its exit code (not 0: apt cannot even simulate –
+#                                   broken dependencies)
+#   SOS_SIM_MODE                    full | safe
+#   SOS_SIM, SOS_SIM_RC             the simulation of that mode (in mode full the same as SOS_SIM_FULL)
+# sos_apt_pending   stdin = a simulation -> names of the packages that get a new version ("Inst name [old] (new …)";
+#                   new packages without "[old]", e.g. the kernel behind linux-image-amd64, do not count)
+# sos_apt_held      after sos_apt_sim: updates only full-upgrade would install – they would remove other packages
+sos_apt_sim() {
+    SOS_SIM_FULL=$(LC_ALL=C ${APT_GET:-apt-get} -s full-upgrade 2>/dev/null)
+    SOS_SIM_FULL_RC=$?
+    if [ "$SOS_SIM_FULL_RC" -eq 0 ] && ! printf '%s\n' "$SOS_SIM_FULL" | grep -q '^Remv '; then
+        SOS_SIM_MODE=full SOS_SIM=$SOS_SIM_FULL SOS_SIM_RC=0
+        return 0
+    fi
+    SOS_SIM_MODE=safe
+    SOS_SIM=$(LC_ALL=C ${APT_GET:-apt-get} -s upgrade --with-new-pkgs 2>/dev/null)
+    SOS_SIM_RC=$?
+    return 0
+}
+sos_apt_pending() { awk '$1 == "Inst" && $3 ~ /^\[/ { print $2 }'; }
+sos_apt_held() {
+    [ "${SOS_SIM_MODE:-}" = safe ] && [ "${SOS_SIM_FULL_RC:-1}" -eq 0 ] || return 0
+    { printf '%s\n' "$SOS_SIM" | sos_apt_pending | sed 's/^/S /'
+      printf '%s\n' "$SOS_SIM_FULL" | sos_apt_pending | sed 's/^/F /'; } |
+        awk '$1 == "S" { s[$2] = 1; next } !($2 in s) { print $2 }'
+}
