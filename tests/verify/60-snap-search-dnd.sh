@@ -232,6 +232,29 @@ SARG=x srch ROFI_RETV=1 "ROFI_INFO=file:$st/home/Projects/report-site"
 check "Search: folder not opened in the file manager" "waitfor $S/opened && grep -qx 'thunar $st/home/Projects/report-site' $S/opened"
 SARG=x srch ROFI_RETV=1 "ROFI_INFO=file:$st/home/Music/Report.mp3"
 check "Search: file not opened with the default app" "waitfor $S/opened && grep -qx 'xdg-open $st/home/Music/Report.mp3' $S/opened"
+# #245: a name that is not valid UTF-8 (FAT stick, old ZIP) ended the list with a traceback; it is shown with "�" and
+# opened by its exact bytes (filehex:). "&" in the typed text emptied Rofi's message line (Pango markup). The hit or
+# time limit no longer ends in a plain "Nothing found".
+mkdir -p "$st/home/Downloads" "$st/home/Bulk"
+bad=$(printf '%s/home/Downloads/M\374nchen.zip' "$st")
+: > "$bad"
+badhex=$(printf '%s' "$bad" | od -An -tx1 | tr -d ' \n')
+SARG=nchen srch ROFI_RETV=2
+check "Search: a file name that is not UTF-8 breaks the list (#245)" \
+      "grep -q '^M�nchen.zip   —   ~/Downloads|info~filehex:$badhex~icon~package-x-generic' $S/out &&
+       grep -q '^Back|info~back:' $S/out"
+SARG=x srch ROFI_RETV=1 "ROFI_INFO=filehex:$badhex"
+check "Search: a file name that is not UTF-8 is not opened by its exact name (#245)" \
+      "waitfor $S/opened && [ \"\$(cat $S/opened)\" = \"xdg-open $bad\" ]"
+SARG='R&D <b>' srch ROFI_RETV=2
+check "Search: '&' or '<' in the search text not escaped in Rofi's message (#245)" \
+      "grep -q 'message~Nothing found for “R&amp;D &lt;b&gt;” in your files\$' $S/out"
+check "Search: says the search stopped early although it did not (#245)" "! grep -q 'Search stopped early' $S/out"
+i=0; while [ $i -lt 200 ]; do : > "$st/home/Bulk/many-$i"; i=$((i + 1)); done
+SARG=many- srch ROFI_RETV=2
+check "Search: the hit limit ends the search without saying so (#245)" \
+      "grep -q 'message~.*files and folders matching “many-” · Enter opens · Search stopped early – not every folder was searched\$' $S/out"
+rm -rf "$st/home/Bulk" "$st/home/Downloads"
 SARG="Shut down" srch ROFI_RETV=1 ROFI_INFO=sys:shutdown
 check "Search: 'Shut down' without asking" "grep -q '^Shut down now|info~do:shutdown' $S/out && grep -q '^Cancel|info~back:' $S/out && [ ! -e $S/power ]"
 check "Search: 'Shut down' without 'Save your work first'" "grep -q 'Save your work first' $S/out"

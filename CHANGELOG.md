@@ -20,6 +20,11 @@ The second part of the cleanup before Simple OS 2.0, and fixes for what the code
   USB stick's label, a file name. A name with "&" – "AT&T Wi-Fi", a stick called "A&B" – made the whole message show
   up garbled, and a nearby device could pick a name that changed how the message looked. Every Simple OS
   notification now shows such names as plain text.
+- **The search copes with unusual file names** (issue #245). A file whose name isn't valid UTF-8 – common on old FAT
+  USB sticks and in ZIP archives made on Windows ("M?nchen.zip") – ended the file search with an error, cutting the
+  list off at that file and losing the "Back" row. Such names now show with a "�" and still open. Typing "R&D" or
+  "a<b" no longer blanks the line above the list. The file search stops after 3 seconds or 180 hits; it used to say
+  "Nothing found" even when it hadn't reached every folder, and now says that it stopped early.
 
 ## 1.2.3 – 19 December 2026
 
