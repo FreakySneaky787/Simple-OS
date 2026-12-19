@@ -1,8 +1,10 @@
 """Notifications of the Python tools (#198) – the same contract as sos_notify in lib/simpleos/common.sh.
 
 Category x-simpleos: the dunst battery filter (simpleos-dunst) lets Simple OS's own notifications through.
-Never an exception; without notify-send nothing happens.
+Never an exception; without notify-send nothing happens. Texts are plain text: dunst renders the body as markup
+(markup = full), so "&", "<", ">" are escaped here (#246) – the title needs nothing, dunst quotes it itself.
 """
+import html
 import shutil
 import subprocess
 
@@ -16,7 +18,7 @@ def notify(title, text, app, icon, urgency="normal", expire_ms=None, wait=True):
     """Show title/text; wait=False does not wait for notify-send (a Rofi script must answer right away)."""
     if not shutil.which("notify-send"):
         return
-    cmd = _base(app, icon, urgency, expire_ms) + [title, text]
+    cmd = _base(app, icon, urgency, expire_ms) + [title, html.escape(text, quote=False)]
     try:
         if wait:
             subprocess.run(cmd, timeout=5, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
@@ -32,7 +34,7 @@ def ask(title, text, button, app, icon, timeout=3600):
     then or until it is closed – run it in a thread)."""
     if not shutil.which("notify-send"):
         return False
-    cmd = _base(app, icon) + ["-A", "open=" + button, "-A", "default=" + button, title, text]
+    cmd = _base(app, icon) + ["-A", "open=" + button, "-A", "default=" + button, title, html.escape(text, quote=False)]
     try:
         answer = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout).stdout.strip()
     except (OSError, subprocess.SubprocessError):

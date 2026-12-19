@@ -45,3 +45,12 @@ else
     _t() { printf '%s' "$1"; }
 fi
 unset _sos_mo _sos_ifs _sos_l _sos_c
+# sos_esc "text": "&", "<", ">" escaped for Pango markup – Rofi rows and messages, notification bodies (dunst renders
+# markup, #246). Here and not in common.sh, so the tools that only source this file have it too. sed only when there
+# is something to escape (#216: one sed per row – ~160 processes for a Wi-Fi list of 20 networks).
+sos_esc() {
+    case "$1" in
+        *[\&\<\>]*) printf '%s' "$1" | sed 's/&/\&amp;/g; s/</\&lt;/g; s/>/\&gt;/g' ;;
+        *) printf '%s' "$1" ;;
+    esac
+}

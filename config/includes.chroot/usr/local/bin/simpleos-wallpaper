@@ -5,9 +5,9 @@
 # pcmanfm draws the desktop (desktop icons) – it stores the picture itself in
 # ~/.config/pcmanfm/default/desktop-items-0.conf. feh as well, in case pcmanfm --desktop is not running.
 # Translations (#43): _t "text" in the system language (i18n.sh); English if that file is missing
-if [ -r /usr/local/lib/simpleos/i18n.sh ]; then . /usr/local/lib/simpleos/i18n.sh; else _t() { printf '%s' "$1"; }; fi
+if [ -r /usr/local/lib/simpleos/i18n.sh ]; then . /usr/local/lib/simpleos/i18n.sh; else _t() { printf '%s' "$1"; }; sos_esc() { printf '%s' "$1"; }; fi
 DEFAULT=/usr/share/backgrounds/simpleos/wallpaper.png
-note() { notify-send -c x-simpleos -i preferences-desktop-wallpaper "$(_t 'Wallpaper')" "$1" 2>/dev/null; }
+note() { notify-send -c x-simpleos -i preferences-desktop-wallpaper "$(_t 'Wallpaper')" "$(sos_esc "$1")" 2>/dev/null; }
 file=${1:-}
 [ "$file" = --default ] && file=$DEFAULT
 [ -n "$file" ] || { echo "Usage: simpleos-wallpaper PICTURE | --default" >&2; exit 2; }

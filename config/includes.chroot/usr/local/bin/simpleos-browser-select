@@ -4,7 +4,7 @@
 #   simpleos-browser-select --set <id>       set/install directly (e.g. chromium.desktop; used by the Setup Wizard)
 # List: name<TAB>desktop ID<TAB>source (apt:<package> | flatpak:<app-id> | empty = selectable only if installed)
 # Translations (#43): _t "text" in the system language (i18n.sh); English if that file is missing
-if [ -r /usr/local/lib/simpleos/i18n.sh ]; then . /usr/local/lib/simpleos/i18n.sh; else _t() { printf '%s' "$1"; }; fi
+if [ -r /usr/local/lib/simpleos/i18n.sh ]; then . /usr/local/lib/simpleos/i18n.sh; else _t() { printf '%s' "$1"; }; sos_esc() { printf '%s' "$1"; }; fi
 list=$(mktemp)
 trap 'rm -f "$list"' EXIT
 TAB=$(printf '\t')
@@ -86,7 +86,7 @@ if ! installed "$id"; then
             --icon-name web-browser --pid $$ 2>>"$log" &
         ppid=$!
     else
-        notify-send -i web-browser "$(_t 'Browser Selector')" "$(printf "$(_t 'Installing %s – this can take a few minutes.')" "$name")" 2>/dev/null
+        notify-send -i web-browser "$(_t 'Browser Selector')" "$(printf "$(_t 'Installing %s – this can take a few minutes.')" "$(sos_esc "$name")")" 2>/dev/null
     fi
     $cmd </dev/null >>"$feed" 2>>"$log"
     rc=$?
@@ -96,10 +96,10 @@ if ! installed "$id"; then
         # pkexec: 126 = the password dialog was closed, 127 = not authorized / wrong password – like every other tool,
         # "no password entered", not "could not be installed" (#214)
         if [ "$rc" -eq 126 ] || [ "$rc" -eq 127 ]; then
-            notify-send -i dialog-information "$(_t 'Browser Selector')" "$(printf "$(_t 'No password entered – %s was not installed.')" "$name")" 2>/dev/null
+            notify-send -i dialog-information "$(_t 'Browser Selector')" "$(printf "$(_t 'No password entered – %s was not installed.')" "$(sos_esc "$name")")" 2>/dev/null
         else
             notify-send -u critical -i dialog-error "$(_t 'Browser Selector')" \
-                "$(printf "$(_t '%s could not be installed. Details: ~/.cache/simpleos-browser-select.log')" "$name")" 2>/dev/null
+                "$(printf "$(_t '%s could not be installed. Details: ~/.cache/simpleos-browser-select.log')" "$(sos_esc "$name")")" 2>/dev/null
         fi
         exit 1
     fi
@@ -116,4 +116,4 @@ for mime in x-scheme-handler/http x-scheme-handler/https text/html; do
     sed -i "\|^$mime=|d" "$user_defaults"
     echo "$mime=$id" >> "$user_defaults"
 done
-notify-send -i web-browser "$(_t 'Browser Selector')" "$(printf "$(_t '%s is now your default browser.')" "$name")"
+notify-send -i web-browser "$(_t 'Browser Selector')" "$(printf "$(_t '%s is now your default browser.')" "$(sos_esc "$name")")"

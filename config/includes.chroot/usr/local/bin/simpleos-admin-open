@@ -5,8 +5,8 @@
 # Graphical password prompt via pkexec (lxpolkit). pkexec clears the environment -> DISPLAY/XAUTHORITY are
 # passed with env; dbus-run-session gives the root program its own session bus (otherwise error messages).
 # Translations (#43): _t "text" in the system language (i18n.sh); English if that file is missing
-if [ -r /usr/local/lib/simpleos/i18n.sh ]; then . /usr/local/lib/simpleos/i18n.sh; else _t() { printf '%s' "$1"; }; fi
-note() { notify-send -u critical -c x-simpleos -i dialog-error "$(_t 'Administrator')" "$1" 2>/dev/null; exit 0; }
+if [ -r /usr/local/lib/simpleos/i18n.sh ]; then . /usr/local/lib/simpleos/i18n.sh; else _t() { printf '%s' "$1"; }; sos_esc() { printf '%s' "$1"; }; fi
+note() { notify-send -u critical -c x-simpleos -i dialog-error "$(_t 'Administrator')" "$(sos_esc "$1")" 2>/dev/null; exit 0; }
 target=${1:-}
 [ -n "$target" ] || { echo "Usage: simpleos-admin-open FOLDER|FILE" >&2; exit 2; }
 case "$target" in file://*) target=${target#file://} ;; esac

@@ -26,6 +26,26 @@ done
 check "dunst: a click on a notification does not trigger an action" "grep -q '^[[:space:]]*mouse_left_click = do_action, close_current\$' /etc/xdg/dunst/dunstrc"
 check "dunst: action menu not via the scaled rofi (#115)" "grep -q '^[[:space:]]*dmenu = /usr/local/bin/rofi -dmenu' /etc/xdg/dunst/dunstrc"
 check "dunst (skel): action menu not via the scaled rofi (#115)" "grep -q '^[[:space:]]*dmenu = /usr/local/bin/rofi -dmenu' /etc/skel/.config/dunst/dunstrc"
+# #246: dunst renders the notification body as markup (markup = full) – names from outside (Wi-Fi, Bluetooth device,
+# USB label, file names) go out escaped: sos_notify/sos_ask (common.sh), simpleos.notify (Python), and a tool that
+# only sources i18n.sh (simpleos-admin-open). The mock writes the last argument, the body.
+nt=$(mktemp -d)
+mkdir -p "$nt/mock"
+printf '#!/bin/sh\nfor a; do last=$a; done\nprintf "%%s\\n" "$last" >> "$NT/body"\n' > "$nt/mock/notify-send"
+chmod +x "$nt/mock/notify-send"
+NEXP='A&amp;B &lt;i&gt;x&lt;/i&gt;'
+check "sos_notify: the text goes to dunst unescaped – '&' and '<' break or style it (#246)" \
+      "rm -f $nt/body; env NT=$nt PATH=$nt/mock:\$PATH SOS_NAME=t SOS_TITLE=Test sh -c '. $LIB; sos_notify \"A&B <i>x</i>\"' 2>/dev/null &&
+       [ \"\$(cat $nt/body)\" = '$NEXP' ]"
+check "sos_ask: the text goes to dunst unescaped (#246)" \
+      "rm -f $nt/body; env NT=$nt PATH=$nt/mock:\$PATH SOS_NAME=t SOS_TITLE=Test sh -c '. $LIB; sos_ask Title \"A&B <i>x</i>\" OK' 2>/dev/null;
+       [ \"\$(cat $nt/body)\" = '$NEXP' ]"
+check "simpleos.notify: notify()/ask() send the text unescaped (#246)" \
+      "rm -f $nt/body; env NT=$nt PATH=$nt/mock:\$PATH PYTHONPATH=/usr/local/lib/simpleos/python python3 -c 'from simpleos.notify import notify, ask; notify(\"T\", \"A&B <i>x</i>\", \"a\", \"i\"); ask(\"T\", \"A&B <i>x</i>\", \"OK\", \"a\", \"i\")' &&
+       [ \"\$(cat $nt/body)\" = \"\$(printf '%s\\n%s' '$NEXP' '$NEXP')\" ]"
+check "simpleos-admin-open: a file name goes to dunst unescaped (#246, tools with only i18n.sh)" \
+      "rm -f $nt/body; env NT=$nt PATH=$nt/mock:\$PATH LANG=C.UTF-8 /usr/local/bin/simpleos-admin-open '/nonexistent/A&B <i>' 2>/dev/null;
+       grep -qF 'A&amp;B &lt;i&gt;' $nt/body"
 # Only the wrapper itself may call /usr/bin/rofi: everything else goes through /usr/local/bin/rofi (display scale, #41)
 check "a Simple OS file calls /usr/bin/rofi directly (skips the display scale, #115)" \
       "! grep -rlI '/usr/bin/rofi' /usr/local/bin /usr/local/sbin /usr/local/lib/simpleos /etc/skel /etc/xdg/dunst 2>/dev/null | grep -vx '/usr/local/bin/rofi' | grep -q ."

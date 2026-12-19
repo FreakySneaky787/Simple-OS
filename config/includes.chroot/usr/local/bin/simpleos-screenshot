@@ -8,14 +8,14 @@
 # Its own script because Openbox expands neither ~ nor $(date) in <command>.
 # Errors (maim missing, no screen, folder not writable) as a notification instead of a silent end.
 # Translations (#43): _t "text" in the system language (i18n.sh); English if that file is missing
-if [ -r /usr/local/lib/simpleos/i18n.sh ]; then . /usr/local/lib/simpleos/i18n.sh; else _t() { printf '%s' "$1"; }; fi
+if [ -r /usr/local/lib/simpleos/i18n.sh ]; then . /usr/local/lib/simpleos/i18n.sh; else _t() { printf '%s' "$1"; }; sos_esc() { printf '%s' "$1"; }; fi
 pics=$(xdg-user-dir PICTURES 2>/dev/null)
 # without a pictures folder xdg-user-dir answers the home folder itself
 [ -n "$pics" ] && [ "$pics" != "${HOME:-/tmp}" ] && [ -d "$pics" ] || pics="${HOME:-/tmp}/Pictures"
 dir="$pics/Screenshots"
 mkdir -p "$dir" 2>/dev/null || dir=/tmp
 file="$dir/Screenshot_$(date +%Y-%m-%d_%H-%M-%S).png"
-fail() { notify-send -u critical -c x-simpleos -i dialog-error "$(_t Screenshot)" "$1" 2>/dev/null; exit 0; }
+fail() { notify-send -u critical -c x-simpleos -i dialog-error "$(_t Screenshot)" "$(sos_esc "$1")" 2>/dev/null; exit 0; }
 
 command -v maim >/dev/null || fail "$(_t 'Screenshots are not available (maim is missing).')"
 case "${1:-}" in
@@ -38,8 +38,8 @@ if command -v xclip >/dev/null; then
     xclip -selection clipboard -t image/png -i "$file" >/dev/null 2>&1 </dev/null && copied=1
 fi
 if [ "$copied" = 1 ]; then
-    notify-send -c x-simpleos -i "$file" "$(_t 'Screenshot saved & copied')" "$file" 2>/dev/null
+    notify-send -c x-simpleos -i "$file" "$(_t 'Screenshot saved & copied')" "$(sos_esc "$file")" 2>/dev/null
 else
-    notify-send -c x-simpleos -i "$file" "$(_t 'Screenshot saved')" "$file" 2>/dev/null
+    notify-send -c x-simpleos -i "$file" "$(_t 'Screenshot saved')" "$(sos_esc "$file")" 2>/dev/null
 fi
 exit 0

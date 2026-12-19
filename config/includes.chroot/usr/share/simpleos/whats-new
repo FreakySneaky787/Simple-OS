@@ -2,6 +2,8 @@
 ## Fixed in 1.2.4
 - **Shutting down is quick again.** A program that doesn't close – we saw it with Windows programs run
   through SOS Bridge – now gets 10 seconds instead of 1½ minutes before Simple OS ends it and switches off.
+- **Names with "&" show up in messages.** A Wi-Fi network, headset, USB stick or file called "AT&T" or "A&B" no
+  longer garbles the notification, and a name can no longer change how a message looks.
 ## Changed in 1.2.4
 - **Tidier inside, part 2.** The second half of the cleanup before Simple OS 2.0 on Debian 13 – your desktop works
   as before.

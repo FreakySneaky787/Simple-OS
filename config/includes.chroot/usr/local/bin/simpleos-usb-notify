@@ -89,7 +89,7 @@ case "$event" in
         printf '%s\n' "$seen" | grep . > "$SEEN" 2>/dev/null
         # replaces the "is ready" notification if it is still open (#159)
         notify-send -c x-simpleos -a "$SOS_TITLE" -i "$SOS_ICON" -h "string:x-dunst-stack-tag:$(tag "$name")" \
-            "$SOS_TITLE" "$(printf "$(_t '“%s” can now be removed safely.')" "$name")" 2>/dev/null ||
+            "$SOS_TITLE" "$(sos_esc "$(printf "$(_t '“%s” can now be removed safely.')" "$name")")" 2>/dev/null ||
             sos_notify "$(printf "$(_t '“%s” can now be removed safely.')" "$name")"
         sos_log "removed: $name" ;;
     job_failed)

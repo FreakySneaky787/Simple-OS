@@ -15,6 +15,11 @@ The second part of the cleanup before Simple OS 2.0, and fixes for what the code
   through SOS Bridge, Flatpak apps – got up to 90 seconds to close when the computer shut down, because the 5-second
   limit Simple OS sets since 1.0 only applied to system services. Now they get 10 seconds, enough to save their state,
   before Simple OS ends them and switches off. Takes effect after the next sign-in.
+- **Names with "&" or "<" show up correctly in notifications** (issue #246). Notifications can show bold and other
+  styles, and Simple OS put names it doesn't control into them as they were: a Wi-Fi network, a Bluetooth device, a
+  USB stick's label, a file name. A name with "&" – "AT&T Wi-Fi", a stick called "A&B" – made the whole message show
+  up garbled, and a nearby device could pick a name that changed how the message looked. Every Simple OS
+  notification now shows such names as plain text.
 
 ## 1.2.3 – 19 December 2026
 
