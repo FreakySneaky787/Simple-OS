@@ -199,7 +199,9 @@ the lb default files, the generated graphics and the fastfetch package.
 
 - **Python:** the stdlib-only package `usr/local/lib/simpleos/python/simpleos/` – `i18n` (`_`, `N_`), `run`, `notify`
   (category `x-simpleos`), `log` (`~/.cache/<tool>.log`, `XDG_CACHE_HOME` honoured), `live`, `os_release`, `desktop`,
-  `network`, `paths`, `syslocale` (`/etc/default/locale`). Each tool starts with
+  `network`, `paths`, `syslocale` (`/etc/default/locale`), and `ccui` – the Control Center's window (pages,
+  dialogs, GTK; #200): the program `bin/simpleos-control-center` keeps the logic without GTK (the verify hook loads
+  it and replaces functions), its `main()` imports `ccui` and passes itself as `c`. Each tool starts with
   `sys.dont_write_bytecode = True` (no `__pycache__` in /usr/local, #99) and
   `sys.path.insert(0, "/usr/local/lib/simpleos/python")` – a fixed path, never one from the environment (root helpers
   import it).

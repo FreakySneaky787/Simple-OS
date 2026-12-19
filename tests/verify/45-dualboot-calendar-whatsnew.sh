@@ -26,7 +26,7 @@ check "Control Center: Windows found where there is none (Linux only, NTFS USB d
       "[ \"\$(wp $wt/grub-lin.cfg $wt/efivars-lin none)\" = False ] && [ \"\$(wp /nonexistent /nonexistent usb)\" = False ]"
 rm -rf "$wt/efivars-win" "$wt/efivars-lin" "$wt/mock/lsblk"
 check "Control Center: dual-boot clock switch / fast-startup hint missing" \
-      "grep -qF 'cmd(\"timedatectl\", \"set-local-rtc\"' $CC && grep -qF 'Turn on fast startup' $CC"
+      "grep -qF 'cmd(\"timedatectl\", \"set-local-rtc\"' $CCUI && grep -qF 'Turn on fast startup' $CCUI"
 check "post-install: no local-time clock with Windows on the disk" \
       "grep -qF -- \"grep -qs -- '--class windows' /boot/grub/grub.cfg\" /usr/local/sbin/simpleos-post-install &&
        grep -qF 'hwclock --systohc --localtime' /usr/local/sbin/simpleos-post-install"

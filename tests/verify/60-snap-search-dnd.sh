@@ -358,8 +358,8 @@ check "DND taskbar: wakes up more often than once an hour without a change (#215
 check "DND: launcher missing/wrong" \
       "grep -qx 'Name=Do Not Disturb' /usr/share/applications/simpleos-dnd.desktop && grep -qx 'Exec=/usr/local/bin/simpleos-dnd --toggle' /usr/share/applications/simpleos-dnd.desktop"
 check "DND: Control Center switch missing" \
-      "grep -qF '(_(\"Do Not Disturb\"), _(\"Pause notifications until you turn it off\"), dnd)' /usr/local/bin/simpleos-control-center &&
-       grep -qF 'cmd(\"simpleos-dnd\", \"--status\")' /usr/local/bin/simpleos-control-center"
+      "grep -qF '(_(\"Do Not Disturb\"), _(\"Pause notifications until you turn it off\"), dnd)' /usr/local/bin/simpleos-control-center $CCUI &&
+       grep -qF 'cmd(\"simpleos-dnd\", \"--status\")' /usr/local/bin/simpleos-control-center $CCUI"
 # #68: user accounts – root helper (test mode: own passwd/group, commands only printed), polkit action, CC page
 UH=/usr/local/sbin/simpleos-users-helper
 UPOL=/usr/share/polkit-1/actions/org.simpleos.users.policy
@@ -403,7 +403,7 @@ assert c.password_message('passwd: Authentication token manipulation error') == 
 assert ('users', 'Users', 'system-users') in c.PAGES and c.ALIASES['accounts'] == 'users'\" 2>/dev/null"
 # #150: a destroyed Gtk.Entry returns "" – the passwords must be read before the dialog is destroyed
 check "Control Center → Users: password read after the dialog is destroyed (new accounts get no password, #150)" \
-      "! grep -A2 -F 'd.destroy()' /usr/local/bin/simpleos-control-center | grep -q 'password=pw.get_text()'"
+      "! grep -A2 -F 'd.destroy()' /usr/local/bin/simpleos-control-center $CCUI | grep -q 'password=pw.get_text()'"
 # #242: what close_then() stores runs after d.destroy() – a widget read in it gets "" / None ("Save" for the full name
 # did nothing). Every action handed to close_then must get its values as arguments (lambda full=entry.get_text(): …)
 cat > "$wt/close-then.py" <<'PYCT'
@@ -416,7 +416,7 @@ bad = [n.lineno for n in calls for a in n.args if isinstance(a, ast.Lambda) for 
 assert len(calls) >= 5 and not bad, f"{len(calls)} close_then calls, widget read after destroy on line(s) {bad}"
 PYCT
 check "Control Center → Users → Change…: a widget is read after the dialog is destroyed (Save does nothing, #242)" \
-      "python3 -B $wt/close-then.py /usr/local/bin/simpleos-control-center"
+      "python3 -B $wt/close-then.py $CCUI"
 # Review 2026-12-18: a name that is read but never set anywhere in its file is a NameError waiting in a branch nobody
 # ran – "if saved and secured" in connect_wifi after #228 renamed the variable: a Wi-Fi without a password that did not
 # connect left the Setup Wizard on "Connecting …" for good. Every Python tool and the shared module; a syntax check does
@@ -456,7 +456,7 @@ PYNM
 check "a Python tool reads a name that is never set in its file (NameError in a branch nobody ran)" \
       "python3 -B $wt/names.py /usr/local/bin/* /usr/local/sbin/* /usr/local/lib/simpleos/* /usr/local/lib/simpleos/python/simpleos/*.py"
 check "Users: an empty password is accepted" "printf '\\n' | env SIMPLEOS_USERS_TEST=1 SIMPLEOS_USERS_ETC=$ue SIMPLEOS_USERS_CALLER=pax $UH --create bob Bob standard >/dev/null 2>&1; [ \$? -eq 2 ]"
-check "Password & Security: password still changed in a terminal" "! grep -q '\"kitty\", \"--title\", \"Change password\"' /usr/local/bin/simpleos-control-center"
+check "Password & Security: password still changed in a terminal" "! grep -q '\"kitty\", \"--title\", \"Change password\"' /usr/local/bin/simpleos-control-center $CCUI"
 rm -rf "${ue:?}"
 check "accountsservice missing (account pictures on the login screen, #68)" "dpkg -s accountsservice >/dev/null 2>&1"
 # #43: Simple OS's own texts in German (tools/i18n.py build -> simpleos.mo); English systems keep the English text

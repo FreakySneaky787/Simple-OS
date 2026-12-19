@@ -163,7 +163,7 @@ assert 'system' in [k for k, _t, _i in c.PAGES]
 assert c.human(910166334) == '910.2 MB' and c.human(512) == '512 B'
 u, t = c.disk_usage('/'); assert 0 < u <= t, (u, t)\""
 for s in 'Do Not Disturb' 'Dynamic wallpaper (day/night)' 'simpleos-backup' 'simpleos-cleaner'; do
-    check "Control Center: '$s' missing" "grep -qF '$s' /usr/local/bin/simpleos-control-center"
+    check "Control Center: '$s' missing" "grep -qF '$s' /usr/local/bin/simpleos-control-center $CCUI"
 done
 for id in simpleos-backup simpleos-cleaner simpleos-dnd; do
     check "launcher $id.desktop missing" "grep -q '^Exec=/usr/local/bin/$id' /usr/share/applications/$id.desktop"

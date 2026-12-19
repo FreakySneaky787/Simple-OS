@@ -18,6 +18,7 @@ WZ="$PYLOAD; w = load('w', '$WIZ')"
 NL=/usr/local/bin/simpleos-nightlight
 SNAP="--output Virtual-1 --mode 1920x1080 --rate 60.00 --pos 0x0 --primary"
 CC=/usr/local/bin/simpleos-control-center
+CCUI=/usr/local/lib/simpleos/python/simpleos/ccui.py   # its window (GTK), moved out of main() (#200)
 SC=/usr/local/bin/simpleos-software-center
 CCL="$PYLOAD; c = load('c', '$CC')"
 SSU=/usr/local/sbin/simpleos-system-setup

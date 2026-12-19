@@ -346,8 +346,8 @@ hcase "$DSP --restore" "saved monitor unplugged: no highest rate as a replacemen
     'grep -q "GONE-1" $S/xrandr && grep -qx "xrandr --output DP-1 --mode 2560x1440 --rate 143.97" $S/xrandr'
 rm -f "$wt/home/.config/simpleos/display"
 hcase "$DSP --best" "--best without rofi (autostart)" "rofi" "" "" 'grep -q -- "--rate 143.97" $S/xrandr && [ ! -s $S/notify ]'
-check "Control Center: refresh rate selection missing" "grep -qF 'labels = rate_labels(rates, ' /usr/local/bin/simpleos-control-center &&
-      grep -qF 'for r, text in labels:' /usr/local/bin/simpleos-control-center"
+check "Control Center: refresh rate selection missing" "grep -qF 'labels = c.rate_labels(rates, ' /usr/local/bin/simpleos-control-center $CCUI &&
+      grep -qF 'for r, text in labels:' /usr/local/bin/simpleos-control-center $CCUI"
 rm -f "$wt/mock/xrandr"
 
 # ---- Keyboard layout (simpleos-keyboard-setup): right away (setxkbmap), for the account, system-wide (localectl ->
@@ -389,7 +389,7 @@ for home in /etc/skel /home/simple; do
     check "autostart: keyboard layout is not applied at login in $home" "grep -qx 'simpleos-keyboard-setup --apply' '$home/.config/openbox/autostart'"
     check "menu.xml: Keyboard missing in $home" "grep -qF '<command>/usr/local/bin/simpleos-control-center keyboard</command>' '$home/.config/openbox/menu.xml'"
 done
-check "Control Center: keyboard layout selection missing" "grep -qF '(_(\"Keyboard layout\"), _(\"Applies right away – also on the login screen\"), kb)' /usr/local/bin/simpleos-control-center"
+check "Control Center: keyboard layout selection missing" "grep -qF '(_(\"Keyboard layout\"), _(\"Applies right away – also on the login screen\"), kb)' /usr/local/bin/simpleos-control-center $CCUI"
 check "Keyboard layout: launcher missing" "grep -qx 'Exec=/usr/local/bin/simpleos-keyboard-setup' /usr/share/applications/simpleos-keyboard.desktop"
 check "localectl does not write /etc/default/keyboard (systemd-localed without the Debian patch)" "grep -qa '/etc/default/keyboard' /lib/systemd/systemd-localed"
 
@@ -466,7 +466,7 @@ hcase "$OSD brightness set 80" "slider: 80 % via logind, no on-screen display" "
 hcase "$OSD brightness set 0" "slider: never black (5 %)" "" "SIMPLEOS_BACKLIGHT=$bl" "" \
     'grep -q "SetBrightness ssu backlight intel_backlight 50\$" $S/busctl'
 check "simpleos-osd: 'set' without a number accepted" "! env -i HOME=$wt/home PATH=$wt/mock:$wt/sys SIMPLEOS_BACKLIGHT=$bl $wt/sys/sh $OSD brightness set abc >/dev/null 2>&1"
-check "Control Center: brightness slider missing" "grep -q '\"brightness\", \"set\"' /usr/local/bin/simpleos-control-center"
+check "Control Center: brightness slider missing" "grep -q '\"brightness\", \"set\"' /usr/local/bin/simpleos-control-center $CCUI"
 rm -rf "${bl:?}" "$wt/mock/pactl" "$wt/mock/busctl"
 [ -e "$wt/pactl.keep" ] && mv "$wt/pactl.keep" "$wt/mock/pactl"
 for home in /etc/skel /home/simple; do

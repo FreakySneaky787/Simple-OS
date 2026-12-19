@@ -347,7 +347,7 @@ hcase "$BU" "window: timeshift reports not enough space" "" "$BV TS_MODE=space" 
 rm -f "$TJ"
 hcase "$BU" "first opening sets up timeshift" "" "$BV" "-" '[ -s '"$TJ"' ] && grep -q backup_device_uuid '"$TJ"
 check "Control Center: live hint for backups not consistent" \
-      "grep -qF 'Backups can only be created on an installed system.' /usr/local/bin/simpleos-control-center"
+      "grep -qF 'Backups can only be created on an installed system.' /usr/local/bin/simpleos-control-center $CCUI"
 cp "$wt/pkexec-log" "$wt/mock/pkexec"
 rm -rf "${bt:?}"
 

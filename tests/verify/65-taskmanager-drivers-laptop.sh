@@ -61,7 +61,7 @@ check "Task Manager: polkit action for the helper missing (password)" \
 a = {x.get(\"id\"): x for x in E.parse(sys.argv[1]).getroot().findall(\"action\")}[\"org.simpleos.taskmanager\"]
 assert a.find(\"annotate\").text == \"/usr/local/sbin/simpleos-taskmanager-helper\" and a.find(\"defaults\").findtext(\"allow_active\") == \"auth_admin_keep\"' /usr/share/polkit-1/actions/org.simpleos.power-tools.policy"
 check "Task Manager: lxtask still wired up or launcher missing" \
-      "! grep -rqs 'lxtask' /etc/skel/.config/openbox /usr/local/bin/simpleos-control-center &&
+      "! grep -rqs 'lxtask' /etc/skel/.config/openbox /usr/local/bin/simpleos-control-center $CCUI &&
        grep -qx 'Exec=/usr/local/bin/simpleos-taskmanager' /usr/share/applications/simpleos-taskmanager.desktop"
 
 # ---- Drivers & Hardware (simpleos-drivers): detection as a pure function with typical devices
@@ -175,8 +175,8 @@ check "Driver installation: foreign package / combination accepted" \
        SIMPLEOS_SETUP_DRYRUN=1 $SSU --drivers 'nvidia-driver;id' >/dev/null 2>&1; b=\$?;
        SIMPLEOS_SETUP_DRYRUN=1 $SSU --gaming --drivers intel-microcode >/dev/null 2>&1; c=\$?; [ \$a -eq 2 ] && [ \$b -eq 2 ] && [ \$c -eq 2 ]"
 check "Control Center: tile 'Hardware & Drivers' / button missing" \
-      "grep -qF 'Hardware &amp; Drivers' /usr/local/bin/simpleos-control-center && grep -qF 'Install Recommended Drivers' /usr/local/bin/simpleos-control-center &&
-       grep -qF 'spawn(\"simpleos-drivers\", \"--install\")' /usr/local/bin/simpleos-control-center"
+      "grep -qF 'Hardware &amp; Drivers' /usr/local/bin/simpleos-control-center $CCUI && grep -qF 'Install Recommended Drivers' /usr/local/bin/simpleos-control-center $CCUI &&
+       grep -qF 'spawn(\"simpleos-drivers\", \"--install\")' /usr/local/bin/simpleos-control-center $CCUI"
 check "Drivers: launcher missing" "grep -qx 'Exec=/usr/local/bin/simpleos-drivers' /usr/share/applications/simpleos-drivers.desktop"
 
 # ---- Laptop: touchpad (tap = click, natural scrolling only for the touchpad), lid = sleep

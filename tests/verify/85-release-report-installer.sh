@@ -31,7 +31,7 @@ check "Polkit: action org.simpleos.report missing" \
 check "Report helper: no exit 0 as root or sections missing" "out=\$($RPH 2>&1) && echo \"\$out\" | grep -q '^--- Errors, this boot:' && echo \"\$out\" | grep -q '^--- Recent package changes:'"
 check "Report helper: accepts arguments" "$RPH --x >/dev/null 2>&1; [ \$? -eq 2 ]"
 check "launcher simpleos-report.desktop missing" "grep -qx 'Exec=$RP' /usr/share/applications/simpleos-report.desktop"
-check "Control Center: Report a problem missing" "grep -q 'spawn(\"simpleos-report\")' /usr/local/bin/simpleos-control-center"
+check "Control Center: Report a problem missing" "grep -q 'spawn(\"simpleos-report\")' /usr/local/bin/simpleos-control-center $CCUI"
 for home in /etc/skel /home/simple; do
     [ -f "$home/.config/openbox/menu.xml" ] || continue
     check "menu.xml: Help → Report a Problem missing in $home" \

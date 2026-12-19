@@ -51,7 +51,7 @@ from simpleos.syslocale import value
 assert (value('LANG'), value('LC_TIME', '$lf'), value('LC_PAPER')) == ('fr_FR.UTF-8', 'de_CH.UTF-8', ''), value('LANG')\" &&
        [ \"\$(env -i SIMPLEOS_LOCALE_FILE=$lf sh -c '. /usr/local/lib/simpleos/i18n.sh; echo \$SOS_LANG')\" = fr_FR.UTF-8 ]"
 rm -f "$lf"
-check "Control Center: lock switch missing" "grep -q '\"--lock\"' /usr/local/bin/simpleos-control-center"
+check "Control Center: lock switch missing" "grep -q '\"--lock\"' /usr/local/bin/simpleos-control-center $CCUI"
 for pkg in git xss-lock; do
     check "package $pkg missing (package list)" "dpkg -s $pkg >/dev/null 2>&1"
 done
@@ -126,7 +126,7 @@ log('t', 'one  \\n', 'p: '); log('t', 'two', home='$lg/t'); log('t', 'x', home='
        env -i HOME=$lg/h PATH=/usr/bin:/bin python3 -B -c \"import sys; sys.path.insert(0, '/usr/local/lib/simpleos/python')
 from simpleos.log import log_path; assert str(log_path('t')) == '$lg/h/.cache/t.log'\" &&
        ! grep -n 'environ.get(\"XDG_CACHE_HOME\"\|\".cache/simpleos-' /usr/local/bin/simpleos-windows-app /usr/local/bin/simpleos-drivers \
-           /usr/local/bin/simpleos-control-center /usr/local/lib/simpleos/gtk-accent /usr/local/lib/simpleos/home-folders"
+           /usr/local/bin/simpleos-control-center $CCUI /usr/local/lib/simpleos/gtk-accent /usr/local/lib/simpleos/home-folders"
 rm -rf "$lg"
 # #198: the Python tools ask simpleos.live instead of starting simpleos-live --check – both must give the same answer
 lc=$(mktemp -d); echo 'BOOT_IMAGE=/live/vmlinuz boot=live components quiet' > "$lc/live"; echo 'BOOT_IMAGE=/vmlinuz root=UUID=x ro quiet' > "$lc/inst"
