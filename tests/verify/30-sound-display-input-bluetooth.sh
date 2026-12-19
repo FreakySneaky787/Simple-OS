@@ -210,7 +210,7 @@ for home in /etc/skel /home/simple; do
     check "autostart: simpleos-input --watch is missing in $home" "grep -qx 'simpleos-input --watch &' '$home/.config/openbox/autostart'"
 done
 check "package xinput not installed" "dpkg-query -W -f='\${Status}' xinput 2>/dev/null | grep -q 'install ok installed'"
-check "Control Center: Mouse & Touchpad page missing" "grep -qF '(\"input\", _(\"Mouse & Touchpad\"), \"input-mouse\")' /usr/local/bin/simpleos-control-center $CCUI"
+check "Control Center: Mouse & Touchpad page missing" "python3 -c \"$CCL; assert ('input', 'Mouse & Touchpad', 'input-mouse') in c.PAGES, c.PAGES\""
 check "Control Center: Wi-Fi band selector missing" "grep -qF '\"802-11-wireless.band\"' /usr/local/bin/simpleos-control-center $CCUI && grep -qF 'self.set_band(state' /usr/local/bin/simpleos-control-center $CCUI"
 check "Control Center: Date & Time missing" "grep -qF 'cmd(\"timedatectl\", \"set-timezone\", zone, timeout=120)' /usr/local/bin/simpleos-control-center $CCUI &&
       grep -qF 'cmd(\"timedatectl\", \"set-ntp\"' /usr/local/bin/simpleos-control-center $CCUI"

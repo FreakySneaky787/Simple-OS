@@ -23,7 +23,7 @@ import sys
 
 sys.dont_write_bytecode = True  # the shared module (#198): no __pycache__ in /usr/local (#99)
 sys.path.insert(0, "/usr/local/lib/simpleos/python")
-from simpleos.i18n import _  # noqa: E402  translations (#43): the system language, else English
+from simpleos.i18n import _, localized  # noqa: E402  translations (#43); welcome.de.html in German
 from simpleos.live import is_live  # noqa: E402  same rule as simpleos-live --check, no process
 
 PAGE_DIR = "/usr/share/simpleos"
@@ -43,33 +43,6 @@ page = args[0] if args else DEFAULT_PAGE
 if "/" not in page:            # a bare name ("windows-programs.html") is a page of /usr/share/simpleos
     page = os.path.join(PAGE_DIR, page)
 page = os.path.realpath(page)
-
-
-def system_languages():
-    """['de_DE', 'de', …] from LANGUAGE/LC_ALL/LC_MESSAGES/LANG (the first one that is set)"""
-    for var in ("LANGUAGE", "LC_ALL", "LC_MESSAGES", "LANG"):
-        value = os.environ.get(var, "")
-        if value:
-            out = []
-            for item in value.split(":"):
-                code = item.split(".")[0].split("@")[0]
-                for c in (code, code.split("_")[0]):
-                    if c and c not in out:
-                        out.append(c)
-            return out
-    return []
-
-
-def localized(path):
-    """welcome.html -> welcome.de.html in a German system, when that page exists (#43); English otherwise"""
-    base, ext = os.path.splitext(path)
-    for code in system_languages():
-        if code in ("C", "POSIX", "en") or code.startswith("en_"):
-            return path
-        candidate = f"{base}.{code}{ext}"
-        if os.path.isfile(candidate):
-            return candidate
-    return path
 
 
 WELCOME = page == DEFAULT_PAGE   # the live banner and the window title belong to the welcome page

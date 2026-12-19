@@ -199,12 +199,16 @@ the lb default files, the generated graphics and the fastfetch package.
 
 - **Python:** the stdlib-only package `usr/local/lib/simpleos/python/simpleos/` – `i18n` (`_`, `N_`), `run`, `notify`
   (category `x-simpleos`), `log` (`~/.cache/<tool>.log`, `XDG_CACHE_HOME` honoured), `live`, `os_release`, `desktop`,
-  `network`, `paths`, `syslocale` (`/etc/default/locale`), and `ccui` – the Control Center's window (pages,
+  `network`, `paths`, `syslocale` (`/etc/default/locale`), `palette` (the accent colors of
+  `/usr/share/simpleos/palette`, which `simpleos-theme` reads too, #207), `cc_pages` (the Control Center's pages, also
+  the search's settings entries, #217), and `ccui` – the Control Center's window (pages,
   dialogs, GTK; #200): the program `bin/simpleos-control-center` keeps the logic without GTK (the verify hook loads
   it and replaces functions), its `main()` imports `ccui` and passes itself as `c`. Each tool starts with
   `sys.dont_write_bytecode = True` (no `__pycache__` in /usr/local, #99) and
   `sys.path.insert(0, "/usr/local/lib/simpleos/python")` – a fixed path, never one from the environment (root helpers
   import it).
+- **Display:** `simpleos-display --status | --layout KIND MAIN | --snapshot | --save` is the one implementation of
+  reading xrandr, naming screens, grouping rates and building layouts (#211); the Control Center's page uses it.
 - **Shell:** flyouts and other session tools source `lib/simpleos/common.sh` (log, notifications, `sos_rofi` with
   retries, menus with actions; it sources `i18n.sh`). Tools that cannot use it (root helpers, `set -e` scripts) source
   `i18n.sh` alone; scripts with `set -e` call Rofi through `lib/simpleos/rofi-retry`. `sos_locale_var KEY` (i18n.sh)
@@ -228,7 +232,10 @@ domain `simpleos`; `tools/i18n.py` does what the gettext tools would, in pure Py
   (`for _ in`, `a, _, b =`, `*_`) in a function that calls `_()`.
 - **Shell tools:** `. /usr/local/lib/simpleos/i18n.sh` (or common.sh, which sources it), then `$(_t 'Text')`; with
   values `$(printf "$(_t 'Connected to %s')" "$name")`. `_t` always uses the system language – also in root helpers
-  (pkexec has no LANG) and in tools that set `LC_ALL=C` to read command output. Protocol lines that other tools read
+  (pkexec has no LANG) and in tools that set `LC_ALL=C` to read command output. A program whose output a tool reads
+  runs through `c_run` (shell, i18n.sh) or `simpleos.run.c_run`/`c_env()` (Python): English, UTF-8, without
+  `LANGUAGE` (#260). Root helpers pass the language to our Python filters as `SIMPLEOS_LANG` – never export
+  `LANGUAGE`, apt and every other program read it too. Protocol lines that other tools read
   (`ERROR:`, `NOSPACE:`, `OPTIONAL-FAILED:`, `HELD:` …) stay English. Rofi menus answer with the row number
   (`-format i`), never with the translated text.
 - **Elsewhere:** `Name[de]`/`Comment[de]` (and `[fr]`) in the launchers, `xml:lang="de"`/`"fr"` in the polkit policies and Thunar's uca.xml, `welcome.de.html` /

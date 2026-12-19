@@ -172,6 +172,18 @@ for th, want in (("mode=dark\naccent=blue\n", ("#1e1e2e", "#313244", "#89b4fa"))
     assert px(bx + bw * 0.88, mid) == accent and px(bx + bw * 0.4, mid) == track, "block does not swing"
     px = render({"title": "T", "pct": 30, "done": True}, pal, 0.0)
     assert px(bx + bw * 0.95, mid) == accent and pol(r, math.pi + 0.6) == accent, "done: bar/ring not full"
+# #217: a redraw of the turning arc alone lays out no text; a text is laid out once, not in every frame; "left" is
+# translated (it was English in German windows)
+sp._LAYOUTS.clear()
+surf = cairo.ImageSurface(cairo.FORMAT_ARGB32, sp.W, sp.height({}))
+cr = cairo.Context(surf); cx, cy, r = sp.layout_geometry({})["spin"]; cr.rectangle(cx - 13, cy - 13, 26, 26); cr.clip()
+v = {"title": "Installing", "message": "M", "pct": 50.0, "elapsed": "0:01", "remaining": "2 min"}
+sp.paint(cr, v, pal, 0.0); assert not sp._LAYOUTS, list(sp._LAYOUTS)
+sp.paint(cairo.Context(surf), v, pal, 0.0); n = len(sp._LAYOUTS); assert n == 4, list(sp._LAYOUTS)
+sp.paint(cairo.Context(surf), v, pal, 0.5); assert len(sp._LAYOUTS) == n, list(sp._LAYOUTS)
+assert ("2 min left · 0:01", 9, False, None) in sp._LAYOUTS, list(sp._LAYOUTS)
+sp._ = lambda t: "noch {remaining}" if t == "{remaining} left" else t
+sp.paint(cairo.Context(surf), v, pal, 0.0); assert ("noch 2 min · 0:01", 9, False, None) in sp._LAYOUTS, list(sp._LAYOUTS)
 # Input: apt, pacman, timeshift, zenity, key lines; machine lines (FREE:) ignored
 cases = {"Progress: [ 45%]": (45, ""), "(2/5) installing vim  [######-----]  40%": (40, "(2/5) installing vim"),
          " 47.30% complete (7m 40s remaining)": (47.3, ""), "70": (70, ""), "# Copying files": (None, "Copying files"),

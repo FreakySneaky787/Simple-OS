@@ -158,7 +158,9 @@ check "Search: app name not translated (LANG=de)" "grep -q '^Rechner|' $S/out"
 SARG=x srch ROFI_RETV=0
 check "Search: Control Center pages missing (\"Display settings\" -> page display)" \
       "grep -q '^Display settings|info~cc:display~icon~video-display~meta~.*resolution.*einstellungen' $S/out &&
+       grep -q '^Display settings|.*affichage.*paramètres' $S/out &&
        [ \$(grep -c '|info~cc:' $S/out) -eq \$(python3 -c '$PYLOAD; print(len(load(\"cc\", \"/usr/local/bin/simpleos-control-center\").PAGES))') ]"
+# #217: one list of pages (simpleos/cc_pages.py) – the search had its own copy, and French search words were missing
 check "Search: a settings entry names a page the Control Center does not have" \
       "python3 -c '$PYLOAD; import sys
 cc = {k for k, _t, _i in load(\"cc\", \"/usr/local/bin/simpleos-control-center\").PAGES}
@@ -513,7 +515,19 @@ for home in /etc/skel /home/simple; do
 done
 check "Translations: German welcome/Windows help pages missing or not chosen" \
       "[ -s /usr/share/simpleos/welcome.de.html ] && [ -s /usr/share/simpleos/windows-programs.de.html ] &&
-       grep -q 'def localized(path):' /usr/local/lib/simpleos/welcome-viewer && grep -q '<html lang=\"de\">' /usr/share/simpleos/welcome.de.html"
+       grep -q '^page = localized(page)' /usr/local/lib/simpleos/welcome-viewer && grep -q '<html lang=\"de\">' /usr/share/simpleos/welcome.de.html"
+# #217: one rule for "the translated file next to it" – the welcome pages (welcome.de.html) and What's New (whats-new.de)
+loc=$(mktemp -d); touch "$loc/page.html" "$loc/page.de.html" "$loc/notes" "$loc/notes.fr"
+locpick() { env -i PATH=/usr/bin:/bin "$@" python3 -B -c "import sys; sys.path.insert(0, '/usr/local/lib/simpleos/python')
+from pathlib import Path; from simpleos.i18n import localized
+p = localized('$loc/page.html'); n = localized(Path('$loc/notes')); assert isinstance(n, Path)
+print(p.rsplit('/', 1)[1], n.name)"; }
+check "Translations: the translated page or What's New not picked, or picked in English (#217)" \
+      "[ \"\$(locpick LANGUAGE=de)\" = 'page.de.html notes' ] && [ \"\$(locpick LANG=fr_FR.UTF-8)\" = 'page.html notes.fr' ] &&
+       [ \"\$(locpick LANGUAGE=fr_CH:de LANG=de_DE.UTF-8)\" = 'page.de.html notes.fr' ] && [ \"\$(locpick LANGUAGE=en:de)\" = 'page.html notes' ] &&
+       [ \"\$(locpick LANG=C.UTF-8)\" = 'page.html notes' ] && [ \"\$(locpick)\" = 'page.html notes' ] &&
+       grep -q '^NOTES = localized(NOTES)' /usr/local/bin/simpleos-whats-new"
+rm -rf "$loc"
 check "Translations: polkit asks in English only" "[ \$(grep -l 'message xml:lang=\"de\"' /usr/share/polkit-1/actions/org.simpleos.*.policy | wc -l) -eq \$(ls /usr/share/polkit-1/actions/org.simpleos.*.policy | wc -l) ]"
 check "Translations: Rofi's \"Search\" placeholder stays English in German/French menus" \
       "grep -q \"_t 'Search'\" /usr/local/bin/rofi && grep -q 'fr\\*) cat' /usr/local/bin/simpleos-help"

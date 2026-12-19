@@ -35,6 +35,7 @@ sys.path.insert(0, "/usr/local/lib/simpleos/python")
 from simpleos.i18n import _  # noqa: E402  translations (#43): the system language, else English
 from simpleos.desktop import app_dirs, read_desktop  # noqa: E402  .desktop files: folders (Flatpak included) and keys
 from simpleos.notify import notify as send  # noqa: E402  category x-simpleos (dunst battery filter)
+from simpleos import cc_pages  # noqa: E402  the Control Center's pages (#217)
 
 SEP = "\x1f"
 HOME = Path(os.environ.get("SIMPLEOS_SEARCH_ROOT") or Path.home())
@@ -50,34 +51,8 @@ SYSTEM = [  # (key, name, icon, keywords incl. German synonyms for German speake
 ]
 # Pages of the Control Center (1.1.2): "display settings" opens Control Center → Display, like Windows' search does.
 # (page key of simpleos-control-center, name, icon as in its sidebar, keywords incl. German synonyms)
-SETTINGS = [
-    ("wifi", _("Wi-Fi settings"), "network-wireless", "wifi wlan wireless network internet netzwerk"),
-    ("bluetooth", _("Bluetooth settings"), "bluetooth", "bluetooth pair pairing headphones kopfhörer"),
-    ("sound", _("Sound settings"), "audio-volume-high", "sound audio volume speaker output microphone mikrofon ton lautstärke"),
-    ("display", _("Display settings"), "video-display",
-     "display screen monitor resolution refresh rate brightness night light scale scaling bildschirm anzeige auflösung "
-     "helligkeit nachtlicht skalierung"),
-    ("appearance", _("Appearance settings"), "preferences-desktop-theme",
-     "appearance theme dark light mode accent color wallpaper background design aussehen hintergrund"),
-    ("notifications", _("Notification settings"), "preferences-system-notifications",
-     "notifications do not disturb dnd benachrichtigungen nicht stören"),
-    ("input", _("Mouse & touchpad settings"), "input-mouse", "mouse touchpad pointer speed tap scrolling maus"),
-    ("keyboard", _("Keyboard settings"), "input-keyboard", "keyboard layout shortcuts tastatur tastaturlayout"),
-    ("printers", _("Printer & scanner settings"), "printer", "printer printing scanner scan drucker drucken"),
-    ("power", _("Power settings"), "battery",
-     "power battery sleep screen off lock charge limit power mode energie akku bildschirmsperre"),
-    ("apps", _("Default & startup app settings"), "preferences-desktop-default-applications",
-     "apps default applications startup autostart standard programme"),
-    ("datetime", _("Date & time settings"), "preferences-system-time", "date time clock time zone datum uhrzeit uhr zeitzone"),
-    ("language", _("Language & region settings"), "preferences-desktop-locale",
-     "language region formats locale sprache region formate"),
-    ("storage", _("Storage & backup settings"), "drive-harddisk",
-     "storage disk space clean backup restore point speicher festplatte sicherung wiederherstellung"),
-    ("security", _("Password & security settings"), "security-high", "password security firewall passwort sicherheit"),
-    ("users", _("User account settings"), "system-users",
-     "users user accounts account add user administrator picture automatic login benutzer konto konten anmelden"),
-    ("system", _("System & update settings"), "computer", "system about version updates drivers hardware info über"),
-]
+# Every Control Center page as "… settings" – the Control Center's own list (simpleos/cc_pages.py, #217)
+SETTINGS = [(key, _(name), icon, words) for key, _title, name, icon, words in cc_pages.PAGES]
 
 
 # ------------------------------------------------------------------ Calculations (safe, without eval)
@@ -452,7 +427,7 @@ def start_page():
                                     e.get("Comment", ""), did) if x)
         row(e["Name"], f"app:{path}", e.get("Icon") or "application-x-executable", meta)
     for key, name, icon, words in SETTINGS:
-        row(name, f"cc:{key}", icon, words + " settings preferences control center einstellungen")
+        row(name, f"cc:{key}", icon, words + " settings preferences control center einstellungen paramètres réglages")
     for key, name, icon, words, _confirm in SYSTEM:
         row(name, f"sys:{key}", icon, words + " system power")
 

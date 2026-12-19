@@ -394,3 +394,24 @@ Not built yet. To test in the VM once there is an ISO from `next`:
       "This network did not connect with that Wi-Fi band …", online again, the chooser shows "Automatic".
 - [ ] **Power menu in German during the installer** (Live session, Calamares running): the second line of "Der
       Installer arbeitet noch" is German.
+- [ ] **Display page** (#211): Control Center → Display with one and with two screens – the names ("Built-in
+      display", "HDMI 1"), resolutions and refresh rates as in Super+P; Apply a resolution → Revert and Keep; with two
+      screens Extend left, Duplicate, Only …; after Keep, sign out and in – the setting is back.
+- [ ] **SOS Bridge menu entries** (#261): install a program with a start menu shortcut (7-Zip, Notepad++) – its menu
+      entry appears within 15 seconds while the installer is still open, and after it closes; uninstalling it
+      removes the entry.
+- [ ] **Task Manager** (#217): open it, "All users" on – the list and CPU column update every 2 s; minimize it for a
+      minute and bring it back – the list is up to date at once; start Firefox from a terminal – it shows as
+      "firefox-esr", not "sh"; end a task.
+- [ ] **Search in French** (#217): Super+Space on a French system, "affichage" → "Réglages d’affichage" opens
+      Control Center → Display; "clavier" → the keyboard page.
+- [ ] **Wizard accent clicks** (#202): Setup Wizard → Appearance, click through all accents and light/dark quickly –
+      the window reacts at once, the check boxes and switches follow within a second, and end in the last choice.
+- [ ] **Progress window** (#217): Software Updates → Install now (or a Flatpak app): the circle turns smoothly, the
+      bar glides, texts and "noch 3 min" (German) update; `top` shows simpleos-progress well below its CPU use in 1.2.3
+      (compare with the same update on 1.2.3, or by its CPU time in `ps -o time`). Hover over × and move away: drawn
+      right. Light and dark mode.
+- [ ] **German root helpers** (#260): on a German system Software Updates → Install now, a Flatpak app from the
+      Software Center, Control Center → Restore points → Create: the progress window shows percentages and German
+      steps ("Pakete werden heruntergeladen" …), and a failure ("no internet") is a German sentence. Control Center →
+      Language → Français: the progress window is French.

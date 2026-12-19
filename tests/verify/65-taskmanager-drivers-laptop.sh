@@ -40,6 +40,29 @@ p.kill(); p.wait()
 names = {x["pid"] for x in tm.processes()}
 import os
 assert os.getpid() in names, "own process missing"
+# 6. #217: what stays the same while a process lives is read once – but an exec (same PID and start time) gives the
+# new name; the user's name is looked up once
+opened, real_open = [], open
+def counting(path, *a, **k):
+    opened.append(str(path)); return real_open(path, *a, **k)
+tm.open = counting
+p = subprocess.Popen(["sh", "-c", "sleep 0.5; exec sleep 60"]); time.sleep(0.2)
+tm._known.clear(); first = {x["pid"]: x["name"] for x in tm.processes()}
+n_first = sum(x.endswith("/cmdline") for x in opened); opened.clear()
+second = {x["pid"]: x["name"] for x in tm.processes()}
+n_second = sum(x.endswith("/cmdline") for x in opened)
+assert first[os.getpid()] == second[os.getpid()] and first[p.pid] == second[p.pid] == "sh", (first.get(p.pid), second.get(p.pid))
+assert n_first >= 2 and n_second < n_first and n_second <= 2, (n_first, n_second)
+time.sleep(0.8)
+assert {x["pid"]: x["name"] for x in tm.processes()}[p.pid] == "sleep", "the name after exec"
+p.kill(); p.wait()
+looked = []
+def fake_getpwuid(uid):
+    looked.append(uid)
+    return type("P", (), {"pw_name": f"u{uid}"})()
+tm.pwd.getpwuid = fake_getpwuid
+tm._users.clear(); tm.processes(); tm.processes()
+assert looked and len(looked) == len(set(looked)), looked
 TMTEST
 check "simpleos-taskmanager: ending (SIGTERM, SIGKILL after 1.5 s, PID protection, pkexec) wrong" "python3 $wt/tmtest.py $TM"
 rm -f "$wt/tmtest.py"

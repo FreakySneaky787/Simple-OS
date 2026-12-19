@@ -79,6 +79,10 @@ The second part of the cleanup before Simple OS 2.0, and fixes for what the code
     be missed), and not marked as done when it failed.
   - Shared code: program output that is not UTF-8 no longer stops a tool; "Couldn't resolve host name" counts as "no
     internet"; `i18n.sh` no longer ends a script with `set -e` when no language is set.
+  - The installer's translations and settings (about 325 KB) are removed from the installed system together with the
+    installer.
+  - Sleeping at the login screen with nobody signed in no longer leaves a note to lock the screen again after waking
+    up (the login screen's own session counted as a signed-in person).
 
 ### For testers and developers
 
@@ -93,8 +97,40 @@ The second part of the cleanup before Simple OS 2.0, and fixes for what the code
 - Cleanup (issue #202, part 1): the Setup Wizard and the Software Center read the helpers' `PROGRESS:` lines and
   write "about 4 min left" with the same code (`simpleos.progress.parse_progress`, `time_left`, `remaining`) instead
   of two copies each.
+- Setup Wizard (issue #202, part 2): clicking an accent color or light/dark no longer freezes the window for a moment.
+  The accent of check boxes and switches (Arc's images recolored, up to 1.5 seconds on old computers) is made once per
+  accent and mode, and after a click in the background; `gtk-accent` uses images it made before for the same Arc
+  theme files again instead of recoloring them for every choice.
+- Cleanup (issue #260): the root helpers no longer export `LANGUAGE` to get their progress texts translated –
+  apt, flatpak and every other program read it too, so each call whose output is parsed had to clear it again. The
+  language goes to Simple OS's own Python filters as `SIMPLEOS_LANG`, and one wrapper, `c_run` (shell) and
+  `simpleos.run.c_run` (Python), runs a program for parseable English output everywhere: apt, flatpak, fwupdmgr,
+  timeshift, nmcli, xrandr, pactl.
+- Cleanup (issue #211): one implementation of the display settings. The Control Center's Display page read xrandr,
+  named the screens, grouped the refresh rates and built the Duplicate/Extend layouts itself – a second copy of
+  what `simpleos-display` (Super+P) does, and the two had already drifted apart once (#210). The page now asks
+  `simpleos-display --status`, `--layout`, `--snapshot` and `--save` and keeps only its own dialog.
+- Cleanup (issue #261, part 1): while a Windows program runs, SOS Bridge makes the menu entries again only when a
+  start menu folder in the bottle changed – before, it read the whole start menu every 15 seconds for up to three
+  hours. Its three waits (the program start, Wine's end, the first setup) use one helper, and the command-line option
+  `--anyway` is documented.
+- Cleanup (issue #207, part 1): the accent colors are one list, `/usr/share/simpleos/palette`, read by
+  `simpleos-theme`, the Setup Wizard, the Control Center and the progress window – before, five copies (the values
+  are exactly the same). GTK apps keep their own, deliberately different shades in `gtk-accent`.
 - Cleanup (issue #217, part 1): the clipboard service keeps the history in memory and reads the file again only when
   the Super+V window or `--clear` changed it, instead of parsing it on every copy.
+- Cleanup (issue #217): "the translated file next to it" – the welcome pages and What's New – is one function,
+  `simpleos.i18n.localized()`, instead of two copies.
+- Cleanup (issue #217): the search's list of Control Center pages is the Control Center's own
+  (`simpleos/cc_pages.py`) instead of a copy – a new or renamed page can no longer drop out of the search. The
+  search finds the settings by French words too ("affichage", "clavier", "paramètres").
+- Cleanup (issue #217): the Task Manager reads what stays the same while a process lives (its command line, its
+  owner's name) once instead of every 2 seconds – with "all users" that was about 750 file reads per refresh – and
+  does not read at all while it is minimized.
+- Cleanup (issue #217): the progress window of updates and installs redrew itself completely 30 times a second for
+  the whole update, laying out every text again each time, while apt and dpkg needed the same CPU. It now redraws
+  only the turning circle (and the swinging bar while there is no percentage) until a text or the bar changes, and
+  lays out each text once. Its "… left" is translated (it was English in German and French windows).
 - Cleanup (issue #262): `simpleos-taskbar-select` reads the Do Not Disturb, Sound and live badge blocks from
   `/usr/share/simpleos/tint2/` instead of printing a second copy line by line, and its `apply()` is split into
   colors, sizes, items, settings and rewrite (the result is byte for byte the same – compared in 72 combinations of

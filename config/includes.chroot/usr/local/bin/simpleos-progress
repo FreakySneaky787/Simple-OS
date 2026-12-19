@@ -298,8 +298,13 @@ def layout_geometry(view):
     return {"spin": (32, 32, 10), "bar": (20, 66, W - 40, BAR_H), "close": (W - 36, 12, 24, 24)}
 
 
+_LAYOUTS = {}   # (text, size, bold, width) -> Pango layout, made once (#217: new ones for every text in every frame)
+
+
 def paint(cr, view, pal, t):
-    """view: title, message, pct (displayed value or None), done, remaining, elapsed, hint, rounded, hover_close"""
+    """view: title, message, pct (displayed value or None), done, remaining, elapsed, hint, rounded, hover_close.
+    Draws only what reaches the area being redrawn (cr's clip): the window redraws the turning arc alone 30 times a
+    second (#217) – texts outside it are not laid out at all."""
     import cairo
     import gi
     gi.require_version("Pango", "1.0")
@@ -322,13 +327,25 @@ def paint(cr, view, pal, t):
     cr.set_line_width(1)
     cr.stroke()
 
+    cx1, cy1, cx2, cy2 = cr.clip_extents()
+
     def text(s, x, y, size, color, bold=False, width=None, right=False):
-        lay = PangoCairo.create_layout(cr)
-        lay.set_font_description(Pango.FontDescription(f"Inter {'Bold ' if bold else ''}{size}"))
-        lay.set_text(s, -1)
-        if width:
-            lay.set_width(int(width * Pango.SCALE))
-            lay.set_ellipsize(Pango.EllipsizeMode.END)
+        x1, x2 = (x - W, x) if right else (x, x + (width or W))
+        if not s or x1 >= cx2 or x2 <= cx1 or y >= cy2 or y + size * 3 <= cy1:
+            return
+        key = (s, size, bold, width)
+        lay = _LAYOUTS.get(key)
+        if lay is None:
+            if len(_LAYOUTS) > 64:
+                _LAYOUTS.clear()
+            lay = _LAYOUTS[key] = PangoCairo.create_layout(cr)
+            lay.set_font_description(Pango.FontDescription(f"Inter {'Bold ' if bold else ''}{size}"))
+            lay.set_text(s, -1)
+            if width:
+                lay.set_width(int(width * Pango.SCALE))
+                lay.set_ellipsize(Pango.EllipsizeMode.END)
+        else:
+            PangoCairo.update_layout(cr, lay)
         tw, _ = lay.get_pixel_size()
         cr.set_source_rgb(*rgb(color))
         cr.move_to(x - tw if right else x, y)
@@ -382,7 +399,8 @@ def paint(cr, view, pal, t):
         cr.fill()
 
     left = f"{int(pct + 0.5)}%" if pct is not None else ""
-    right = " · ".join(s for s in ((f"{view['remaining']} left" if view.get("remaining") and not view.get("done") else ""),
+    right = " · ".join(s for s in ((_("{remaining} left").format(remaining=view["remaining"])
+                                    if view.get("remaining") and not view.get("done") else ""),
                                    view.get("elapsed", "")) if s)
     if left:
         text(left, bx, by + 14, 9, pal["sub"])
@@ -471,6 +489,7 @@ def run_window(args, st, src):
             self.shown_pct = st.pct
             self.done_at = None
             self.hidden_by_user = self.hover_close = False
+            self.drawn = None               # the view the whole window was last drawn with
             self.deadline = self.t0 + args.timeout if args.timeout else None
             GLib.timeout_add(100, self.poll)
             # own timer instead of add_tick_callback: if the compositor delivers no frames, it would stand still.
@@ -536,19 +555,38 @@ def run_window(args, st, src):
             else:
                 cur = self.shown_pct if self.shown_pct is not None else 0.0
                 self.shown_pct = cur + (target - cur) * min(1.0, dt * 6)
-            if self.get_visible():       # nothing to draw while hidden (Esc / ×)
-                self.queue_draw()
+            if not self.get_visible():   # nothing to draw while hidden (Esc / ×)
+                return True
+            if self.view() != self.drawn:
+                self.queue_draw()        # a text, the bar or the close field changed: everything
+                return True
+            # otherwise only what moves by itself – the arc, the swinging block (#217: the whole window 30 times a
+            # second for the whole update, while apt and dpkg want the same old CPU)
+            geo = layout_geometry({})
+            cx, cy, r = geo["spin"]
+            m = r + STROKE
+            self.queue_draw_area(cx - m, cy - m, 2 * m, 2 * m)
+            if self.drawn["pct"] is None and not self.drawn["done"]:
+                bx, by, bw, bh = geo["bar"]
+                self.queue_draw_area(bx - 1, by - 1, bw + 2, bh + 2)
             return True
 
-        def on_draw(self, _w, cr):
-            now = time.monotonic()
+        def view(self):
             done = st.done_text or args.done
-            view = {"title": done if self.done_at and done else st.title, "message": st.message,
-                    "pct": self.shown_pct, "done": bool(self.done_at), "remaining": st.remaining,
-                    "elapsed": clock(now - self.op_start) if self.op_start and src.active else "",
+            return {"title": done if self.done_at and done else st.title, "message": st.message,
+                    # a tenth of a percent is less than half a pixel – the gliding bar stops redrawing once it is there
+                    "pct": None if self.shown_pct is None else round(self.shown_pct, 1), "done": bool(self.done_at),
+                    "remaining": st.remaining,
+                    "elapsed": clock(time.monotonic() - self.op_start) if self.op_start and src.active else "",
                     "hint": (st.hint if st.hint is not None else hint) if hint else "",
                     "rounded": self.rounded, "hover_close": self.hover_close}
-            paint(cr, view, pal, now - self.t0)
+
+        def on_draw(self, _w, cr):
+            view = self.view()
+            paint(cr, view, pal, time.monotonic() - self.t0)
+            x1, y1, x2, y2 = cr.clip_extents()
+            if x1 <= 0 and y1 <= 0 and x2 >= W and y2 >= height(view):
+                self.drawn = view            # the whole window shows this view now
             return True
 
     win = Win()

@@ -56,23 +56,15 @@ from simpleos import palette  # noqa: E402  the accent colors (#207)
 from simpleos import syslocale  # noqa: E402  /etc/default/locale, read like i18n.sh
 from simpleos.os_release import version as os_version  # noqa: E402,F401  the System page (ccui) and the hook
 from simpleos import network  # noqa: E402  Wi-Fi page (#199)
+from simpleos import cc_pages  # noqa: E402  the pages, shared with the search (#217)
 from simpleos.run import c_run, run as cmd  # noqa: E402  a command, never an exception
 
 # rfkill and iw live in /usr/sbin, which a normal user's PATH on Debian does not contain
 os.environ["PATH"] = os.environ.get("PATH", "") + ":" + os.environ.get("SIMPLEOS_SBIN", "/usr/sbin:/sbin")
 
 # Sidebar in groups (a line between them): connections – screen & sound – devices – apps & system
-PAGES = [("wifi", _("Wi-Fi"), "network-wireless"), ("bluetooth", _("Bluetooth"), "bluetooth"),
-         ("sound", _("Sound"), "audio-volume-high"), ("display", _("Display"), "video-display"),
-         ("appearance", _("Appearance"), "preferences-desktop-theme"),
-         ("notifications", _("Notifications"), "preferences-system-notifications"),
-         ("input", _("Mouse & Touchpad"), "input-mouse"), ("keyboard", _("Keyboard"), "input-keyboard"),
-         ("printers", _("Printers & Scanners"), "printer"), ("power", _("Power"), "battery"),
-         ("apps", _("Apps"), "preferences-desktop-default-applications"),
-         ("datetime", _("Date & Time"), "preferences-system-time"),
-         ("language", _("Language & Region"), "preferences-desktop-locale"),
-         ("storage", _("Storage & Backups"), "drive-harddisk"), ("security", _("Password & Security"), "security-high"),
-         ("users", _("Users"), "system-users"), ("system", _("System & Updates"), "computer")]
+# (key, translated title, icon) – the one list of pages, shared with the search (simpleos/cc_pages.py, #217)
+PAGES = [(key, _(title), icon) for key, title, _search_name, icon, _words in cc_pages.PAGES]
 GROUP_STARTS = {"sound", "input", "apps"}
 # Older names and what they open now (simpleos-control-center PAGE from scripts, taskbar clicks …)
 ALIASES = {"dnd": "notifications", "time": "datetime", "date": "datetime", "printer": "printers", "backup": "storage",

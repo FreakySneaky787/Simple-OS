@@ -22,32 +22,13 @@ from pathlib import Path
 
 sys.dont_write_bytecode = True  # the shared module (#198): no __pycache__ in /usr/local (#99)
 sys.path.insert(0, "/usr/local/lib/simpleos/python")
-from simpleos.i18n import _  # noqa: E402  translations (#43): the system language, else English
+from simpleos.i18n import _, localized  # noqa: E402  translations (#43): the system language, else English
 from simpleos.paths import config_dir, wizard_done  # noqa: E402  $XDG_CONFIG_HOME/simpleos, else ~/.config/simpleos
 from simpleos.os_release import version as os_version  # noqa: E402
 from simpleos.live import is_live as live_session  # noqa: E402  same rule as simpleos-live --check, no process
 
 NOTES = Path(os.environ.get("SIMPLEOS_WHATS_NEW", "/usr/share/simpleos/whats-new"))
-
-
-def localized_notes(path):
-    """whats-new.de next to whats-new in a German system (#43); the English file otherwise"""
-    for var in ("LANGUAGE", "LC_ALL", "LC_MESSAGES", "LANG"):
-        value = os.environ.get(var, "")
-        if value:
-            for item in value.split(":"):
-                code = item.split(".")[0].split("@")[0]
-                if code in ("C", "POSIX") or code.startswith("en"):
-                    return path
-                for c in (code, code.split("_")[0]):
-                    candidate = path.with_name(f"{path.name}.{c}")
-                    if c and candidate.is_file():
-                        return candidate
-            return path
-    return path
-
-
-NOTES = localized_notes(NOTES)
+NOTES = localized(NOTES)   # whats-new.de in a German system (#43)
 CONFIG = config_dir()
 STATE = CONFIG / "whats-new"
 WIZARD_DONE = wizard_done()

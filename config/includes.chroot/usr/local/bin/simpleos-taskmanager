@@ -63,43 +63,69 @@ def is_interpreter(exe):
     return exe in ("sh", "bash", "dash") or re.fullmatch(r"python\d*(\.\d+)?", exe) is not None
 
 
+# What does not change while a process lives is read once (#217: cmdline, comm, os.stat and a scan of /etc/passwd
+# for every process every 2 s – ~750 file opens per refresh with "all users"). (pid, start time) -> (uid, comm, label;
+# label None: a kernel thread). comm is read again each time – an exec (a launcher script that becomes the program)
+# keeps the PID and the start time but changes it, and then the label is made again.
+_known = {}
+_users = {}
+
+
+def user_name(uid):
+    if uid not in _users:
+        try:
+            _users[uid] = pwd.getpwuid(uid).pw_name
+        except KeyError:
+            _users[uid] = str(uid)
+    return _users[uid]
+
+
+def label_of(pid, comm):
+    """The name shown for a process; None for a kernel thread (no command line)"""
+    with open(f"/proc/{pid}/cmdline", "rb") as f:
+        cmd = f.read().split(b"\0")
+    if not cmd or not cmd[0]:
+        return None
+    exe = os.path.basename(cmd[0].decode(errors="replace"))
+    # Show scripts (python3 /usr/local/bin/simpleos-…) under their own name – only real interpreters:
+    # startswith("sh") also matched shotwell/shutter/shotcut, which then appeared as their first argument ("photo.jpg")
+    if is_interpreter(exe) and len(cmd) > 1 and cmd[1] and not cmd[1].startswith(b"-"):
+        return os.path.basename(cmd[1].decode(errors="replace"))
+    return comm or exe
+
+
 def processes(all_users=False):
     """User processes (without kernel threads): a list of dicts."""
     me = os.getuid()
-    out = []
+    out, live = [], {}
     for name in os.listdir("/proc"):
         if not name.isdigit():
             continue
         pid = int(name)
+        st = read_stat(pid)
+        if not st or st[0] in ("Z", "X"):
+            continue
+        key = (pid, st[3])
         try:
-            uid = os.stat(f"/proc/{pid}").st_uid
+            known = _known.get(key) or (os.stat(f"/proc/{pid}").st_uid, None, None)
+            live[key] = known
+            uid = known[0]
             if not all_users and uid != me:
-                continue
-            with open(f"/proc/{pid}/cmdline", "rb") as f:
-                cmd = f.read().split(b"\0")
-            if not cmd or not cmd[0]:
-                continue  # kernel thread
+                continue                  # someone else's: only its stat line (before: os.stat)
             with open(f"/proc/{pid}/comm") as f:
                 comm = f.read().strip()
+            if known[1] != comm:
+                known = live[key] = (uid, comm, label_of(pid, comm))
+            if known[2] is None:
+                continue                  # kernel thread
             with open(f"/proc/{pid}/statm") as f:
                 rss = int(f.read().split()[1]) * PAGE
         except (OSError, ValueError, IndexError):
             continue
-        st = read_stat(pid)
-        if not st or st[0] in ("Z", "X"):
-            continue
-        try:
-            user = pwd.getpwuid(uid).pw_name
-        except KeyError:
-            user = str(uid)
-        exe = os.path.basename(cmd[0].decode(errors="replace"))
-        # Show scripts (python3 /usr/local/bin/simpleos-…) under their own name – only real interpreters:
-        # startswith("sh") also matched shotwell/shutter/shotcut, which then appeared as their first argument ("photo.jpg")
-        if is_interpreter(exe) and len(cmd) > 1 and cmd[1] and not cmd[1].startswith(b"-"):
-            label = os.path.basename(cmd[1].decode(errors="replace"))
-        else:
-            label = comm or exe
-        out.append({"pid": pid, "name": label, "user": user, "uid": uid, "ticks": st[2], "start": st[3], "rss": rss})
+        out.append({"pid": pid, "name": known[2], "user": user_name(uid), "uid": uid, "ticks": st[2], "start": st[3],
+                    "rss": rss})
+    _known.clear()
+    _known.update(live)
     return out
 
 
@@ -242,9 +268,23 @@ def run_gui(selftest=False):
             box.pack_start(bottom, False, False, 0)
             self.add(box)
 
+            self.iconified = False
+            self.connect("window-state-event", self.on_state)
             self.refresh()
-            GLib.timeout_add(2000, self.refresh)
+            GLib.timeout_add(2000, self.tick)
             self.update_button()
+
+        def on_state(self, _w, event):
+            """Minimized: no reading of /proc every 2 s (#217); back on screen: read at once"""
+            was, self.iconified = self.iconified, bool(event.new_window_state & Gdk.WindowState.ICONIFIED)
+            if was and not self.iconified:
+                self.refresh()
+            return False
+
+        def tick(self):
+            if not self.iconified:
+                self.refresh()
+            return True
 
         # -------- List
         def visible(self, model, it, _data):

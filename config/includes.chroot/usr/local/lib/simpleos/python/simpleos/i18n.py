@@ -27,3 +27,34 @@ _ = gettext.translation("simpleos", languages=_languages(), fallback=True).gette
 def N_(text):
     """marks a text for translation (tools/i18n.py) that is translated later, where it is shown"""
     return text
+
+
+def session_languages():
+    """['de_DE', 'de', …] from LANGUAGE/LC_ALL/LC_MESSAGES/LANG – the first one that is set, like gettext"""
+    for var in ("LANGUAGE", "LC_ALL", "LC_MESSAGES", "LANG"):
+        value = os.environ.get(var, "")
+        if value:
+            out = []
+            for item in value.split(":"):
+                code = item.split(".")[0].split("@")[0]
+                for c in (code, code.split("_")[0]):
+                    if c and c not in out:
+                        out.append(c)
+            return out
+    return []
+
+
+def localized(path):
+    """The translated file next to `path` when the session's language has one (#43): welcome.html ->
+    welcome.de.html, whats-new -> whats-new.de; `path` itself in English or without one. The same type back (str or
+    Path). One rule for the welcome pages and What's New (#217: two copies)."""
+    text = str(path)
+    folder, name = os.path.split(text)
+    stem, ext = os.path.splitext(name)
+    for code in session_languages():
+        if code in ("C", "POSIX", "en") or code.startswith("en_"):
+            break
+        candidate = os.path.join(folder, f"{stem}.{code}{ext}")
+        if os.path.isfile(candidate):
+            return type(path)(candidate)
+    return path
