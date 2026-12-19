@@ -8,6 +8,8 @@
   avec des caractères étranges dans son nom ne coupe plus la liste, un « & » dans le texte tapé ne vide plus la ligne
   au-dessus de la liste, et quand la recherche s’arrête plus tôt dans un grand dossier personnel, elle le dit au lieu
   de « Rien trouvé ».
+- **Pas de pilote NVIDIA tant que Secure Boot est activé.** Matériel et pilotes n’installe plus un pilote que votre
+  ordinateur refuserait de charger – il vous indique d’abord de désactiver Secure Boot.
 ## Modifié dans 1.2.4
 - **Plus simple à l’intérieur, deuxième partie.** La seconde moitié du nettoyage avant Simple OS 2.0 sous Debian 13 –
   votre bureau fonctionne comme avant.

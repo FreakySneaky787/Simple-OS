@@ -7,6 +7,8 @@
 - **The search copes with unusual file names.** A file from an old USB stick or ZIP archive whose name has odd
   characters no longer cuts the list off, "&" in what you type no longer blanks the line above the list, and when
   the search stops early in a big home folder it says so instead of "Nothing found".
+- **No NVIDIA driver while Secure Boot is on.** Hardware & Drivers no longer installs a driver your computer would
+  refuse to load – it tells you to turn Secure Boot off first.
 ## Changed in 1.2.4
 - **Tidier inside, part 2.** The second half of the cleanup before Simple OS 2.0 on Debian 13 – your desktop works
   as before.

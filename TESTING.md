@@ -59,6 +59,9 @@ Last results: 1.0 is installed and in daily use on the ThinkPad E16 (UEFI).
       **and** Windows, and Windows still starts. Make a Windows backup first or use a computer where nothing can be lost.
 - [ ] **NVIDIA computer:** Control Center → System & Updates → Hardware & Drivers suggests the driver. Install it with Secure Boot
       **off**, restart, then check that `glxinfo -B` shows "NVIDIA" as the renderer.
+- [ ] **NVIDIA computer with Secure Boot on** (#248): Hardware & Drivers does **not** suggest the NVIDIA driver, the card
+      says "the NVIDIA driver needs Secure Boot turned off", and the note explains how; "Install Recommended Drivers"
+      leaves `nvidia-driver` out.
 - [ ] **AMD computer:** graphics, Wi-Fi and sound work. Hardware & Drivers reports nothing missing.
 
 ## 3. Report a Problem
@@ -356,3 +359,17 @@ Earlier on ISO 61fd3b05 (2026-12-18, b5c8ce7 – before the second review), same
       "test.exe wird gestartet …", started in Bottles.
 - [x] **Apps launcher** (#192): "Dateien" finds Thunar-Dateiverwaltung; Enter on text without a match opens the search
       with that text (no "Failed to execute").
+
+## 13. What changed in 1.2.4 (cleanup release, part 2)
+
+Not built yet. To test in the VM once there is an ISO from `next`:
+- [ ] **Shutdown with a program that does not stop** (#266): as the user, `systemd-run --user --scope sh -c 'trap "" TERM;
+      sleep 1000' &`, then Shut down from the power menu → the computer is off within about 15 s (before: 90 s).
+      `systemctl --user show -p DefaultTimeoutStopUSec` → `10s`.
+- [ ] **Names with "&" in notifications** (#246): a USB stick labelled `A&B` (`mkfs.vfat -n 'A&B'`), plugged in →
+      "“A&B” is ready" and later "can now be removed safely" show the name, no literal `<b>`; a screenshot saved into a
+      folder named `R&D` shows the path.
+- [ ] **Search with unusual file names** (#245): `touch "$(printf 'M\374nchen.zip')"` in ~/Downloads, Super+Space,
+      "nchen" + Enter → the row "M�nchen.zip — ~/Downloads", Enter opens it (Engrampa); "R&D" + Enter → "Nothing found
+      for “R&D” …" in the line above the list; `~/.cache` has no traceback from simpleos-search.
+- [ ] **NVIDIA + Secure Boot** (#248): see section 2.

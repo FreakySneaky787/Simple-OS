@@ -45,7 +45,7 @@ msgstr "Les sauvegardes ne sont possibles que sur un système installé."
 msgid "Backups are not available (pkexec missing)."
 msgstr "Les sauvegardes ne sont pas disponibles (pkexec manquant)."
 
-#: usr/local/bin/simpleos-backup:65 usr/local/bin/simpleos-drivers:347 usr/local/bin/simpleos-update:220
+#: usr/local/bin/simpleos-backup:65 usr/local/bin/simpleos-drivers:359 usr/local/bin/simpleos-update:220
 msgid "No password entered – nothing was changed."
 msgstr "Aucun mot de passe saisi – rien n’a été modifié."
 
@@ -2085,7 +2085,7 @@ msgstr "Rapport"
 msgid "Hardware could not be checked"
 msgstr "Le matériel n’a pas pu être vérifié"
 
-#: usr/local/bin/simpleos-control-center:2640 usr/local/bin/simpleos-drivers:318
+#: usr/local/bin/simpleos-control-center:2640 usr/local/bin/simpleos-drivers:330
 msgid "No graphics card found"
 msgstr "Aucune carte graphique trouvée"
 
@@ -2093,7 +2093,7 @@ msgstr "Aucune carte graphique trouvée"
 msgid "Graphics · {name}"
 msgstr "Graphique · {name}"
 
-#: usr/local/bin/simpleos-control-center:2642 usr/local/bin/simpleos-drivers:320
+#: usr/local/bin/simpleos-control-center:2642 usr/local/bin/simpleos-drivers:332
 msgid "No Wi-Fi adapter found"
 msgstr "Aucun adaptateur Wi-Fi trouvé"
 
@@ -2237,167 +2237,175 @@ msgstr "Ne pas déranger est déjà désactivé."
 msgid "Do Not Disturb is off – notifications are back."
 msgstr "Ne pas déranger est désactivé – les notifications sont de retour."
 
-#: usr/local/bin/simpleos-drivers:206
+#: usr/local/bin/simpleos-drivers:207
 msgid "Virtual graphics – no driver needed"
 msgstr "Graphique virtuel – aucun pilote nécessaire"
 
-#: usr/local/bin/simpleos-drivers:209
+#: usr/local/bin/simpleos-drivers:210
 msgid "NVIDIA driver active"
 msgstr "Pilote NVIDIA actif"
 
-#: usr/local/bin/simpleos-drivers:211
+#: usr/local/bin/simpleos-drivers:212
 msgid "Too new for the NVIDIA driver of Debian 12 – no driver is installed for it"
 msgstr "Trop récente pour le pilote NVIDIA de Debian 12 – aucun pilote n’est installé pour elle"
 
-#: usr/local/bin/simpleos-drivers:212
+#: usr/local/bin/simpleos-drivers:213
 msgid "Your NVIDIA graphics card is newer than the NVIDIA driver in Debian 12 supports, so Simple OS does not install one (it would stop the graphical login). The screen works with the basic driver; full 3D speed has to wait for a newer Simple OS."
 msgstr "Votre carte graphique NVIDIA est plus récente que ce que le pilote NVIDIA de Debian 12 prend en charge, donc Simple OS n’en installe pas (il bloquerait la connexion graphique). L’écran fonctionne avec le pilote de base ; la pleine vitesse 3D devra attendre une version plus récente de Simple OS."
 
-#: usr/local/bin/simpleos-drivers:217
+#: usr/local/bin/simpleos-drivers:223
+msgid "Open-source driver – the NVIDIA driver needs Secure Boot turned off"
+msgstr "Pilote libre – le pilote NVIDIA demande que Secure Boot soit désactivé"
+
+#: usr/local/bin/simpleos-drivers:224
+msgid "Secure Boot is on, so Simple OS does not install the NVIDIA driver: your computer would refuse to load it, and the screen could stay at a basic picture. To use it, turn Secure Boot off in your computer's firmware settings (BIOS/UEFI), then open Hardware & Drivers again."
+msgstr "Secure Boot est activé, donc Simple OS n’installe pas le pilote NVIDIA : votre ordinateur refuserait de le charger, et l’écran pourrait rester en affichage de base. Pour l’utiliser, désactivez Secure Boot dans les réglages du firmware de votre ordinateur (BIOS/UEFI), puis rouvrez Matériel et pilotes."
+
+#: usr/local/bin/simpleos-drivers:230
 msgid "Open-source driver – the NVIDIA driver is faster"
 msgstr "Pilote libre – le pilote NVIDIA est plus rapide"
 
-#: usr/local/bin/simpleos-drivers:218
+#: usr/local/bin/simpleos-drivers:231
 msgid "NVIDIA driver installed – active after a restart"
 msgstr "Pilote NVIDIA installé – actif après un redémarrage"
 
-#: usr/local/bin/simpleos-drivers:221
+#: usr/local/bin/simpleos-drivers:234
 msgid "Open-source driver – NVIDIA 470 driver available for this card"
 msgstr "Pilote libre – pilote NVIDIA 470 disponible pour cette carte"
 
-#: usr/local/bin/simpleos-drivers:222
+#: usr/local/bin/simpleos-drivers:235
 msgid "NVIDIA 470 driver installed – active after a restart"
 msgstr "Pilote NVIDIA 470 installé – actif après un redémarrage"
 
-#: usr/local/bin/simpleos-drivers:224
+#: usr/local/bin/simpleos-drivers:237
 msgid "Open-source driver (nouveau) – no newer NVIDIA driver supports this card"
 msgstr "Pilote libre (nouveau) – aucun pilote NVIDIA plus récent ne prend en charge cette carte"
 
-#: usr/local/bin/simpleos-drivers:228
+#: usr/local/bin/simpleos-drivers:240
 msgid "Secure Boot is on: the NVIDIA driver only works after you turn Secure Boot off in your computer's firmware settings (BIOS/UEFI)."
 msgstr "Secure Boot est activé : le pilote NVIDIA ne fonctionne qu’après avoir désactivé Secure Boot dans les réglages du micrologiciel de votre ordinateur (BIOS/UEFI)."
 
-#: usr/local/bin/simpleos-drivers:242
+#: usr/local/bin/simpleos-drivers:254
 msgid "No driver for this graphics chip in kernel {kver} – the screen stays at a low resolution until the newer kernel is installed"
 msgstr "Aucun pilote pour cette puce graphique dans le noyau {kver} – l’écran reste en basse résolution jusqu’à l’installation du noyau plus récent"
 
-#: usr/local/bin/simpleos-drivers:245
+#: usr/local/bin/simpleos-drivers:257
 msgid "No driver for this graphics chip yet (kernel {kernel}) – the screen stays at a low resolution"
 msgstr "Pas encore de pilote pour cette puce graphique (noyau {kernel}) – l’écran reste en basse résolution"
 
-#: usr/local/bin/simpleos-drivers:248
+#: usr/local/bin/simpleos-drivers:260
 msgid "Firmware missing (power saving, video decoding)"
 msgstr "Micrologiciel manquant (économie d’énergie, décodage vidéo)"
 
-#: usr/local/bin/simpleos-drivers:249
+#: usr/local/bin/simpleos-drivers:261
 msgid "Firmware installed – active after a restart"
 msgstr "Micrologiciel installé – actif après un redémarrage"
 
-#: usr/local/bin/simpleos-drivers:251 usr/local/bin/simpleos-drivers:254 usr/local/bin/simpleos-drivers:256 usr/local/bin/simpleos-drivers:268
+#: usr/local/bin/simpleos-drivers:263 usr/local/bin/simpleos-drivers:266 usr/local/bin/simpleos-drivers:268 usr/local/bin/simpleos-drivers:280
 msgid "Working ({driver})"
 msgstr "Fonctionne ({driver})"
 
-#: usr/local/bin/simpleos-drivers:254 usr/local/bin/simpleos-drivers:274 usr/local/bin/simpleos-drivers:289
+#: usr/local/bin/simpleos-drivers:266 usr/local/bin/simpleos-drivers:286 usr/local/bin/simpleos-drivers:301
 msgid "Firmware missing"
 msgstr "Micrologiciel manquant"
 
-#: usr/local/bin/simpleos-drivers:256
+#: usr/local/bin/simpleos-drivers:268
 msgid "No driver in use"
 msgstr "Aucun pilote utilisé"
 
-#: usr/local/bin/simpleos-drivers:271
+#: usr/local/bin/simpleos-drivers:283
 msgid "Driver installed – active after a restart"
 msgstr "Pilote installé – actif après un redémarrage"
 
-#: usr/local/bin/simpleos-drivers:271
+#: usr/local/bin/simpleos-drivers:283
 msgid "Driver missing"
 msgstr "Pilote manquant"
 
-#: usr/local/bin/simpleos-drivers:275
+#: usr/local/bin/simpleos-drivers:287
 msgid "Driver loaded, but no Wi-Fi interface – try a restart"
 msgstr "Pilote chargé, mais pas d’interface Wi-Fi – essayez de redémarrer"
 
-#: usr/local/bin/simpleos-drivers:275 usr/local/bin/simpleos-drivers:277 usr/local/bin/simpleos-drivers:291
+#: usr/local/bin/simpleos-drivers:287 usr/local/bin/simpleos-drivers:289 usr/local/bin/simpleos-drivers:303
 msgid "No driver found"
 msgstr "Aucun pilote trouvé"
 
-#: usr/local/bin/simpleos-drivers:284
+#: usr/local/bin/simpleos-drivers:296
 msgid "USB Wi-Fi {vendor}:{product}"
 msgstr "Wi-Fi USB {vendor}:{product}"
 
-#: usr/local/bin/simpleos-drivers:286 usr/local/bin/simpleos-progress:127 usr/local/bin/simpleos-progress:584
+#: usr/local/bin/simpleos-drivers:298 usr/local/bin/simpleos-progress:127 usr/local/bin/simpleos-progress:584
 msgid "Working"
 msgstr "Fonctionne"
 
-#: usr/local/bin/simpleos-drivers:289
+#: usr/local/bin/simpleos-drivers:301
 msgid "No Wi-Fi interface – try a restart"
 msgstr "Pas d’interface Wi-Fi – essayez de redémarrer"
 
-#: usr/local/bin/simpleos-drivers:297
+#: usr/local/bin/simpleos-drivers:309
 msgid "Unknown CPU"
 msgstr "Processeur inconnu"
 
-#: usr/local/bin/simpleos-drivers:301
+#: usr/local/bin/simpleos-drivers:313
 msgid "Microcode is handled by the host (virtual machine)"
 msgstr "Le microcode est géré par l’hôte (machine virtuelle)"
 
-#: usr/local/bin/simpleos-drivers:303
+#: usr/local/bin/simpleos-drivers:315
 msgid "No microcode package for this CPU"
 msgstr "Aucun paquet de microcode pour ce processeur"
 
-#: usr/local/bin/simpleos-drivers:306
+#: usr/local/bin/simpleos-drivers:318
 msgid "Microcode update missing (security and stability fixes)"
 msgstr "Mise à jour du microcode manquante (correctifs de sécurité et de stabilité)"
 
-#: usr/local/bin/simpleos-drivers:307
+#: usr/local/bin/simpleos-drivers:319
 msgid "Microcode up to date"
 msgstr "Microcode à jour"
 
-#: usr/local/bin/simpleos-drivers:319
+#: usr/local/bin/simpleos-drivers:331
 msgid "Graphics: {name} – {status}"
 msgstr "Graphique : {name} – {status}"
 
-#: usr/local/bin/simpleos-drivers:322
+#: usr/local/bin/simpleos-drivers:334
 msgid "CPU: {name} – {status}"
 msgstr "Processeur : {name} – {status}"
 
-#: usr/local/bin/simpleos-drivers:323
+#: usr/local/bin/simpleos-drivers:335
 msgid "Note: {n}"
 msgstr "Remarque : {n}"
 
-#: usr/local/bin/simpleos-drivers:324
+#: usr/local/bin/simpleos-drivers:336
 msgid "Recommended: "
 msgstr "Recommandé : "
 
-#: usr/local/bin/simpleos-drivers:324
+#: usr/local/bin/simpleos-drivers:336
 msgid "nothing – all drivers are installed"
 msgstr "rien – tous les pilotes sont installés"
 
-#: usr/local/bin/simpleos-drivers:330 usr/local/bin/simpleos-drivers:330 usr/local/bin/simpleos-drivers:343
+#: usr/local/bin/simpleos-drivers:342 usr/local/bin/simpleos-drivers:342 usr/local/bin/simpleos-drivers:355
 msgid "Hardware & Drivers"
 msgstr "Matériel et pilotes"
 
-#: usr/local/bin/simpleos-drivers:336
+#: usr/local/bin/simpleos-drivers:348
 msgid "All recommended drivers are already installed."
 msgstr "Tous les pilotes recommandés sont déjà installés."
 
-#: usr/local/bin/simpleos-drivers:342
+#: usr/local/bin/simpleos-drivers:354
 msgid "Drivers installed"
 msgstr "Pilotes installés"
 
-#: usr/local/bin/simpleos-drivers:342
+#: usr/local/bin/simpleos-drivers:354
 msgid "Installing drivers"
 msgstr "Installation des pilotes"
 
-#: usr/local/bin/simpleos-drivers:342
+#: usr/local/bin/simpleos-drivers:354
 msgid "Restart afterwards to use them"
 msgstr "Redémarrez ensuite pour les utiliser"
 
-#: usr/local/bin/simpleos-drivers:345
+#: usr/local/bin/simpleos-drivers:357
 msgid "Drivers installed. Restart the computer to use them."
 msgstr "Pilotes installés. Redémarrez l’ordinateur pour les utiliser."
 
-#: usr/local/bin/simpleos-drivers:349
+#: usr/local/bin/simpleos-drivers:361
 msgid "The drivers could not be installed. Details: ~/.cache/simpleos-drivers.log"
 msgstr "Les pilotes n’ont pas pu être installés. Détails : ~/.cache/simpleos-drivers.log"
 

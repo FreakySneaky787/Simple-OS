@@ -91,9 +91,23 @@ r = run(pci(("00:02.0", "VGA compatible controller", "0300", "Intel Corporation 
             ("01:00.0", "3D controller", "0302", "NVIDIA Corporation GA107M [GeForce RTX 3050 Mobile]", "10de", "25a2", "nouveau"),
             ("02:00.0", "Network controller", "0280", "Broadcom Inc. and subsidiaries BCM4360 802.11ac Wireless Network Adapter", "14e4", "43a0", "")),
         installed=BASE, secureboot="1")
-assert r["recommended"] == ["nvidia-driver", "linux-headers-amd64", "broadcom-sta-dkms", "intel-microcode"], r["recommended"]
+# #248: with Secure Boot on the NVIDIA driver is not recommended (the kernel would refuse the module), the card says why
+assert r["recommended"] == ["broadcom-sta-dkms", "linux-headers-amd64", "intel-microcode"], r["recommended"]
 assert r["gpu"][0]["name"] == "Intel Iris Xe Graphics (Alder Lake)" and r["gpu"][0]["status"] == "Working (i915)", r["gpu"][0]
+assert "Secure Boot" in r["gpu"][1]["status"] and r["gpu"][1]["packages"] == [], r["gpu"][1]
 assert r["wifi"][0]["status"] == "Driver missing" and any("Secure Boot" in n for n in r["notes"]), r
+# the same laptop with Secure Boot off -> the NVIDIA driver is recommended
+r = run(pci(("01:00.0", "3D controller", "0302", "NVIDIA Corporation GA107M [GeForce RTX 3050 Mobile]", "10de", "25a2", "nouveau")),
+        installed=BASE + " intel-microcode")
+assert r["recommended"] == ["nvidia-driver", "linux-headers-amd64"] and not r["notes"], r
+# Kepler with Secure Boot on: not recommended either; NVIDIA driver installed but not loaded with Secure Boot on -> the note
+r = run(pci(("01:00.0", "VGA compatible controller", "0300", "NVIDIA Corporation GK104 [GeForce GTX 770]", "10de", "1184", "nouveau")),
+        installed=BASE + " intel-microcode", secureboot="1")
+assert r["recommended"] == [] and "Secure Boot" in r["gpu"][0]["status"], r
+r = run(pci(("01:00.0", "3D controller", "0302", "NVIDIA Corporation GA107M [GeForce RTX 3050 Mobile]", "10de", "25a2", "nouveau")),
+        installed=BASE + " intel-microcode nvidia-driver linux-headers-amd64", secureboot="1")
+assert r["recommended"] == [] and r["gpu"][0]["status"].startswith("NVIDIA driver installed") and \
+    any(n.startswith("Secure Boot is on: the NVIDIA driver only works") for n in r["notes"]), r
 # Kepler (GTX 770) -> 470 driver; Fermi (GTX 580) -> stays with nouveau; NVIDIA driver active -> nothing
 r = run(pci(("01:00.0", "VGA compatible controller", "0300", "NVIDIA Corporation GK104 [GeForce GTX 770]", "10de", "1184", "nouveau")), installed=BASE + " intel-microcode")
 assert r["recommended"] == ["nvidia-tesla-470-driver", "linux-headers-amd64"], r["recommended"]

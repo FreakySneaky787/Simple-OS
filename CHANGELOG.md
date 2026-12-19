@@ -25,6 +25,11 @@ The second part of the cleanup before Simple OS 2.0, and fixes for what the code
   list off at that file and losing the "Back" row. Such names now show with a "�" and still open. Typing "R&D" or
   "a<b" no longer blanks the line above the list. The file search stops after 3 seconds or 180 hits; it used to say
   "Nothing found" even when it hadn't reached every folder, and now says that it stopped early.
+- **No NVIDIA driver while Secure Boot is on** (issue #248). Hardware & Drivers recommended the NVIDIA driver also
+  when Secure Boot was on, and "Install Recommended Drivers" installed it with one click. The computer then refuses
+  to load it, and since the driver turns off the open-source one, the screen could stay at a basic picture after the
+  restart. Now the card says the NVIDIA driver needs Secure Boot turned off and explains how; the driver is no longer
+  part of the recommended ones until then.
 
 ## 1.2.3 – 19 December 2026
 

@@ -188,6 +188,7 @@ def scan(raw):
     pci = parse_lspci(raw.get("lspci"))
     firmware = tuple(l.strip() for l in (raw.get("firmware") or "").splitlines() if l.strip())
     want, notes = [], []
+    secure_boot = (raw.get("secureboot") or "").strip() == "1"
 
     def need(*pkgs):
         for p in pkgs:
@@ -212,6 +213,18 @@ def scan(raw):
                 notes.append(_("Your NVIDIA graphics card is newer than the NVIDIA driver in Debian 12 supports, so "
                              "Simple OS does not install one (it would stop the graphical login). The screen works "
                              "with the basic driver; full 3D speed has to wait for a newer Simple OS."))
+            elif (dev >= MAXWELL_FIRST or any(a <= dev <= b for a, b in KEPLER)) and secure_boot \
+                    and not {"nvidia-driver", "nvidia-tesla-470-driver"} & installed:
+                # #248: Debian's dkms signs the module with /var/lib/dkms/mok.key but does not enroll the key (the
+                # prompt via update-secureboot-policy only exists on Ubuntu): with Secure Boot on the kernel refuses
+                # the module, while the package has already blacklisted nouveau -> a basic picture or no graphical
+                # login after the restart. So not recommended (one click installed it); only the firmware nouveau uses.
+                g["packages"] = need("firmware-misc-nonfree")
+                g["status"] = _("Open-source driver – the NVIDIA driver needs Secure Boot turned off")
+                notes.append(_("Secure Boot is on, so Simple OS does not install the NVIDIA driver: your computer "
+                             "would refuse to load it, and the screen could stay at a basic picture. To use it, turn "
+                             "Secure Boot off in your computer's firmware settings (BIOS/UEFI), then open Hardware & "
+                             "Drivers again."))
             elif dev >= MAXWELL_FIRST:
                 g["packages"] = need("nvidia-driver", "firmware-misc-nonfree", HEADERS)
                 g["status"] = (_("Open-source driver – the NVIDIA driver is faster") if g["packages"]
@@ -222,9 +235,8 @@ def scan(raw):
                                else _("NVIDIA 470 driver installed – active after a restart"))
             else:
                 g["status"] = _("Open-source driver (nouveau) – no newer NVIDIA driver supports this card")
-            if g["packages"] and (raw.get("secureboot") or "").strip() == "1":
-                # Debian's dkms signs the module with /var/lib/dkms/mok.key but does not enroll the key
-                # (the prompt via update-secureboot-policy only exists on Ubuntu) -> without a hint it would stay silent
+            if secure_boot and {"nvidia-driver", "nvidia-tesla-470-driver"} & installed and d["driver"] != "nvidia":
+                # installed before (or by hand) while Secure Boot is on: say why it is not active
                 notes.append(_("Secure Boot is on: the NVIDIA driver only works after you turn Secure Boot off "
                              "in your computer's firmware settings (BIOS/UEFI)."))
         elif ven == "8086" and intel_gen12(dev):
