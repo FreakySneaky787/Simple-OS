@@ -1,7 +1,27 @@
 # Simple OS 1.2.3
+## Corrigé dans 1.2.3
+- **Les mises à jour ne restent plus bloquées.** Une source de logiciels qui n’existe plus n’arrête plus toutes les
+  mises à jour – pas même celle de Simple OS qui pourrait la réparer. Sans Internet, les mises à jour des logiciels
+  disent qu’elles n’ont pas pu être vérifiées au lieu de « Votre système est à jour. »
+- **Un mauvais mot de passe Wi-Fi ne supprime plus le réseau.** Le mot de passe et les réglages enregistrés restent
+  jusqu’à ce qu’un nouveau fonctionne vraiment. Un réseau ouvert qui ne se connecte pas le dit – l’assistant de
+  configuration ne reste plus bloqué sur « Connexion … ».
+- **L’ordinateur se réveille toujours verrouillé.** Si l’écran n’a pas pu être verrouillé avant la mise en veille,
+  Simple OS le verrouille de nouveau aussitôt et juste après le réveil.
+- **« Fichiers » trouve le gestionnaire de fichiers** dans le lanceur d’applications, et Entrée sur un mot qui ne
+  correspond à aucune application ouvre la recherche au lieu d’une erreur.
+- **L’installateur en français** affiche « Europe/Paris » et un résumé traduit, et propose votre prénom suivi de
+  « -pc » comme nom de l’ordinateur.
+- **Seuls les programmes Windows** proposent « Exécuter avec SOS Bridge » – plus le noyau Linux ni d’autres fichiers
+  système.
+- **Centre de contrôle → Utilisateurs → « Modifier… »** enregistre de nouveau le nom complet.
+- **Redémarrer et se déconnecter depuis la recherche** demandent d’abord quand quelqu’un d’autre est connecté ou que
+  l’installateur est en cours.
 ## Modifié dans 1.2.3
-- **Plus simple à l’intérieur.** Le code de Simple OS a été simplifié pour préparer Simple OS 2.0 sous Debian 13 –
-  votre bureau fonctionne comme avant.
+- **Plus simple et plus rapide à l’intérieur.** Le code de Simple OS a été simplifié pour préparer Simple OS 2.0 sous
+  Debian 13. Le Centre de contrôle affiche sa fenêtre tout de suite, la connexion et les menus demandent moins de
+  travail aux vieux ordinateurs, et le menu Wi-Fi montre les réseaux tout de suite – « Rechercher à nouveau » cherche
+  les nouveaux.
 ## Mise à jour de sécurité importante (1.2.2.1)
 - **Aucun compte ne peut plus prendre le contrôle de l’ordinateur.** Un défaut dans le verrouillage de l’écran avant
   la mise en veille permettait à chaque compte – même un compte standard – de modifier des fichiers système et de

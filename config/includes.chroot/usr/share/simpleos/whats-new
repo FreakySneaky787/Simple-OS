@@ -1,7 +1,23 @@
 # Simple OS 1.2.3
+## Fixed in 1.2.3
+- **Updates no longer get stuck.** A software source that is gone for good no longer stops every update – also the
+  Simple OS update that could fix it. Without internet, Software Updates says the updates could not be checked
+  instead of "Your system is up to date".
+- **A wrong Wi-Fi password no longer deletes the network.** The saved password and settings stay until a new one
+  really works. An open network that doesn't connect says so – the Setup Wizard no longer hangs on "Connecting …".
+- **The computer always wakes up locked.** If the screen could not be locked before sleep, Simple OS locks it again
+  at once and right after waking up.
+- **"Files" finds the file manager** in the Apps launcher, and Enter on a word that matches no app opens the search
+  instead of an error.
+- **The installer in German and French** shows "Europe/Berlin" and a translated summary, and suggests your first
+  name plus "-pc" as the computer name.
+- **Only Windows programs** offer "Run with SOS Bridge" – no longer the Linux kernel or other system files.
+- **Control Center → Users → "Change…"** saves the full name again.
+- **Restart and sign out from the search** ask first when someone else is signed in or the installer is running.
 ## Changed in 1.2.3
-- **Tidier inside.** Simple OS's own code was simplified to get ready for Simple OS 2.0 on Debian 13 – your
-  desktop works as before.
+- **Tidier and quicker inside.** Simple OS's own code was simplified to get ready for Simple OS 2.0 on Debian 13. The
+  Control Center opens its window at once, signing in and the menus do less work on old computers, and the Wi-Fi
+  menu shows the networks at once – "Search again" looks for new ones.
 ## Important security update (1.2.2.1)
 - **No account can take over the computer any more.** A flaw in locking the screen before sleep let every account –
   also a standard one – change system files and so become an administrator.
