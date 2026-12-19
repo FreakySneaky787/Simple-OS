@@ -63,14 +63,21 @@ dm_sessions() {
     $BUSCTL --system get-property $DM /org/freedesktop/DisplayManager $DM Sessions 2>/dev/null |
         grep -o '"/org/freedesktop/DisplayManager/Session[0-9]*"' | tr -d '"'
 }
+# A signed-in person's logind session (class "user", not the login screen's "greeter")
+user_sessions() {
+    for _id in $($LOGINCTL list-sessions --no-legend 2>/dev/null | awk '{ print $1 }'); do
+        [ "$($LOGINCTL show-session "$_id" -p Class --value 2>/dev/null)" = user ] && return 0
+    done
+    return 1
+}
 sessions=$(dm_sessions)
 [ -n "$sessions" ] || { sleep 0.5; sessions=$(dm_sessions); }
 if [ -z "$sessions" ]; then
     echo "simpleos-lock: no LightDM session – loginctl lock-sessions"
     $LOGINCTL lock-sessions 2>/dev/null
-    # that locks only through xss-lock, which may not run: try again after waking up (#247). Not when there is no
-    # graphical session at all (nothing to lock, e.g. the login screen alone)
-    [ "$phase" = pre ] && $LOGINCTL list-sessions --no-legend 2>/dev/null | grep -q . && echo nosessions > "$RELOCK"
+    # that locks only through xss-lock, which may not run: try again after waking up (#247). Not when nobody is signed
+    # in (nothing to lock): the login screen alone has a logind session too – the greeter's, class "greeter" (#265)
+    [ "$phase" = pre ] && user_sessions && echo nosessions > "$RELOCK"
     exit 0
 fi
 

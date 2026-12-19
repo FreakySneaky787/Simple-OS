@@ -137,12 +137,18 @@ printf 'Types: deb\nURIs: https://example.invalid/\nEnabled: no\n' > "$PR/etc/ap
 for t in usr/local/sbin/simpleos-efi-refresh usr/local/lib/simpleos/grub-pc-devices usr/local/sbin/simpleos-system-setup; do
     printf '#!/bin/sh\necho "%s $*" >> "%s/ran"\n' "${t##*/}" "$PR" > "$PR/$t"; chmod 0755 "$PR/$t"
 done
-printf '#!/bin/sh\necho "apt-get $*" >> "%s/ran"\ncase "$1" in purge) exit 100 ;; esac\n' "$PR" > "$PR/bin/apt-get"; chmod 0755 "$PR/bin/apt-get"
-sed -e "s#^/\(etc\|usr\|home\|root\|boot\)/#$PR/\1/#" -e "s#\([ \"'=(]\)/\(etc\|usr\|home\|root\|boot\)/#\1$PR/\2/#g" /usr/local/sbin/simpleos-post-install > "$PR/post-install"
+printf '#!/bin/sh\necho "apt-get $*" >> "%s/ran"\ncase "$1" in purge) [ -n "$PURGE_OK" ] || exit 100 ;; esac\n' "$PR" > "$PR/bin/apt-get"; chmod 0755 "$PR/bin/apt-get"
+mkdir -p "$PR/etc/calamares/branding/simpleos/lang" "$PR/usr/share/calamares/lang"
+touch "$PR/etc/calamares/branding/simpleos/lang/calamares-simpleos_de.qm" "$PR/usr/share/calamares/lang/calamares_de.qm"
+sed -e "s#^/\(etc\|usr\|home\|root\|boot\)/#$PR/\1/#" -e "s#\([ \"'=(]\)/\(etc\|usr\|home\|root\|boot\)/#\1$PR/\2/#g" /usr/local/sbin/simpleos-post-install > "$PR/post-install.sh"
+cp "$PR/post-install.sh" "$PR/post-install"   # it removes itself at the end
 check "post-install: a failed installer purge skips the update channel / EFI / GRUB steps (#233)" \
       "env PATH=$PR/bin:\$PATH sh $PR/post-install 2>/dev/null && ! grep -q 'Enabled: no' $PR/etc/apt/sources.list.d/simpleos.sources &&
        grep -q '^simpleos-efi-refresh' $PR/ran && grep -q '^grub-pc-devices' $PR/ran && grep -q '^simpleos-system-setup --repos' $PR/ran &&
-       [ \$(grep -n '^grub-pc-devices' $PR/ran | cut -d: -f1) -lt \$(grep -n '^apt-get purge' $PR/ran | cut -d: -f1) ]"
+       [ \$(grep -n '^grub-pc-devices' $PR/ran | cut -d: -f1) -lt \$(grep -n '^apt-get purge' $PR/ran | cut -d: -f1) ] &&
+       [ -e $PR/usr/share/calamares/lang/calamares_de.qm ]"
+check "post-install: Simple OS's installer translations and settings stay after the installer is removed (#265)" \
+      "cp $PR/post-install.sh $PR/post-install && env PATH=$PR/bin:\$PATH PURGE_OK=1 sh $PR/post-install 2>/dev/null && [ ! -e $PR/etc/calamares ] && [ ! -e $PR/usr/share/calamares ]"
 rm -rf "$PR"
 check "Calamares: sources-final not before the Simple OS cleanup" "awk '/^  - sources-final\$/{s=NR} /^  - shellprocess@simpleos-cleanup\$/{c=NR} END{exit !(s && c && s < c)}' /etc/calamares/settings.conf"
 check "browser choice still uses sudo in a terminal" "! grep -q 'sudo apt-get' /usr/local/bin/simpleos-browser-select"

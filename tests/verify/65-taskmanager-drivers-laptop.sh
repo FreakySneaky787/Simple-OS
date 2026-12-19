@@ -220,9 +220,11 @@ cat > "$lk/loginctl" <<'MOCK'
 #!/bin/sh
 echo "loginctl $*" >> "$LK/calls"
 case "$*" in
-    # NOVT: logind does not answer, so the hook knows no user and no VT
-    "list-sessions --no-legend") [ -n "$NOVT" ] || { echo "  3 1000 simple seat0 tty7"; echo " c1  110 lightdm seat0 tty8"; } ;;
+    # NOVT: logind does not answer, so the hook knows no user and no VT; GREETER: only the login screen's session
+    "list-sessions --no-legend") [ -n "$NOVT" ] || { [ -n "$GREETER" ] || echo "  3 1000 simple seat0 tty7"; echo " c1  110 lightdm seat0 tty8"; } ;;
     "show-session 3 -p VTNr --value") echo 7 ;;
+    "show-session 3 -p Class --value") echo user ;;
+    "show-session c1 -p Class --value") echo greeter ;;
 esac
 exit 0
 MOCK
@@ -378,6 +380,10 @@ lockrun "SIMPLEOS_LIVE=0 NOSESS=1" pre
 check "Lock before sleep: without a LightDM session no fallback to loginctl lock-sessions" \
       "grep -qx 'loginctl lock-sessions' $lk/calls && set -- \$(cat $lk/t) && [ \$1 -eq 0 ]"
 check "Lock before sleep: without a LightDM session no marker to lock again after waking up (#247)" "[ \"\$(cat $lk/relock)\" = nosessions ]"
+rm -f "$lk/relock"
+lockrun "SIMPLEOS_LIVE=0 NOSESS=1 GREETER=1" pre
+check "Lock before sleep: the login screen alone (nobody signed in) leaves a marker to lock again after waking up (#265)" \
+      "[ ! -e $lk/relock ] && grep -qx 'loginctl show-session c1 -p Class --value' $lk/calls"
 rm -rf "${lk:?}"
 # #97: power button on the lock screen = sleep (before: logind shut down at once – the session's inhibitor only counts
 # while it is the active one), at the login screen with nobody signed in = shut down, on the desktop = the power menu
