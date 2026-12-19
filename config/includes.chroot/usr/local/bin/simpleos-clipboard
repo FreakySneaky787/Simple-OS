@@ -41,16 +41,36 @@ def notify(text, urgency="normal"):
     send(TITLE, text, TITLE, "edit-paste", urgency)
 
 
+# The history as last read or written, with the file's identity then (#217: the daemon read and parsed the whole file
+# – up to ~5 MB – on every copy). Read again only when the file changed: the picker and --clear write it too.
+_cache = (None, [])
+
+
+def _ident():
+    try:
+        st = os.stat(HISTORY)
+    except OSError:
+        return None
+    return (st.st_ino, st.st_mtime_ns, st.st_size)
+
+
 def load():
+    global _cache
+    ident = _ident()
+    if ident is not None and ident == _cache[0]:
+        return list(_cache[1])
     try:
         with open(HISTORY, encoding="utf-8") as f:
             items = json.load(f)
-        return [i for i in items if isinstance(i, str) and i.strip()][:MAX_ITEMS]
-    except (OSError, ValueError):
-        return []
+        items = [i for i in items if isinstance(i, str) and i.strip()][:MAX_ITEMS]
+    except (OSError, ValueError, TypeError):
+        items = []
+    _cache = (ident, items)
+    return list(items)
 
 
 def save(items):
+    global _cache
     os.makedirs(os.path.dirname(HISTORY), exist_ok=True)
     # a temp file of its own (#234): the daemon and the Super+V window can save at the same moment – with one shared
     # ".tmp" name the second os.replace found nothing ("The clipboard history ran into a problem"). mkstemp: 0600
@@ -59,6 +79,7 @@ def save(items):
         with os.fdopen(fd, "w", encoding="utf-8") as f:
             json.dump(items[:MAX_ITEMS], f, ensure_ascii=False)
         os.replace(tmp, HISTORY)
+        _cache = (_ident(), list(items[:MAX_ITEMS]))
     except BaseException:
         with contextlib.suppress(OSError):
             os.unlink(tmp)

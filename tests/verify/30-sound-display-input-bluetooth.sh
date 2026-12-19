@@ -271,6 +271,31 @@ check "simpleos-clipboard: two saves at the same time fail (shared temp file, #2
 rm -rf "$wt/clip-race" "$wt/clip-race.py"
 echo "{kaputt" > "$CLIPF"
 ccase "broken history file -> empty instead of a crash" "" "" "" 'grep -q "Nothing copied yet" $S/notify'
+# #217: the daemon parsed the whole history (up to ~5 MB) on every copy – now only when another process changed the file
+cat > "$wt/clip-cache.py" <<'PYCL'
+import importlib.machinery as m, importlib.util as u, json, os, sys, tempfile
+d = tempfile.mkdtemp()
+os.environ["SIMPLEOS_CLIPBOARD_FILE"] = d + "/h.json"
+ld = m.SourceFileLoader("cl", "/usr/local/bin/simpleos-clipboard")
+cl = u.module_from_spec(u.spec_from_loader("cl", ld)); ld.exec_module(cl)
+reads = []
+real = cl.json.load
+cl.json.load = lambda f: (reads.append(1), real(f))[1]
+assert cl.add("one") and cl.add("two") and cl.add("three")
+assert cl.load() == ["three", "two", "one"] and len(reads) == 0, reads     # no file at first, then only its own writes: never parsed
+# another process writes (the picker, --clear): read again
+with open(d + "/h.json.x", "w") as f:
+    json.dump(["other"], f)
+os.replace(d + "/h.json.x", d + "/h.json")
+assert cl.load() == ["other"] and len(reads) == 1, reads
+assert cl.add("four") and cl.load() == ["four", "other"] and len(reads) == 1
+os.unlink(d + "/h.json")
+assert cl.load() == []
+# a caller changing the returned list does not change the cache
+x = cl.load(); x.append("z"); assert cl.load() == []
+PYCL
+check "simpleos-clipboard: the history is read again on every copy, or a change by the picker/--clear is missed (#217)" \
+      "python3 -B $wt/clip-cache.py"
 check "simpleos-clipboard --daemon hangs without a screen" "env -u DISPLAY HOME=$wt/home timeout 20 python3 $CLIP --daemon >/dev/null 2>&1"
 rm -rf "${wt:?}/home/.cache/simpleos"
 for home in /etc/skel /home/simple; do

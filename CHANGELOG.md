@@ -85,6 +85,16 @@ The second part of the cleanup before Simple OS 2.0, and fixes for what the code
 - The verify hook's checks that could never fail now can (issue #251): a "chmod" right before "is it executable?",
   a restart-marker check whose first half was thrown away by a `;`, loops over a list that might be empty, and
   "is this rejected?" checks that ran the real helper. Python syntax is checked without leaving `__pycache__` behind.
+- Cleanup (issue #200, step 1): the Control Center's window – 17 pages, the dialogs, the window and the application,
+  about 1600 lines – moved out of `main()` (where it was defined two indent levels deep) into the module
+  `simpleos/ccui.py`. The program keeps the logic without GTK; the window reaches it as `c.`. No behavior change:
+  every reference was resolved with Python's scope rules, pyflakes finds no undefined name, all translations stay,
+  and the GUI self-tests open every page (they fail when a reference is broken – tried).
+- Cleanup (issue #202, part 1): the Setup Wizard and the Software Center read the helpers' `PROGRESS:` lines and
+  write "about 4 min left" with the same code (`simpleos.progress.parse_progress`, `time_left`, `remaining`) instead
+  of two copies each.
+- Cleanup (issue #217, part 1): the clipboard service keeps the history in memory and reads the file again only when
+  the Super+V window or `--clear` changed it, instead of parsing it on every copy.
 - Cleanup (issue #262): `simpleos-taskbar-select` reads the Do Not Disturb, Sound and live badge blocks from
   `/usr/share/simpleos/tint2/` instead of printing a second copy line by line, and its `apply()` is split into
   colors, sizes, items, settings and rewrite (the result is byte for byte the same – compared in 72 combinations of
