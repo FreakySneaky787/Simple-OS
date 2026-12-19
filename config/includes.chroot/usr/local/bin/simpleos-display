@@ -47,7 +47,7 @@ sos_rofi_failed() {
 }
 
 case "${1:-}" in
-    --restore|--best|--watch|--hotplug) command -v xrandr >/dev/null || exit 0 ;;
+    --restore|--best|--watch|--hotplug|--status|--layout|--snapshot|--save) command -v xrandr >/dev/null || exit 0 ;;
     *) command -v xrandr >/dev/null || { sos_notify "$(_t 'Display settings are not available (xrandr missing).')" critical; exit 0; } ;;
 esac
 
@@ -104,13 +104,18 @@ best() {
 hz() { [ -n "$1" ] && awk -v r="$1" 'BEGIN { printf "%d Hz", r + 0.5 }'; }
 # hz of the current rate of an output
 cur_hz() { hz "$(cur_rate "$1")"; }
-# One rate per whole Hz: panels offer 60.00 next to 59.95/59.97 – for the user the same "60 Hz" (#78, ThinkPad E16).
-# The current rate stands for its group, otherwise the first one xrandr lists (the preferred one comes first).
-# rate_choices CURRENT RATE…
-rate_choices() {
-    printf '%s\n' "$@" | awk 'NR == 1 { cur = $1; next } { w = int($1 + 0.5) }
-        !(w in pick) { order[++n] = w; pick[w] = $1 } $1 == cur { pick[w] = $1 }
-        END { for (i = 1; i <= n; i++) print pick[order[i]] }'
+# The rates of each resolution, one per whole Hz: panels offer 60.00 next to 59.95/59.97 – for the user the same
+# "60 Hz" (#78, ThinkPad E16). The current rate stands for its group, otherwise the first one xrandr lists (the
+# preferred one comes first). One line per resolution: "MODE<TAB>RATE,RATE…" – xrandr's own text, so it is exactly the
+# rate that is set. A resolution xrandr lists on several lines (59.95 on one, 143.97 120.00 on the next) is one.
+rate_groups() {
+    mode_lines "$1" | awk -F'\t' -v cur="$(cur_rate "$1")" '
+        !($1 in seen) { seen[$1] = 1; order[++n] = $1 }
+        { w = int($2 + 0.5); k = $1 SUBSEP w
+          if (!(k in pick)) { c[$1]++; g[$1, c[$1]] = w; pick[k] = $2 } else if ($2 == cur) pick[k] = $2 }
+        END { for (i = 1; i <= n; i++) { m = order[i]; line = m "\t"
+                  for (j = 1; j <= c[m]; j++) line = line (j > 1 ? "," : "") pick[m SUBSEP g[m, j]]
+                  print line } }'
 }
 # Display name instead of the output name
 pretty() {
@@ -234,13 +239,14 @@ case "${1:-}" in
         sos_single_instance "${XDG_RUNTIME_DIR:-$SOS_LOG_DIR}/simpleos-display-watch.pid" || exit 0
         watch_displays; exit 0 ;;
 esac
-command -v rofi >/dev/null || { sos_log "rofi missing"; sos_rofi_failed; }
+# Position of an active output ("1920x0"), empty when it is off
+position() { printf '%s\n' "$Q" | awk -v o="$1" '$1 == o { for (i = 3; i <= NF; i++) if ($i ~ /^[0-9]+x[0-9]+\+/) { split($i, a, "+"); print a[2] "x" a[3]; exit } }'; }
 # Current state of all connected outputs as xrandr arguments (for reverting/saving)
 snapshot() {
     args=
     for o in $(connected); do
         if is_on "$o"; then
-            pos=$(printf '%s\n' "$Q" | awk -v o="$o" '$1 == o { for (i = 3; i <= NF; i++) if ($i ~ /^[0-9]+x[0-9]+\+/) { split($i, a, "+"); print a[2] "x" a[3]; exit } }')
+            pos=$(position "$o")
             args="$args --output $o --mode $(cur_mode "$o") --rate $(cur_rate "$o") --pos ${pos:-0x0}"
             is_primary "$o" && args="$args --primary"
         else
@@ -279,8 +285,7 @@ apply() {
         return
     fi
     if confirm; then
-        query
-        mkdir -p "${SAVED%/*}" 2>/dev/null && snapshot > "$SAVED" 2>/dev/null && echo >> "$SAVED"
+        save
         sos_notify "$(_t 'Display settings saved.')" low
     else
         # shellcheck disable=SC2086
@@ -307,8 +312,7 @@ pick_resolution() {
 pick_rate() {
     cur=$(cur_mode "$1") rate=$(cur_rate "$1")
     [ -n "$cur" ] || { sos_notify "$(_t 'This display is off.')"; return; }
-    # shellcheck disable=SC2046 # the rates as separate arguments
-    for r in $(rate_choices "$rate" $(rates "$1" "$cur")); do
+    for r in $(rate_groups "$1" | awk -F'\t' -v m="$cur" '$1 == m { gsub(/,/, " ", $2); print $2 }'); do
         if [ "$r" = "$rate" ]; then sos_add "$(sos_fa "$I_CHECK")  $(hz "$r")  $(sos_dim "$(_t 'Current')")" "noop"
         else sos_add "      $(hz "$r")" "set$TAB$r"; fi
     done
@@ -341,7 +345,9 @@ common_mode() {
     done
     printf '%s\n' "$list" | awk -Fx 'NF == 2 { p = $1 * $2; if (p > best) { best = p; m = $0 } } END { print m }'
 }
-layout() {
+# layout_args MAIN dup|right|left|only: the xrandr arguments of a layout of all connected screens (Super+P and the
+# Control Center through --layout)
+layout_args() {
     main=$1 prevo=$1 m=
     # The main display keeps its resolution; if it is off, it takes its preferred mode
     if is_on "$1"; then args="--output $1 --primary"; else args="--output $1 --auto --primary --pos 0x0"; fi
@@ -360,9 +366,43 @@ layout() {
     if [ "$2" = dup ] && [ -n "$m" ]; then
         for o in $(connected); do [ "$o" = "$main" ] || args="$args --output $o --mode $m --same-as $main"; done
     fi
-    apply "$args"
+    printf '%s\n' "$args"
 }
+layout() { apply "$(layout_args "$@")"; }
 
+# The current state as the saved setting (--restore at sign-in, hotplug of a known screen); xrandr --current: right
+# after our own change, no probing
+save() {
+    Q=$(c_run xrandr --current 2>/dev/null)
+    mkdir -p "${SAVED%/*}" 2>/dev/null && snapshot > "$SAVED" 2>/dev/null && echo >> "$SAVED"
+}
+# Every connected output for the Control Center's Display page, one line each, tab-separated:
+#   NAME  ON(1|0)  PRIMARY(1|0)  POSITION  MODE  RATE  LABEL  "MODE=RATE,RATE MODE=RATE …" (rate_groups)
+status() {
+    query
+    for o in $(connected); do
+        on=0 pr=0
+        is_on "$o" && on=1
+        is_primary "$o" && pr=1
+        pos=$(position "$o")
+        printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$o" "$on" "$pr" "${pos:-0x0}" "$(cur_mode "$o")" "$(cur_rate "$o")" \
+            "$(pretty "$o")" "$(rate_groups "$o" | awk -F'\t' '{ printf "%s%s=%s", (NR > 1 ? " " : ""), $1, $2 }')"
+    done
+}
+# ---- Machine interface (#211): the Control Center's Display page reads, names, groups and lays out the screens
+# through these instead of a second implementation in Python (the two had drifted: #210). It keeps its dialog.
+case "${1:-}" in
+    --status)   status; exit 0 ;;
+    --layout)   # --layout dup|right|left|only MAIN: the arguments, nothing applied (the caller asks Keep/Revert)
+        case "${2:-}" in dup|right|left|only) ;; *) echo "Usage: simpleos-display --layout dup|right|left|only OUTPUT" >&2; exit 2 ;; esac
+        Q=$(c_run xrandr --current 2>/dev/null)
+        connected | grep -qxF -- "${3:-}" || { echo "simpleos-display: ${3:-} is not connected" >&2; exit 1; }
+        layout_args "$3" "$2"; exit 0 ;;
+    --snapshot) Q=$(c_run xrandr --current 2>/dev/null); snapshot; echo; exit 0 ;;
+    --save)     save || exit 1; exit 0 ;;
+esac
+
+command -v rofi >/dev/null || { sos_log "rofi missing"; sos_rofi_failed; }
 while :; do
     query
     outs=$(connected)

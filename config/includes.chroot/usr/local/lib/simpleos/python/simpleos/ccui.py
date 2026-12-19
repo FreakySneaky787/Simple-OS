@@ -208,11 +208,10 @@ class DisplayPage(Page):
 
             def fill_rates(_c=None, s=s, res=res, rate=rate):
                 rate.remove_all()
-                rates = dict(s["modes"]).get(res.get_active_id() or "", [])
-                labels = c.rate_labels(rates, s["rate"])
-                for r, text in labels:
-                    rate.append(r, text)
-                rate.set_active_id(s["rate"] if s["rate"] in rates else (labels[0][0] if labels else None))
+                rates = dict(s["modes"]).get(res.get_active_id() or "", [])   # one per whole Hz (simpleos-display)
+                for r in rates:
+                    rate.append(r, c.hz(r))
+                rate.set_active_id(s["rate"] if s["rate"] in rates else (rates[0] if rates else None))
             fill_rates()
             res.connect("changed", fill_rates)
 
@@ -222,20 +221,20 @@ class DisplayPage(Page):
                     args += ["--rate", rate.get_active_id()]
                 self.apply(args)
             state = (_("Main · ") if s["primary"] and len(scr) > 1 else "") + (s["mode"] or _("Off"))
-            self.put(label(f"<b>{GLib.markup_escape_text(c.pretty(s['name']))}</b>  "
+            self.put(label(f"<b>{GLib.markup_escape_text(s['label'])}</b>  "
                            f"<span alpha='55%'>{state}</span>", markup=True))
             self.put(card([(_("Resolution"), None, res), (_("Refresh rate"), None, rate),
                            ("", None, button(_("Apply"), apply, "suggested-action"))]))
         if len(scr) > 1:
-            main = next((s["name"] for s in scr if s["primary"]), scr[0]["name"])
+            main = next((s for s in scr if s["primary"]), scr[0])
             lay = Gtk.ComboBoxText()
             for key, text in (("right", _("Extend right")), ("left", _("Extend left")), ("dup", _("Duplicate")),
-                              ("only", _('Only {screen}').format(screen=c.pretty(main)))):
+                              ("only", _('Only {screen}').format(screen=main["label"]))):
                 lay.append(key, text)
             lay.set_active_id("right")
             self.put(card([(_("Multiple displays"), _("Like Windows+P"),
                             lay), ("", None, button(_("Apply"), lambda: self.apply(
-                                c.layout_args(scr, main, lay.get_active_id() or "right")), "suggested-action"))]))
+                                c.layout_args(main["name"], lay.get_active_id() or "right")), "suggested-action"))]))
         # Brightness of the built-in screen (not every keyboard has brightness keys)
         if level is not None:
             bright = Gtk.Scale.new_with_range(Gtk.Orientation.HORIZONTAL, 5, 100, 5)
@@ -286,10 +285,10 @@ class DisplayPage(Page):
         self.show_all_now()
 
     def apply(self, args):
-        # "before" = what the page read (#201: Apply probed every connector with xrandr --query three times –
-        # slow on old Intel graphics); after our own change xrandr --current is enough
-        before = c.snapshot(self.scr)
-        if cmd("xrandr", *args).returncode != 0:
+        # "before" with xrandr --current (#201: Apply probed every connector with xrandr --query three times – slow on
+        # old Intel graphics); so is the state saved after "Keep changes"
+        before = c.snapshot()
+        if not args or cmd("xrandr", *args).returncode != 0:
             self.win.error(_("This display setting is not supported."))
             return
         dialog = Gtk.MessageDialog(transient_for=self.win, modal=True, message_type=Gtk.MessageType.QUESTION,
@@ -310,8 +309,8 @@ class DisplayPage(Page):
         GLib.source_remove(timer) if left[0] > 0 else None
         dialog.destroy()
         if resp == Gtk.ResponseType.OK:
-            c.save_display(c.snapshot(c.screens(c._c("xrandr", "--current").stdout)))
-        else:
+            c.save_display()
+        elif before:
             cmd("xrandr", *before)
         cmd("simpleos-scale", "--refresh", timeout=30)   # the taskbar keeps the display scale (#41)
         self.refresh()

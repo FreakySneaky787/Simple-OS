@@ -23,31 +23,40 @@ check "Control Center: reads the sound outputs itself instead of through simpleo
       "! grep -q '\"list\", \"sinks\"' $CC $CCUI && grep -q 'VOLUME, \"--outputs\"' $CC && grep -q 'VOLUME, \"--switch\"' $CC"
 check "Control Center: switch output" "ccpy python3 -c \"$CCL; assert c.switch_output('alsa_output.pci.hdmi-stereo', 'hdmi-output-0')\" &&
       grep -qx 'pactl move-sink-input 13 alsa_output.pci.hdmi-stereo' $S/pactl"
-check "Control Center: screens read incorrectly" "ccpy XR=dual python3 -c \"$CCL
+# #211: the page reads, names, groups and lays out the screens through simpleos-display (one implementation with Super+P)
+check "Control Center → Display: screens, rates, names or layouts read wrong (through simpleos-display, #211)" "ccpy XR=dual python3 -c \"$CCL
 s = c.screens()
-assert [(x['name'], x['mode'], x['rate'], x['primary'], x['pos']) for x in s] == [('Virtual-1', '1920x1080', '60.00', True, '0x0'), ('HDMI-1', '1280x1024', '60.02', False, '1920x0')], s
-assert c.snapshot(s[:1]) == '$SNAP'.split(), c.snapshot(s[:1])
-assert c.layout_args(s, 'Virtual-1', 'dup') == '--output Virtual-1 --mode 1280x720 --primary --pos 0x0 --output HDMI-1 --mode 1280x720 --same-as Virtual-1'.split()
-assert c.layout_args(s, 'Virtual-1', 'right') == '--output Virtual-1 --primary --output HDMI-1 --auto --right-of Virtual-1'.split()
-assert [c.pretty(n) for n in ('eDP-1', 'HDMI-A-2', 'DP-1', 'Virtual-1')] == ['Built-in display', 'HDMI 2', 'DisplayPort 1', 'Screen 1']
-r = c.rate_labels(['60.00', '59.97', '59.96', '48.00', '60.00'], '60.00')
-assert r == [('60.00', '60 Hz'), ('48.00', '48 Hz')], r
-r = c.rate_labels(['60.00', '59.95', '48.00'], '59.95')
-assert r == [('59.95', '60 Hz'), ('48.00', '48 Hz')], r
-assert c.rate_labels(['143.97', '120.00', '59.95']) == [('143.97', '144 Hz'), ('120.00', '120 Hz'), ('59.95', '60 Hz')]\""
-# #210: the built-in screen got its connector number and a VM's "Virtual-1" stayed raw – but only in German/French
-# (the label was compared after translation, the xrandr prefix "Virtual" was translated)
-for lc210 in de fr; do
-    check "Control Center → Display: screen names wrong in $lc210 (#210)" \
-          "env -i LANGUAGE=$lc210 PATH=/usr/bin:/bin python3 -c \"$PYLOAD; c = load('c', '/usr/local/bin/simpleos-control-center')
-assert c._('Screen') != 'Screen', 'no translation'
-got = [c.pretty(n) for n in ('eDP-1', 'Virtual-1', 'HDMI-A-2')]
-assert got == [c._('Built-in display'), c._('Screen') + ' 1', 'HDMI 2'], got\" 2>/dev/null"
-done
-check "Control Center: a resolution listed on two xrandr lines loses refresh rates" "python3 -c \"$CCL
-q = 'DP-1 connected primary 2560x1440+0+0 (normal) 597mm x 336mm\n   2560x1440     59.95 +\n   2560x1440    143.97*  120.00\n   1920x1080     60.00\n'
-s = c.screens(q)
-assert s[0]['modes'] == [('2560x1440', ['59.95', '143.97', '120.00']), ('1920x1080', ['60.00'])] and s[0]['rate'] == '143.97', s\""
+assert [(x['name'], x['mode'], x['rate'], x['primary'], x['pos'], x['label']) for x in s] == [('Virtual-1', '1920x1080', '60.00', True, '0x0', 'Screen 1'), ('HDMI-1', '1280x1024', '60.02', False, '1920x0', 'HDMI 1')], s
+assert s[1]['modes'] == [('1280x1024', ['60.02', '75.02']), ('1280x720', ['60.00'])], s
+assert c.layout_args('Virtual-1', 'dup') == '--output Virtual-1 --mode 1280x720 --primary --pos 0x0 --output HDMI-1 --mode 1280x720 --same-as Virtual-1'.split()
+assert c.layout_args('Virtual-1', 'right') == '--output Virtual-1 --primary --output HDMI-1 --auto --right-of Virtual-1'.split()
+assert c.layout_args('HDMI-1', 'only') == '--output HDMI-1 --primary --output Virtual-1 --off'.split()
+assert c.layout_args('GONE-1', 'right') == [] and c.screens('') == []
+assert [c.hz(r) for r in ('59.95', '143.97', '60.5')] == ['60 Hz', '144 Hz', '61 Hz']\" &&
+      rm -f $wt/home/.config/simpleos/display && ccpy python3 -c \"$CCL
+assert c.snapshot() == '$SNAP'.split(), c.snapshot()
+assert c.save_display()\" && grep -qx -- '$SNAP' $wt/home/.config/simpleos/display && ! grep -q -- '--query' $S/xrandr"
+rm -f "$wt/home/.config/simpleos/display"
+# one rate per whole Hz – the current one stands for its group (#78); a resolution on two xrandr lines keeps all its
+# rates; a connected screen that is off; the names, translated only as labels (#210: the xrandr prefix was translated
+# and then compared – only in German/French)
+xr211=$(mktemp -d); mkdir "$xr211/home"
+cat > "$xr211/xrandr" <<'MOCK'
+#!/bin/sh
+printf '%s\n' 'Screen 0: minimum 320 x 200, current 4480 x 1440, maximum 16384 x 16384' \
+  'DP-1 connected primary 2560x1440+0+0 (normal) 597mm x 336mm' '   2560x1440     59.95 +' '   2560x1440    143.97*  120.00' \
+  '   1920x1080     60.00    59.95    48.00' \
+  'eDP-1 connected 1920x1080+2560+0 (normal) 344mm x 194mm' '   1920x1080     60.00 +  59.95*   48.00' \
+  'Virtual-1 connected (normal)' '   1024x768      60.00' 'HDMI-1 disconnected (normal)'
+MOCK
+printf '#!/bin/sh\n[ "$1" = -- ] && shift\nprintf "DE:%%s" "$1"\n' > "$xr211/gettext"
+chmod 0755 "$xr211/xrandr" "$xr211/gettext"
+check "simpleos-display --status: rates grouped wrong, a rate of a resolution on two lines lost, or a screen named wrong (#211, #78, #210)" \
+      "[ \"\$(env -i HOME=$xr211/home PATH=$xr211:/usr/bin:/bin /usr/local/bin/simpleos-display --status | tr '\t\n' '|;')\" = 'DP-1|1|1|0x0|2560x1440|143.97|DisplayPort 1|2560x1440=59.95,143.97,120.00 1920x1080=60.00,48.00;eDP-1|1|0|2560x0|1920x1080|59.95|Built-in display|1920x1080=59.95,48.00;Virtual-1|0|0|0x0|||Screen 1|1024x768=60.00;' ] &&
+       [ \"\$(env -i HOME=$xr211/home LANG=de_DE.UTF-8 PATH=$xr211:/usr/bin:/bin /usr/local/bin/simpleos-display --status | cut -f7 | tr '\n' '|')\" = 'DisplayPort 1|DE:Built-in display|DE:Screen 1|' ] &&
+       { env -i HOME=$xr211/home PATH=$xr211:/usr/bin:/bin /usr/local/bin/simpleos-display --layout right GONE-1 2>/dev/null; [ \$? = 1 ]; } &&
+       { env -i HOME=$xr211/home PATH=$xr211:/usr/bin:/bin /usr/local/bin/simpleos-display --layout sideways DP-1 2>/dev/null; [ \$? = 2 ]; }"
+rm -rf "$xr211"
 check "Control Center: Bluetooth read incorrectly" "ccpy python3 -c \"$CCL
 assert c.bt_state() == (True, True)
 d = c.bt_devices()

@@ -84,7 +84,6 @@ UFW_CONF = Path(os.environ.get("SIMPLEOS_UFW_CONF", "/etc/ufw/ufw.conf"))
 PROFILES = [("power-saver", _("Power saver"), _("Longer battery life, a bit slower")),
             ("balanced", _("Balanced"), _("Recommended")),
             ("performance", _("Performance"), _("Fastest – uses more power, fans get louder"))]
-CONFIG = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config") / "simpleos"
 ACCENTS = ["blue", "mauve", "pink", "green", "peach", "teal"]
 SCREEN_OFF = [(0, _("Never")), (5, _("5 minutes")), (10, _("10 minutes")), (15, _("15 minutes")), (30, _("30 minutes")),
               (60, _("1 hour"))]
@@ -143,115 +142,57 @@ def switch_output(sink, port):
     return cmd(VOLUME, "--switch", sink, port).returncode in (0, 2)
 
 
-# ------------------------------------------------------------------ Display (xrandr, like simpleos-display)
-def screens(query=None):
-    """[{name, on, primary, pos, modes: [(mode, [rates])], mode, rate}] – only connected outputs."""
-    if query is None:
-        query = _c("xrandr", "--query").stdout
-    result, cur = [], None
-    for line in query.splitlines():
-        if line and not line[0].isspace():
-            cur = None
-            f = line.split()
-            if len(f) >= 2 and f[1] == "connected":
-                geo = next((x for x in f[2:] if re.match(r"^\d+x\d+\+\d+\+\d+$", x)), "")
-                pos = "x".join(geo.split("+")[1:3]) if geo else ""
-                cur = {"name": f[0], "on": bool(geo), "primary": len(f) > 2 and f[2] == "primary",
-                       "pos": pos or "0x0", "modes": [], "mode": "", "rate": ""}
-                result.append(cur)
-        elif cur is not None and re.match(r"^\s+\d+x\d+", line):
-            f = line.split()
-            rates = []
-            for tok in f[1:]:
-                r = tok.replace("*", "").replace("+", "")
-                if not r:
-                    continue
-                rates.append(r)
-                if "*" in tok:
-                    cur["mode"], cur["rate"] = f[0], r
-            # some drivers list a resolution on several lines (e.g. 59.95 on one, 143.97 120.00 on another): merge
-            known = next((r for m, r in cur["modes"] if m == f[0]), None)
-            if known is None:
-                cur["modes"].append((f[0], rates))
-            else:
-                known.extend(r for r in rates if r not in known)
+# ------------------------------------------------------------------ Display (through simpleos-display, #211)
+# simpleos-display reads xrandr, names the screens, groups the rates and builds the layouts for Super+P and this page
+# – one implementation instead of two that drifted apart (#210). The page keeps its dialog (Apply, Keep/Revert).
+DISPLAY_TOOL = "/usr/local/bin/simpleos-display"
+
+
+def screens(status=None):
+    """[{name, on, primary, pos, mode, rate, label, modes: [(mode, [rates])]}] – the connected outputs from
+    simpleos-display --status; the rates of a resolution are already one per whole Hz."""
+    if status is None:
+        status = cmd(DISPLAY_TOOL, "--status", timeout=30).stdout
+    result = []
+    for line in status.splitlines():
+        f = line.split("\t")
+        if len(f) < 8 or not f[0]:
+            continue
+        modes = []
+        for item in f[7].split():
+            mode, _sep, rates = item.partition("=")
+            modes.append((mode, [r for r in rates.split(",") if r]))
+        result.append({"name": f[0], "on": f[1] == "1", "primary": f[2] == "1", "pos": f[3], "mode": f[4],
+                       "rate": f[5], "label": f[6] or f[0], "modes": modes})
     return result
 
 
-def rate_labels(rates, cur=""):
-    """[(rate, text)] for the rates of one resolution, one per whole Hz: panels offer 60.00 next to 59.95/59.97 – for
-    the user the same "60 Hz" (#78, ThinkPad E16). The current rate stands for its group, otherwise the first one
-    xrandr lists (the preferred one comes first). xrandr's own text, so it is exactly the rate that is set."""
-    pick = {}
-    for r in rates:
-        w = int(float(r) + 0.5)   # half up like simpleos-display (round() would make 60.5 -> 60)
-        if w not in pick or r == cur:
-            pick[w] = r
-    return [(r, f"{w} Hz") for w, r in pick.items()]
-
-
-def pretty(name):
-    num = name.rsplit("-", 1)[-1]
-    num = f" {num}" if num.isdigit() else ""
-    # xrandr names are never translated ("Virtual-1"); only the built-in screen has no number (#210)
-    for prefixes, label, numbered in ((("eDP", "LVDS", "DSI"), _("Built-in display"), False),
-                                      (("HDMI",), "HDMI", True), (("DP", "DisplayPort"), "DisplayPort", True),
-                                      (("DVI",), "DVI", True), (("VGA",), "VGA", True),
-                                      (("Virtual", "qxl", "default", "XWAYLAND"), _("Screen"), True)):
-        if name.startswith(prefixes):
-            return label + num if numbered else label
-    return name
-
-
-def snapshot(scr):
-    """xrandr arguments for the current state – the same format as simpleos-display."""
-    args = []
-    for s in scr:
-        if s["on"]:
-            args += ["--output", s["name"], "--mode", s["mode"], "--rate", s["rate"], "--pos", s["pos"]]
-            if s["primary"]:
-                args.append("--primary")
-        else:
-            args += ["--output", s["name"], "--off"]
-    return args
-
-
-def layout_args(scr, main, kind):
-    """Several screens: dup | right | left | only (main only)."""
-    by = {s["name"]: s for s in scr}
-    args = ["--output", main, "--primary"] if by[main]["on"] else ["--output", main, "--auto", "--primary", "--pos", "0x0"]
-    others = [s["name"] for s in scr if s["name"] != main]
-    if kind == "dup":
-        common = set(m for m, _ in by[main]["modes"])
-        for o in others:
-            common &= set(m for m, _ in by[o]["modes"])
-        best = max(common, key=lambda m: int(m.split("x")[0]) * int(re.sub(r"\D.*", "", m.split("x")[1])),
-                   default="")
-        if best:
-            args = ["--output", main, "--mode", best, "--primary", "--pos", "0x0"]
-            for o in others:
-                args += ["--output", o, "--mode", best, "--same-as", main]
-        else:
-            for o in others:
-                args += ["--output", o, "--auto", "--same-as", main]
-        return args
-    prev = main
-    for o in others:
-        if kind == "only":
-            args += ["--output", o, "--off"]
-        else:
-            args += ["--output", o, "--auto", "--right-of" if kind == "right" else "--left-of", prev]
-            prev = o
-    return args
-
-
-def save_display(args):
+def hz(rate):
+    """"60 Hz" for "59.95" – half up like simpleos-display (round() would make 60.5 -> 60)"""
     try:
-        CONFIG.mkdir(parents=True, exist_ok=True)
-        (CONFIG / "display").write_text(" ".join(args) + "\n")
-        return True
-    except OSError:
-        return False
+        return f"{int(float(rate) + 0.5)} Hz"
+    except ValueError:
+        return rate
+
+
+def display_args(*args):
+    """the xrandr arguments simpleos-display prints for --layout KIND MAIN / --snapshot ([] when it failed)"""
+    r = cmd(DISPLAY_TOOL, *args, timeout=30)
+    return r.stdout.split() if r.returncode == 0 else []
+
+
+def layout_args(main, kind):
+    """Several screens: dup | right | left | only (main only)."""
+    return display_args("--layout", kind, main)
+
+
+def snapshot():
+    """xrandr arguments for the current state (xrandr --current: no probing)"""
+    return display_args("--snapshot")
+
+
+def save_display():
+    return cmd(DISPLAY_TOOL, "--save", timeout=30).returncode == 0
 
 
 SCALES = [("100", "100 %"), ("125", "125 %"), ("150", "150 %"), ("200", "200 %")]
