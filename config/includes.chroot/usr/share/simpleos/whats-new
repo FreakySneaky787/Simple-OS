@@ -9,6 +9,19 @@
   the search stops early in a big home folder it says so instead of "Nothing found".
 - **No NVIDIA driver while Secure Boot is on.** Hardware & Drivers no longer installs a driver your computer would
   refuse to load – it tells you to turn Secure Boot off first.
+- **Updates are no longer cut off by Shut down.** While Simple OS installs updates, drivers or software, or works on
+  a restore point, Shut down, Restart, Sleep and closing the lid wait – the power menu tells you what is going on.
+- **The Setup Wizard keeps Firefox unless you ask.** Opening the wizard again no longer removes Firefox just because
+  another browser is your default – it only does so when you pick a new browser, and asks first. "Next" after a
+  wrong Wi-Fi password now goes on instead of trying the same password again.
+- **Installs keep going when the window closes.** If the Setup Wizard or the Software Center ends during an
+  install, the install still finishes.
+- **Choosing a Wi-Fi band can't leave you offline.** If your network doesn't connect with "5 GHz only" or "2.4 GHz
+  only", Control Center → Wi-Fi puts the previous setting back.
+- **SOS Bridge is more careful.** Windows programs in a folder with ":" in its name start, a damaged SOS Bridge
+  setup with programs in it is never deleted, and its log no longer grows without end.
+- **Small things:** the Sound menu shows outputs without ports by name, a new display scale keeps Do Not Disturb on,
+  and "Install now" no longer says "up to date" when it could not reach every update source.
 ## Changed in 1.2.4
 - **Tidier inside, part 2.** The second half of the cleanup before Simple OS 2.0 on Debian 13 – your desktop works
   as before.

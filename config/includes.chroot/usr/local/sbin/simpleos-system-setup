@@ -539,6 +539,23 @@ fi
 
 [ "$(id -u)" -eq 0 ] || [ "${SIMPLEOS_SETUP_DRYRUN:-}" = 1 ] || { echo "simpleos-system-setup: must run as root (pkexec)" >&2; exit 1; }
 
+# #249: what installs or removes packages (updates, drivers, the wizard's choices, language packs) runs under a block
+# inhibitor, like the installer: Shut down, Restart, Sleep and the laptop lid wait instead of cutting dpkg,
+# update-initramfs or DKMS off half-way (services get 5 s to stop). The power menu sees it and asks
+# (simpleos-powermenu, simpleos_busy). Only with systemd running (not in the build chroot) and never for the test modes
+# (DRYRUN, ARGCHECK); once – SIMPLEOS_INHIBITED reaches the child, pkexec clears it for a new call. Tests:
+# SIMPLEOS_TEST_INHIBIT names the program and replaces both conditions (pkexec clears the environment).
+case " $* " in
+    *" --refresh "*|*" --repos "*|*" --firewall "*) ;;   # quick, nothing installed
+    *)  inhibit=${SIMPLEOS_TEST_INHIBIT:-systemd-inhibit}
+        if [ -z "${SIMPLEOS_INHIBITED:-}" ] && { [ -n "${SIMPLEOS_TEST_INHIBIT:-}" ] || { [ -d /run/systemd/system ] &&
+                [ -z "${SIMPLEOS_SETUP_DRYRUN:-}${SIMPLEOS_SETUP_ARGCHECK:-}" ]; }; } &&
+           command -v "$inhibit" >/dev/null 2>&1; then
+            SIMPLEOS_INHIBITED=1 exec "$inhibit" --what=shutdown:sleep:handle-lid-switch --who="Simple OS" \
+                --why="$(_t 'Installing software')" --mode=block "$0" "$@"
+        fi ;;
+esac
+
 browser= purge_firefox=0 office=none gaming=0 bridge=0 devtools=0 repos_only=0 upgrade=0 refresh=0 language=0 drivers=0 firewall=
 locale= formats=
 while [ $# -gt 0 ]; do
@@ -730,6 +747,9 @@ if [ "$upgrade" -eq 1 ]; then
     fw=0
     fw_pending && fw=1
     if [ "$apt_pending$fp_pending$fw" = 000 ] && [ "$failed" -eq 0 ]; then
+        # nothing pending in lists that are not all fresh (a source not reached, #227): "up to date" would be a guess
+        # (#265) – simpleos-update says the check was not complete
+        [ "$APT_FRESH" = 1 ] || echo "STALE: 1"
         echo "UPTODATE: 1"
         report_held
         echo "DONE: $(_t 'Already up to date')"
@@ -833,7 +853,8 @@ if [ "$purge_firefox" -eq 1 ] && installed firefox-esr; then
     if [ -n "$ok" ]; then
         step "$(_t 'Removing Firefox ESR')"
         if aptget purge firefox-esr; then
-            aptget autoremove --purge
+            # #250: plain autoremove – "--purge" also deleted the settings of every other package apt called unused
+            aptget autoremove
             # Not touched: /etc/xdg/mimeapps.list and /usr/share/applications/defaults.list belong to the package simpleos
             # (every update would put firefox-esr back, a changed conffile never gets a newer edition's defaults).
             # The account's own default is in ~/.config/mimeapps.list (simpleos-browser-select); new accounts follow

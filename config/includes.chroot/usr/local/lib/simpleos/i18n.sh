@@ -17,7 +17,7 @@ sos_locale_var() {
 }
 SOS_LANG=${LANG:-}
 case "$SOS_LANG" in
-    ""|C|C.*|POSIX) SOS_LANG=$(sos_locale_var LANG) ;;
+    ""|C|C.*|POSIX) SOS_LANG=$(sos_locale_var LANG) || SOS_LANG= ;;   # || : a script with set -e must not end here (#265)
 esac
 # Root helpers (no LANG): our Python filters (progress-filter) find the language through LANGUAGE; C programs ignore it
 # without a LANG, so apt's and dpkg's output – which the helpers read – stays English

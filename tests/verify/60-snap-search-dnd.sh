@@ -497,6 +497,11 @@ check "Sign-in: the Openbox menu is translated again although nothing changed, o
        sleep 0.05 && touch $mlh/.config/openbox/menu.xml && [ \"\$(ml83 fr)\" != \"\$b\" ]"
 # Xsession sources it under set -e: a stamp that cannot be written (here a folder in its place – root writes anywhere
 # else) must not end the sign-in (#235)
+# #265: a new Simple OS version translates again (the .mo of the update can be older than the menu copy)
+printf 'VERSION_ID="9.9.8"\n' > "$mlh/osr"
+check "Sign-in: the Openbox menu is not translated again after an update (only the version changed, #265)" \
+      "a=\$(ml83 fr) && sleep 0.05 && [ \"\$(env -i HOME=$mlh LANGUAGE=fr PATH=/usr/bin:/bin SIMPLEOS_OS_RELEASE=$mlh/osr sh -c '. $ML83'; stat -c %Y.%y $mlh/.config/openbox/menu-simpleos.xml)\" != \"\$a\" ] &&
+       grep -q '|\"9.9.8\"\$' $mlh/.config/openbox/.menu-simpleos.lang"
 rm -f "$mlh/.config/openbox/.menu-simpleos.lang"; mkdir "$mlh/.config/openbox/.menu-simpleos.lang"
 check "Sign-in: a failed write of the menu stamp ends Xsession (set -e, #235)" \
       "[ \"\$(env -i HOME=$mlh LANGUAGE=de PATH=/usr/bin:/bin sh -ec '. $ML83; echo survived' 2>/dev/null)\" = survived ]"

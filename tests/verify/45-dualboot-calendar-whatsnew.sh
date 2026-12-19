@@ -236,7 +236,9 @@ assert 'space' in s.explain(1, 'error: min-free-space-size 500MB would be exceed
 assert s.remaining(1, 0) == '' and 'min left' in s.remaining(10, __import__('time').monotonic() - 120)
 assert len({a[0] for a in s.CATALOG}) == len(s.CATALOG)\""
 # The helper must know every system action (otherwise it rejects it)
-for a in $(python3 -c "$PYLOAD; s = load('s', '$SC'); print(' '.join(a[6].split('|')[0].split()[0] for a in s.CATALOG if a[5] == 'system'))"); do
+sc_actions=$(python3 -c "$PYLOAD; s = load('s', '$SC'); print(' '.join(a[6].split('|')[0].split()[0] for a in s.CATALOG if a[5] == 'system'))")
+check "Software Center: its system actions could not be read (#251: the loop below would check nothing)" "[ -n \"\$sc_actions\" ]"
+for a in $sc_actions; do
     check "Software Center: the helper does not know $a" "grep -q -- '        $a)' /usr/local/sbin/simpleos-system-setup"
 done
 rm -f "$wt/mock/flatpak" "$wt/mock/dpkg-query"
@@ -250,7 +252,9 @@ if command -v broadwayd >/dev/null && command -v dbus-run-session >/dev/null; th
     # /proc/net/unix – at most 5 s (before: a fixed second per program)
     bw_start() {
         mkdir -p "$wt/bw"; chmod 0700 "$wt/bw"
-        env XDG_RUNTIME_DIR="$wt/bw" HOME="$wt/home" broadwayd :17 >/dev/null 2>&1 &
+        # its web server only on 127.0.0.1 (#252: GTK's default is every interface – a Control Center running as
+        # root in the chroot, reachable without a password from the build host's network)
+        env XDG_RUNTIME_DIR="$wt/bw" HOME="$wt/home" broadwayd --address 127.0.0.1 :17 >/dev/null 2>&1 &
         bwpid=$!
         for _ in $(seq 50); do grep -qF "@$wt/bw/broadway18.socket" /proc/net/unix && break; sleep 0.1; done
     }

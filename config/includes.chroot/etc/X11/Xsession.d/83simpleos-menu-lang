@@ -2,9 +2,12 @@
 # English menu.xml (/usr/local/lib/simpleos/menu-lang), after 81simpleos-office-menu and before Openbox reads the
 # menu. Sourced by Xsession: never exits, never fails.
 # Only when something changed (#209: a Python start at every sign-in, even in English): menu-simpleos.xml older than
-# menu.xml or a translation (simpleos.mo), or another session language than last time (the stamp next to it).
+# menu.xml or a translation (simpleos.mo), or another session language or Simple OS version than last time (the stamp
+# next to it). The version: dpkg gives the .mo its build time, older than a menu copy made after the build – an update
+# that only changed a menu text was missed (#265). The stamp only after a run that worked (a killed one: again next time).
 _sos_m=${XDG_CONFIG_HOME:-$HOME/.config}/openbox
-_sos_key="${LANGUAGE:-}|${LC_ALL:-}|${LC_MESSAGES:-}|${LANG:-}"
+_sos_ver=$(sed -n 's/^VERSION_ID=//p' "${SIMPLEOS_OS_RELEASE:-/usr/lib/os-release}" 2>/dev/null) || _sos_ver=
+_sos_key="${LANGUAGE:-}|${LC_ALL:-}|${LC_MESSAGES:-}|${LANG:-}|$_sos_ver"
 _sos_go=0
 if [ ! -f "$_sos_m/menu-simpleos.xml" ] || [ ! "$_sos_m/menu-simpleos.xml" -nt "$_sos_m/menu.xml" ] ||
    [ "$(cat "$_sos_m/.menu-simpleos.lang" 2>/dev/null)" != "$_sos_key" ]; then
@@ -15,9 +18,12 @@ else
     done
 fi
 if [ "$_sos_go" = 1 ] && [ -x /usr/local/lib/simpleos/menu-lang ]; then
-    timeout 10 /usr/local/lib/simpleos/menu-lang >/dev/null 2>&1 || true
-    # "|| true": Xsession runs with set -e – a failed write (disk full, folder not writable) must not end the sign-in
-    # (#235)
-    { [ -f "$_sos_m/menu-simpleos.xml" ] && printf '%s\n' "$_sos_key" > "$_sos_m/.menu-simpleos.lang"; } 2>/dev/null || true
+    # "|| true" / "if": Xsession runs with set -e – a failed run or write (disk full, folder not writable) must not end
+    # the sign-in (#235)
+    if timeout 10 /usr/local/lib/simpleos/menu-lang >/dev/null 2>&1; then
+        { [ -f "$_sos_m/menu-simpleos.xml" ] && printf '%s\n' "$_sos_key" > "$_sos_m/.menu-simpleos.lang"; } 2>/dev/null || true
+    else
+        rm -f "$_sos_m/.menu-simpleos.lang" 2>/dev/null || true
+    fi
 fi
-unset _sos_m _sos_key _sos_go _sos_mo
+unset _sos_m _sos_key _sos_go _sos_mo _sos_ver

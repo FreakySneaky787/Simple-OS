@@ -10,6 +10,23 @@
   de « Rien trouvé ».
 - **Pas de pilote NVIDIA tant que Secure Boot est activé.** Matériel et pilotes n’installe plus un pilote que votre
   ordinateur refuserait de charger – il vous indique d’abord de désactiver Secure Boot.
+- **L’arrêt n’interrompt plus les mises à jour.** Pendant que Simple OS installe des mises à jour, des pilotes ou des
+  logiciels, ou travaille sur un point de restauration, l’arrêt, le redémarrage, la veille et la fermeture du capot
+  attendent – le menu d’alimentation vous dit ce qui se passe.
+- **L’assistant de configuration garde Firefox sauf si vous le demandez.** Rouvrir l’assistant ne supprime plus
+  Firefox simplement parce qu’un autre navigateur est celui par défaut – seulement si vous choisissez un nouveau
+  navigateur, et il demande d’abord. « Suivant » après un mauvais mot de passe Wi-Fi continue au lieu de réessayer
+  le même mot de passe.
+- **Les installations continuent quand la fenêtre se ferme.** Si l’assistant ou le Centre de logiciels se ferme pendant une
+  installation, celle-ci se termine quand même.
+- **Choisir une bande Wi-Fi ne vous laisse plus hors ligne.** Si votre réseau ne se connecte pas en « 5 GHz
+  uniquement » ou « 2,4 GHz uniquement », le Centre de contrôle → Wi-Fi rétablit le réglage précédent.
+- **SOS Bridge est plus prudent.** Les programmes Windows dans un dossier avec « : » dans son nom démarrent, une
+  installation SOS Bridge endommagée qui contient des programmes n’est jamais supprimée, et son journal ne grossit
+  plus sans fin.
+- **Petites choses :** le menu Son affiche par leur nom les sorties sans ports, une nouvelle taille d’affichage garde
+  « Ne pas déranger » actif, et « Installer maintenant » n’annonce plus « à jour » quand une source de mises à jour
+  n’a pas pu être jointe.
 ## Modifié dans 1.2.4
 - **Plus simple à l’intérieur, deuxième partie.** La seconde moitié du nettoyage avant Simple OS 2.0 sous Debian 13 –
   votre bureau fonctionne comme avant.

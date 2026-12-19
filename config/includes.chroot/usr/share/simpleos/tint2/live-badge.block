@@ -1,0 +1,12 @@
+#---- Live-Badge (live session only; simpleos-taskbar-select --apply sets/removes it)
+button = new
+button_text = Install Simple OS
+button_font = Inter Bold 10
+button_font_color = #1e1e2e 100
+button_padding = 14 4
+button_background_id = 8
+button_centered = 1
+button_max_icon_size = 0
+button_tooltip = Install Simple OS on this computer
+button_lclick_command = /usr/local/bin/simpleos-install
+#---- Live-Badge End

@@ -30,6 +30,75 @@ The second part of the cleanup before Simple OS 2.0, and fixes for what the code
   to load it, and since the driver turns off the open-source one, the screen could stay at a basic picture after the
   restart. Now the card says the NVIDIA driver needs Secure Boot turned off and explains how; the driver is no longer
   part of the recommended ones until then.
+- **Shut down no longer cuts off updates** (issue #249). While Simple OS installed updates or drivers, set up what you
+  chose in the Setup Wizard, or created or restored a restore point, nothing stopped Shut down, Restart, Sleep or the
+  laptop lid – the update was ended after 5 seconds, which can leave half-installed packages or a system half old and
+  half restored. Now these steps hold Shut down, Restart, Sleep and the lid until they are done. The power menu says
+  "Simple OS is installing updates or software" and lets you wait or go ahead anyway; the power button on the lock
+  screen does nothing meanwhile (holding it for 4 seconds still switches off).
+- **The Setup Wizard keeps Firefox unless you pick a new browser** (issue #250). Someone whose default browser was
+  already Chromium or Mullvad, and who opened the wizard again to change the accent color, lost Firefox – and
+  everything apt considered unused, with its settings – by clicking through to Finish. Now Firefox is removed only
+  when you choose another browser in this run, the wizard asks once before it does, and the cleanup after it keeps
+  the settings of other programs.
+- **Installs from the Setup Wizard and the Software Center finish even if the window ends** (issue #250). Their
+  output came through a pipe: if the window ended mid-install (signing out, a crash), the installer stopped at its
+  next line and could leave a program half installed. Now it writes to a file and finishes on its own.
+- **"Next" after a wrong Wi-Fi password goes on** (issue #250). With a password typed, "Next" connects first – also
+  with the password that had just failed, again and again, although the page says "Not now? Just click Next".
+- **Gaming Support from the Software Center asks first** (issue #250), naming the Steam license agreement, like the
+  Setup Wizard does.
+- **The Browser Selector writes the default browser into the right place** (issue #250). If your own `defaults.list`
+  had a second section, the new browser landed in it and was ignored.
+- **Choosing a Wi-Fi band can't leave you offline** (issue #243). In Control Center → Wi-Fi, picking "5 GHz only" at a
+  router without 5 GHz (or out of its range) changed the saved network for good: the computer went offline, and the
+  band chooser – only shown while connected – was gone. Now the previous setting comes back when the network
+  doesn't connect with the new band. A network called "id", "uuid" or "path" no longer confuses the setting either.
+- **SOS Bridge is more careful** (issue #244):
+  - A Windows program in a folder with ":" in its name (`Game: Deluxe`) did not see its own files and did not start.
+  - If SOS Bridge's Windows setup lost its settings file while programs were installed in it, the next double-click
+    on an `.exe` deleted it with every program and its saved games. Now it is only replaced when nothing is in it.
+  - Its log kept every line Wine printed; it now keeps the newest part once it passes 2 MB.
+  - A start menu shortcut whose name has a line break no longer becomes a menu entry, and the install window can no
+    longer get stuck greyed out after an unexpected error.
+  - "Did the program open?" no longer counts an editor or a second SOS Bridge window that happens to name an `.exe`.
+- **Two-line messages are translated** in the power menu: "Wait until the installer is finished" now shows in
+  German and French too.
+- **A Debian update no longer undoes Simple OS's changes to other programs** (issue #224, part 1): when an app's
+  launcher, an autostart entry or the Papirus icons are updated, the settings Simple OS derives from them (hidden
+  launchers, the battery guard, menu icons) are made again right away instead of at the next Simple OS update.
+- **Smaller fixes from the second review of 1.2.3** (issue #265):
+  - The Sound menu showed an output without ports ("Dummy Output" in a virtual machine) as a row called "1".
+  - Changing the display scale switched Do Not Disturb off without a word.
+  - "Add device…" in the Bluetooth menu asks for details only of new devices with a name again (slow in a room with
+    many Bluetooth devices).
+  - The clipboard history's header line is translated.
+  - "Install now" in Software Updates said "up to date" when a package source could not be reached; it now says the
+    check was not complete.
+  - The menu's translation is made again after every Simple OS update (an update that only changed a menu text could
+    be missed), and not marked as done when it failed.
+  - Shared code: program output that is not UTF-8 no longer stops a tool; "Couldn't resolve host name" counts as "no
+    internet"; `i18n.sh` no longer ends a script with `set -e` when no language is set.
+
+### For testers and developers
+
+- The verify hook's checks that could never fail now can (issue #251): a "chmod" right before "is it executable?",
+  a restart-marker check whose first half was thrown away by a `;`, loops over a list that might be empty, and
+  "is this rejected?" checks that ran the real helper. Python syntax is checked without leaving `__pycache__` behind.
+- Cleanup (issue #262): `simpleos-taskbar-select` reads the Do Not Disturb, Sound and live badge blocks from
+  `/usr/share/simpleos/tint2/` instead of printing a second copy line by line, and its `apply()` is split into
+  colors, sizes, items, settings and rewrite (the result is byte for byte the same – compared in 72 combinations of
+  old and new tint2rc files, settings, languages and live mode). Software Updates says so when it cannot make a temp
+  file instead of losing apt's error lines.
+- New verify part `88-security.sh` (issue #252): the update package must not carry the live session's passwordless
+  sudo, autologin or polkit rule, nor re-run hooks 01/16; every Simple OS polkit action needs the admin password for
+  all three defaults; `/etc/polkit-1/rules.d` holds only known files, is polkitd's with 0700, and each rule's
+  brackets and quotes are balanced; no APT source or option allows unsigned packages, and Simple OS's key has the
+  published fingerprint; what runs as root is root's and not group/world-writable; sudoers files are 0440 and parse.
+  The GUI self-tests' Broadway server listens on 127.0.0.1 only.
+- `build_iso.sh` only accepts an ISO whose build log ends the verify hook with "Simple OS verify: OK";
+  `tools/release.sh` stops when it cannot read the latest release instead of skipping two checks;
+  `tools/calamares-l10n.sh` uses Debian's image by its full name and mounts the project read-only (#265).
 
 ## 1.2.3 – 19 December 2026
 

@@ -14,6 +14,7 @@ file is fed all the same (feed.shown says which)."""
 import os
 import subprocess
 import tempfile
+import time
 
 PROGRESS = "/usr/local/bin/simpleos-progress"
 
@@ -68,3 +69,37 @@ def run(cmd, title, done, hint=None, app=None, icon=None, stderr=None, **kw):
         rc = subprocess.call(cmd, stdout=feed.file, stderr=stderr)
         feed.exit(rc)
     return rc
+
+
+def follow(cmd, on_line, env=None, prefix="simpleos-helper.", poll=0.15):
+    """Run cmd with its output (stdout + stderr) going to a file, call on_line(line) for each line as it comes, and
+    return its exit code (127 if it cannot start). #250: a pipe tied the root helper to the window – if the reader
+    ended (sign-out, a crash), the helper died of SIGPIPE at its next line, half-way through an install. A file never
+    breaks, and the command runs in its own session, so it finishes even if the window does not."""
+    fd, path = tempfile.mkstemp(prefix=prefix)
+    try:
+        with os.fdopen(fd, "w") as out:
+            try:
+                proc = subprocess.Popen(cmd, stdout=out, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL, env=env,
+                                        start_new_session=True)
+            except OSError as err:
+                on_line(str(err))
+                return 127
+        rest = ""
+        with open(path, encoding="utf-8", errors="replace") as feed:
+            while True:
+                ended = proc.poll() is not None    # before reading: what it wrote before ending is read below
+                chunk = feed.read()
+                if chunk:
+                    *lines, rest = (rest + chunk).split("\n")
+                    for line in lines:
+                        on_line(line)
+                elif ended:
+                    break
+                else:
+                    time.sleep(poll)
+        if rest:
+            on_line(rest)
+        return proc.returncode
+    finally:
+        os.unlink(path)

@@ -32,6 +32,7 @@ from simpleos.paths import config_dir, wizard_done  # noqa: E402  $XDG_CONFIG_HO
 from simpleos.desktop import app_dirs  # noqa: E402  .desktop files: folders (Flatpak included) and keys
 from simpleos.live import is_live  # noqa: E402  same rule as simpleos-live --check, no process
 from simpleos import failure  # noqa: E402  why an installation failed: one keyword list (#204)
+from simpleos.progress import follow  # noqa: E402  the root helper's output through a file, not a pipe (#250)
 
 CONFIG_DIR = config_dir()
 FLAG = wizard_done()
@@ -253,6 +254,9 @@ class Wizard(Gtk.Window):
 
         theme = current_theme()
         self.browser = current_browser()
+        # #250: Firefox is removed only when the browser is changed in this run – someone who opens the wizard again
+        # (accent colour, Extras) with Chromium already the default must not lose Firefox by clicking through
+        self.initial_browser = self.browser
         self.mode = theme["mode"] if theme["mode"] in ("dark", "light") else "dark"
         self.accent = theme["accent"] if theme["accent"] in dict(ACCENTS) else "blue"
         self.office = current_office()
@@ -439,6 +443,7 @@ class Wizard(Gtk.Window):
         self.net_message = ""
         self.net_other = False  # "Use a different network" was clicked
         self.net_then_next = False  # Next was clicked with a typed password: connect first, then continue
+        self.net_attempt = self.net_failed = None   # (network, password) tried last / that failed (#250)
         return box
 
     # --- Internet page: background threads for nmcli, GUI updates via GLib.idle_add
@@ -521,6 +526,7 @@ class Wizard(Gtk.Window):
             self.net_password.grab_focus()
             return
         work = lambda: connect_wifi(dev, ssid, password, secured)  # noqa: E731
+        self.net_attempt = (ssid, password)
         self.net_status.set_text(_('Connecting to {ssid} ...').format(ssid=ssid))
         self.net_busy = True
         self.net_connect_btn.set_sensitive(False)
@@ -546,6 +552,7 @@ class Wizard(Gtk.Window):
                 return False
             self.refresh_network(rescan="no")
         else:
+            self.net_failed = self.net_attempt   # Next with this same password goes on (#250)
             self.net_status.set_text(message)
             self.net_connect_btn.set_sensitive(True)
             self.net_action_btn.set_sensitive(True)
@@ -796,11 +803,16 @@ class Wizard(Gtk.Window):
                              daemon=True).start()
 
     def on_next(self, _btn):
+        row = self.net_list.get_selected_row() if self.page == NETWORK_PAGE else None
+        typed = (row.network[0], self.net_password.get_text()) if row else None
         if (self.page == NETWORK_PAGE and self.net_password.get_visible() and self.net_password.get_text()
-                and not self.net_busy):
-            # typed the password but clicked Next instead of Connect: connect first, then continue
+                and not self.net_busy and typed != self.net_failed):
+            # typed the password but clicked Next instead of Connect: connect first, then continue. Not again with a
+            # password that just failed (#250): the page says "Not now? Just click Next" – then Next goes on.
             self.net_then_next = True
             self.on_network_connect(None)
+            if not self.net_busy:          # nothing started (no network selected, Wi-Fi off …): no later jump
+                self.net_then_next = False
             return
         if self.page < len(STEPS) - 1:
             self.go_to(self.page + (2 if self.skip_network and self.page + 1 == NETWORK_PAGE else 1))
@@ -819,7 +831,7 @@ class Wizard(Gtk.Window):
             self.update_firefox_note()
 
     def removes_firefox(self):
-        return self.browser != FIREFOX_ID and is_installed(FIREFOX_ID)
+        return self.browser != FIREFOX_ID and self.browser != self.initial_browser and is_installed(FIREFOX_ID)
 
     def update_firefox_note(self):
         self.firefox_note.set_text(_("Firefox ESR will be removed completely to free up space.")
@@ -867,8 +879,22 @@ class Wizard(Gtk.Window):
                 args.append(arg)
         return args
 
+    def confirm_firefox_removal(self):
+        """Ask once before Firefox is removed (#250) – the dim line on the Browser page was the only hint. No keeps it."""
+        if DRYRUN:
+            return True
+        d = Gtk.MessageDialog(transient_for=self, modal=True, message_type=Gtk.MessageType.QUESTION,
+                              buttons=Gtk.ButtonsType.YES_NO, text=_("Remove Firefox ESR?"))
+        d.format_secondary_text(_("Your new browser is ready, so Firefox ESR can be removed to free up space. "
+                                  "Your bookmarks in Firefox are kept in your home folder."))
+        ok = d.run() == Gtk.ResponseType.YES
+        d.destroy()
+        return ok
+
     def finish(self):
         run(["simpleos-theme", "--mode", self.mode, "--accent", self.accent])
+        if self.removes_firefox() and not self.confirm_firefox_removal():
+            self.initial_browser = self.browser    # keep Firefox: system_changes() leaves --purge-firefox out
         args = self.system_changes()
         if not args:
             self.apply_user_settings()
@@ -893,16 +919,9 @@ class Wizard(Gtk.Window):
             print("DRYRUN:", " ".join(cmd), flush=True)
             GLib.idle_add(self.helper_done, 0)
             return
-        try:
-            proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
-                                    stdin=subprocess.DEVNULL, text=True, bufsize=1)
-        except OSError as err:
-            GLib.idle_add(self.append_log, str(err))
-            GLib.idle_add(self.helper_done, 127)
-            return
-        for line in proc.stdout:
-            GLib.idle_add(self.append_log, line.rstrip("\n"))
-        GLib.idle_add(self.helper_done, proc.wait())
+        # through a file, not a pipe (#250): the helper finishes its install even if this window ends
+        rc = follow(cmd, lambda line: GLib.idle_add(self.append_log, line))
+        GLib.idle_add(self.helper_done, rc)
 
     def append_log(self, line):
         self.helper_log.append(line)

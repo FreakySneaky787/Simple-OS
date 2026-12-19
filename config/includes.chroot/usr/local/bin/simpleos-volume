@@ -178,7 +178,10 @@ main_rows() {
     vrow "$(sos_fa "$I_SLIDERS")  $(_t 'Set volume…')" "level"
     if muted; then vrow "$(sos_fa "$I_UP")  $(_t 'Unmute')" "mute"; else vrow "$(sos_fa "$I_OFF")  $(_t 'Mute')" "mute"; fi
     if [ -n "$out_list" ]; then
-        while IFS="$TAB" read -r sink port label active; do
+        # read with a separator that is no white space: two tabs in a row (an output without ports, "Dummy Output"
+        # in a VM) were one for IFS=<tab> – the row was called "1" (#265)
+        us=$(printf '\037')
+        while IFS="$us" read -r sink port label active; do
             [ -n "$sink" ] || continue
             if [ "$active" = 1 ]; then
                 vrow "$(sos_fa "$I_CHECK")  $(sos_esc "$label")  $(sos_dim "$(_t 'Active')")" "noop"
@@ -186,7 +189,7 @@ main_rows() {
                 vrow "$(sos_fa "$I_PHONES")  $(sos_esc "$label")" "output$TAB$sink$TAB$port"
             fi
         done <<EOF
-$out_list
+$(printf '%s\n' "$out_list" | tr '\t' '\037')
 EOF
     else
         vrow "$(sos_fa "$I_OFF")  $(_t 'No sound output found')" "noop"

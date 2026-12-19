@@ -3,7 +3,7 @@ new_sandbox; helper_mocks   # this part's own $wt and dummies (01-sandbox.sh, #2
 #      protection against reused PIDs; the GUI self-test (one click, the list follows) runs below with Broadway
 TM=/usr/local/bin/simpleos-taskmanager
 TMH=/usr/local/sbin/simpleos-taskmanager-helper
-check "simpleos-taskmanager: Python syntax error" "python3 -m py_compile $TM"
+check "simpleos-taskmanager: Python syntax error" "$PYSYNTAX $TM"
 check "simpleos-taskmanager: start time in a 32-bit column (overflow after ~248 days of uptime)" "grep -q 'GObject.TYPE_INT64, int)' $TM"
 cat > "$wt/tmtest.py" <<'TMTEST'
 import importlib.machinery, importlib.util, signal, subprocess, sys, time
@@ -66,7 +66,7 @@ check "Task Manager: lxtask still wired up or launcher missing" \
 
 # ---- Drivers & Hardware (simpleos-drivers): detection as a pure function with typical devices
 DRV=/usr/local/bin/simpleos-drivers
-check "simpleos-drivers: Python syntax error" "python3 -m py_compile $DRV"
+check "simpleos-drivers: Python syntax error" "$PYSYNTAX $DRV"
 cat > "$wt/drvtest.py" <<'DRVTEST'
 import importlib.machinery, importlib.util, re, sys
 ld = importlib.machinery.SourceFileLoader("d", sys.argv[1])
@@ -422,12 +422,17 @@ pkev() { printf '\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0'; printf "\\$(printf %03o "$1"
 pkrun() {   # mode events
     : > "$pk/out"
     $ENV -i PKMODE="$1" PKOUT="$pk/out" SIMPLEOS_LOGINCTL="$pk/loginctl" SIMPLEOS_SYSTEMCTL="$pk/systemctl" \
-        SIMPLEOS_POWER_KEY_PAUSE=0 timeout 10 sh $PK "$pk/$2" > "$pk/log" 2>&1
+        SIMPLEOS_POWER_KEY_PAUSE=0 SIMPLEOS_BUSY="${PKBUSY:-0}" timeout 10 sh $PK "$pk/$2" > "$pk/log" 2>&1
     echo $? > "$pk/rc"
 }
 pkrun locked press
 check "Power button on the lock screen: not sleep (#97), or the wake-up press slept again" \
       "[ \"\$(cat $pk/out)\" = 'systemctl suspend' ] && [ \$(cat $pk/rc) -eq 0 ]"
+PKBUSY=1 pkrun locked press
+check "Power button on the lock screen while Simple OS installs updates: sleeps anyway (#249: root ignores the inhibitor)" \
+      "[ ! -s $pk/out ] && grep -q 'installing or restoring' $pk/log"
+PKBUSY=1 pkrun nobody press
+check "Power button at the login screen while Simple OS installs updates: shuts down anyway (#249)" "[ ! -s $pk/out ]"
 pkrun nobody press
 check "Power button at the login screen with nobody signed in (a signed-out session closing): not shut down" \
       "grep -qx 'systemctl poweroff' $pk/out && ! grep -q suspend $pk/out"

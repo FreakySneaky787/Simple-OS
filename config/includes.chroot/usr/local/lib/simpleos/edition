@@ -13,6 +13,10 @@
 #   edition --user            at every sign-in, before the desktop starts (/etc/X11/Xsession.d/80simpleos-edition):
 #                             the account's copies of /etc/skel (~/.config/openbox/rc.xml, tint2rc …), one-time
 #                             user migrations (migrations/user)
+#   edition --hooks           root, from the package's postinst when dpkg reports a trigger (#224): only the build
+#                             hooks (hooks/) – another package changed what they work on (an app's launcher, an
+#                             autostart entry, Papirus), and a Debian update would otherwise undo them until the next
+#                             Simple OS update
 #   edition --todo-packages   packages the installed edition added to Simple OS that are not installed yet and can be
 #                             installed without removing anything (one per line; simpleos-update counts them,
 #                             "simpleos-system-setup --upgrade" installs them). One that conflicts with this system
@@ -160,7 +164,22 @@ run_migrations() {
     return "$_rc"
 }
 
+# The build hooks that derive system settings from other packages' files (each idempotent)
+run_hooks() {
+    for h in "$SHARE"/hooks/*; do
+        [ -f "$h" ] || continue
+        if sh "$h" >> "$LOG" 2>&1; then log "hook ${h##*/}: ok"; else log "hook ${h##*/}: FAILED"; fi
+    done
+}
+
 case "${1:-}" in
+    --hooks)
+        [ "$(id -u)" -eq 0 ] || [ -n "${SIMPLEOS_EDITION_SHARE:-}" ] || { echo "edition --hooks: must run as root" >&2; exit 1; }
+        [ -n "$VERSION" ] || exit 0
+        LOG=${SIMPLEOS_EDITION_LOG:-/var/log/simpleos-edition.log}
+        log "Simple OS $VERSION: hooks again (dpkg trigger: ${2:-})"
+        run_hooks
+        exit 0 ;;
     --system)
         [ "$(id -u)" -eq 0 ] || { echo "edition --system: must run as root" >&2; exit 1; }
         [ -n "$VERSION" ] || exit 0
@@ -185,10 +204,7 @@ case "${1:-}" in
             fi
         done < "$cf"
         sync_files "$SHARE/system.history" "$SHARE/system" "" "$SYSSTATE/managed"
-        for h in "$SHARE"/hooks/*; do
-            [ -f "$h" ] || continue
-            if sh "$h" >> "$LOG" 2>&1; then log "hook ${h##*/}: ok"; else log "hook ${h##*/}: FAILED"; fi
-        done
+        run_hooks
         run_migrations "$SHARE/migrations/system" "$SYSSTATE/migrations"
         # Fresh system (image): the packages are already there
         [ -e "$SYSSTATE/packages" ] || cp "$SHARE/packages" "$SYSSTATE/packages" 2>/dev/null
@@ -231,6 +247,6 @@ case "${1:-}" in
             mv -f "$SYSSTATE/packages.new" "$SYSSTATE/packages"
         exit 0 ;;
     *)
-        echo "Usage: $0 --system | --user | --todo-packages | --mark-packages" >&2
+        echo "Usage: $0 --system | --hooks | --user | --todo-packages | --mark-packages" >&2
         exit 2 ;;
 esac

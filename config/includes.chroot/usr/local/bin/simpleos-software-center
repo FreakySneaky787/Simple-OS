@@ -9,8 +9,9 @@ Install, open and remove selected programs with a click – without a terminal, 
 Search and categories at the top, "More apps" below: Bazaar (simpleos-software) and GNOME Software (all Flathub
 and Debian programs). Installations run in the background with a progress display; errors in plain language.
 Runs only once (Gtk.Application): a second start brings the window back. Closed during an installation, the window
-only hides – the installation's output comes through a pipe to this process, so it must live until the end (#83: the
-helper died at its next line, Steam/LibreOffice stayed half installed); then a notification, and the program ends.
+only hides – the installation's output comes to this process, which must live until the end (#83: the helper died at
+its next line, Steam/LibreOffice stayed half installed); then a notification, and the program ends. Since #250 the
+output goes through a file (simpleos.progress.follow), so even a crash of this process no longer stops the helper.
 
   simpleos-software-center            window
   simpleos-software-center --list     catalog with status (installed/available) as text (tests)
@@ -32,6 +33,7 @@ from simpleos.i18n import _, N_  # noqa: E402  translations (#43): the system la
 from simpleos.notify import notify as send  # noqa: E402  category x-simpleos (dunst battery filter)
 from simpleos.run import run  # noqa: E402  a command, never an exception
 from simpleos import failure  # noqa: E402  why an installation failed: one keyword list (#204)
+from simpleos.progress import follow  # noqa: E402  the root helper's output through a file, not a pipe (#250)
 
 HELPER = "/usr/local/sbin/simpleos-system-setup"
 FLATHUB = "/usr/local/lib/simpleos/flathub-install"
@@ -367,7 +369,18 @@ def main(argv):
             if ok:
                 self.do(app, remove_cmd(app, self.flatpaks.get(app[6], "system")), "Removing")
 
-        def install(self, app):
+        def install(self, app, ask=True):
+            # Gaming Support pre-seeds the Steam license (simpleos-system-setup --gaming): say so, as the Setup Wizard
+            # does on its Extras page (#250)
+            if app[0] == "steam" and ask:
+                d = Gtk.MessageDialog(transient_for=self, modal=True, message_type=Gtk.MessageType.QUESTION,
+                                      buttons=Gtk.ButtonsType.OK_CANCEL, text=_("Install Gaming Support?"))
+                d.format_secondary_text(_("By installing it you accept the Steam license agreement "
+                                          "(store.steampowered.com/subscriber_agreement)."))
+                ok = d.run() == Gtk.ResponseType.OK
+                d.destroy()
+                if not ok:
+                    return
             # little space (especially live mode: RAM overlay) -> ask honestly beforehand instead of failing after minutes
             free = free_mb() if app[5] == "flatpak" else None
             if free is not None and free < LOW_SPACE_MB:
@@ -417,15 +430,17 @@ def main(argv):
                     # Flatpak in English: explain() reads its English lines (flathub-install sets it for installing).
                     # Not for pkexec simpleos-system-setup – its own texts are translated
                     env = dict(os.environ, LC_ALL="C.UTF-8", LANGUAGE="") if cmdline[0] == "flatpak" else None
-                    p = subprocess.Popen(cmdline, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, env=env)
+                    out = []
+
+                    def line_in(line):
+                        line = line.strip()
+                        out.append(line + "\n")
+                        GLib.idle_add(show, line)
+                    # through a file, not a pipe (#250): the install finishes even if this window ends
+                    rc = follow(cmdline, line_in, env=env)
                 except OSError as err:
                     return 127, str(err)
-                out = []
-                for raw in p.stdout:
-                    line = raw.decode(errors="replace").strip()
-                    out.append(line + "\n")
-                    GLib.idle_add(show, line)
-                return p.wait(), "".join(out)
+                return rc, "".join(out)
 
             def done(res):
                 GLib.source_remove(pulse)
@@ -484,7 +499,7 @@ def main(argv):
             self.win = win = Store(self)
             if os.environ.get("SIMPLEOS_SC_SELFTEST") == "close":
                 steam = next(a for a in CATALOG if a[0] == "steam")
-                GLib.timeout_add(500, lambda: (win.install(steam), False)[1])
+                GLib.timeout_add(500, lambda: (win.install(steam, ask=False), False)[1])
                 GLib.timeout_add(1000, lambda: (win.close(), False)[1])
             elif selftest:
                 steps = [lambda: win.search.set_text("disc"), lambda: win.search.set_text(""),

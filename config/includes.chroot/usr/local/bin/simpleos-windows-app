@@ -137,6 +137,13 @@ def log(text):
     _log.log("simpleos-windows-app", text)
 
 
+def log_file():
+    """The log opened for Wine's and bottles-cli's raw output – cut down first when it has grown too big (#244)"""
+    LOG.parent.mkdir(parents=True, exist_ok=True)
+    _log.trim(LOG)
+    return LOG.open("a")
+
+
 def bottles_installed():
     forced = os.environ.get("SIMPLEOS_WA_INSTALLED")
     if forced in ("0", "1"):
@@ -219,13 +226,35 @@ def bottle_ready():
     return (BOTTLES_DATA / "bottles" / BOTTLE / "bottle.yml").is_file()
 
 
+# What Wine itself puts into "Program Files" – anything else there is a program the person installed
+WINE_PROGRAM_FILES = {"common files", "internet explorer", "windows media player", "windows nt", "windowspowershell"}
+
+
+def bottle_has_programs(folder):
+    """Programs installed in this bottle: a folder in Program Files that is not Wine's own, or a start menu shortcut"""
+    drive = folder / "drive_c"
+    for pf in ("Program Files", "Program Files (x86)"):
+        try:
+            if any(p.is_dir() and p.name.lower() not in WINE_PROGRAM_FILES for p in (drive / pf).iterdir()):
+                return True
+        except OSError:
+            pass
+    return any(p.suffix.lower() == ".lnk" for p in drive.glob("**/Start Menu/**/*"))
+
+
 def remove_half_made_bottle():
     """A failed bottles-cli new leaves the folder without bottle.yml; then the name is taken and the next try
-    creates "Windows__123" instead – the bottle "Windows" never becomes ready (#151). Remove it first."""
+    creates "Windows__123" instead – the bottle "Windows" never becomes ready (#151). Remove it first – but never one
+    with programs in it (#244: a bottle in use whose bottle.yml went missing lost every installed program and its
+    saves on the next double-click). False = such a bottle is in the way; it stays for the person to look at."""
     folder = BOTTLES_DATA / "bottles" / BOTTLE
     if folder.is_dir() and not bottle_ready():
+        if bottle_has_programs(folder):
+            log(f"bottle {folder} has no bottle.yml but programs in it – not removed")
+            return False
         log(f"removing the half-made bottle {folder}")
         shutil.rmtree(folder, ignore_errors=True)
+    return True
 
 
 def user_folders():
@@ -323,10 +352,11 @@ def create_bottle():
             feed.write("MESSAGE: " + _("Setting up Windows support (Wine) …"))
             ok = False
             for attempt in range(1, CREATE_TRIES + 1):
-                remove_half_made_bottle()
+                if not remove_half_made_bottle():
+                    break                    # a damaged bottle with programs: never replaced or deleted (#244)
                 rc = 1
                 try:
-                    with LOG.open("a") as out:
+                    with log_file() as out:
                         rc = subprocess.run(bottles_cli("new", "--bottle-name", BOTTLE, "--environment", "application"),
                                             stdin=subprocess.DEVNULL, stdout=out, stderr=subprocess.STDOUT,
                                             timeout=1200).returncode
@@ -353,6 +383,12 @@ def sandbox_access(path):
     to them), only the file itself when it lies directly in the home folder or in /"""
     folder = os.path.dirname(path)
     return path if folder in ("", "/", str(Path.home())) else folder
+
+
+def filesystem_arg(path):
+    """flatpak run --filesystem=PATH: Flatpak reads ":" as the start of :ro/:rw/:create and "\\" as an escape (#244:
+    "~/Downloads/Game: Deluxe" granted only ~/Downloads/Game – the program's files were not in the sandbox)"""
+    return "--filesystem=" + path.replace("\\", "\\\\").replace(":", "\\:")
 
 
 def open_in_bottles_window(path):
@@ -455,7 +491,7 @@ def run_and_watch(command, cwd=None, retry=None, retry_note=None):
     link_user_folders()
     for attempt in (1, 2):
         try:
-            with LOG.open("a") as out:
+            with log_file() as out:
                 rc = subprocess.run(command, stdin=subprocess.DEVNULL, stdout=out, stderr=subprocess.STDOUT,
                                     cwd=cwd).returncode
             log(f"bottles-cli: rc={rc} (start {attempt})")
@@ -488,6 +524,11 @@ def start_menu_shortcuts():
         lnks += sorted(menu.glob("*")) if menu.is_dir() else []
         for lnk in lnks:
             if lnk.suffix.lower() != ".lnk" or not lnk.is_file() or SKIP_SHORTCUT.search(lnk.stem):
+                continue
+            # a control character (a line break) in the name or path would add its own lines – an Exec= running
+            # outside the sandbox – to the menu entry (#244)
+            if any(ord(ch) < 32 or ord(ch) == 127 for ch in str(lnk)):
+                log(f"shortcut with a control character skipped: {str(lnk)!r}")
                 continue
             # "Programs\StartUp" is Windows' autostart folder, not a menu: ShareX put its shortcut there too and the
             # menu showed "ShareX" twice (2nd app test, #185)
@@ -610,9 +651,19 @@ def program_pids(exe=None):
         pid, _sep, args = line.strip().partition(" ")
         found = re.search(r"([^\\/]+?\.exe)\b", args, re.I)
         exe = found.group(1).strip().lower() if found else ""
-        if exe and exe not in WINE_SERVICES and (not only or exe == only):
+        if exe and exe not in WINE_SERVICES and (not only or exe == only) and in_bottles(pid):
             pids.add(pid)
     return pids
+
+
+def in_bottles(pid):
+    """The process runs in the Bottles sandbox (Flatpak puts it into a scope app-flatpak-com.usebottles.bottles-N) –
+    not a second simpleos-windows-app --run …/setup.exe or an editor opened on an .exe (#244). Unknown (no
+    /proc/PID/cgroup) counts as yes, as before."""
+    try:
+        return f"app-flatpak-{APP}-" in Path(f"/proc/{pid}/cgroup").read_text()
+    except OSError:
+        return True
 
 
 def start_shortcut(lnk):
@@ -672,7 +723,7 @@ def install():
     # failed for a known cause (#204)
     try:
         LOG.parent.mkdir(parents=True, exist_ok=True)
-        with LOG.open("a") as logf:
+        with log_file() as logf:
             out = subprocess.run([FLATHUB, "--run", APP, "--title", _("Installing SOS Bridge"),
                                   "--done", _("SOS Bridge installed"),
                                   "--hint", _("One time only · {size} from Flathub").format(size=DOWNLOAD),
@@ -756,6 +807,13 @@ def ask(path, start=False):
         return False
 
     def worker():
+        try:
+            work()
+        except Exception as err:   # never leave the window greyed out with its close button blocked (#244)
+            log(f"installing SOS Bridge: {err!r}")
+            GLib.idle_add(finished, False, _('SOS Bridge could not be installed. Details: {LOG}').format(LOG=LOG))
+
+    def work():
         problem = problem_text(flathub_check())
         if problem:
             GLib.idle_add(finished, False, problem)
@@ -878,7 +936,7 @@ def print_status():
 
 def run_program(path):
     """--run: the program in the bottle; waits for Wine to end, then updates the menu entries"""
-    run_and_watch(bottles_cli("run", "-b", BOTTLE, "-e", path, extra=(f"--filesystem={sandbox_access(path)}",)),
+    run_and_watch(bottles_cli("run", "-b", BOTTLE, "-e", path, extra=(filesystem_arg(sandbox_access(path)),)),
                   cwd=os.path.dirname(path) or None)
 
 

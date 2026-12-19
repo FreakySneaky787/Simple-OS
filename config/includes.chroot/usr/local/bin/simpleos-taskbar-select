@@ -39,13 +39,12 @@ valid style "$style"       || style=dark
 valid network "$network"   || network=on
 valid clock "$clock"       || clock=on
 
-apply() {
-    [ -f "$TINT2RC" ] || { echo "No tint2 configuration: $TINT2RC" >&2; exit 1; }
-    mkdir -p "$(dirname "$STATE")"
-    printf 'position=%s\nsize=%s\ntasks=%s\nstyle=%s\nnetwork=%s\nclock=%s\n' \
-        "$position" "$size" "$tasks" "$style" "$network" "$clock" > "$STATE"
+# The Do Not Disturb, Sound and live badge blocks: one copy each (#262: apply() printed them line by line, a second
+# copy of /etc/skel's tint2rc). Their execp_font_color and execp_tooltip lines are set by rewrite().
+BLOCKS=${SIMPLEOS_TINT2_BLOCKS:-/usr/share/simpleos/tint2}
 
-    # Colors: Dark / Dark transparent / like the app design (simpleos-theme --mode light -> light bar)
+# Colors: Dark / Dark transparent / like the app design (simpleos-theme --mode light -> light bar)
+colors() {
     mode=dark
     [ "$style" = theme ] && mode=$(simpleos-theme --show 2>/dev/null | sed -n 's/^mode=//p')
     panel_alpha=92
@@ -59,10 +58,12 @@ apply() {
         task="#313244 50" task_hover="#45475a 80" task_pressed="#585b70 80"
         btn_hover="#313244 80" btn_pressed="#45475a 80"
     fi
+}
 
-    # Size and task display
-    # Large (#41, asked for on Bluesky: the clock was too small for older eyes): a higher bar, bigger clock and texts –
-    # on any screen, independent of the display scale (which scales everything, also this)
+# Size and task display
+# Large (#41, asked for on Bluesky: the clock was too small for older eyes): a higher bar, bigger clock and texts –
+# on any screen, independent of the display scale (which scales everything, also this)
+sizes() {
     font=10 small=8 icon=13
     case "$size" in
         compact) height=34 task_h=26 tray=16 ;;
@@ -73,18 +74,19 @@ apply() {
         task_text=0 task_centered=1 task_padding="8 4 0" task_w=$((task_h + 16))
     else
         task_text=1 task_centered=0 task_padding="10 4 8" task_w=200
-        [ "$size" = compact ] && task_w=160
-        [ "$size" = large ] && task_w=240
+        case "$size" in compact) task_w=160 ;; large) task_w=240 ;; esac
     fi
+}
 
-    # Bar: app button, tasks, Do Not Disturb icon, sound icon, [network], [live badge], tray, [battery], [clock], power
-    # tint2 assigns the executor blocks to the "E"s in order: the DND and sound blocks come before the network block
-    # and are always there (DND only shows something while it is on) -> first E = DND, second E = sound (1.1.1, #104:
-    # instead of volumeicon in the tray), third E = network
-    # Battery only if there really is one: without a battery tint2 reports 0 % and triggers "Battery low",
-    # VMs sometimes provide a dummy (present 0)
-    # Live badge: tint2 assigns the buttons to the "P"s in order -> the badge block sits between the app and
-    # power button and only exists in the live session (otherwise the power slot would get the badge)
+# Bar: app button, tasks, Do Not Disturb icon, sound icon, [network], [live badge], tray, [battery], [clock], power
+# tint2 assigns the executor blocks to the "E"s in order: the DND and sound blocks come before the network block
+# and are always there (DND only shows something while it is on) -> first E = DND, second E = sound (1.1.1, #104:
+# instead of volumeicon in the tray), third E = network
+# Battery only if there really is one: without a battery tint2 reports 0 % and triggers "Battery low",
+# VMs sometimes provide a dummy (present 0)
+# Live badge: tint2 assigns the buttons to the "P"s in order -> the badge block sits between the app and
+# power button and only exists in the live session (otherwise the power slot would get the badge)
+panel_items() {
     live=0
     is_live && live=1
     items=PTEE
@@ -94,8 +96,11 @@ apply() {
     has_battery && items=${items}B
     [ "$clock" = on ] && items=${items}C
     items=${items}P
+}
 
-    # Backgrounds (section "Backgrounds", numbered by "rounded ="): 1 bar, 2 tasks, 6 app button
+# bg: the backgrounds (section "Backgrounds", numbered by "rounded ="): 1 bar, 2 tasks, 6 app button – "N|key|value;…"
+# kv: the Panel section's keys – "key|value;…"
+build_kv() {
     bg="1|background_color|$panel;1|background_color_hover|$panel;1|background_color_pressed|$panel"
     bg="$bg;1|border_color|$border;1|border_color_hover|$border;1|border_color_pressed|$border"
     bg="$bg;2|background_color|$task;2|background_color_hover|$task_hover;2|background_color_pressed|$task_pressed"
@@ -116,86 +121,46 @@ apply() {
     scale_ref=$(simpleos-scale --tint2-ref 2>/dev/null) || scale_ref=0
     case "$scale_ref" in ""|*[!0-9.]*) scale_ref=0 ;; esac
     kv="$kv;scale_relative_to_dpi|$scale_ref"
+}
 
-    # Tooltips in the system language (#43); English stays exactly the text of /etc/skel
+# tint2rc $1 -> the new tint2rc on stdout: the keys of bg/kv set, the three blocks inserted fresh (older tint2rc without
+# them get them this way), the button tooltips in the system language (#43; English stays exactly the text of /etc/skel)
+rewrite() {
     tt_dnd=$(_t 'Do Not Disturb is on – click to turn it off')
     tt_sound=$(_t 'Sound – click: volume and outputs · scroll: louder/quieter · middle click: mute')
     tt_apps=$(_t 'Apps (Super)') tt_power=$(_t 'Shut down / Restart (Super+X)')
-
-    tmp=$(mktemp "$TINT2RC.XXXXXX")
     awk -v bg="$bg" -v kv="$kv" -v live="$live" -v tt_dnd="$tt_dnd" -v tt_sound="$tt_sound" -v tt_apps="$tt_apps" \
-        -v tt_power="$tt_power" '
+        -v tt_power="$tt_power" -v blocks="$BLOCKS" '
     BEGIN {
         n = split(bg, a, ";"); for (i = 1; i <= n; i++) { split(a[i], f, "|"); B[f[1] SUBSEP f[2]] = f[3] }
         n = split(kv, a, ";"); for (i = 1; i <= n; i++) { split(a[i], f, "|"); K[f[1]] = f[2] }
     }
-    # Do Not Disturb: always remove the old block and insert it again before the network block (older tint2rc without
-    # the block get it this way on the next --apply). Markers: "End" also matches the old "Ende", "Netzwerk" = old name
-    /^#---- Do Not Disturb/ { dskip = 1 }
-    dskip { if (/^#---- Do Not Disturb End/) { dskip = 0; eat = 1 } next }
-    /^#---- (Netzwerk|Network)/ {
-        print "#---- Do Not Disturb (icon only while DND is on; a click toggles it; simpleos-taskbar-select --apply sets the block)"
-        print "execp = new"
-        print "execp_command = /usr/local/bin/simpleos-dnd --panel"
-        print "execp_interval = 0"
-        print "execp_continuous = 1"
-        print "execp_has_icon = 0"
-        print "execp_markup = 1"
-        print "execp_font_color = " (("execp_font_color" in K) ? K["execp_font_color"] : "#cdd6f4 100")
-        print "execp_padding = 6 4"
-        print "execp_background_id = 6"
-        print "execp_centered = 1"
-        print "execp_tooltip = " tt_dnd
-        print "execp_lclick_command = /usr/local/bin/simpleos-dnd --toggle"
-        print "execp_rclick_command = /usr/local/bin/simpleos-control-center notifications"
-        print "#---- Do Not Disturb End"
-        print ""
-        print "#---- Sound (speaker icon: simpleos-volume --panel; click = sound menu, wheel = volume, middle click = mute; 1.1.1, #104)"
-        print "execp = new"
-        print "execp_command = /usr/local/bin/simpleos-volume --panel"
-        print "execp_interval = 0"
-        print "execp_continuous = 1"
-        print "execp_has_icon = 0"
-        print "execp_markup = 1"
-        print "execp_font_color = " (("execp_font_color" in K) ? K["execp_font_color"] : "#cdd6f4 100")
-        print "execp_padding = 6 4"
-        print "execp_background_id = 6"
-        print "execp_centered = 1"
-        print "execp_tooltip = " tt_sound
-        print "execp_lclick_command = /usr/local/bin/simpleos-volume"
-        print "execp_rclick_command = /usr/local/bin/simpleos-volume"
-        print "execp_mclick_command = /usr/local/bin/simpleos-osd volume mute"
-        print "execp_uwheel_command = /usr/local/bin/simpleos-osd volume up"
-        print "execp_dwheel_command = /usr/local/bin/simpleos-osd volume down"
-        print "#---- Sound End"
+    # one block file, its font color and tooltip set (tip "" = keep the file'"'"'s), then the empty line between sections
+    function block(name, tip,    line, file) {
+        file = blocks "/" name ".block"
+        while ((getline line < file) > 0) {
+            if (line ~ /^execp_font_color = /) line = "execp_font_color = " K["execp_font_color"]
+            else if (tip != "" && line ~ /^execp_tooltip = /) line = "execp_tooltip = " tip
+            print line
+        }
+        close(file)
         print ""
     }
-    # Sound: like Do Not Disturb, always removed and inserted again right after it
+    # Do Not Disturb and Sound: the old blocks always removed, inserted again before the network block. Markers: "End"
+    # also matches the old "Ende", "Netzwerk"/"Power-Button" = the names before 1.0 (accounts that old still have them)
+    /^#---- Do Not Disturb/ { dskip = 1 }
+    dskip { if (/^#---- Do Not Disturb End/) { dskip = 0; eat = 1 } next }
+    /^#---- (Netzwerk|Network)/ { block("dnd", tt_dnd); block("sound", tt_sound) }
     /^#---- Sound/ { sskip = 1 }
     sskip { if (/^#---- Sound End/) { sskip = 0; eat = 1 } next }
-    # Live badge: always remove the old block, insert it again before the power button in the live session ("Power-Button" = old name)
+    # Live badge: the old block always removed, inserted again before the power button in the live session
     /^#---- Live-Badge/ { skip = 1 }
     skip { if (/^#---- Live-Badge End/) { skip = 0; eat = 1 } next }
     eat { eat = 0; if ($0 == "") next }      # the empty line after the block belongs to it
     # The app button and the power button (in this order in the file; after the
     # rules above, which drop the old live badge with its own tooltip) – their tooltips in the system language
     /^button_tooltip = / { nbtn++; if (nbtn == 1) { print "button_tooltip = " tt_apps; next } if (nbtn == 2) { print "button_tooltip = " tt_power; next } }
-    /^#---- Power[- ][Bb]utton/ && live == 1 {
-        # an empty line as between all sections; when removing, "eat" takes it along again
-        print "#---- Live-Badge (live session only; simpleos-taskbar-select --apply sets/removes it)"
-        print "button = new"
-        print "button_text = Install Simple OS"
-        print "button_font = Inter Bold 10"
-        print "button_font_color = #1e1e2e 100"
-        print "button_padding = 14 4"
-        print "button_background_id = 8"
-        print "button_centered = 1"
-        print "button_max_icon_size = 0"
-        print "button_tooltip = Install Simple OS on this computer"
-        print "button_lclick_command = /usr/local/bin/simpleos-install"
-        print "#---- Live-Badge End"
-        print ""
-    }
+    /^#---- Power[- ][Bb]utton/ && live == 1 { block("live-badge", "") }
     # scale_relative_to_dpi missing (tint2rc from before 1.1): at the end of the Panel section
     /^#---- / && in_panel && !have_scale { print "scale_relative_to_dpi = " K["scale_relative_to_dpi"]; have_scale = 1 }
     /^#---- / { in_panel = 0 }
@@ -203,13 +168,29 @@ apply() {
     /^scale_relative_to_dpi = / { have_scale = 1 }
     in_panel && /^$/ { blank++; next }
     blank { for (; blank > 0; blank--) print "" }
-    !panel && /^rounded = / { block++ }
+    !panel && /^rounded = / { block_n++ }
     match($0, /^[a-z0-9_]+ = /) {
         key = substr($0, 1, RLENGTH - 3)
-        if (!panel && (block SUBSEP key) in B) { print key " = " B[block, key]; next }
+        if (!panel && (block_n SUBSEP key) in B) { print key " = " B[block_n, key]; next }
         if (panel && key in K) { print key " = " K[key]; next }
     }
-    { print }' "$TINT2RC" > "$tmp"
+    { print }' "$1"
+}
+
+apply() {
+    [ -f "$TINT2RC" ] || { echo "No tint2 configuration: $TINT2RC" >&2; exit 1; }
+    for b in dnd sound live-badge; do
+        [ -r "$BLOCKS/$b.block" ] || { echo "Missing taskbar block: $BLOCKS/$b.block" >&2; exit 1; }
+    done
+    mkdir -p "$(dirname "$STATE")"
+    printf 'position=%s\nsize=%s\ntasks=%s\nstyle=%s\nnetwork=%s\nclock=%s\n' \
+        "$position" "$size" "$tasks" "$style" "$network" "$clock" > "$STATE"
+    colors
+    sizes
+    panel_items
+    build_kv
+    tmp=$(mktemp "$TINT2RC.XXXXXX")
+    rewrite "$TINT2RC" > "$tmp"
     # Nothing changed (#211: every resume, lid or dock event at a scale above 100 % ended here): no write, no reload –
     # a reload restarts all the taskbar's helpers and the bar flickers. A taskbar that is not running still starts.
     changed=1

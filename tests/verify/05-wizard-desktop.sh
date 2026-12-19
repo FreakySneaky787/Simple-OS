@@ -1,7 +1,9 @@
 # Default applications: double click in the file manager / xdg-open opens the right GUI. Every default points to
 # an existing launcher; the most important types via xdg-mime in a clean environment (without user defaults)
 for f in /etc/xdg/mimeapps.list /usr/share/applications/defaults.list; do
-    for id in $(sed -n 's/^[^#[][^=]*=//p' "$f" | tr ';' '\n' | sort -u); do
+    ids=$(sed -n 's/^[^#[][^=]*=//p' "$f" | tr ';' '\n' | sort -u)
+    check "MIME: no launcher ids read from $f (#251: the loop below would check nothing)" "[ -n \"\$ids\" ]"
+    for id in $ids; do
         check "MIME: launcher $id from $f missing" "[ -f /usr/share/applications/$id ] || [ -f /usr/local/share/applications/$id ]"
     done
 done

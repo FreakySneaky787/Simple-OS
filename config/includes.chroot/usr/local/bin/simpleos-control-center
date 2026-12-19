@@ -311,6 +311,22 @@ def wifi_view(state, nets):
     return {"status": status, "hint": hint, "rows": rows}
 
 
+def change_band(nmcli, name, key):
+    """Wi-Fi → Wi-Fi band for the connected profile NAME: key auto | a (5 GHz) | bg (2.4 GHz). "ok", "restored" or
+    "failed". #243: if the network does not come back with the new band (no 5 GHz at this router, out of its range), the
+    old value is written back and the connection brought up again – before, the profile kept the band for good, the
+    computer stayed offline and the chooser (only shown while connected) was gone. "id NAME" everywhere: a profile
+    called "id", "uuid" or "path" was read as that keyword."""
+    old = nmcli("-g", "802-11-wireless.band", "connection", "show", "id", name).stdout.strip()
+    if nmcli("connection", "modify", "id", name, "802-11-wireless.band", "" if key == "auto" else key).returncode != 0:
+        return "failed"
+    if nmcli("--wait", "30", "connection", "up", "id", name, timeout=45).returncode == 0:
+        return "ok"
+    nmcli("connection", "modify", "id", name, "802-11-wireless.band", old)
+    nmcli("--wait", "30", "connection", "up", "id", name, timeout=45)
+    return "restored"
+
+
 def disconnect_wifi(nmcli, dev):
     """(ok, message) – nmcli = network.nmcli (English messages, never raises)."""
     ok = nmcli("device", "disconnect", dev, timeout=30).returncode == 0
@@ -1489,7 +1505,7 @@ def main(argv):
                 s = w.network_state()
                 band = ""
                 if s["kind"] == "wifi" and s["name"]:
-                    band = w.nmcli("-g", "802-11-wireless.band", "connection", "show", s["name"]).stdout.strip()
+                    band = w.nmcli("-g", "802-11-wireless.band", "connection", "show", "id", s["name"]).stdout.strip()
                 return s, (w.wifi_networks(s["wifi"]) if s["wifi"] and s["radio"] else []), band
             bg(work, self.show)
 
@@ -1530,12 +1546,13 @@ def main(argv):
             if not key:
                 return
 
-            def work():
-                r = self.w.nmcli("connection", "modify", name, "802-11-wireless.band", "" if key == "auto" else key)
-                if r.returncode != 0:
-                    return False
-                return self.w.nmcli("--wait", "30", "connection", "up", name, timeout=45).returncode == 0
-            bg(work, lambda ok: (None if ok is True else self.win.error(_("The Wi-Fi band could not be changed."))) or self.refresh())
+            def done(res):
+                if res == "restored":
+                    self.win.error(_("This network did not connect with that Wi-Fi band, so the previous setting is back."))
+                elif res != "ok":
+                    self.win.error(_("The Wi-Fi band could not be changed."))
+                self.refresh()
+            bg(lambda: change_band(self.w.nmcli, name, key), done)
 
         def click(self, ssid, secured, in_use, ask=False):
             dev = self.dev   # the Wi-Fi device of the shown list (rows only exist when there is one)

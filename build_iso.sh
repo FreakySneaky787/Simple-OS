@@ -81,6 +81,13 @@ if grep -qE "$NET_FAIL" build/build.log; then
     echo "The ISO stays in $ISO (not moved to output/). Check the internet connection and build again." >&2
     exit 1
 fi
+# The verify hook (tests/verify/, the last chroot hook) ends with this line; its exit code alone was trusted – a hook
+# file cut short before 99-end.sh passed without a check (#265)
+if ! grep -qx 'Simple OS verify: OK' build/build.log; then
+    echo "Error: the verify hook did not finish ('Simple OS verify: OK' missing in build/build.log)." >&2
+    echo "The ISO stays in $ISO (not moved to output/)." >&2
+    exit 1
+fi
 mv "$ISO" output/Simple-OS.iso
 
 # For the download: checksum (only the file name in it, so "sha256sum -c" works in the download folder) and the

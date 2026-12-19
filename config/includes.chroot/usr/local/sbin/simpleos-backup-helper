@@ -57,6 +57,19 @@ TSOUT=$TSDIR/out
 trap 'rm -rf "$TSDIR"' EXIT
 
 step() { echo "STEP: $*"; }
+# #249: creating (the first point: 10–20 minutes) and restoring run under a block inhibitor – Shut down, Restart,
+# Sleep and the lid wait instead of leaving a half-written point or a system half old and half restored. Same rule
+# as simpleos-system-setup (the power menu asks while it is held); --before-update comes from there, already held.
+case "${1:-}" in --create|--restore)
+    inhibit=${SIMPLEOS_TEST_INHIBIT:-systemd-inhibit}
+    if [ -z "${SIMPLEOS_INHIBITED:-}" ] && { [ -n "${SIMPLEOS_TEST_INHIBIT:-}" ] || { [ -d /run/systemd/system ] &&
+            [ -z "${SIMPLEOS_BACKUP_ROOT:-}" ]; }; } &&
+       command -v "$inhibit" >/dev/null 2>&1; then
+        rm -rf "$TSDIR"   # exec skips the EXIT trap; the new run makes its own
+        SIMPLEOS_INHIBITED=1 exec "$inhibit" --what=shutdown:sleep:handle-lid-switch --who="Simple OS" \
+            --why="$(_t 'Working on a restore point')" --mode=block "$0" "$@"
+    fi ;;
+esac
 die() { echo "simpleos-backup-helper: $*" >&2; exit "${2:-1}"; }
 usage() { die "$(_t 'Usage: --list | --create TEXT | --restore NAME | --delete NAME | --check NAME | --auto on|off|status | --before-update | --setup | --space')" 2; }
 

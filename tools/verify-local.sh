@@ -67,7 +67,10 @@ run() {
     sed -i -e 's/^\(check() { if ! eval "\$2"; then echo "SIMPLEOS VERIFY FAILED: \$1" >&2; fail=1;\) fi; }$/\1 else echo "SIMPLEOS VERIFY PASSED: $1" >\&2; fi; }/' \
            -e 's/^\(check() { _cn=\$1; if ! eval "\$2"; then echo "SIMPLEOS VERIFY FAILED: \$_cn" >&2; fail=1;\) fi; }$/\1 else echo "SIMPLEOS VERIFY PASSED: $_cn" >\&2; fi; }/' "$tree/hook"
     podman run --rm --network=none -v "$tree:/src:ro,Z" "$IMAGE" /bin/sh -c '
+        # the modes hook 01 gives the sudoers files (git keeps no 0440; the hook is not run again here)
+        sudo_modes=$(stat -c "%a %n" /etc/sudoers.d/* 2>/dev/null)
         cp -a /src/config/includes.chroot/. / 2>/dev/null
+        printf "%s\n" "$sudo_modes" | while read -r m f; do [ -e "$f" ] && chmod "$m" "$f"; done
         for h in /src/config/hooks/live/*.hook.chroot; do   # the hooks an update runs again (idempotent, HOOK_MARK)
             grep -q "Re-run on Simple OS updates" "$h" && sh "$h" >/dev/null 2>&1
         done

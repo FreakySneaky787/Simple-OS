@@ -99,7 +99,7 @@ check "helper: held-back updates not reported (HELD:)" \
        urun none 0 0 'sos_apt_sim; report_held' && ! grep -q HELD $uw/out"
 check "helper: kernel update without a restart marker (/run/reboot-required)" \
       "rm -f $uw/reboot*; urun '' 0 0 'sos_apt_sim; printf \"%s\\n\" \"\$SOS_SIM\" | sim_pkgs | mark_reboot' && [ -e $uw/reboot ] && grep -qx 'linux-image-6.12.57+deb12-amd64' $uw/reboot.pkgs &&
-       rm -f $uw/reboot*; urun '' 0 0 'printf \"tzdata\\ncurl\\n\" | mark_reboot' && [ ! -e $uw/reboot ]"
+       { rm -f $uw/reboot*; urun '' 0 0 'printf \"tzdata\\ncurl\\n\" | mark_reboot' && [ ! -e $uw/reboot ]; }"   # { }: #251
 check "drivers: a failed apt-get reports success (linux-image-amd64 is always installed)" \
       "! urun '' 100 0 'install_drivers linux-image-amd64' && ! grep -q 'STEP: Done' $uw/out && grep -q 'apt-get failed' $uw/out"
 check "drivers: package lists not downloaded, success anyway" "! urun '' 0 1 'install_drivers linux-image-amd64' && ! grep -q 'STEP: Done' $uw/out"
@@ -157,7 +157,7 @@ check "simpleos-update: checking not with exactly the allowed command line" \
 check "helper: restart marker also after a failed update" \
       "awk '/planned.*mark_reboot/ { ok = (prev ~ /-eq 0 \\]; then/) } { prev = \$0 } END { exit !ok }' /usr/local/sbin/simpleos-system-setup"
 check "helper: --refresh missing or can be mixed" \
-      "grep -q -- '--refresh)' /usr/local/sbin/simpleos-system-setup && ! /usr/local/sbin/simpleos-system-setup --refresh --gaming >/dev/null 2>&1"
+      "grep -q -- '--refresh)' /usr/local/sbin/simpleos-system-setup && { env SIMPLEOS_SETUP_ARGCHECK=1 SIMPLEOS_SETUP_DRYRUN=1 /usr/local/sbin/simpleos-system-setup --refresh --gaming >/dev/null 2>&1; [ \$? -eq 2 ]; }"
 rm -rf "${uw:?}"
 SSU0=/usr/local/sbin/simpleos-system-setup
 check "helper: dpkg --configure -a does not wait for a background apt run" \
@@ -279,7 +279,8 @@ check "initramfs: MODULES=dep not tried at the installation, by a migration, or 
        grep -q 'manual_add_modules ahci .* nvme vmd' /etc/initramfs-tools/hooks/simpleos-modules"
 check "initramfs: zstd missing (COMPRESS=zstd falls back to gzip)" \
       "command -v zstd >/dev/null && grep -qx 'COMPRESS=zstd' /etc/initramfs-tools/initramfs.conf"
-check "helper: --upgrade can be mixed with other actions" "! /usr/local/sbin/simpleos-system-setup --upgrade --gaming >/dev/null 2>&1"
+check "helper: --upgrade can be mixed with other actions" \
+      "env SIMPLEOS_SETUP_ARGCHECK=1 SIMPLEOS_SETUP_DRYRUN=1 /usr/local/sbin/simpleos-system-setup --upgrade --gaming >/dev/null 2>&1; [ \$? -eq 2 ]"
 # Every call a tool really makes must be accepted (simpleos-update --upgrade/--refresh,
 # wizard/Software Center, browser selection, Control Center firewall, drivers, simpleos-post-install --repos) – a
 # wrong combination check once rejected EVERY update as an invalid call (exit 2)
@@ -350,6 +351,23 @@ hcase "$P --run switch" "--run switch in the live session: hint instead" "" "SIM
 hcase "$P --run shutdown" "--run asks when someone else is signed in" "" "SIMPLEOS_SIGNED_IN=Max" "0" \
     '[ "$(row 0 1)" = "Cancel" ] && grep -q "Also signed in: Max" $S/rofi.args && [ ! -s $S/power ]'
 hcase "$P --run shutdown" "--run: shut down anyway" "" "SIMPLEOS_SIGNED_IN=Max" "1" 'grep -qx "systemctl poweroff" $S/power'
+# #249: while Simple OS installs (its helpers' block inhibitor "Simple OS" on shutdown) Shut down/Restart/Sleep ask first;
+# the power button service's own "Simple OS" inhibitor (handle-power-key only) does not count
+cat > "$wt/mock/systemd-inhibit" <<'MOCK'
+#!/bin/sh
+[ "$*" = "--list --no-legend --no-pager" ] || exit 1
+echo 'Simple OS      0    root  812  systemd-inhibit handle-power-key                   Power button: sleep on the lock screen block'
+[ "$INHIBITS" = upd ] && echo 'Simple OS      0    root  4242 systemd-inhibit shutdown:sleep:handle-lid-switch   Installing software                    block'
+exit 0
+MOCK
+chmod 0755 "$wt/mock/systemd-inhibit"
+hcase "$P --run shutdown" "--run asks while Simple OS installs (#249)" "" "INHIBITS=upd" "0" \
+    '[ "$(row 0 1)" = "Keep working" ] && grep -q "Simple OS is installing updates or software" $S/rofi.args && [ ! -s $S/power ]'
+hcase "$P --run restart" "--run: restart anyway while Simple OS installs (#249)" "" "INHIBITS=upd" "1" 'grep -qx "systemctl reboot" $S/power'
+hcase "$P" "Sleep while Simple OS installs: Keep working does nothing (#249)" "" "INHIBITS=upd SIMPLEOS_LIVE=1" "1 0" '[ ! -s $S/power ]'
+hcase "$P --run shutdown" "the power button service's own inhibitor counts as installing (#249)" "" "INHIBITS=pk" "" \
+    'grep -qx "systemctl poweroff" $S/power && [ ! -e $S/rofi.0 ]'
+rm -f "$wt/mock/systemd-inhibit"
 check "simpleos-powermenu --run: an unknown action is not refused" \
       "env -i HOME=$wt/home PATH=/usr/bin:/bin $P --run reboot-now >/dev/null 2>&1; [ \$? = 2 ]"
 # #234: no "loginctl lock-session" after a failed lock – it returns 0 without locking anything
@@ -426,6 +444,11 @@ hcase "$U" "new Simple OS edition first, by name" "" "UPDATES=2 NEWEDITION=1" "-
 hcase "$U" "new edition installed -> sign-in hint instead of 'up to date'" "" "UPDATES=1 NEWEDITION=1" "0" \
     'grep -q "Simple OS 1.1 is installed. Sign out and back in" $S/notify && ! grep -qs "up to date" $S/notify'
 hcase "$U" "nothing to do -> its own notification" "" "UPDATES=1 PKEXEC_OUT=UPTODATE:_1" "0" 'grep -q "there was nothing to install" $S/notify'
+# #265: nothing pending, but a source was not reached – no "up to date", the check was not complete
+hcase "$U" "a source not reached -> 'up to date' anyway (#265)" "" "UPDATES=1 PKEXEC_OUT=STALE:_1" "0" \
+      '! grep -q "up to date" $S/notify && grep -q "could not be checked right now" $S/notify'
+check "helper: --upgrade says 'up to date' with a source not reached (#265)" \
+      "awk '/STALE: 1/ { s = NR } /echo \"UPTODATE: 1\"/ && s && NR == s + 1 { ok = 1 } END { exit !ok }' /usr/local/sbin/simpleos-system-setup"
 hcase "$U" "password cancelled" "" "UPDATES=1 PKEXEC_RC=126" "0" 'grep -q "No password entered" $S/notify'
 hcase "$U" "installation fails" "" "UPDATES=1 PKEXEC_RC=1" "0" 'grep -q "could not be installed. Details: ~/.cache/simpleos-update.log" $S/notify'
 hcase "$U" "installation fails: the apt error is in the notification" "" \
@@ -444,6 +467,12 @@ check "simpleos-update: apt/dpkg's stderr goes into the progress window (#120)" 
        grep -qF 'log=\$(printf '\''%s\\n'\'' \"\$SOS_OUT\"; cat \"\$err\"' $U"
 hcase "$U" "installation fails: error line with <, & escaped" "" \
     "UPDATES=1 PKEXEC_RC=1 PKEXEC_OUT=E:_a<b&c" "0" 'grep -q "could not be installed: a&lt;b&amp;c" $S/notify'
+# a mktemp that works MKTEMP_OK times (the update window's two) and then fails – only the install's own one fails
+printf '#!/bin/sh\nn=$(($(cat "$WT/mk" 2>/dev/null || echo 0) + 1)); echo $n > "$WT/mk"\n[ $n -le ${MKTEMP_OK:-0} ] || exit 1\nexec /usr/bin/mktemp "$@"\n' > "$wt/mock/mktemp"
+chmod 0755 "$wt/mock/mktemp"
+hcase "$U" "no temp file: installs anyway and loses apt's error lines (#262)" "" "UPDATES=1 MKTEMP_OK=2" "0" \
+    'grep -q "temporary folder is full" $S/notify && ! grep -q -- "--upgrade" $S/pkexec && [ "$(cat $S/mk)" = 3 ]'
+rm -f "$wt/mock/mktemp"
 hcase "$U" "installation fails: another installation running" "" \
     "UPDATES=1 PKEXEC_RC=1 PKEXEC_OUT=E:_Could_not_get_lock_/var/lib/dpkg/lock-frontend" "0" 'grep -q "another installation was still running" $S/notify'
 hcase "$U" "installation fails: no network -> internet notification" "" "UPDATES=1 PKEXEC_RC=1 PKEXEC_OUT=E:_Failed_to_fetch_http://deb.debian.org/x" "0" \

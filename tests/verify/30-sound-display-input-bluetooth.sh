@@ -53,6 +53,8 @@ vcase "headphones plugged in: speakers/headphones selectable" "PHONES=1" "output
     'grep -q "^Built-in Audio – Speakers  Active|" $S/rows && grep -q "^Built-in Audio – Headphones|" $S/rows && grep -q "^HDMI Audio|" $S/rows &&
      grep -qx "pactl set-sink-port alsa_output.pci.analog-stereo analog-output-headphones" $S/pactl'
 vcase "headphones not plugged in: not in the list" "" "" '! grep -q "Headphones" $S/rows'
+vcase "an output without ports (Dummy Output) is a row called 1 (#265)" "DUMMY=1" "" \
+    '[ "$(vr 7)" = "Dummy Output|output'"$T"'auto_null'"$T"'" ] && ! grep -q "^1|" $S/rows'
 vcase "Advanced Audio Settings -> pavucontrol, no rows (Rofi closes)" "" "advanced" 'waitfor $S/pavucontrol && [ ! -s $S/rows ]'
 hcase "$VOL" "rofi missing -> pavucontrol" "rofi" "" "" 'waitfor $S/pavucontrol && grep -q "could not open" $S/notify'
 hcase "$VOL" "rofi grab error -> new attempt" "" "ROFI=grab" "-" 'grep -q -- "-show sound" $S/rofi.args && [ ! -s $S/notify ]'
@@ -360,7 +362,8 @@ hcase "$B" "add device: search, pair, trust, connect" "" "SIMPLEOS_BT_SCAN=1" "3
 check "$B --devices: paired devices as columns (MAC, name, connected, type, paired, battery)" \
       "rm -rf $S; mkdir -p $S; [ \"\$(env -i HOME=$wt/home WT=$S PATH=$wt/mock:$wt/sys $B --devices 2>/dev/null)\" = \"\$(printf 'AA:00:00:00:00:01\tWH-1000XM4\t1\tHeadphones\t1\t80\nAA:00:00:00:00:02\tMX Master\t0\tMouse\t1\t')\" ] && [ ! -e $S/rofi.0 ]"
 check "$B --scan: only found devices with a name that are not paired" \
-      "rm -rf $S; mkdir -p $S; [ \"\$(env -i HOME=$wt/home WT=$S PATH=$wt/mock:$wt/sys $B --scan 1 2>/dev/null | cut -f1,2,4)\" = \"\$(printf 'AA:00:00:00:00:03\tXbox Controller\tGamepad')\" ] && grep -qx 'bluetoothctl scan on' $S/bt"
+      "rm -rf $S; mkdir -p $S; [ \"\$(env -i HOME=$wt/home WT=$S PATH=$wt/mock:$wt/sys $B --scan 1 2>/dev/null | cut -f1,2,4)\" = \"\$(printf 'AA:00:00:00:00:03\tXbox Controller\tGamepad')\" ] && grep -qx 'bluetoothctl scan on' $S/bt &&
+       [ \$(grep -c '^bluetoothctl info' $S/bt) -eq 1 ]"   # #265: info only for the one new device with a name
 check "$B --pair: pairs, trusts, connects, exit 0 – and exit 1 when connecting fails" \
       "rm -rf $S; mkdir -p $S; env -i HOME=$wt/home WT=$S PATH=$wt/mock:$wt/sys $B --pair AA:00:00:00:00:03 2>/dev/null &&
        grep -qx 'bluetoothctl pair AA:00:00:00:00:03' $S/bt && grep -qx 'bluetoothctl trust AA:00:00:00:00:03' $S/bt && [ ! -e $S/notify ] &&

@@ -82,6 +82,13 @@ check "taskbar: the sound block is not added to an older tint2rc (exactly once, 
        env -u DISPLAY HOME=$tb SIMPLEOS_POWER_SUPPLY=$tb/no-power-supply SIMPLEOS_DATE_FMT= /usr/local/bin/simpleos-taskbar-select --apply >/dev/null 2>&1 &&
        [ \$(grep -cx 'execp_command = /usr/local/bin/simpleos-volume --panel' '$tb/.config/tint2/tint2rc') -eq 1 ] &&
        grep -qx 'panel_items = PTEEESCP' '$tb/.config/tint2/tint2rc' && cmp -s /etc/skel/.config/tint2/tint2rc '$tb/.config/tint2/tint2rc'"
+# #262: the blocks come from /usr/share/simpleos/tint2 – without them --apply stops before it touches the file (it
+# would drop the Do Not Disturb and sound icons)
+sed -i 's/^panel_size = .*/panel_size = 100% 33/' "$tb/.config/tint2/tint2rc"; cp "$tb/.config/tint2/tint2rc" "$tb/before"
+check "taskbar: --apply without its block files changes the tint2rc anyway (#262)" \
+      "[ -s /usr/share/simpleos/tint2/dnd.block ] && [ -s /usr/share/simpleos/tint2/sound.block ] && [ -s /usr/share/simpleos/tint2/live-badge.block ] &&
+       ! env -u DISPLAY HOME=$tb SIMPLEOS_TINT2_BLOCKS=$tb/none SIMPLEOS_POWER_SUPPLY=$tb/no-power-supply SIMPLEOS_DATE_FMT= /usr/local/bin/simpleos-taskbar-select --apply >/dev/null 2>&1 &&
+       cmp -s '$tb/before' '$tb/.config/tint2/tint2rc'"
 rm -rf "${tb:?}"
 MIG11=/usr/share/simpleos/edition/migrations/user/110-menus-and-sound-icon
 mt=$(mktemp -d)
@@ -323,5 +330,11 @@ check "Browser Selector: missing browser not installed through pkexec with the p
       "[ $brc -eq 0 ] && grep -qx '/usr/local/sbin/simpleos-system-setup --browser chromium' $S/pkexec &&
        grep -q 'stack-tag:simpleos-progress' $S/notify && grep -q 'Chromium is now your default browser' $S/notify &&
        grep -q 'xdg-mime default chromium.desktop' $S/xdgmime && grep -qx 'x-scheme-handler/https=chromium.desktop' $bs/data/applications/defaults.list"
+# #250: the entries go into [Default Applications], not after whatever group comes last
+printf '[Default Applications]\ntext/plain=mousepad.desktop\nx-scheme-handler/http=firefox-esr.desktop\n\n[Added Associations]\nimage/png=ristretto.desktop\n' > "$bs/data/applications/defaults.list"
+bsel
+check "Browser Selector: defaults.list entries land in another group than [Default Applications] (#250)" \
+      "[ \"\$(awk '/^\\[/ { g = \$0 } /^x-scheme-handler\\/https?=|^text\\/html=/ { print g \"|\" \$0 }' $bs/data/applications/defaults.list)\" = \"\$(printf '%s\\n' '[Default Applications]|x-scheme-handler/http=chromium.desktop' '[Default Applications]|x-scheme-handler/https=chromium.desktop' '[Default Applications]|text/html=chromium.desktop')\" ] &&
+       grep -qx 'image/png=ristretto.desktop' $bs/data/applications/defaults.list && grep -qx 'text/plain=mousepad.desktop' $bs/data/applications/defaults.list"
 rm -rf "$bs"
 

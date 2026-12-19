@@ -12,6 +12,8 @@ PYLOAD="import sys, importlib.util as _u, importlib.machinery as _m; load = lamb
 # Every temporary file and folder of the hook lies under one folder, removed at the end (#222: before, ~55 were
 # left behind in /tmp)
 VERIFY_TMP=$(mktemp -d /tmp/simpleos-verify.XXXXXX)
+# Python syntax of one file, without writing bytecode next to it (py_compile left __pycache__ in /usr/local, #99, #251)
+PYSYNTAX="python3 -c 'import ast, sys; ast.parse(open(sys.argv[1]).read())'"
 MKTEMP_BIN=$(command -v mktemp)   # the program: "command -v mktemp" names the function below from here on
 mktemp() { "$MKTEMP_BIN" -p "$VERIFY_TMP" "$@"; }
 SETUPLIB=$(mktemp)

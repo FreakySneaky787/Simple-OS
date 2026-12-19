@@ -214,7 +214,9 @@ case "$*" in
         printf '\tActive Port: analog-output-speaker\n\tFormats:\n\t\tpcm\n'
         printf 'Sink #52\n\tState: SUSPENDED\n\tName: alsa_output.pci.hdmi-stereo\n\tDescription: HDMI Audio\n'
         printf '\tPorts:\n\t\thdmi-output-0: HDMI / DisplayPort (type: HDMI, priority: 5900, availability unknown)\n'
-        printf '\tActive Port: hdmi-output-0\n' ;;
+        printf '\tActive Port: hdmi-output-0\n'
+        [ "$DUMMY" = 1 ] && printf 'Sink #60\n\tName: auto_null\n\tDescription: Dummy Output\n\tDriver: PipeWire\n'
+        ;;
     "list short sink-inputs") printf '12\tp\tq\n13\tp\tq\n' ;;
     "set-default-sink "*) echo "$2" > "$WT/default-sink" ;;
 esac

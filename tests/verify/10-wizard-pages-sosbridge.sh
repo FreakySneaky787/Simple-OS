@@ -54,7 +54,8 @@ check "polkit action missing" "[ -f $POLICY ]"
 check "polkit action: XML invalid" "python3 -c 'import sys, xml.dom.minidom as m; m.parse(sys.argv[1])' $POLICY 2>/dev/null"
 check "polkit action does not point to the helper" "grep -q '>/usr/local/sbin/simpleos-system-setup<' $POLICY"
 check "helper: shell syntax error" "sh -n /usr/local/sbin/simpleos-system-setup"
-check "helper does not reject invalid options" "! /usr/local/sbin/simpleos-system-setup --office evil >/dev/null 2>&1"
+check "helper does not reject invalid options" \
+      "env SIMPLEOS_SETUP_ARGCHECK=1 SIMPLEOS_SETUP_DRYRUN=1 /usr/local/sbin/simpleos-system-setup --office evil >/dev/null 2>&1; [ \$? -eq 2 ]"
 check "wizard does not use the helper via pkexec" "grep -q '\"pkexec\", HELPER' /usr/local/bin/simpleos-welcome-wizard"
 # #126: optional components – all off by default, one helper call, a failed extra is no error screen (exit 3)
 # what the pages need – as functions of the loaded wizard, wherever they live (connect_wifi: simpleos.network, #199)
@@ -67,6 +68,49 @@ check "wizard: optional components not SOS Bridge, Gaming Support, Developer Too
 check "wizard: a component is preselected" "grep -q 'self.components = {key: False for key, \*_ in COMPONENTS}' /usr/local/bin/simpleos-welcome-wizard"
 check "wizard: a failed optional component ends in the error screen (helper exit 3)" \
       "grep -q 'if code == 3:' /usr/local/bin/simpleos-welcome-wizard && grep -q 'OPTIONAL-FAILED: ' /usr/local/bin/simpleos-welcome-wizard"
+# #250: Firefox is removed only when the browser was changed in this run; Next after a failed Wi-Fi password goes on
+check "wizard: running it again with Chromium already the default removes Firefox (#250)" \
+      "env SIMPLEOS_WIZARD_DRYRUN=1 python3 -c \"$WZ; from types import SimpleNamespace as N
+w.is_installed = lambda d: True
+f = lambda b, i: w.Wizard.removes_firefox(N(browser=b, initial_browser=i))
+assert not f('chromium.desktop', 'chromium.desktop') and f('chromium.desktop', 'firefox-esr.desktop') and not f('firefox-esr.desktop', 'chromium.desktop')
+s = N(browser='chromium.desktop', initial_browser='chromium.desktop', office='none', components={})
+s.removes_firefox = lambda: w.Wizard.removes_firefox(s)
+assert '--purge-firefox' not in w.Wizard.system_changes(s)\" 2>/dev/null"
+cat > "$wt/wiznext.py" <<'WIZNEXT'
+from types import SimpleNamespace as N
+calls = []
+row = N(network=("Home", True, False))
+def page(failed, busy_after=False):
+    s = N(page=w.NETWORK_PAGE, net_busy=False, net_failed=failed, net_then_next=False, skip_network=False,
+          net_list=N(get_selected_row=lambda: row), net_password=N(get_visible=lambda: True, get_text=lambda: "wrong"))
+    s.on_network_connect = lambda _w: (calls.append("connect"), setattr(s, "net_busy", busy_after))
+    s.go_to = lambda p: calls.append(("go", p))
+    s.finish = lambda: calls.append("finish")
+    return s
+s = page(("Home", "wrong")); w.Wizard.on_next(s, None)
+assert calls == [("go", w.NETWORK_PAGE + 1)], calls          # the password that just failed: Next goes on
+calls.clear(); s = page(None, busy_after=True); w.Wizard.on_next(s, None)
+assert calls == ["connect"] and s.net_then_next, calls        # a new password: connect first, then on
+calls.clear(); s = page(None, busy_after=False); w.Wizard.on_next(s, None)
+assert calls == ["connect"] and not s.net_then_next, calls    # nothing started: no jump later
+WIZNEXT
+check "wizard: Next keeps retrying a Wi-Fi password that just failed, or a connect that never started jumps later (#250)" \
+      "env SIMPLEOS_WIZARD_DRYRUN=1 python3 -c \"$WZ; exec(open('$wt/wiznext.py').read())\" 2>/dev/null"
+rm -f "$wt/wiznext.py"
+check "wizard / Software Center: the root helper's output through a pipe – it dies with the window (#250)" \
+      "grep -q 'rc = follow(cmd, ' /usr/local/bin/simpleos-welcome-wizard && grep -q 'rc = follow(cmdline, line_in, env=env)' /usr/local/bin/simpleos-software-center &&
+       ! grep -q 'stdout=subprocess.PIPE' /usr/local/bin/simpleos-welcome-wizard /usr/local/bin/simpleos-software-center"
+check "simpleos.progress.follow: lines, the last one without a newline, exit code, or a missing program wrong (#250)" \
+      "python3 -B -c 'import sys; sys.path.insert(0, \"/usr/local/lib/simpleos/python\"); from simpleos.progress import follow
+got = []
+rc = follow([\"sh\", \"-c\", \"echo STEP: one; sleep 0.3; printf half; sleep 0.2; echo \\\" line\\\"; echo err >&2; printf tail; exit 3\"], got.append)
+assert rc == 3 and got == [\"STEP: one\", \"half line\", \"err\", \"tail\"], (rc, got)
+assert follow([\"/nonexistent\"], got.append) == 127'"
+check "Software Center: Gaming Support without the Steam license question (#250)" \
+      "grep -q 'if app\[0\] == \"steam\" and ask:' /usr/local/bin/simpleos-software-center && grep -q 'win.install(steam, ask=False)' /usr/local/bin/simpleos-software-center"
+check "helper: Firefox removal still purges what autoremove finds (#250)" \
+      "! grep -v '^ *#' /usr/local/sbin/simpleos-system-setup | grep -q 'autoremove --purge'"
 check "helper: optional components not reported or not exit 3" \
       "grep -q '^optional_fail() {' /usr/local/sbin/simpleos-system-setup && grep -q 'echo \"OPTIONAL-FAILED: \$1\"' /usr/local/sbin/simpleos-system-setup &&
        grep -q 'optional_fail \"SOS Bridge\"' /usr/local/sbin/simpleos-system-setup && grep -q 'optional_fail \"Developer Tools\"' /usr/local/sbin/simpleos-system-setup &&
@@ -81,7 +125,7 @@ check "Windows programs: the program of a shortcut not found (second try off whe
       "python3 -c \"$PYLOAD; a = load('a', '$WA'); assert a.lnk_exe('$wal/n.lnk') == 'notepad++.exe', a.lnk_exe('$wal/n.lnk'); assert a.lnk_exe('/nonexistent.lnk') == ''\" 2>/dev/null"
 rm -rf "$wal"
 wexe=$(mktemp --suffix=.exe)
-check "Windows programs: tool missing or Python error" "[ -x $WA ] && python3 -m py_compile $WA 2>/dev/null; rm -rf /usr/local/bin/__pycache__; [ -x $WA ]"
+check "Windows programs: tool missing or Python error" "[ -x $WA ] && $PYSYNTAX $WA"
 check "Windows programs: Bottles installed -> not opened there" "[ \"\$(SIMPLEOS_WA_INSTALLED=1 python3 $WA --decide $wexe)\" = open ]"
 check "Windows programs: Bottles missing -> SOS Bridge not offered" "[ \"\$(SIMPLEOS_WA_INSTALLED=0 python3 $WA --decide $wexe)\" = offer ]"
 check "Windows programs: missing file not reported" "SIMPLEOS_WA_INSTALLED=1 python3 $WA --decide /nonexistent.exe | grep -q '^error:'"
@@ -216,6 +260,41 @@ printf 'XDG_%s_DIR="$HOME/%s"\n' DOCUMENTS Documents DOWNLOAD Downloads PICTURES
 check "SOS Bridge: Windows programs don't get the person's folders / Start Menu shortcuts missed / repair entries in the menu (#153)" \
       "env -i PATH=/usr/bin:/bin HOME=$wa153/h USER=t XDG_CONFIG_HOME=$wa153/h/.config XDG_CACHE_HOME=$wa153/h/.cache python3 $wa153/t.py $wa153/h"
 rm -rf "$wa153"
+# #244: ":" in a folder name cut the sandbox grant; a shortcut name with a line break could add an Exec= line; a bottle
+# in use without bottle.yml was deleted; the log had no limit; any process with ".exe" in its arguments counted as the
+# opened program
+wa244=$(mktemp -d)
+cat > "$wa244/t.py" <<'PY'
+import importlib.machinery as m, importlib.util as u, os, sys
+from pathlib import Path
+h = Path(sys.argv[1])
+ld = m.SourceFileLoader("w", "/usr/local/bin/simpleos-windows-app")
+w = u.module_from_spec(u.spec_from_loader("w", ld)); ld.exec_module(w)
+assert w.filesystem_arg("/home/t/Downloads/Game: Deluxe") == "--filesystem=/home/t/Downloads/Game\\: Deluxe"
+assert w.filesystem_arg("/home/t/a\\b") == "--filesystem=/home/t/a\\\\b"
+menu = w.BOTTLES_DATA / "bottles/Windows/drive_c/ProgramData/Microsoft/Windows/Start Menu/Programs"
+menu.mkdir(parents=True)
+(menu / "Good.lnk").write_text("lnk"); (menu / "Bad\nExec=evil.lnk").write_text("lnk")
+assert [v[0] for v in w.start_menu_shortcuts().values()] == ["Good"], w.start_menu_shortcuts()
+bottle = w.BOTTLES_DATA / "bottles/Windows"
+assert w.remove_half_made_bottle() is False and bottle.is_dir()              # shortcuts = programs: kept
+(menu / "Good.lnk").unlink(); (menu / "Bad\nExec=evil.lnk").unlink()
+pf = bottle / "drive_c/Program Files"
+(pf / "Common Files").mkdir(parents=True); (pf / "Notepad++").mkdir()
+assert w.remove_half_made_bottle() is False and bottle.is_dir()              # a program folder: kept
+(pf / "Notepad++").rmdir()
+assert w.remove_half_made_bottle() is True and not bottle.exists()           # only Wine's own: removed (#151)
+assert w.in_bottles(os.getpid()) is False and w.in_bottles(999999999) is True
+log = w.LOG; log.parent.mkdir(parents=True, exist_ok=True)
+log.write_bytes(b"x" * 100 + b"\n" + b"line\n" * 600000)
+w.log("one more")
+data = log.read_bytes()
+assert len(data) < w._log.TAIL + 100 and data.startswith(b"[older lines removed]\nline\n") and data.endswith(b"one more\n"), len(data)
+PY
+mkdir -p "$wa244/h"
+check "SOS Bridge: ':' in a folder, a line break in a shortcut name, a bottle in use without bottle.yml, the log size or other '.exe' processes (#244)" \
+      "env -i PATH=/usr/bin:/bin HOME=$wa244/h USER=t XDG_CACHE_HOME=$wa244/h/.cache python3 $wa244/t.py $wa244/h"
+rm -rf "$wa244"
 # #154/#156/#165: Bottles made an empty ~/Games/umu; the menu said "Bottles", not "SOS Bridge"; the Windows programs'
 # entries stayed in the menu after SOS Bridge was removed and did nothing when clicked.
 check "SOS Bridge: Bottles may still create ~/Games/umu (#154)" \

@@ -207,7 +207,16 @@ cmd_publish() {
     [ "$vis" = PUBLIC ] || die "github.com/$repo is ${vis:-not reachable} – make it public first (Settings → Danger Zone → Change visibility); installed systems cannot download updates from a private repository"
     gh release view "$tag" -R "$repo" >/dev/null 2>&1 && die "release $tag exists already – raise the version (./tools/release.sh version X.Y.Z)"
     # Never go backwards: apt would not install an older edition anyway
-    latest=$(gh release view -R "$repo" --json tagName -q .tagName 2>/dev/null || true)
+    # an API hiccup must not skip both checks below without a word (#265): only "no release yet" counts as none
+    local lerr
+    if lerr=$(gh release view -R "$repo" --json tagName -q .tagName 2>&1); then
+        latest=$lerr
+    else
+        case "$lerr" in
+            *"release not found"*|*"no releases"*|*"Not Found"*) latest= ;;
+            *) die "the latest release of $repo could not be read: ${lerr:-gh failed}" ;;
+        esac
+    fi
     latest=${latest#v}
     if [ -n "$latest" ]; then
         if [ "$latest" = "$v" ] || [ "$(printf '%s\n%s\n' "$latest" "$v" | sort -V | tail -n 1)" != "$v" ]; then

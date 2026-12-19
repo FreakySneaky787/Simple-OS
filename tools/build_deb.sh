@@ -166,8 +166,16 @@ if [ "$1" = configure ]; then
 fi
 # Shim and signed GRUB on the EFI partition (EFI/Simple_OS): Debian's own postinst never refreshes them there. Also when
 # shim-signed / grub-efi-amd64-signed were updated (trigger below). Does nothing without UEFI/EFI/Simple_OS.
+# $2 of "triggered": the trigger names that fired, separated by spaces
 case "$1" in
-    configure|triggered) /usr/local/sbin/simpleos-efi-refresh || true ;;
+    configure) /usr/local/sbin/simpleos-efi-refresh || true ;;
+    triggered)
+        case " $2 " in *" /usr/lib/shim "*|*" /usr/lib/grub/x86_64-efi-signed "*) /usr/local/sbin/simpleos-efi-refresh || true ;; esac
+        # another package changed a launcher, an autostart entry or Papirus: the re-run hooks again (#224 – before, a
+        # Debian update undid them until the next Simple OS update: a hidden launcher came back, …)
+        case " $2 " in *" /usr/share/applications "*|*" /etc/xdg/autostart "*|*" /usr/share/icons/Papirus-Dark "*)
+            /usr/local/lib/simpleos/edition --hooks "$2" || true ;;
+        esac ;;
 esac
 exit 0
 SH
@@ -182,10 +190,14 @@ case "$1" in
 esac
 exit 0
 SH
-# dpkg triggers: the signed boot chain changed -> postinst "triggered" refreshes the EFI partition (simpleos-efi-refresh)
+# dpkg triggers: the signed boot chain changed -> postinst "triggered" refreshes the EFI partition (simpleos-efi-refresh);
+# the folders the re-run hooks work on (07 launchers, 10/17 autostart, 11 Papirus) -> edition --hooks (#224)
 cat > "$ROOT/DEBIAN/triggers" <<'TRG'
 interest-noawait /usr/lib/shim
 interest-noawait /usr/lib/grub/x86_64-efi-signed
+interest-noawait /usr/share/applications
+interest-noawait /etc/xdg/autostart
+interest-noawait /usr/share/icons/Papirus-Dark
 TRG
 chmod 0755 "$ROOT/DEBIAN/preinst" "$ROOT/DEBIAN/postinst" "$ROOT/DEBIAN/postrm"
 

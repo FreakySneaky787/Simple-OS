@@ -54,6 +54,14 @@ signed_in_others() {
         printf '%s\n' "${n:-$u}"
     done | awk 'NR > 1 { printf ", " } { printf "%s", $0 }'
 }
+# Simple OS is installing or restoring something (#249): its root helpers (simpleos-system-setup, simpleos-backup-helper)
+# hold a block inhibitor "Simple OS" on shutdown while they work – not the power button service's own "Simple OS" one,
+# which blocks only handle-power-key. The same test in simpleos-power-key. (Test: SIMPLEOS_BUSY=0/1)
+simpleos_busy() {
+    case "${SIMPLEOS_BUSY:-}" in 0) return 1 ;; 1) return 0 ;; esac
+    command -v systemd-inhibit >/dev/null || return 1
+    systemd-inhibit --list --no-legend --no-pager 2>/dev/null | grep -q '^Simple OS .*shutdown.*[[:space:]]block[[:space:]]*$'
+}
 # $1 = systemctl verb, $2 = notification on error. Restart and shut down through simpleos-power: the screen goes dark
 # first, so no hidden window flashes up while the session ends (#167)
 power() {
@@ -108,6 +116,23 @@ case "$action" in restart|shutdown|sleep|logout)
         sos_pick "<b>$(_t 'The installer is still working')</b>
 $(_t 'Wait until it is finished. Stopping it now can leave
 the systems on this disk unable to start.')" 420
+    fi ;;
+esac
+# Updates, drivers or a restore point are being installed (#249): logind refuses Shut down/Restart/Sleep while the
+# helper's inhibitor is held (or asks for the administrator password to override it) – say why in plain words first.
+case "$action" in restart|shutdown|sleep)
+    if simpleos_busy; then
+        sos_log "Simple OS busy (inhibitor), asking before $action"
+        case "$action" in
+            restart) anyway=$(_t 'Restart anyway') ;;
+            shutdown) anyway=$(_t 'Shut down anyway') ;;
+            sleep) anyway=$(_t 'Sleep anyway') ;;
+        esac
+        sos_add "$(sos_fa '\357\200\214')  $(_t 'Keep working')" "keep"
+        sos_add "$(sos_fa '\357\201\261')  $anyway" "$action"
+        sos_pick "<b>$(_t 'Simple OS is installing updates or software')</b>
+$(_t 'Wait until it is finished. Stopping it now can leave
+the system half updated.')" 420
     fi ;;
 esac
 # Someone else is still signed in (#68 made several accounts common): their unsaved work would be lost without a word

@@ -23,8 +23,7 @@ check "GPL-3 text missing (/usr/share/common-licenses/GPL-3)" "[ -s /usr/share/c
 RP=/usr/local/bin/simpleos-report
 RPH=/usr/local/sbin/simpleos-report-helper
 for f in $RP $RPH; do
-    chmod 0755 "$f" 2>/dev/null || true
-    check "$f missing or not executable" "[ -x $f ]"
+    check "$f missing or not executable" "[ -x $f ]"   # no chmod before it (#251: then it could never fail)
     check "$f: shell syntax error" "sh -n $f"
 done
 check "Polkit: action org.simpleos.report missing" \

@@ -56,8 +56,10 @@ field() { printf '%s\n' "$1" | sed -n "s/^[[:space:]]*$2: //p" | head -n 1; }
 battery() { [ -n "$1" ] && printf "$(_t ' · Battery %s %%')" "$1"; }
 # Device list with one "bluetoothctl info" per device (#212: three before – connected, type, battery – about 15
 # bluetoothctl starts with 4 devices before the menu showed). $1 = Paired or empty; columns: see --devices above
-device_list() {
-    devices "$1" | while IFS="$TAB" read -r _mac _name; do
+device_list() { devices "$1" | device_rows; }
+# The rows of device_list for "MAC<TAB>name" lines on stdin
+device_rows() {
+    while IFS="$TAB" read -r _mac _name; do
         [ -n "$_mac" ] || continue
         _info=$(bt info "$_mac")
         _c=0; [ "$(field "$_info" Connected)" = yes ] && _c=1
@@ -127,9 +129,13 @@ pair_new() {
 }
 # Search: SCAN seconds (or $1), then the found devices with a real name that are not paired yet (device_list columns;
 # a device without a name shows its address with hyphens)
+# The nameless and the paired ones are dropped before the one "bluetoothctl info" per device (#265: since 1.2.3 every
+# known device got one first – slow in a room full of BLE devices); the paired test after it stays as a guard
 scan_list() {
     BT_TIMEOUT=$((${1:-$SCAN} + 5)) bt --timeout "${1:-$SCAN}" scan on >&2
-    device_list | awk -F'\t' '$5 == 0 { m = $1; gsub(":", "-", m); if ($2 != m) print }'
+    devices | awk -F'\t' -v paired=" $(devices Paired | cut -f1 | tr '\n' ' ')" \
+        '{ m = $1; gsub(":", "-", m); if ($2 != m && index(paired, " " $1 " ") == 0) print }' |
+        device_rows | awk -F'\t' '$5 == 0'
 }
 # Search: SCAN seconds, then all known devices with a name that are not paired yet
 scan_menu() {

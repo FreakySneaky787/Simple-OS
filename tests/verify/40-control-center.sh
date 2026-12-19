@@ -169,6 +169,8 @@ done
 check "simpleos-scale --session: Xft.dpi, cursor size or the session cache wrong (automatic on a 16\" 2560x1600 screen)" \
       "XR=k25 hsx $SCALE_TOOL --session && grep -qx 'Xft.dpi: 144' $HS/xrdb && grep -qx 'Xcursor.size: 36' $HS/xrdb &&
        grep -qx 'percent=150' $HSC && grep -qx 'tint2_ref=126.00' $HSC && [ \"\$(hsx $SCALE_TOOL --tint2-ref)\" = 126.00 ]"
+check "simpleos-scale --set: the restarted dunst is not paused again with Do Not Disturb on (#265)" \
+      "awk '/setsid simpleos-dunst/ { d = 1 } d && /simpleos-dnd --status/ { s = 1 } s && /dunstctl set-paused true/ { ok = 1 } END { exit !ok }' $SCALE_TOOL"
 check "simpleos-scale --set: an invalid value accepted" \
       "! hsx $SCALE_TOOL --set 175 >/dev/null 2>&1 && ! hsx $SCALE_TOOL --set 'auto;x' >/dev/null 2>&1 && ! hsx $SCALE_TOOL --bogus >/dev/null 2>&1"
 check "simpleos-scale --set 200: setting, cache or X resources wrong" \
@@ -313,6 +315,24 @@ v = c.wifi_view({'wifi': None, 'radio': True, 'kind': 'ethernet', 'name': 'Wired
 assert v['hint'] == 'This computer has no Wi-Fi.' and not v['rows'], v
 v = c.wifi_view({'wifi': 'wlan0', 'radio': True, 'kind': None, 'name': ''}, [])
 assert 'No Wi-Fi networks found' in v['hint'] and 'Refresh' in v['hint'], v\""
+# #243: a band the network does not work with is put back (the profile kept it for good: offline, chooser gone);
+# "id NAME" in every call (a profile called "id" was read as the keyword)
+check "Control Center → Wi-Fi band: a failed reconnect keeps the new band, or a profile name taken as a keyword (#243)" \
+      "python3 -c \"$CCL
+from types import SimpleNamespace as N
+def fake(up_ok):
+    calls = []
+    def nmcli(*a, **_k):
+        calls.append(' '.join(a))
+        rc = 0 if 'up' not in a or up_ok.pop(0) else 4
+        return N(returncode=rc, stdout='bg\\n' if a[0] == '-g' else '')
+    return nmcli, calls
+n, calls = fake([False, True])
+assert c.change_band(n, 'id', 'a') == 'restored', calls
+assert calls == ['-g 802-11-wireless.band connection show id id', 'connection modify id id 802-11-wireless.band a',
+                 '--wait 30 connection up id id', 'connection modify id id 802-11-wireless.band bg', '--wait 30 connection up id id'], calls
+n, calls = fake([True])
+assert c.change_band(n, 'Home', 'auto') == 'ok' and calls[1] == 'connection modify id Home 802-11-wireless.band ' and len(calls) == 3, calls\""
 check "Control Center → Wi-Fi: still uses the Setup Wizard's network_view/disconnect_wifi (#76)" \
       "! grep -qE 'w\.network_view|w\.disconnect_wifi' $CC"
 # ---- Control Center → Apps (1.0.5): default apps (mimeapps.list + defaults.list) and startup apps (XDG autostart)
@@ -434,8 +454,10 @@ check "Control Center → Apps: empty choice field with two office suites (#75)"
 printf 'VERSION_ID="9.9.9"\n' > "$wt/osr"
 check "Control Center: Simple OS version not read" "ccpy SIMPLEOS_OS_RELEASE=$wt/osr python3 -c \"$CCL; assert c.os_version() == '9.9.9'\""
 # Callers that open a page by name: every name must be a page or an alias (otherwise the window opens on Wi-Fi)
-for pg in $(grep -rhoE 'simpleos-control-center [a-z-]+' /etc/skel /usr/local/bin /usr/local/sbin /usr/share/applications 2>/dev/null |
-            awk '{print $2}' | sort -u); do
+cc_callers=$(grep -rhoE 'simpleos-control-center [a-z-]+' /etc/skel /usr/local/bin /usr/local/sbin /usr/share/applications 2>/dev/null |
+             awk '{print $2}' | sort -u)
+check "Control Center: no caller that opens a page by name found (#251: the loop below would check nothing)" "[ -n \"\$cc_callers\" ]"
+for pg in $cc_callers; do
     check "simpleos-control-center $pg: no such page" "python3 -c \"$CCL; assert '$pg' in [k for k, _t, _i in c.PAGES] or '$pg' in c.ALIASES\""
 done
 

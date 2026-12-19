@@ -111,9 +111,14 @@ xdg-mime default "$id" x-scheme-handler/http x-scheme-handler/https text/html 2>
     echo "simpleos-browser-select: xdg-mime default $id failed" >&2
 user_defaults="${XDG_DATA_HOME:-$HOME/.local/share}/applications/defaults.list"
 mkdir -p "${user_defaults%/*}"
-[ -f "$user_defaults" ] || echo "[Default Applications]" > "$user_defaults"
-for mime in x-scheme-handler/http x-scheme-handler/https text/html; do
-    sed -i "\|^$mime=|d" "$user_defaults"
-    echo "$mime=$id" >> "$user_defaults"
-done
+# The three entries go right under [Default Applications] (#250: appended at the end of the file they landed in
+# whatever group came last, and were ignored); the group is added if the file has none
+touch "$user_defaults"
+awk -v id="$id" '
+    function put() { print "x-scheme-handler/http=" id; print "x-scheme-handler/https=" id; print "text/html=" id; done = 1 }
+    /^\[/ { grp = $0; print; if (grp == "[Default Applications]" && !done) put(); next }
+    grp == "[Default Applications]" && /^(x-scheme-handler\/https?|text\/html)=/ { next }
+    { print }
+    END { if (!done) { print "[Default Applications]"; put() } }' "$user_defaults" > "$user_defaults.new" &&
+    mv "$user_defaults.new" "$user_defaults"
 notify-send -i web-browser "$(_t 'Browser Selector')" "$(printf "$(_t '%s is now your default browser.')" "$(sos_esc "$name")")"

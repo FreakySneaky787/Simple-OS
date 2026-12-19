@@ -16,6 +16,7 @@ Robust like the shell tools: errors as a notification, always exit 0 (except on 
 Tests: SIMPLEOS_CLIPBOARD_FILE replaces the path of the history.
 """
 import contextlib
+import html
 import json
 import os
 import shutil
@@ -109,7 +110,9 @@ def pick():
     env = dict(os.environ, SOS_NAME="simpleos-clipboard", SOS_TITLE=TITLE)
     out = subprocess.run(
         [rofi, "-dmenu", "-i", "-no-custom", "-format", "i", "-p", TITLE,
-         "-mesg", "<b>Clipboard history</b>   ·   Enter pastes into the clipboard", "-markup",
+         # translated (#265: the header stayed English); escaped – Rofi's message is Pango markup
+         "-mesg", f"<b>{html.escape(_('Clipboard history'), quote=False)}</b>   ·   "
+                  f"{html.escape(_('Enter pastes into the clipboard'), quote=False)}", "-markup",
          "-theme-str", "window { width: 640px; location: center; anchor: center; } "
                        "listview { lines: 12; } element-icon { enabled: false; }"],
         input="\n".join(rows) + "\n", capture_output=True, text=True, env=env, check=False).stdout.strip()

@@ -105,7 +105,7 @@ check "Backup: progress does not end up in the log (stderr)" \
       "env TS_PROGRESS=1 $BHX --create Progress2 2>&1 >/dev/null | grep -q '47.30% complete'"
 # simpleos-progress without a display: dunst bar (int:value, stack tag), ends at EXIT, never its own error message
 PG=/usr/local/bin/simpleos-progress
-check "simpleos-progress: Python syntax error" "python3 -m py_compile $PG"
+check "simpleos-progress: Python syntax error" "$PYSYNTAX $PG"
 pf=$(mktemp)
 printf 'STEP: Creating 2026-10-01_14-30-00\nSTAGE: Copying system files\nPROGRESS: 47.3 7m 40s\nEXIT: 1\n' > "$pf"
 rm -rf "${S:?}"; mkdir -p "$S"
@@ -408,4 +408,26 @@ check "Cleaner helper: call without an action accepted" "! $CH >/dev/null 2>&1"
 check "Cleaner helper: foreign action accepted" "! $CH --apt-cache --rm-rf >/dev/null 2>&1"
 rm -f "$wt/mock/apt-get" "$wt/mock/dpkg-query" "$wt/mock/flatpak"
 rm -rf "${ct:?}" "$wt/home/.cache/thumbnails"
-
+# #249: what installs packages or works on a restore point runs again under a block inhibitor (shutdown, sleep, lid);
+# quick actions do not, and a run already under it does not start a second one. The mock records the call.
+ih=$(mktemp -d)
+printf '#!/bin/sh\necho "$*" >> "%s/calls"\n' "$ih" > "$ih/inhibit"; chmod 0755 "$ih/inhibit"
+irun() { rm -f "$ih/calls"; env SIMPLEOS_TEST_INHIBIT="$ih/inhibit" "$@" >/dev/null 2>&1; }
+check "simpleos-system-setup --upgrade: not under a block inhibitor – Shut down can cut dpkg off (#249)" \
+      "irun SIMPLEOS_SETUP_DRYRUN=1 /usr/local/sbin/simpleos-system-setup --upgrade &&
+       [ \"\$(cat $ih/calls)\" = '--what=shutdown:sleep:handle-lid-switch --who=Simple OS --why=Installing software --mode=block /usr/local/sbin/simpleos-system-setup --upgrade' ]"
+check "simpleos-system-setup: --drivers or the wizard's choices not under the block inhibitor (#249)" \
+      "irun SIMPLEOS_SETUP_DRYRUN=1 /usr/local/sbin/simpleos-system-setup --drivers intel-microcode &&
+       grep -q -- '--mode=block /usr/local/sbin/simpleos-system-setup --drivers intel-microcode\$' $ih/calls &&
+       irun SIMPLEOS_SETUP_DRYRUN=1 /usr/local/sbin/simpleos-system-setup --browser chromium --office none &&
+       grep -q -- '--mode=block /usr/local/sbin/simpleos-system-setup --browser chromium --office none\$' $ih/calls"
+check "simpleos-system-setup: --refresh/--firewall under the inhibitor, or a second one inside the first (#249)" \
+      "irun SIMPLEOS_SETUP_DRYRUN=1 SIMPLEOS_SETUP_ARGCHECK=1 /usr/local/sbin/simpleos-system-setup --refresh &&
+       irun SIMPLEOS_SETUP_DRYRUN=1 SIMPLEOS_SETUP_ARGCHECK=1 /usr/local/sbin/simpleos-system-setup --firewall on &&
+       irun SIMPLEOS_SETUP_DRYRUN=1 SIMPLEOS_SETUP_ARGCHECK=1 SIMPLEOS_INHIBITED=1 /usr/local/sbin/simpleos-system-setup --upgrade &&
+       [ ! -e $ih/calls ]"
+check "simpleos-backup-helper --restore/--create: not under a block inhibitor (#249)" \
+      "irun $BH --restore 2026-01-01_10-00-00 && grep -qx -- '--what=shutdown:sleep:handle-lid-switch --who=Simple OS --why=Working on a restore point --mode=block $BH --restore 2026-01-01_10-00-00' $ih/calls &&
+       irun $BH --create Test && grep -q -- '--mode=block $BH --create Test\$' $ih/calls"
+check "simpleos-backup-helper --list: under the inhibitor (#249)" "irun $BH --auto status; [ ! -e $ih/calls ]"
+rm -rf "${ih:?}"

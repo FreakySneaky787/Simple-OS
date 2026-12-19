@@ -32,10 +32,16 @@ check "edition: state of the image missing (new packages/migrations would run on
       "[ -s /var/lib/simpleos/edition/packages ] && [ -e /var/lib/simpleos/edition/migrations ] && [ -z \"\$(/usr/local/lib/simpleos/edition --todo-packages)\" ]"
 check "edition: sign-in step missing" "grep -q '/usr/local/lib/simpleos/edition --user' /etc/X11/Xsession.d/80simpleos-edition"
 # Every /etc/skel file of the package in its current version in the history (otherwise homes never get it)
-for f in $(dpkg -L simpleos | grep '^/etc/skel/' | grep -v ' '); do
+# (#251: read first – a failed dpkg -L checked nothing; and a while loop, so names with spaces are checked too.
+# The loop reads a file, not a pipe: a pipe would run it in a subshell and lose check()'s fail=1)
+skelfiles=$(mktemp)
+dpkg -L simpleos 2>/dev/null | grep '^/etc/skel/' > "$skelfiles"
+check "edition: dpkg -L simpleos lists no /etc/skel files" "[ -s $skelfiles ]"
+while IFS= read -r f; do
     [ -f "$f" ] && [ ! -L "$f" ] || continue
-    check "edition: $f not in skel.history" "grep -qxF \"\$(sha256sum < '$f' | cut -c1-64)  ${f#/etc/skel/}\" $ED/skel.history"
-done
+    check "edition: $f not in skel.history" "grep -qxF \"\$(sha256sum < \"\$f\" | cut -c1-64)  \${f#/etc/skel/}\" $ED/skel.history"
+done < "$skelfiles"
+rm -f "$skelfiles"
 check "helper: new packages of an edition not installed after the upgrade" \
       "grep -q '^            install_edition_pkgs\$' /usr/local/sbin/simpleos-system-setup && grep -q 'edition_todo)\" ] && apt_pending=1' /usr/local/sbin/simpleos-system-setup"
 # A failing Simple OS source (GitHub) must not stop Debian's updates; any other error still counts
@@ -232,3 +238,14 @@ check "edition: a new migration did not run exactly once" "[ \"\$(cat $et/ran)\"
 check "edition: a failed migration counts as done" "! grep -qx 030-fails $et/done && ! emig"
 rm -rf "${et:?}"
 
+# #224: a Debian update of a launcher, autostart entry or Papirus fires a dpkg trigger -> edition --hooks runs the
+# re-run hooks again (only them – no files, no migrations)
+eh=$(mktemp -d); mkdir -p "$eh/hooks" "$eh/migrations/system"
+printf '1.2.4\n' > "$eh/version"
+printf '#!/bin/sh\necho ran >> %s/hook.out\n' "$eh" > "$eh/hooks/07_x.hook.chroot"
+printf '#!/bin/sh\necho ran >> %s/mig.out\n' "$eh" > "$eh/migrations/system/010-x"; chmod 0755 "$eh/migrations/system/010-x"
+check "edition --hooks does not run the re-run hooks (alone) for a dpkg trigger (#224)" \
+      "SIMPLEOS_EDITION_SHARE=$eh SIMPLEOS_EDITION_LOG=$eh/log /usr/local/lib/simpleos/edition --hooks /usr/share/applications &&
+       [ \"\$(cat $eh/hook.out)\" = ran ] && [ ! -e $eh/mig.out ] && grep -q 'hook 07_x.hook.chroot: ok' $eh/log &&
+       grep -q 'dpkg trigger: /usr/share/applications' $eh/log"
+rm -rf "${eh:?}"

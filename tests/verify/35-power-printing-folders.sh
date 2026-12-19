@@ -215,7 +215,7 @@ rm -f "$wt/home/.config/simpleos/power"
 
 # "Keep the screen on while a video plays" for PCs: org.freedesktop.ScreenSaver on the session bus, started by D-Bus
 SSV=/usr/local/bin/simpleos-screensaver
-check "$SSV: missing or not executable" "[ -x $SSV ] && python3 -m py_compile $SSV"
+check "$SSV: missing or not executable" "[ -x $SSV ] && $PYSYNTAX $SSV"
 check "D-Bus: org.freedesktop.ScreenSaver is not started by simpleos-screensaver" \
       "grep -qx 'Name=org.freedesktop.ScreenSaver' /usr/local/share/dbus-1/services/org.freedesktop.ScreenSaver.service &&
        grep -qx 'Exec=$SSV' /usr/local/share/dbus-1/services/org.freedesktop.ScreenSaver.service"

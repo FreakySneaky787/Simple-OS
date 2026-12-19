@@ -373,3 +373,24 @@ Not built yet. To test in the VM once there is an ISO from `next`:
       "nchen" + Enter → the row "M�nchen.zip — ~/Downloads", Enter opens it (Engrampa); "R&D" + Enter → "Nothing found
       for “R&D” …" in the line above the list; `~/.cache` has no traceback from simpleos-search.
 - [ ] **NVIDIA + Secure Boot** (#248): see section 2.
+- [ ] **Shut down while updating** (#249): Software Updates → Install now, then the power menu → Shut down → "Simple OS
+      is installing updates or software" with "Keep working" (nothing happens) and "Shut down anyway" (asks for the
+      administrator password, then shuts down). `systemd-inhibit --list` shows "Simple OS … shutdown:sleep:handle-lid-switch
+      … block" while it runs and not after. Closing the lid during the update: the computer stays on. The same while
+      a restore point is created (Control Center → Restore points).
+- [ ] **Setup Wizard again** (#250): with Chromium as the default and Firefox installed, open the wizard from the menu,
+      change only the accent color, Finish → Firefox stays (`dpkg -l firefox-esr`). Choose Firefox → Chromium in a new run
+      → "Remove Firefox ESR?"; No keeps it, Yes removes it after Chromium is there.
+- [ ] **Wizard window closed during the install** (#250): Extras → Developer Tools, Finish, password, then `pkill -f
+      simpleos-welcome-wizard` → the install still finishes (`/var/log/apt/history.log`, `code` installed).
+- [ ] **Wrong Wi-Fi password, then Next** (#250): the error shows; Next goes to the next page instead of trying again.
+- [ ] **Software Center → Gaming Support** (#250): "Install Gaming Support?" with the Steam license line first.
+- [ ] **Small things** (#265): in a VM the Sound menu (Super+A) shows "Dummy Output", not "1"; Do Not Disturb on →
+      Control Center → Display → another scale → `dunstctl is-paused` says true; Super+V shows the German header on a
+      German system; Wi-Fi off → Software Updates → "Install now" says it could not check, not "up to date".
+- [ ] **SOS Bridge with ":" in the folder** (#244): copy an installer to `~/Downloads/Game: Deluxe/`, double-click →
+      it starts (before: Bottles saw nothing). `flatpak info --show-permissions com.usebottles.bottles` unchanged.
+- [ ] **Wi-Fi band** (#243): Control Center → Wi-Fi → "5 GHz only" at a 2.4 GHz-only router (or hostapd on 2.4 GHz) →
+      "This network did not connect with that Wi-Fi band …", online again, the chooser shows "Automatic".
+- [ ] **Power menu in German during the installer** (Live session, Calamares running): the second line of "Der
+      Installer arbeitet noch" is German.

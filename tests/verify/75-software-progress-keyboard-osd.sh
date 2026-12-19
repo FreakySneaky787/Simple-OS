@@ -181,7 +181,7 @@ rm -f "$wt/mock/flatpak"
 # ---- Progress (progress-filter): flatpak/apt/timeshift -> PROGRESS/STAGE, RIGHT AWAY (awk/mawk buffered pipes,
 #      the bar only came at the end) – wizard, Software Center, Software Store, updates, drivers, backups
 PF=/usr/local/lib/simpleos/progress-filter
-check "progress-filter: missing/syntax error" "[ -x $PF ] && python3 -m py_compile $PF && [ -x /usr/local/lib/simpleos/flatpak-progress ]"
+check "progress-filter: missing/syntax error" "[ -x $PF ] && $PYSYNTAX $PF && [ -x /usr/local/lib/simpleos/flatpak-progress ]"
 check "progress-filter flatpak: overall progress not weighted by size" \
       "out=\$(printf ' 1.\t\tA\t1\ti\tflathub\t< 100.0 MB\n 2.\t\tB\t1\ti\tflathub\t< 300.0 MB\nInstalling 1/2… ███ 50%%  2 MB/s\rInstalling 2/2… ██ 10%%\rerror: broken\nInstallation complete.\n' | $PF flatpak) &&
        [ \"\$(printf '%s\n' \"\$out\" | grep '^PROGRESS' | tr '\n' ' ')\" = 'PROGRESS: 12 PROGRESS: 32 PROGRESS: 100 ' ] &&
