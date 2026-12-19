@@ -113,7 +113,7 @@ msgstr "Prüfen"
 msgid "Delete"
 msgstr "Löschen"
 
-#: usr/local/bin/simpleos-backup:110 usr/local/bin/simpleos-bluetooth:152 usr/local/bin/simpleos-bluetooth:164 usr/local/bin/simpleos-cleaner:193 usr/local/bin/simpleos-search:466 usr/local/bin/simpleos-search:472 usr/local/bin/simpleos-search:483 usr/local/bin/simpleos-volume:203 usr/local/bin/simpleos-welcome-wizard:310 usr/local/bin/simpleos-wifi:155 usr/local/lib/simpleos/python/simpleos/ccui.py:487 usr/local/lib/simpleos/python/simpleos/ccui.py:487
+#: usr/local/bin/simpleos-backup:110 usr/local/bin/simpleos-bluetooth:152 usr/local/bin/simpleos-bluetooth:164 usr/local/bin/simpleos-cleaner:193 usr/local/bin/simpleos-search:466 usr/local/bin/simpleos-search:472 usr/local/bin/simpleos-search:483 usr/local/bin/simpleos-volume:203 usr/local/bin/simpleos-welcome-wizard:311 usr/local/bin/simpleos-wifi:155 usr/local/lib/simpleos/python/simpleos/ccui.py:487 usr/local/lib/simpleos/python/simpleos/ccui.py:487
 msgid "Back"
 msgstr "Zurück"
 
@@ -293,7 +293,7 @@ msgstr "Tablet"
 msgid "Phone"
 msgstr "Telefon"
 
-#: usr/local/bin/simpleos-bluetooth:81 usr/local/bin/simpleos-welcome-wizard:171
+#: usr/local/bin/simpleos-bluetooth:81 usr/local/bin/simpleos-welcome-wizard:172
 msgid "Computer"
 msgstr "Computer"
 
@@ -345,7 +345,7 @@ msgstr "Klicke ein Gerät an, um es zu koppeln"
 msgid "Disconnect"
 msgstr "Trennen"
 
-#: usr/local/bin/simpleos-bluetooth:162 usr/local/bin/simpleos-control-center:294 usr/local/bin/simpleos-welcome-wizard:429 usr/local/lib/simpleos/python/simpleos/ccui.py:455 usr/local/lib/simpleos/python/simpleos/ccui.py:1605
+#: usr/local/bin/simpleos-bluetooth:162 usr/local/bin/simpleos-control-center:294 usr/local/bin/simpleos-welcome-wizard:430 usr/local/lib/simpleos/python/simpleos/ccui.py:455 usr/local/lib/simpleos/python/simpleos/ccui.py:1605
 msgid "Connect"
 msgstr "Verbinden"
 
@@ -413,7 +413,7 @@ msgstr "Weitere Browser im Software-Store finden …"
 msgid "Browser Selector"
 msgstr "Browser-Auswahl"
 
-#: usr/local/bin/simpleos-browser-select:58 usr/local/bin/simpleos-welcome-wizard:88
+#: usr/local/bin/simpleos-browser-select:58 usr/local/bin/simpleos-welcome-wizard:89
 msgid "Browser"
 msgstr "Browser"
 
@@ -621,35 +621,35 @@ msgstr "Alles aufräumen?"
 msgid "Clipboard"
 msgstr "Zwischenablage"
 
-#: usr/local/bin/simpleos-clipboard:103
+#: usr/local/bin/simpleos-clipboard:124
 msgid "Nothing copied yet. Copy some text and press Super+V again."
 msgstr "Noch nichts kopiert. Kopiere einen Text und drücke dann noch einmal Super+V."
 
-#: usr/local/bin/simpleos-clipboard:105
+#: usr/local/bin/simpleos-clipboard:126
 msgid "Clear history"
 msgstr "Verlauf leeren"
 
-#: usr/local/bin/simpleos-clipboard:108
+#: usr/local/bin/simpleos-clipboard:129
 msgid "The clipboard history could not open (rofi missing)."
 msgstr "Der Verlauf der Zwischenablage konnte nicht geöffnet werden (rofi fehlt)."
 
-#: usr/local/bin/simpleos-clipboard:114
+#: usr/local/bin/simpleos-clipboard:135
 msgid "Clipboard history"
 msgstr "Zwischenablage-Verlauf"
 
-#: usr/local/bin/simpleos-clipboard:115
+#: usr/local/bin/simpleos-clipboard:136
 msgid "Enter pastes into the clipboard"
 msgstr "Enter legt es in die Zwischenablage"
 
-#: usr/local/bin/simpleos-clipboard:124
+#: usr/local/bin/simpleos-clipboard:145
 msgid "Clipboard history cleared."
 msgstr "Verlauf der Zwischenablage geleert."
 
-#: usr/local/bin/simpleos-clipboard:129
+#: usr/local/bin/simpleos-clipboard:150
 msgid "The text could not be copied (xclip missing)."
 msgstr "Der Text konnte nicht kopiert werden (xclip fehlt)."
 
-#: usr/local/bin/simpleos-clipboard:190
+#: usr/local/bin/simpleos-clipboard:211
 msgid "The clipboard history ran into a problem: {e}"
 msgstr "Beim Verlauf der Zwischenablage ist ein Fehler aufgetreten: {e}"
 
@@ -665,7 +665,7 @@ msgstr "Bildschirm"
 msgid "Sound"
 msgstr "Ton"
 
-#: usr/local/bin/simpleos-control-center:66 usr/local/bin/simpleos-theme:74 usr/local/bin/simpleos-welcome-wizard:88 usr/local/lib/simpleos/python/simpleos/ccui.py:491 config/i18n/extra.txt:5
+#: usr/local/bin/simpleos-control-center:66 usr/local/bin/simpleos-theme:74 usr/local/bin/simpleos-welcome-wizard:89 usr/local/lib/simpleos/python/simpleos/ccui.py:491 config/i18n/extra.txt:5
 msgid "Appearance"
 msgstr "Aussehen"
 
@@ -685,7 +685,7 @@ msgstr "Energie"
 msgid "Printers & Scanners"
 msgstr "Drucker & Scanner"
 
-#: usr/local/bin/simpleos-control-center:70 usr/local/bin/simpleos-welcome-wizard:88 usr/local/bin/simpleos-welcome-wizard:603 usr/local/lib/simpleos/python/simpleos/ccui.py:517 usr/local/lib/simpleos/python/simpleos/ccui.py:732 config/i18n/extra.txt:37
+#: usr/local/bin/simpleos-control-center:70 usr/local/bin/simpleos-welcome-wizard:89 usr/local/bin/simpleos-welcome-wizard:604 usr/local/lib/simpleos/python/simpleos/ccui.py:517 usr/local/lib/simpleos/python/simpleos/ccui.py:732 config/i18n/extra.txt:37
 msgid "Apps"
 msgstr "Apps"
 
@@ -1829,291 +1829,279 @@ msgstr "Nicht genug freier Speicherplatz für den Software-Store. Installiere im
 msgid "The Software Store could not be installed. Details: ~/.cache/simpleos-software.log"
 msgstr "Der Software-Store konnte nicht installiert werden. Details: ~/.cache/simpleos-software.log"
 
-#: usr/local/bin/simpleos-software-center:50 usr/local/bin/simpleos-software-center:84 usr/local/bin/simpleos-software-center:86 usr/local/bin/simpleos-software-center:99
+#: usr/local/bin/simpleos-software-center:51 usr/local/bin/simpleos-software-center:85 usr/local/bin/simpleos-software-center:87 usr/local/bin/simpleos-software-center:100
 msgid "Games"
 msgstr "Spiele"
 
-#: usr/local/bin/simpleos-software-center:50 usr/local/bin/simpleos-welcome-wizard:76
+#: usr/local/bin/simpleos-software-center:51 usr/local/bin/simpleos-welcome-wizard:77
 msgid "Gaming Support"
 msgstr "Gaming-Unterstützung"
 
-#: usr/local/bin/simpleos-software-center:50
+#: usr/local/bin/simpleos-software-center:51
 msgid "Steam, Lutris, MangoHud and game controllers – thousands of games"
 msgstr "Steam, Lutris, MangoHud und Gamecontroller – Tausende Spiele"
 
-#: usr/local/bin/simpleos-software-center:52
+#: usr/local/bin/simpleos-software-center:53
 msgid "Documents, spreadsheets and presentations"
 msgstr "Dokumente, Tabellen und Präsentationen"
 
-#: usr/local/bin/simpleos-software-center:52 usr/local/bin/simpleos-software-center:76 usr/local/bin/simpleos-software-center:78 usr/local/bin/simpleos-software-center:80 usr/local/bin/simpleos-software-center:99 usr/local/bin/simpleos-welcome-wizard:88
+#: usr/local/bin/simpleos-software-center:53 usr/local/bin/simpleos-software-center:77 usr/local/bin/simpleos-software-center:79 usr/local/bin/simpleos-software-center:81 usr/local/bin/simpleos-software-center:100 usr/local/bin/simpleos-welcome-wizard:89
 msgid "Office"
 msgstr "Office"
 
-#: usr/local/bin/simpleos-software-center:54 usr/local/bin/simpleos-software-center:60 usr/local/bin/simpleos-software-center:62 usr/local/bin/simpleos-software-center:63 usr/local/bin/simpleos-software-center:64 usr/local/bin/simpleos-software-center:82 usr/local/bin/simpleos-software-center:99 usr/local/bin/simpleos-welcome-wizard:88
+#: usr/local/bin/simpleos-software-center:55 usr/local/bin/simpleos-software-center:61 usr/local/bin/simpleos-software-center:63 usr/local/bin/simpleos-software-center:64 usr/local/bin/simpleos-software-center:65 usr/local/bin/simpleos-software-center:83 usr/local/bin/simpleos-software-center:100 usr/local/bin/simpleos-welcome-wizard:89
 msgid "Internet"
 msgstr "Internet"
 
-#: usr/local/bin/simpleos-software-center:54
+#: usr/local/bin/simpleos-software-center:55
 msgid "Voice, video and text chat"
 msgstr "Sprach-, Video- und Textchat"
 
-#: usr/local/bin/simpleos-software-center:56 usr/local/bin/simpleos-software-center:57 usr/local/bin/simpleos-software-center:68 usr/local/bin/simpleos-software-center:70 usr/local/bin/simpleos-software-center:71 usr/local/bin/simpleos-software-center:74 usr/local/bin/simpleos-software-center:96 usr/local/bin/simpleos-software-center:99
+#: usr/local/bin/simpleos-software-center:57 usr/local/bin/simpleos-software-center:58 usr/local/bin/simpleos-software-center:69 usr/local/bin/simpleos-software-center:71 usr/local/bin/simpleos-software-center:72 usr/local/bin/simpleos-software-center:75 usr/local/bin/simpleos-software-center:97 usr/local/bin/simpleos-software-center:100
 msgid "Media"
 msgstr "Medien"
 
-#: usr/local/bin/simpleos-software-center:56
+#: usr/local/bin/simpleos-software-center:57
 msgid "Music and podcasts"
 msgstr "Musik und Podcasts"
 
-#: usr/local/bin/simpleos-software-center:57
+#: usr/local/bin/simpleos-software-center:58
 msgid "Plays almost every video and audio file"
 msgstr "Spielt fast jede Video- und Audiodatei ab"
 
-#: usr/local/bin/simpleos-software-center:58
+#: usr/local/bin/simpleos-software-center:59
 msgid "Office suite that looks like Microsoft Office"
 msgstr "Office-Suite, die aussieht wie Microsoft Office"
 
-#: usr/local/bin/simpleos-software-center:60
+#: usr/local/bin/simpleos-software-center:61
 msgid "Email and calendar"
 msgstr "E-Mail und Kalender"
 
-#: usr/local/bin/simpleos-software-center:62
+#: usr/local/bin/simpleos-software-center:63
 msgid "Messenger"
 msgstr "Messenger"
 
-#: usr/local/bin/simpleos-software-center:63
+#: usr/local/bin/simpleos-software-center:64
 msgid "Private messenger"
 msgstr "Privater Messenger"
 
-#: usr/local/bin/simpleos-software-center:64
+#: usr/local/bin/simpleos-software-center:65
 msgid "Video meetings"
 msgstr "Videokonferenzen"
 
-#: usr/local/bin/simpleos-software-center:65
+#: usr/local/bin/simpleos-software-center:66
 msgid "Edit photos and images"
 msgstr "Fotos und Bilder bearbeiten"
 
-#: usr/local/bin/simpleos-software-center:65 usr/local/bin/simpleos-software-center:66 usr/local/bin/simpleos-software-center:67 usr/local/bin/simpleos-software-center:99
+#: usr/local/bin/simpleos-software-center:66 usr/local/bin/simpleos-software-center:67 usr/local/bin/simpleos-software-center:68 usr/local/bin/simpleos-software-center:100
 msgid "Graphics"
 msgstr "Grafik"
 
-#: usr/local/bin/simpleos-software-center:66
+#: usr/local/bin/simpleos-software-center:67
 msgid "Digital painting"
 msgstr "Digitales Malen"
 
-#: usr/local/bin/simpleos-software-center:67
+#: usr/local/bin/simpleos-software-center:68
 msgid "Vector graphics"
 msgstr "Vektorgrafik"
 
-#: usr/local/bin/simpleos-software-center:68
+#: usr/local/bin/simpleos-software-center:69
 msgid "Record and stream your screen"
 msgstr "Bildschirm aufnehmen und streamen"
 
-#: usr/local/bin/simpleos-software-center:70
+#: usr/local/bin/simpleos-software-center:71
 msgid "Video editor"
 msgstr "Videoschnitt"
 
-#: usr/local/bin/simpleos-software-center:71
+#: usr/local/bin/simpleos-software-center:72
 msgid "Record and edit audio"
 msgstr "Audio aufnehmen und bearbeiten"
 
-#: usr/local/bin/simpleos-software-center:74
+#: usr/local/bin/simpleos-software-center:75
 msgid "Convert videos to other formats"
 msgstr "Videos in andere Formate umwandeln"
 
-#: usr/local/bin/simpleos-software-center:76
+#: usr/local/bin/simpleos-software-center:77
 msgid "Learn with flashcards"
 msgstr "Mit Karteikarten lernen"
 
-#: usr/local/bin/simpleos-software-center:78
+#: usr/local/bin/simpleos-software-center:79
 msgid "Manage and convert e-books"
 msgstr "E-Books verwalten und umwandeln"
 
-#: usr/local/bin/simpleos-software-center:80
+#: usr/local/bin/simpleos-software-center:81
 msgid "Math: graphs, geometry and calculations"
 msgstr "Mathe: Graphen, Geometrie und Rechnen"
 
-#: usr/local/bin/simpleos-software-center:82
+#: usr/local/bin/simpleos-software-center:83
 msgid "Transfer files to a server (FTP, SFTP)"
 msgstr "Dateien auf einen Server übertragen (FTP, SFTP)"
 
-#: usr/local/bin/simpleos-software-center:84
+#: usr/local/bin/simpleos-software-center:85
 msgid "Epic Games, GOG and Amazon games"
 msgstr "Spiele von Epic Games, GOG und Amazon"
 
-#: usr/local/bin/simpleos-software-center:86
+#: usr/local/bin/simpleos-software-center:87
 msgid "Minecraft launcher"
 msgstr "Minecraft-Launcher"
 
-#: usr/local/bin/simpleos-software-center:88
+#: usr/local/bin/simpleos-software-center:89
 msgid "Run many Windows programs (Bottles and Wine) – double-click a .exe"
 msgstr "Viele Windows-Programme nutzen (Bottles und Wine) – Doppelklick auf eine .exe"
 
-#: usr/local/bin/simpleos-software-center:90 usr/local/bin/simpleos-welcome-wizard:78
+#: usr/local/bin/simpleos-software-center:91 usr/local/bin/simpleos-welcome-wizard:79
 msgid "Developer Tools"
 msgstr "Entwicklerwerkzeuge"
 
-#: usr/local/bin/simpleos-software-center:90
+#: usr/local/bin/simpleos-software-center:91
 msgid "Git, compilers, Python tools and the VSCodium code editor"
 msgstr "Git, Compiler, Python-Werkzeuge und der Code-Editor VSCodium"
 
-#: usr/local/bin/simpleos-software-center:92
+#: usr/local/bin/simpleos-software-center:93
 msgid "Code editor"
 msgstr "Code-Editor"
 
-#: usr/local/bin/simpleos-software-center:92 usr/local/bin/simpleos-software-center:99
+#: usr/local/bin/simpleos-software-center:93 usr/local/bin/simpleos-software-center:100
 msgid "Development"
 msgstr "Entwicklung"
 
-#: usr/local/bin/simpleos-software-center:94
+#: usr/local/bin/simpleos-software-center:95
 msgid "Password manager"
 msgstr "Passwortmanager"
 
-#: usr/local/bin/simpleos-software-center:94 usr/local/bin/simpleos-software-center:100
+#: usr/local/bin/simpleos-software-center:95 usr/local/bin/simpleos-software-center:101
 msgid "Utilities"
 msgstr "Werkzeuge"
 
-#: usr/local/bin/simpleos-software-center:96
+#: usr/local/bin/simpleos-software-center:97
 msgid "Media center for TV and movies"
 msgstr "Mediencenter für Fernsehen und Filme"
 
-#: usr/local/bin/simpleos-software-center:99
+#: usr/local/bin/simpleos-software-center:100
 msgid "All"
 msgstr "Alle"
 
-#: usr/local/bin/simpleos-software-center:174 usr/local/bin/simpleos-welcome-wizard:1013
-msgid " · less than a minute left"
-msgstr " · noch weniger als eine Minute"
-
-#: usr/local/bin/simpleos-software-center:175 usr/local/bin/simpleos-welcome-wizard:1013
-msgid " · about {minutes} min left"
-msgstr " · noch etwa {minutes} Min."
-
-#: usr/local/bin/simpleos-software-center:190
+#: usr/local/bin/simpleos-software-center:181
 msgid "No password entered – nothing was installed."
 msgstr "Kein Passwort eingegeben – nichts wurde installiert."
 
-#: usr/local/bin/simpleos-software-center:192
+#: usr/local/bin/simpleos-software-center:183
 msgid "This could not start (a required program is missing)."
 msgstr "Das konnte nicht starten (ein nötiges Programm fehlt)."
 
-#: usr/local/bin/simpleos-software-center:194
+#: usr/local/bin/simpleos-software-center:185
 msgid "Not enough free space. In Live mode, apps are kept in memory – install Simple OS first."
 msgstr "Nicht genug freier Speicherplatz. Im Live-Modus liegen Apps im Arbeitsspeicher – installiere zuerst Simple OS."
 
-#: usr/local/bin/simpleos-software-center:196
+#: usr/local/bin/simpleos-software-center:187
 msgid "No internet connection. Check your network and try again."
 msgstr "Keine Internetverbindung. Prüfe dein Netzwerk und versuche es noch einmal."
 
-#: usr/local/bin/simpleos-software-center:198
+#: usr/local/bin/simpleos-software-center:189
 msgid "Flathub is not set up on this computer."
 msgstr "Flathub ist auf diesem Computer nicht eingerichtet."
 
-#: usr/local/bin/simpleos-software-center:199
+#: usr/local/bin/simpleos-software-center:190
 msgid "Something went wrong. Please try again later."
 msgstr "Etwas ist schiefgegangen. Bitte versuche es später noch einmal."
 
-#: usr/local/bin/simpleos-software-center:234 usr/local/bin/simpleos-software-center:244 usr/local/bin/simpleos-software-center:471 usr/local/bin/simpleos-software-center:471 config/i18n/extra.txt:35
+#: usr/local/bin/simpleos-software-center:225 usr/local/bin/simpleos-software-center:235 usr/local/bin/simpleos-software-center:458 usr/local/bin/simpleos-software-center:458 config/i18n/extra.txt:35
 msgid "Software Center"
 msgstr "Software-Center"
 
-#: usr/local/bin/simpleos-software-center:245
+#: usr/local/bin/simpleos-software-center:236
 msgid "Search apps"
 msgstr "Apps suchen"
 
-#: usr/local/bin/simpleos-software-center:248
+#: usr/local/bin/simpleos-software-center:239
 msgid "More apps"
 msgstr "Mehr Apps"
 
-#: usr/local/bin/simpleos-software-center:250
+#: usr/local/bin/simpleos-software-center:241
 msgid "Browse Flathub (Bazaar)"
 msgstr "Flathub durchstöbern (Bazaar)"
 
-#: usr/local/bin/simpleos-software-center:251
+#: usr/local/bin/simpleos-software-center:242
 msgid "GNOME Software (all apps and system packages)"
 msgstr "GNOME Software (alle Apps und Systempakete)"
 
-#: usr/local/bin/simpleos-software-center:280
+#: usr/local/bin/simpleos-software-center:271
 msgid "Flatpak is missing – only system apps can be installed."
 msgstr "Flatpak fehlt – nur System-Apps können installiert werden."
 
-#: usr/local/bin/simpleos-software-center:290
+#: usr/local/bin/simpleos-software-center:281
 msgid "{doing} continues in the background. You'll get a message when it's done."
 msgstr "{doing} läuft im Hintergrund weiter. Du bekommst eine Nachricht, wenn es fertig ist."
 
-#: usr/local/bin/simpleos-software-center:298
+#: usr/local/bin/simpleos-software-center:289
 msgid "{program} is not installed."
 msgstr "{program} ist nicht installiert."
 
-#: usr/local/bin/simpleos-software-center:319
+#: usr/local/bin/simpleos-software-center:310
 msgid "No apps found. Try “More apps” for the full catalog."
 msgstr "Keine Apps gefunden. Unter „Mehr Apps“ findest du den ganzen Katalog."
 
-#: usr/local/bin/simpleos-software-center:337
+#: usr/local/bin/simpleos-software-center:328
 msgid "Working…"
 msgstr "Läuft…"
 
-#: usr/local/bin/simpleos-software-center:339 usr/local/bin/simpleos-usb-notify:78 usr/local/bin/simpleos-usb-notify:79 usr/local/lib/simpleos/python/simpleos/ccui.py:178 usr/local/lib/simpleos/python/simpleos/ccui.py:285 usr/local/lib/simpleos/python/simpleos/ccui.py:387 usr/local/lib/simpleos/python/simpleos/ccui.py:466 usr/local/lib/simpleos/python/simpleos/ccui.py:546 usr/local/lib/simpleos/python/simpleos/ccui.py:726 usr/local/lib/simpleos/python/simpleos/ccui.py:962 usr/local/lib/simpleos/python/simpleos/ccui.py:1068 usr/local/lib/simpleos/python/simpleos/ccui.py:1074 usr/local/lib/simpleos/python/simpleos/ccui.py:1088 usr/local/lib/simpleos/python/simpleos/ccui.py:1094 usr/local/lib/simpleos/python/simpleos/ccui.py:1478 usr/local/lib/simpleos/python/simpleos/ccui.py:1487 usr/local/lib/simpleos/python/simpleos/ccui.py:1489
+#: usr/local/bin/simpleos-software-center:330 usr/local/bin/simpleos-usb-notify:78 usr/local/bin/simpleos-usb-notify:79 usr/local/lib/simpleos/python/simpleos/ccui.py:178 usr/local/lib/simpleos/python/simpleos/ccui.py:285 usr/local/lib/simpleos/python/simpleos/ccui.py:387 usr/local/lib/simpleos/python/simpleos/ccui.py:466 usr/local/lib/simpleos/python/simpleos/ccui.py:546 usr/local/lib/simpleos/python/simpleos/ccui.py:726 usr/local/lib/simpleos/python/simpleos/ccui.py:962 usr/local/lib/simpleos/python/simpleos/ccui.py:1068 usr/local/lib/simpleos/python/simpleos/ccui.py:1074 usr/local/lib/simpleos/python/simpleos/ccui.py:1088 usr/local/lib/simpleos/python/simpleos/ccui.py:1094 usr/local/lib/simpleos/python/simpleos/ccui.py:1478 usr/local/lib/simpleos/python/simpleos/ccui.py:1487 usr/local/lib/simpleos/python/simpleos/ccui.py:1489
 msgid "Open"
 msgstr "Öffnen"
 
-#: usr/local/bin/simpleos-software-center:343 usr/local/lib/simpleos/python/simpleos/ccui.py:458 usr/local/lib/simpleos/python/simpleos/ccui.py:784
+#: usr/local/bin/simpleos-software-center:334 usr/local/lib/simpleos/python/simpleos/ccui.py:458 usr/local/lib/simpleos/python/simpleos/ccui.py:784
 msgid "Remove"
 msgstr "Entfernen"
 
-#: usr/local/bin/simpleos-software-center:349 usr/local/bin/simpleos-update:340
+#: usr/local/bin/simpleos-software-center:340 usr/local/bin/simpleos-update:340
 msgid "Install"
 msgstr "Installieren"
 
-#: usr/local/bin/simpleos-software-center:361
+#: usr/local/bin/simpleos-software-center:352
 msgid "Remove {app}?"
 msgstr "{app} entfernen?"
 
-#: usr/local/bin/simpleos-software-center:363
+#: usr/local/bin/simpleos-software-center:354
 msgid "Your Windows programs and their files stay. Their menu entries are hidden until you install SOS Bridge again – then they come back."
 msgstr "Deine Windows-Programme und ihre Dateien bleiben. Ihre Menüeinträge sind ausgeblendet, bis du SOS Bridge wieder installierst – dann sind sie wieder da."
 
-#: usr/local/bin/simpleos-software-center:366
+#: usr/local/bin/simpleos-software-center:357
 msgid "Your files stay. The app's settings are kept for a later reinstall."
 msgstr "Deine Dateien bleiben. Die Einstellungen der App bleiben für eine spätere Neuinstallation erhalten."
 
-#: usr/local/bin/simpleos-software-center:377
+#: usr/local/bin/simpleos-software-center:368
 msgid "Install Gaming Support?"
 msgstr "Gaming-Unterstützung installieren?"
 
-#: usr/local/bin/simpleos-software-center:378
+#: usr/local/bin/simpleos-software-center:369
 msgid "By installing it you accept the Steam license agreement (store.steampowered.com/subscriber_agreement)."
 msgstr "Mit der Installation akzeptierst du die Steam-Lizenzvereinbarung (store.steampowered.com/subscriber_agreement)."
 
-#: usr/local/bin/simpleos-software-center:388
+#: usr/local/bin/simpleos-software-center:379
 msgid "Only {free} MB free – install {app} anyway?"
 msgstr "Nur {free} MB frei – {app} trotzdem installieren?"
 
-#: usr/local/bin/simpleos-software-center:390
+#: usr/local/bin/simpleos-software-center:381
 msgid "Large apps need 1–3 GB including their runtime. In Live mode, apps are kept in memory and are gone after a restart – install Simple OS first."
 msgstr "Große Apps brauchen 1–3 GB samt Laufzeitumgebung. Im Live-Modus liegen Apps im Arbeitsspeicher und sind nach einem Neustart weg – installiere zuerst Simple OS."
 
-#: usr/local/bin/simpleos-software-center:400
+#: usr/local/bin/simpleos-software-center:391
 msgid "Installing {app}"
 msgstr "{app} wird installiert"
 
-#: usr/local/bin/simpleos-software-center:400
+#: usr/local/bin/simpleos-software-center:391
 msgid "Removing {app}"
 msgstr "{app} wird entfernt"
 
-#: usr/local/bin/simpleos-software-center:403
+#: usr/local/bin/simpleos-software-center:394
 msgid "{doing}… (this can take a few minutes)"
 msgstr "{doing}… (das kann ein paar Minuten dauern)"
 
-#: usr/local/bin/simpleos-software-center:424 usr/local/bin/simpleos-welcome-wizard:945
-msgid " · about {rest} left"
-msgstr " · noch etwa {rest}"
-
-#: usr/local/bin/simpleos-software-center:457
+#: usr/local/bin/simpleos-software-center:444
 msgid "{app} is installed."
 msgstr "{app} ist installiert."
 
-#: usr/local/bin/simpleos-software-center:458
+#: usr/local/bin/simpleos-software-center:445
 msgid "{app} is removed."
 msgstr "{app} ist entfernt."
 
@@ -2161,7 +2149,7 @@ msgstr "Symbole + Text"
 msgid "icons only"
 msgstr "nur Symbole"
 
-#: usr/local/bin/simpleos-taskbar-select:242 usr/local/bin/simpleos-taskbar-select:264 usr/local/bin/simpleos-welcome-wizard:607 usr/local/lib/simpleos/python/simpleos/ccui.py:500
+#: usr/local/bin/simpleos-taskbar-select:242 usr/local/bin/simpleos-taskbar-select:264 usr/local/bin/simpleos-welcome-wizard:608 usr/local/lib/simpleos/python/simpleos/ccui.py:500
 msgid "Dark"
 msgstr "Dunkel"
 
@@ -2269,7 +2257,7 @@ msgstr "Alle Benutzer"
 msgid "User"
 msgstr "Benutzer"
 
-#: usr/local/bin/simpleos-taskmanager:210 usr/local/bin/simpleos-welcome-wizard:174
+#: usr/local/bin/simpleos-taskmanager:210 usr/local/bin/simpleos-welcome-wizard:175
 msgid "Memory"
 msgstr "Arbeitsspeicher"
 
@@ -2693,311 +2681,311 @@ msgstr "Die Willkommensseite fehlt (%s)."
 msgid "The welcome page could not open. You can find it at %s"
 msgstr "Die Willkommensseite konnte nicht geöffnet werden. Du findest sie unter %s"
 
-#: usr/local/bin/simpleos-welcome-wizard:53
+#: usr/local/bin/simpleos-welcome-wizard:54
 msgid "Preinstalled. Stable and privacy-friendly."
 msgstr "Vorinstalliert. Stabil und datenschutzfreundlich."
 
-#: usr/local/bin/simpleos-welcome-wizard:54
+#: usr/local/bin/simpleos-welcome-wizard:55
 msgid "Open-source base of Chrome. Installed from Debian (about 100 MB)."
 msgstr "Die Open-Source-Basis von Chrome. Wird aus Debian installiert (etwa 100 MB)."
 
-#: usr/local/bin/simpleos-welcome-wizard:55
+#: usr/local/bin/simpleos-welcome-wizard:56
 msgid "Built for privacy. Installed from Flathub."
 msgstr "Für Privatsphäre gebaut. Wird von Flathub installiert."
 
-#: usr/local/bin/simpleos-welcome-wizard:61 usr/local/lib/simpleos/python/simpleos/ccui.py:504
+#: usr/local/bin/simpleos-welcome-wizard:62 usr/local/lib/simpleos/python/simpleos/ccui.py:504
 msgid "Blue"
 msgstr "Blau"
 
-#: usr/local/bin/simpleos-welcome-wizard:61 usr/local/lib/simpleos/python/simpleos/ccui.py:504
+#: usr/local/bin/simpleos-welcome-wizard:62 usr/local/lib/simpleos/python/simpleos/ccui.py:504
 msgid "Green"
 msgstr "Grün"
 
-#: usr/local/bin/simpleos-welcome-wizard:61 usr/local/lib/simpleos/python/simpleos/ccui.py:504
+#: usr/local/bin/simpleos-welcome-wizard:62 usr/local/lib/simpleos/python/simpleos/ccui.py:504
 msgid "Mauve"
 msgstr "Mauve"
 
-#: usr/local/bin/simpleos-welcome-wizard:61 usr/local/lib/simpleos/python/simpleos/ccui.py:504
+#: usr/local/bin/simpleos-welcome-wizard:62 usr/local/lib/simpleos/python/simpleos/ccui.py:504
 msgid "Pink"
 msgstr "Rosa"
 
-#: usr/local/bin/simpleos-welcome-wizard:62 usr/local/lib/simpleos/python/simpleos/ccui.py:505
+#: usr/local/bin/simpleos-welcome-wizard:63 usr/local/lib/simpleos/python/simpleos/ccui.py:505
 msgid "Peach"
 msgstr "Pfirsich"
 
-#: usr/local/bin/simpleos-welcome-wizard:62 usr/local/lib/simpleos/python/simpleos/ccui.py:505
+#: usr/local/bin/simpleos-welcome-wizard:63 usr/local/lib/simpleos/python/simpleos/ccui.py:505
 msgid "Teal"
 msgstr "Türkis"
 
-#: usr/local/bin/simpleos-welcome-wizard:65
+#: usr/local/bin/simpleos-welcome-wizard:66
 msgid "The classic: Writer, Calc, Impress and Draw. Installed from Debian."
 msgstr "Der Klassiker: Writer, Calc, Impress und Draw. Wird aus Debian installiert."
 
-#: usr/local/bin/simpleos-welcome-wizard:67
+#: usr/local/bin/simpleos-welcome-wizard:68
 msgid "Modern alternative, very compatible with Microsoft Office. Installed from Flathub."
 msgstr "Moderne Alternative, sehr kompatibel mit Microsoft Office. Wird von Flathub installiert."
 
-#: usr/local/bin/simpleos-welcome-wizard:69
+#: usr/local/bin/simpleos-welcome-wizard:70
 msgid "Minimal"
 msgstr "Minimal"
 
-#: usr/local/bin/simpleos-welcome-wizard:69
+#: usr/local/bin/simpleos-welcome-wizard:70
 msgid "No office suite. You can install one later from the Software Center."
 msgstr "Keine Office-Suite. Du kannst später eine im Software-Center installieren."
 
-#: usr/local/bin/simpleos-welcome-wizard:74
+#: usr/local/bin/simpleos-welcome-wizard:75
 msgid "Run many Windows programs with Bottles and Wine – no Windows needed."
 msgstr "Viele Windows-Programme mit Bottles und Wine nutzen – ganz ohne Windows."
 
-#: usr/local/bin/simpleos-welcome-wizard:75
+#: usr/local/bin/simpleos-welcome-wizard:76
 msgid "about 700 MB download"
 msgstr "etwa 700 MB Download"
 
-#: usr/local/bin/simpleos-welcome-wizard:76
+#: usr/local/bin/simpleos-welcome-wizard:77
 msgid "Steam, Lutris and MangoHud with 32-bit support and game controllers. GameMode is already built in."
 msgstr "Steam, Lutris und MangoHud mit 32-Bit-Unterstützung und Gamecontrollern. GameMode ist schon eingebaut."
 
-#: usr/local/bin/simpleos-welcome-wizard:77
+#: usr/local/bin/simpleos-welcome-wizard:78
 msgid "about 1 GB download"
 msgstr "etwa 1 GB Download"
 
-#: usr/local/bin/simpleos-welcome-wizard:78
+#: usr/local/bin/simpleos-welcome-wizard:79
 msgid "Git, compilers, Python tools and the code editor VSCodium."
 msgstr "Git, Compiler, Python-Werkzeuge und der Code-Editor VSCodium."
 
-#: usr/local/bin/simpleos-welcome-wizard:79
+#: usr/local/bin/simpleos-welcome-wizard:80
 msgid "about 800 MB download"
 msgstr "etwa 800 MB Download"
 
-#: usr/local/bin/simpleos-welcome-wizard:88
+#: usr/local/bin/simpleos-welcome-wizard:89
 msgid "Extras"
 msgstr "Extras"
 
-#: usr/local/bin/simpleos-welcome-wizard:88 config/i18n/extra.txt:28
+#: usr/local/bin/simpleos-welcome-wizard:89 config/i18n/extra.txt:28
 msgid "Welcome"
 msgstr "Willkommen"
 
-#: usr/local/bin/simpleos-welcome-wizard:145
+#: usr/local/bin/simpleos-welcome-wizard:146
 msgid "{model} ({threads} threads)"
 msgstr "{model} ({threads} Threads)"
 
-#: usr/local/bin/simpleos-welcome-wizard:149
+#: usr/local/bin/simpleos-welcome-wizard:150
 msgid "{threads} threads"
 msgstr "{threads} Threads"
 
-#: usr/local/bin/simpleos-welcome-wizard:165
+#: usr/local/bin/simpleos-welcome-wizard:166
 msgid "{free:.0f} GiB free of {total:.0f} GiB"
 msgstr "{free:.0f} GiB von {total:.0f} GiB frei"
 
-#: usr/local/bin/simpleos-welcome-wizard:170
+#: usr/local/bin/simpleos-welcome-wizard:171
 msgid "System"
 msgstr "System"
 
-#: usr/local/bin/simpleos-welcome-wizard:172
+#: usr/local/bin/simpleos-welcome-wizard:173
 msgid "Kernel"
 msgstr "Kernel"
 
-#: usr/local/bin/simpleos-welcome-wizard:173
+#: usr/local/bin/simpleos-welcome-wizard:174
 msgid "Processor"
 msgstr "Prozessor"
 
-#: usr/local/bin/simpleos-welcome-wizard:175 config/i18n/extra.txt:23
+#: usr/local/bin/simpleos-welcome-wizard:176 config/i18n/extra.txt:23
 msgid "Storage"
 msgstr "Speicher"
 
-#: usr/local/bin/simpleos-welcome-wizard:246
+#: usr/local/bin/simpleos-welcome-wizard:247
 msgid "Simple OS Setup"
 msgstr "Simple OS – Einrichtung"
 
-#: usr/local/bin/simpleos-welcome-wizard:302
+#: usr/local/bin/simpleos-welcome-wizard:303
 msgid "Skip setup"
 msgstr "Einrichtung überspringen"
 
-#: usr/local/bin/simpleos-welcome-wizard:303
+#: usr/local/bin/simpleos-welcome-wizard:304
 msgid "Keep the defaults and don't show this again"
 msgstr "Die Standardeinstellungen behalten und das nicht wieder anzeigen"
 
-#: usr/local/bin/simpleos-welcome-wizard:306 usr/local/bin/simpleos-welcome-wizard:798
+#: usr/local/bin/simpleos-welcome-wizard:307 usr/local/bin/simpleos-welcome-wizard:799
 msgid "Next"
 msgstr "Weiter"
 
-#: usr/local/bin/simpleos-welcome-wizard:328
+#: usr/local/bin/simpleos-welcome-wizard:329
 msgid "You're already online"
 msgstr "Du bist schon online"
 
-#: usr/local/bin/simpleos-welcome-wizard:382 usr/local/lib/simpleos/welcome-viewer:175 config/i18n/extra.txt:64
+#: usr/local/bin/simpleos-welcome-wizard:383 usr/local/lib/simpleos/welcome-viewer:175 config/i18n/extra.txt:64
 msgid "Welcome to Simple OS"
 msgstr "Willkommen bei Simple OS"
 
-#: usr/local/bin/simpleos-welcome-wizard:383
+#: usr/local/bin/simpleos-welcome-wizard:384
 msgid "Let's set up a few things. This takes less than a minute."
 msgstr "Lass uns ein paar Dinge einrichten. Das dauert weniger als eine Minute."
 
-#: usr/local/bin/simpleos-welcome-wizard:402
+#: usr/local/bin/simpleos-welcome-wizard:403
 msgid "Connect to the internet"
 msgstr "Mit dem Internet verbinden"
 
-#: usr/local/bin/simpleos-welcome-wizard:403
+#: usr/local/bin/simpleos-welcome-wizard:404
 msgid "The next steps download your browser and apps, so Simple OS needs the internet once."
 msgstr "Die nächsten Schritte laden deinen Browser und deine Apps herunter, deshalb braucht Simple OS einmal das Internet."
 
-#: usr/local/bin/simpleos-welcome-wizard:405 usr/local/bin/simpleos-welcome-wizard:454
+#: usr/local/bin/simpleos-welcome-wizard:406 usr/local/bin/simpleos-welcome-wizard:455
 msgid "Checking your connection ..."
 msgstr "Verbindung wird geprüft …"
 
-#: usr/local/bin/simpleos-welcome-wizard:423 usr/local/lib/simpleos/python/simpleos/ccui.py:1607
+#: usr/local/bin/simpleos-welcome-wizard:424 usr/local/lib/simpleos/python/simpleos/ccui.py:1607
 msgid "Wi-Fi password"
 msgstr "WLAN-Passwort"
 
-#: usr/local/bin/simpleos-welcome-wizard:425
+#: usr/local/bin/simpleos-welcome-wizard:426
 msgid "Show the password"
 msgstr "Passwort anzeigen"
 
-#: usr/local/bin/simpleos-welcome-wizard:432 usr/local/bin/simpleos-wifi:137 usr/local/lib/simpleos/python/simpleos/ccui.py:385 usr/local/lib/simpleos/python/simpleos/ccui.py:486 usr/local/lib/simpleos/python/simpleos/network.py:112 usr/local/lib/simpleos/python/simpleos/network.py:115 usr/local/lib/simpleos/python/simpleos/network.py:119
+#: usr/local/bin/simpleos-welcome-wizard:433 usr/local/bin/simpleos-wifi:137 usr/local/lib/simpleos/python/simpleos/ccui.py:385 usr/local/lib/simpleos/python/simpleos/ccui.py:486 usr/local/lib/simpleos/python/simpleos/network.py:112 usr/local/lib/simpleos/python/simpleos/network.py:115 usr/local/lib/simpleos/python/simpleos/network.py:119
 msgid "Search again"
 msgstr "Erneut suchen"
 
-#: usr/local/bin/simpleos-welcome-wizard:438
+#: usr/local/bin/simpleos-welcome-wizard:439
 msgid "Not now? Just click Next. Later, click the network display in the taskbar (bottom right) to connect."
 msgstr "Jetzt nicht? Klicke einfach auf Weiter. Später kannst du dich über die Netzwerkanzeige in der Taskleiste (unten rechts) verbinden."
 
-#: usr/local/bin/simpleos-welcome-wizard:509
+#: usr/local/bin/simpleos-welcome-wizard:510
 msgid "Password for “{ssid}”:"
 msgstr "Passwort für „{ssid}“:"
 
-#: usr/local/bin/simpleos-welcome-wizard:525
+#: usr/local/bin/simpleos-welcome-wizard:526
 msgid "Please type the password for \"{ssid}\", then click Connect."
 msgstr "Bitte gib das Passwort für „{ssid}“ ein und klicke dann auf Verbinden."
 
-#: usr/local/bin/simpleos-welcome-wizard:530
+#: usr/local/bin/simpleos-welcome-wizard:531
 msgid "Connecting to {ssid} ..."
 msgstr "Verbindung mit {ssid} wird hergestellt …"
 
-#: usr/local/bin/simpleos-welcome-wizard:540 usr/local/lib/simpleos/python/simpleos/network.py:178
+#: usr/local/bin/simpleos-welcome-wizard:541 usr/local/lib/simpleos/python/simpleos/network.py:178
 msgid "That didn't work. Move closer to your router and try again."
 msgstr "Das hat nicht geklappt. Geh näher an deinen Router und versuche es noch einmal."
 
-#: usr/local/bin/simpleos-welcome-wizard:548
+#: usr/local/bin/simpleos-welcome-wizard:549
 msgid " Click Next to continue."
 msgstr " Klicke auf Weiter, um fortzufahren."
 
-#: usr/local/bin/simpleos-welcome-wizard:571
+#: usr/local/bin/simpleos-welcome-wizard:572
 msgid "Turning on Wi-Fi ..."
 msgstr "WLAN wird eingeschaltet …"
 
-#: usr/local/bin/simpleos-welcome-wizard:576
+#: usr/local/bin/simpleos-welcome-wizard:577
 msgid "Choose your web browser"
 msgstr "Wähle deinen Webbrowser"
 
-#: usr/local/bin/simpleos-welcome-wizard:577
+#: usr/local/bin/simpleos-welcome-wizard:578
 msgid "Links and Super+B open this browser. Missing browsers are installed for you."
 msgstr "Links und Super+B öffnen diesen Browser. Fehlende Browser werden für dich installiert."
 
-#: usr/local/bin/simpleos-welcome-wizard:582 usr/local/bin/simpleos-welcome-wizard:669 usr/local/bin/simpleos-welcome-wizard:684
+#: usr/local/bin/simpleos-welcome-wizard:583 usr/local/bin/simpleos-welcome-wizard:670 usr/local/bin/simpleos-welcome-wizard:685
 msgid "installed"
 msgstr "installiert"
 
-#: usr/local/bin/simpleos-welcome-wizard:582 usr/local/bin/simpleos-welcome-wizard:669
+#: usr/local/bin/simpleos-welcome-wizard:583 usr/local/bin/simpleos-welcome-wizard:670
 msgid "will be installed"
 msgstr "wird installiert"
 
-#: usr/local/bin/simpleos-welcome-wizard:596
+#: usr/local/bin/simpleos-welcome-wizard:597
 msgid "You can change this later in Control Center → Apps."
 msgstr "Du kannst das später unter Einstellungen → Apps ändern."
 
-#: usr/local/bin/simpleos-welcome-wizard:600
+#: usr/local/bin/simpleos-welcome-wizard:601
 msgid "Make it yours"
 msgstr "Mach es zu deinem"
 
-#: usr/local/bin/simpleos-welcome-wizard:601
+#: usr/local/bin/simpleos-welcome-wizard:602
 msgid "Pick a style for your apps and an accent color for menus, panel and windows."
 msgstr "Wähle einen Stil für deine Apps und eine Akzentfarbe für Menüs, Leiste und Fenster."
 
-#: usr/local/bin/simpleos-welcome-wizard:608 usr/local/lib/simpleos/python/simpleos/ccui.py:501
+#: usr/local/bin/simpleos-welcome-wizard:609 usr/local/lib/simpleos/python/simpleos/ccui.py:501
 msgid "Light"
 msgstr "Hell"
 
-#: usr/local/bin/simpleos-welcome-wizard:615
+#: usr/local/bin/simpleos-welcome-wizard:616
 msgid "The panel, menus and terminal always stay dark."
 msgstr "Die Leiste, die Menüs und das Terminal bleiben immer dunkel."
 
-#: usr/local/bin/simpleos-welcome-wizard:617 usr/local/lib/simpleos/python/simpleos/ccui.py:518
+#: usr/local/bin/simpleos-welcome-wizard:618 usr/local/lib/simpleos/python/simpleos/ccui.py:518
 msgid "Accent color"
 msgstr "Akzentfarbe"
 
-#: usr/local/bin/simpleos-welcome-wizard:662
+#: usr/local/bin/simpleos-welcome-wizard:663
 msgid "Office suite"
 msgstr "Office-Suite"
 
-#: usr/local/bin/simpleos-welcome-wizard:663
+#: usr/local/bin/simpleos-welcome-wizard:664
 msgid "Documents, spreadsheets and presentations. Pick one or keep the system minimal."
 msgstr "Dokumente, Tabellen und Präsentationen. Wähle eine aus oder halte das System schlank."
 
-#: usr/local/bin/simpleos-welcome-wizard:672
+#: usr/local/bin/simpleos-welcome-wizard:673
 msgid "Already installed office apps are not removed."
 msgstr "Schon installierte Office-Apps werden nicht entfernt."
 
-#: usr/local/bin/simpleos-welcome-wizard:676
+#: usr/local/bin/simpleos-welcome-wizard:677
 msgid "Optional components"
 msgstr "Optionale Komponenten"
 
-#: usr/local/bin/simpleos-welcome-wizard:677
+#: usr/local/bin/simpleos-welcome-wizard:678
 msgid "Add extras now or later in the Software Center. Nothing is installed unless you turn it on."
 msgstr "Füge Extras jetzt hinzu oder später im Software-Center. Installiert wird nur, was du einschaltest."
 
-#: usr/local/bin/simpleos-welcome-wizard:699
+#: usr/local/bin/simpleos-welcome-wizard:700
 msgid "What runs with SOS Bridge?"
 msgstr "Was läuft mit SOS Bridge?"
 
-#: usr/local/bin/simpleos-welcome-wizard:704
+#: usr/local/bin/simpleos-welcome-wizard:705
 msgid "Gaming Support: by turning it on you accept the Steam license agreement (store.steampowered.com/subscriber_agreement)."
 msgstr "Gaming-Unterstützung: Wenn du sie einschaltest, akzeptierst du die Steam-Lizenzvereinbarung (store.steampowered.com/subscriber_agreement)."
 
-#: usr/local/bin/simpleos-welcome-wizard:716
+#: usr/local/bin/simpleos-welcome-wizard:717
 msgid "You're offline – connect to the internet (step 2) to add these now, or add them later in the Software Center."
 msgstr "Du bist offline – verbinde dich mit dem Internet (Schritt 2), um sie jetzt hinzuzufügen, oder füge sie später im Software-Center hinzu."
 
-#: usr/local/bin/simpleos-welcome-wizard:721
+#: usr/local/bin/simpleos-welcome-wizard:722
 msgid "Nothing selected – you can add these later in the Software Center."
 msgstr "Nichts ausgewählt – du kannst sie später im Software-Center hinzufügen."
 
-#: usr/local/bin/simpleos-welcome-wizard:723
+#: usr/local/bin/simpleos-welcome-wizard:724
 msgid "Selected: {components} – additional downloads, installed at the end of the setup."
 msgstr "Ausgewählt: {components} – zusätzliche Downloads, installiert am Ende der Einrichtung."
 
-#: usr/local/bin/simpleos-welcome-wizard:740
+#: usr/local/bin/simpleos-welcome-wizard:741
 msgid "Installing your software"
 msgstr "Deine Software wird installiert"
 
-#: usr/local/bin/simpleos-welcome-wizard:741
+#: usr/local/bin/simpleos-welcome-wizard:742
 msgid "You will be asked for your password once. Please keep this window open."
 msgstr "Du wirst einmal nach deinem Passwort gefragt. Bitte lass dieses Fenster offen."
 
-#: usr/local/bin/simpleos-welcome-wizard:746 usr/local/bin/simpleos-welcome-wizard:793
+#: usr/local/bin/simpleos-welcome-wizard:747 usr/local/bin/simpleos-welcome-wizard:794
 msgid "Starting ..."
 msgstr "Wird gestartet …"
 
-#: usr/local/bin/simpleos-welcome-wizard:762
+#: usr/local/bin/simpleos-welcome-wizard:763
 msgid "Details"
 msgstr "Details"
 
-#: usr/local/bin/simpleos-welcome-wizard:770
+#: usr/local/bin/simpleos-welcome-wizard:771
 msgid "Get more apps"
 msgstr "Mehr Apps holen"
 
-#: usr/local/bin/simpleos-welcome-wizard:771
+#: usr/local/bin/simpleos-welcome-wizard:772
 msgid "The Software Center installs popular apps like Steam, Spotify or Zoom with one click."
 msgstr "Das Software-Center installiert beliebte Apps wie Steam, Spotify oder Zoom mit einem Klick."
 
-#: usr/local/bin/simpleos-welcome-wizard:775
+#: usr/local/bin/simpleos-welcome-wizard:776
 msgid "Open the Software Center after setup"
 msgstr "Software-Center nach der Einrichtung öffnen"
 
-#: usr/local/bin/simpleos-welcome-wizard:778
+#: usr/local/bin/simpleos-welcome-wizard:779
 msgid "Its button \"More apps\" leads to thousands more from Flathub."
 msgstr "Über seine Schaltfläche „Weitere Apps“ findest du Tausende weitere von Flathub."
 
-#: usr/local/bin/simpleos-welcome-wizard:785
+#: usr/local/bin/simpleos-welcome-wizard:786
 msgid ""
 "You find the Software Center in the menu any time.\n"
 "Run this wizard again any time from Menu → Help → Setup Wizard."
@@ -3005,55 +2993,55 @@ msgstr ""
 "Das Software-Center findest du jederzeit im Menü.\n"
 "Diesen Assistenten startest du jederzeit wieder über Menü → Hilfe → Einrichtungsassistent."
 
-#: usr/local/bin/simpleos-welcome-wizard:798 usr/local/bin/simpleos-welcome-wizard:962
+#: usr/local/bin/simpleos-welcome-wizard:799 usr/local/bin/simpleos-welcome-wizard:959
 msgid "Finish"
 msgstr "Fertig"
 
-#: usr/local/bin/simpleos-welcome-wizard:837
+#: usr/local/bin/simpleos-welcome-wizard:838
 msgid "Firefox ESR will be removed completely to free up space."
 msgstr "Firefox ESR wird vollständig entfernt, um Platz zu schaffen."
 
-#: usr/local/bin/simpleos-welcome-wizard:887
+#: usr/local/bin/simpleos-welcome-wizard:888
 msgid "Remove Firefox ESR?"
 msgstr "Firefox ESR entfernen?"
 
-#: usr/local/bin/simpleos-welcome-wizard:888
+#: usr/local/bin/simpleos-welcome-wizard:889
 msgid "Your new browser is ready, so Firefox ESR can be removed to free up space. Your bookmarks in Firefox are kept in your home folder."
 msgstr "Dein neuer Browser ist bereit, deshalb kann Firefox ESR entfernt werden, um Platz zu sparen. Deine Lesezeichen aus Firefox bleiben in deinem Persönlichen Ordner erhalten."
 
-#: usr/local/bin/simpleos-welcome-wizard:912
+#: usr/local/bin/simpleos-welcome-wizard:913
 msgid "Waiting for your password ..."
 msgstr "Warte auf dein Passwort …"
 
-#: usr/local/bin/simpleos-welcome-wizard:960
+#: usr/local/bin/simpleos-welcome-wizard:957
 msgid "No password entered – nothing was installed or removed. Click Finish to try again or Back to change your choices."
 msgstr "Kein Passwort eingegeben – nichts wurde installiert oder entfernt. Klicke auf Fertig, um es noch einmal zu versuchen, oder auf Zurück, um deine Auswahl zu ändern."
 
-#: usr/local/bin/simpleos-welcome-wizard:969
+#: usr/local/bin/simpleos-welcome-wizard:966
 msgid "an optional component"
 msgstr "eine optionale Komponente"
 
-#: usr/local/bin/simpleos-welcome-wizard:970
+#: usr/local/bin/simpleos-welcome-wizard:967
 msgid "Everything is set up – except {names}: it could not be installed (no internet or not enough space?). You can add it later in the Software Center."
 msgstr "Alles ist eingerichtet – außer {names}: konnte nicht installiert werden (kein Internet oder zu wenig Platz?). Du kannst es später im Software-Center hinzufügen."
 
-#: usr/local/bin/simpleos-welcome-wizard:974 usr/local/bin/simpleos-welcome-wizard:982 usr/local/bin/simpleos-whats-new:175 usr/local/bin/simpleos-windows-app:866 usr/local/bin/simpleos-windows-app:902 usr/local/lib/simpleos/python/simpleos/ccui.py:1322
+#: usr/local/bin/simpleos-welcome-wizard:971 usr/local/bin/simpleos-welcome-wizard:979 usr/local/bin/simpleos-whats-new:175 usr/local/bin/simpleos-windows-app:866 usr/local/bin/simpleos-windows-app:902 usr/local/lib/simpleos/python/simpleos/ccui.py:1322
 msgid "Close"
 msgstr "Schließen"
 
-#: usr/local/bin/simpleos-welcome-wizard:1019
+#: usr/local/bin/simpleos-welcome-wizard:1008
 msgid " Run the wizard again from Menu → Help → Setup Wizard."
 msgstr " Starte den Assistenten noch einmal über Menü → Hilfe → Einrichtungsassistent."
 
-#: usr/local/bin/simpleos-welcome-wizard:1021
+#: usr/local/bin/simpleos-welcome-wizard:1010
 msgid "Some software could not be installed: not enough free space. In Live mode, apps are kept in memory – install Simple OS first."
 msgstr "Manche Software konnte nicht installiert werden: nicht genug freier Speicherplatz. Im Live-Modus liegen Apps im Arbeitsspeicher – installiere zuerst Simple OS."
 
-#: usr/local/bin/simpleos-welcome-wizard:1024
+#: usr/local/bin/simpleos-welcome-wizard:1013
 msgid "Some software could not be installed: no internet connection. Check your network."
 msgstr "Manche Software konnte nicht installiert werden: keine Internetverbindung. Prüfe dein Netzwerk."
 
-#: usr/local/bin/simpleos-welcome-wizard:1025
+#: usr/local/bin/simpleos-welcome-wizard:1014
 msgid "Some software could not be installed (details below)."
 msgstr "Manche Software konnte nicht installiert werden (Details unten)."
 
@@ -4938,6 +4926,18 @@ msgstr "Das hat nicht geklappt. Vielleicht ist das gespeicherte Passwort falsch 
 #: usr/local/lib/simpleos/python/simpleos/network.py:176
 msgid "That didn't work. The password may be wrong – please check it and try again."
 msgstr "Das hat nicht geklappt. Vielleicht ist das Passwort falsch – bitte prüfe es und versuche es noch einmal."
+
+#: usr/local/lib/simpleos/python/simpleos/progress.py:128
+msgid " · less than a minute left"
+msgstr " · noch weniger als eine Minute"
+
+#: usr/local/lib/simpleos/python/simpleos/progress.py:129
+msgid " · about {minutes} min left"
+msgstr " · noch etwa {minutes} Min."
+
+#: usr/local/lib/simpleos/python/simpleos/progress.py:136
+msgid " · about {rest} left"
+msgstr " · noch etwa {rest}"
 
 #: usr/local/lib/simpleos/welcome-viewer:91
 msgid "You are running Simple OS in Live Mode! Try out everything safely or install it to your system."

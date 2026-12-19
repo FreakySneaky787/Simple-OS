@@ -32,7 +32,8 @@ from simpleos.paths import config_dir, wizard_done  # noqa: E402  $XDG_CONFIG_HO
 from simpleos.desktop import app_dirs  # noqa: E402  .desktop files: folders (Flatpak included) and keys
 from simpleos.live import is_live  # noqa: E402  same rule as simpleos-live --check, no process
 from simpleos import failure  # noqa: E402  why an installation failed: one keyword list (#204)
-from simpleos.progress import follow  # noqa: E402  the root helper's output through a file, not a pipe (#250)
+from simpleos.progress import follow, parse_progress, time_left  # noqa: E402  output through a file (#250), PROGRESS lines (#202)
+from simpleos.progress import remaining as remaining_text  # noqa: E402,F401  the hook calls it by this name
 
 CONFIG_DIR = config_dir()
 FLAG = wizard_done()
@@ -934,16 +935,12 @@ class Wizard(Gtk.Window):
             self.stage_label.set_text(line[7:])
             return False                          # progress lines not into the detail log
         elif line.startswith("PROGRESS: "):
-            # "PROGRESS: <percent> [<rest>]": rest = time left from the download speed (progress-filter, Flatpak)
-            num, _sep, rest = line[10:].partition(" ")
-            try:
-                pct = max(0, min(100, int(float(num))))
-            except ValueError:
+            parsed = parse_progress(line[10:])
+            if parsed is None:
                 return False
+            pct, rest = parsed
             self.bar.set_fraction(pct / 100)
-            rest = rest.strip()
-            left = _(' · about {rest} left').format(rest=rest) if rest and pct < 100 else remaining_text(pct, self.step_t0)
-            self.bar.set_text(f"{pct}%{left}")
+            self.bar.set_text(f"{pct}%{time_left(pct, self.step_t0, rest)}")
             self.bar.show()
             return False
         buf = self.log_view.get_buffer()
@@ -1004,14 +1001,6 @@ class Wizard(Gtk.Window):
         if self.open_store:
             run(["simpleos-software-center"], wait=False)
         Gtk.main_quit()
-
-def remaining_text(pct, t0):
-    """' · about 4 min left' from the speed of this step so far (only from 3 %, before that too inaccurate)."""
-    if pct < 3 or pct >= 100:
-        return ""
-    left = (time.monotonic() - t0) * (100 - pct) / pct
-    return _(" · less than a minute left") if left < 60 else _(' · about {minutes} min left').format(minutes=int(left / 60 + 0.5))
-
 
 def failure_text(lines):
     """Error message by the actual cause – before, every error was "Check your internet connection"."""

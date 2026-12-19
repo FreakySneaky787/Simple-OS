@@ -33,7 +33,8 @@ from simpleos.i18n import _, N_  # noqa: E402  translations (#43): the system la
 from simpleos.notify import notify as send  # noqa: E402  category x-simpleos (dunst battery filter)
 from simpleos.run import run  # noqa: E402  a command, never an exception
 from simpleos import failure  # noqa: E402  why an installation failed: one keyword list (#204)
-from simpleos.progress import follow  # noqa: E402  the root helper's output through a file, not a pipe (#250)
+from simpleos.progress import follow, parse_progress, time_left  # noqa: E402  output through a file (#250), PROGRESS lines (#202)
+from simpleos.progress import remaining  # noqa: E402,F401  the hook calls it by this name
 
 HELPER = "/usr/local/sbin/simpleos-system-setup"
 FLATHUB = "/usr/local/lib/simpleos/flathub-install"
@@ -163,16 +164,6 @@ def matches(app, query, category):
         return False
     q = query.strip().lower()
     return not q or q in app[1].lower() or q in app[2].lower() or q in app[0]
-
-
-def remaining(pct, t0):
-    """' · about 3 min left' from the speed so far (only from 3 %, before that too inaccurate)"""
-    if pct < 3 or pct >= 100:
-        return ""
-    left = (time.monotonic() - t0) * (100 - pct) / pct
-    if left < 60:
-        return _(" · less than a minute left")
-    return _(' · about {minutes} min left').format(minutes=int(left / 60 + 0.5))
 
 
 def free_mb(path="/var/lib/flatpak"):
@@ -412,17 +403,13 @@ def main(argv):
                     state["pct"], state["t0"] = None, time.monotonic()
                     self.progress.set_text(state["label"])
                 elif line.startswith("PROGRESS: "):
-                    # "PROGRESS: <percent> [<rest>]": rest = time left from the download speed (progress-filter)
-                    num, _sep, rest = line[10:].partition(" ")
-                    try:
-                        pct = max(0, min(100, int(float(num))))
-                    except ValueError:
+                    parsed = parse_progress(line[10:])
+                    if parsed is None:
                         return False
+                    pct, rest = parsed
                     state["pct"] = pct
                     self.progress.set_fraction(pct / 100)
-                    rest = rest.strip()
-                    left = _(' · about {rest} left').format(rest=rest) if rest and pct < 100 else remaining(pct, state["t0"])
-                    self.progress.set_text(f"{state['label']} · {pct}%{left}")
+                    self.progress.set_text(f"{state['label']} · {pct}%{time_left(pct, state['t0'], rest)}")
                 return False
 
             def work():
