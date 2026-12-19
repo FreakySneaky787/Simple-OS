@@ -13,6 +13,12 @@ what two code reviews found. Your desktop works as before, and a few things are 
 1.0 to 1.2.2.1, you get 1.2.3 through **Software Updates** – no need to reinstall. It includes the security fixes of
 1.2.2.1.
 
+> **Known issue: shutting down can take up to 1½ minutes** (issue #266). If a program doesn't close when the
+> computer shuts down – we saw it with Windows programs run through SOS Bridge – Simple OS waits up to 90 seconds
+> before it ends that program and switches off. Nothing is lost, and the computer does switch off. To skip the wait,
+> close your programs (especially SOS Bridge) before you shut down. This has been so since Simple OS 1.0 and will be
+> fixed in 1.2.4.
+
 ### Fixed
 
 - **Updates no longer get stuck on one broken source** (issues #226, #227). Software Updates now checks each package
@@ -31,7 +37,7 @@ what two code reviews found. Your desktop works as before, and a few things are 
 - **The Apps launcher finds "Files"** (issue #192). "files", "Dateien" and "fichiers" find the file manager. Pressing
   Enter on text that matches no app opens the search with it instead of showing the error "Failed to execute".
 - **The installer in German and French** (issue #193) shows "Europe/Berlin" instead of "EuropeBerlin", translates the
-  summary's erase line and "Toggle log", spells "Größe" correctly, and suggests your first name plus "-pc" as the
+  summary's erase line, spells "Größe" correctly, and suggests your first name plus "-pc" as the
   computer name instead of a name made from the model number.
 - **"Run with SOS Bridge" only for Windows programs** (issue #190). It is no longer offered for the Linux kernel, EFI
   files and other files that aren't Windows programs.
@@ -142,6 +148,11 @@ repository that installed systems use. You don't need to download them yourself.
 
 ## Known issues
 
+- **Shutting down can take up to 1½ minutes** (issue #266) when a program doesn't close by itself, for example a
+  Windows program run with SOS Bridge. Simple OS waits 90 seconds for it, then ends it and switches off – nothing is
+  lost. Close your programs before you shut down to skip the wait. Will be fixed in 1.2.4.
+- **Installer:** the "Toggle log" button on the install page stays in English in every language. Calamares has
+  this text built in, so it can't be translated.
 - **Languages:** Simple OS's own tools are translated into German and French; in other languages they stay English while your
   apps follow the language. The keyboard layout can be changed at any time in Control Center → Keyboard.
 - **Windows programs** run with SOS Bridge only if Wine supports them: many older programs and lots of games do,
