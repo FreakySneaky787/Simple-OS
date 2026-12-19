@@ -168,6 +168,33 @@ def recolor_asset(res, name, mapper, folder):
     return True
 
 
+MADE = ".made"   # in an image folder: which images got the accent, for which theme files (#202)
+
+
+def theme_stamp():
+    """the Arc theme files the images are made from – an Arc update makes them again"""
+    out = []
+    for name in ("Arc-Lighter", "Arc-Dark"):
+        try:
+            st = (THEMES / name / "gtk-3.0/gtk.gresource").stat()
+            out.append(f"{name}:{st.st_size}:{st.st_mtime_ns}")
+        except OSError:
+            out.append(f"{name}:-")
+    return " ".join(out)
+
+
+def made_before(folder, stamp):
+    """{image: True} of a folder made for these theme files, when all its images are still there; None otherwise
+    (#202: the Setup Wizard asks for every click, and recoloring every image took up to 1.5 s on old hardware)"""
+    try:
+        lines = (folder / MADE).read_text().splitlines()
+    except OSError:
+        return None
+    if not lines or lines[0] != stamp or not all((folder / n).is_file() for n in lines[1:]):
+        return None
+    return {n: True for n in lines[1:]}
+
+
 def block(accent, mode):
     target = ACCENTS.get(accent)
     if target is None:
@@ -181,6 +208,8 @@ def block(accent, mode):
     dark = {(s, p): v for s, p, v in declarations(dark_css)}
     own, res = (light, light_res) if mode == "light" else (declarations(dark_css), dark_res)
     folder = DATA / f"{accent}-{mode}"
+    stamp = theme_stamp()
+    made = made_before(folder, stamp)
     rules, seen_assets = {}, {}
     order = []
     # colors: the same value in both modes (links differ – not touched)
@@ -203,7 +232,7 @@ def block(accent, mode):
         ok = True
         for name in names:
             if name not in seen_assets:
-                seen_assets[name] = recolor_asset(res, name, mapper, folder)
+                seen_assets[name] = made.get(name, False) if made is not None else recolor_asset(res, name, mapper, folder)
             ok = ok and seen_assets[name]
         if not any(seen_assets[n] for n in names):
             continue
@@ -214,6 +243,11 @@ def block(accent, mode):
             rules[sel] = []
             order.append(sel)
         rules[sel].append(f"{prop}: {new}")
+    if made is None and any(seen_assets.values()):
+        try:
+            (folder / MADE).write_text("\n".join([stamp] + sorted(n for n, hit in seen_assets.items() if hit)) + "\n")
+        except OSError as err:
+            log(f"{folder}: {err}")
     lines = [BEGIN, f"/* accent {accent} ({target}), {mode} mode */",
              f"@define-color theme_selected_bg_color {target};", f"@define-color selected_bg_color {target};"]
     lines += [f"{sel} {{ {'; '.join(decls)}; }}" for sel in order for decls in [rules[sel]]]

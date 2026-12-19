@@ -90,6 +90,12 @@ check "gtk-accent: green accent not in GTK apps / own gtk.css lines lost (#158)"
 check "gtk-accent: switching to dark writes two blocks / deletes the light images open apps still use (#158, #169)" \
       "env -i HOME=$gah PATH=/usr/bin:/bin $GA --accent green --mode dark && c=$gah/.config/gtk-3.0/gtk.css &&
        [ \$(grep -c 'simpleos-accent begin' \$c) = 1 ] && grep -q 'gtk-accent/green-dark/' \$c && [ -s $gah/.local/share/simpleos/gtk-accent/green-light/switch-active.png ]"
+# #202: a folder made before for the same Arc files is used again (the wizard asks on every click) – the same rules,
+# no image written again; a missing image makes it again
+check "gtk-accent: every image recolored again for a choice made before / a reused folder gives other rules (#202)" \
+      "d=$gah/.local/share/simpleos/gtk-accent/green-dark && rm -f \$d/.made && ga() { env -i HOME=$gah PATH=/usr/bin:/bin $GA --accent green --mode dark --show; } &&
+       a=\$(ga) && img=\$d/\$(sed -n 2p \$d/.made) && [ -s \"\$img\" ] && m=\$(stat -c %y \"\$img\") && b=\$(ga) && [ \"\$a\" = \"\$b\" ] &&
+       [ \"\$m\" = \"\$(stat -c %y \"\$img\")\" ] && rm \"\$img\" && c=\$(ga) && [ \"\$c\" = \"\$a\" ] && [ -s \"\$img\" ]"
 # #195: @keyframes steps ("to { … }", "100% { … }") were written as top-level rules – GTK printed a parse error per app
 check "gtk-accent: the written block does not parse in GTK / animation steps as top-level rules (#195)" \
       "c=$gah/.config/gtk-3.0/gtk.css && ! grep -qE '^[[:space:]]*(to|from|[0-9.]+%)[[:space:]]*\\{' \$c &&
@@ -109,6 +115,17 @@ check "Setup Wizard: buttons look clickable while it installs (#196)" \
       "env SIMPLEOS_WIZARD_DRYRUN=1 python3 -c \"$WZ; import re; assert re.search(r'button:disabled *\\{ *opacity', w.CSS)\""
 check "Setup Wizard always dark / mode not live (#158)" \
       "env SIMPLEOS_WIZARD_DRYRUN=1 python3 -c \"$WZ; import inspect; src = inspect.getsource(w.Wizard.on_mode) + inspect.getsource(w.Wizard.apply_css); assert 'apply_css()' in src and 'if light else' in src and w.PALETTES['light']['BASE'] == '#eff1f5' and 'Arc-Dark' not in inspect.getsource(w.main)\" 2>/dev/null"
+# #202: the app widgets' accent (gtk-accent, 0.5–1.5 s) once per accent and mode, after a click in the background –
+# a result that comes after a newer click is kept for later but not shown
+check "Setup Wizard: accent rules of an older click shown / not kept, or still read on every click (#202)" \
+      "env SIMPLEOS_WIZARD_DRYRUN=1 python3 -c \"$WZ; import inspect
+class F: pass
+f = F(); f.accent_rules = {}; f.accent, f.mode = 'green', 'dark'; shown = []
+f.accent_css = type('C', (), {'load_from_data': lambda self, b: shown.append(b)})()
+assert w.Wizard.load_accent_rules(f, ('mauve', 'dark'), 'M') is False and shown == [] and f.accent_rules == {('mauve', 'dark'): 'M'}
+w.Wizard.load_accent_rules(f, ('green', 'dark'), 'G'); assert shown == [b'G'], shown
+assert w.accent_rules('green', 'dark') == '', 'DRYRUN: no gtk-accent'
+src = inspect.getsource(w.Wizard.apply_css); assert 'threading.Thread' in src and 'in self.accent_rules' in src\" 2>/dev/null"
 theme_home
 tcase "--xsettings at login" "DISPLAY=:0" "--xsettings" 'grep -qx "Net/ThemeName \"Arc-Dark\"" '"$XSD"' && waitfor $S/xsd && grep -q "^xsettingsd -c " $S/xsd'
 check "skel: gtk-application-prefer-dark-theme not 0 (GTK reads the value only at start -> no live switch to light)" \

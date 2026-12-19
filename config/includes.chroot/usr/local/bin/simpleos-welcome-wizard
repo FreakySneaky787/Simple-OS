@@ -223,6 +223,17 @@ def component_installed(key):
     return False
 
 
+def accent_rules(accent, mode):
+    """gtk-accent's CSS for the app widgets in that accent and mode ("" for blue, without the tool, or on an error)"""
+    if not os.access(GTK_ACCENT, os.X_OK) or DRYRUN:
+        return ""
+    try:
+        return subprocess.run([GTK_ACCENT, "--accent", accent, "--mode", mode, "--show"],
+                              capture_output=True, text=True, timeout=10).stdout
+    except (OSError, subprocess.TimeoutExpired):
+        return ""
+
+
 def run(cmd, wait=True):
     if DRYRUN:
         print("DRYRUN:", " ".join(cmd), flush=True)
@@ -273,7 +284,8 @@ class Wizard(Gtk.Window):
         self.accent_css = Gtk.CssProvider()
         Gtk.StyleContext.add_provider_for_screen(
             Gdk.Screen.get_default(), self.accent_css, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION - 1)
-        self.apply_css()
+        self.accent_rules = {}     # (accent, mode) -> gtk-accent's CSS rules (#202)
+        self.apply_css(wait=True)
 
         root = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
         self.add(root)
@@ -330,8 +342,10 @@ class Wizard(Gtk.Window):
         return False
 
     # ------------------------------------------------------------ Helpers
-    def apply_css(self):
-        """the chosen mode and accent, live (#158)"""
+    def apply_css(self, wait=False):
+        """the chosen mode and accent, live (#158). The app widgets' accent (check boxes, switches – gtk-accent
+        recolors Arc's images, 0.5–1.5 s on old hardware) comes once per accent and mode, and after a click in the
+        background: the window no longer freezes on every click (#202). wait: at the start, before the window shows."""
         light = self.mode == "light"
         colors = dict(PALETTES["light" if light else "dark"],
                       ACCENT=LATTE_ACCENTS[self.accent] if light else dict(ACCENTS)[self.accent])
@@ -342,17 +356,24 @@ class Wizard(Gtk.Window):
         settings = Gtk.Settings.get_default()
         settings.set_property("gtk-theme-name", "Arc-Lighter" if light else "Arc-Dark")
         settings.set_property("gtk-application-prefer-dark-theme", not light)
-        rules = ""
-        if os.access(GTK_ACCENT, os.X_OK) and not DRYRUN:
+        key = (self.accent, self.mode)
+        if key in self.accent_rules:
+            self.load_accent_rules(key, self.accent_rules[key])
+        elif wait:
+            self.load_accent_rules(key, accent_rules(*key))
+        else:
+            threading.Thread(target=lambda: GLib.idle_add(self.load_accent_rules, key, accent_rules(*key)),
+                             daemon=True).start()
+
+    def load_accent_rules(self, key, rules):
+        """the rules of `key` (accent, mode) – only if that is still the choice (a later click may have come first)"""
+        self.accent_rules[key] = rules
+        if key == (self.accent, self.mode):
             try:
-                rules = subprocess.run([GTK_ACCENT, "--accent", self.accent, "--mode", self.mode, "--show"],
-                                       capture_output=True, text=True, timeout=10).stdout
-            except (OSError, subprocess.TimeoutExpired):
-                rules = ""
-        try:
-            self.accent_css.load_from_data(rules.encode())
-        except GLib.Error:
-            self.accent_css.load_from_data(b"")
+                self.accent_css.load_from_data(rules.encode())
+            except GLib.Error:
+                self.accent_css.load_from_data(b"")
+        return False
 
     @staticmethod
     def page_box(title, subtitle):
