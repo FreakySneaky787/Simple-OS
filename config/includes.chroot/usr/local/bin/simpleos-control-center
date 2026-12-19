@@ -55,7 +55,7 @@ from simpleos.desktop import app_dirs, read_desktop  # noqa: E402  .desktop file
 from simpleos import syslocale  # noqa: E402  /etc/default/locale, read like i18n.sh
 from simpleos.os_release import version as os_version  # noqa: E402,F401  the System page (ccui) and the hook
 from simpleos import network  # noqa: E402  Wi-Fi page (#199)
-from simpleos.run import run as cmd  # noqa: E402  a command, never an exception
+from simpleos.run import c_run, run as cmd  # noqa: E402  a command, never an exception
 
 # rfkill and iw live in /usr/sbin, which a normal user's PATH on Debian does not contain
 os.environ["PATH"] = os.environ.get("PATH", "") + ":" + os.environ.get("SIMPLEOS_SBIN", "/usr/sbin:/sbin")
@@ -100,7 +100,7 @@ def spawn(*args):
 
 # ------------------------------------------------------------------ Sound (pactl, like simpleos-volume)
 def _c(*args):
-    return cmd(*args, env=dict(os.environ, LC_ALL="C"))
+    return c_run(*args)
 
 
 def volume(kind="sink"):

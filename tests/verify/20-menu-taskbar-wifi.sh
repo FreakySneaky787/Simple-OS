@@ -157,11 +157,11 @@ wcase "Wi-Fi: flyout layout" "" "NET=wifi" "-" \
      grep -q "<b>Select network</b>" $S/rofi.args && ! grep -q "Wi-Fi Hardware" $S/rofi.0'
 wcase "Wi-Fi: nmcli always runs with English messages (a German system prints verbunden/aktiviert)" "" "NET=wifi LANG=de_DE.UTF-8" "-" \
     '[ -s $S/nmcli-locale ] && ! grep -qv "^C.UTF-8$" $S/nmcli-locale'
-tn=$(mktemp -d); printf '#!/bin/sh\necho "$LC_ALL"\n' > "$tn/nmcli"; chmod 0755 "$tn/nmcli"
-check "simpleos-netinfo / Setup Wizard + Control Center (simpleos.network): nmcli without English messages (LC_ALL=C.UTF-8)" \
-      "! grep -n 'nmcli' /usr/local/bin/simpleos-netinfo | grep -v 'LC_ALL=C.UTF-8 nmcli' | grep -v '^[0-9]*:#' | grep -q 'nmcli -t' &&
-       env PATH=$tn:/usr/bin:/bin LC_ALL=de_DE.UTF-8 python3 -B -c \"import sys; sys.path.insert(0, '/usr/local/lib/simpleos/python')
-from simpleos.network import nmcli; r = nmcli('device'); assert r.stdout.strip() == 'C.UTF-8', r\""
+tn=$(mktemp -d); printf '#!/bin/sh\necho "$LC_ALL ${LANGUAGE-unset}"\n' > "$tn/nmcli"; chmod 0755 "$tn/nmcli"
+check "simpleos-netinfo / Setup Wizard + Control Center (simpleos.network): nmcli without English messages (c_run, #260)" \
+      "! grep -n 'nmcli' /usr/local/bin/simpleos-netinfo | grep -v 'c_run nmcli' | grep -v '^[0-9]*:#' | grep -q 'nmcli -t' &&
+       env PATH=$tn:/usr/bin:/bin LC_ALL=de_DE.UTF-8 LANGUAGE=de python3 -B -c \"import sys; sys.path.insert(0, '/usr/local/lib/simpleos/python')
+from simpleos.network import nmcli; r = nmcli('device'); assert r.stdout.strip() == 'C.UTF-8 unset', r\""
 rm -rf "$tn"
 wcase "Wi-Fi: active network -> Disconnect" "" "NET=wifi" "0 0" \
     '[ "$(row 1 1)" = "Disconnect" ] && [ "$(row 1 2)" = "Network Details" ] && [ "$(row 1 3)" = "Back" ] &&

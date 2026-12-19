@@ -52,7 +52,7 @@ scan_apt_cache() {
 }
 scan_autoremove() {
     command -v apt-get >/dev/null || { printf '0\t0\n'; return; }
-    pkgs=$(LC_ALL=C apt-get -s autoremove 2>/dev/null | awk '/^Remv /{ print $2 }')
+    pkgs=$(c_run apt-get -s autoremove 2>/dev/null | awk '/^Remv /{ print $2 }')
     n=$(printf '%s\n' "$pkgs" | grep -c .)
     [ "$n" -gt 0 ] || { printf '0\t0\n'; return; }
     # shellcheck disable=SC2086

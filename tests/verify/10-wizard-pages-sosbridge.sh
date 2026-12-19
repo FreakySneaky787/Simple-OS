@@ -203,14 +203,35 @@ check "welcome-viewer: bare page name not looked up in /usr/share/simpleos or no
 check "Thunar: right-click 'Run with SOS Bridge' missing" \
       "grep -q '<command>/usr/local/bin/simpleos-windows-app %f</command>' /etc/skel/.config/Thunar/uca.xml && grep -q '<patterns>\*.exe;\*.EXE;\*.msi;\*.MSI</patterns>' /etc/skel/.config/Thunar/uca.xml"
 # progress-filter reads the English lines of flatpak/apt/timeshift: on a German system Flatpak printed "1 wird installiert/3 …"
-# and no progress window got a percentage. Every parsed call runs with LANGUAGE= LC_ALL=C.UTF-8 (LANGUAGE alone wins over
-# LC_ALL, i18n.sh sets it; the Flathub installs: lib/simpleos/flathub-install, #204); our own texts stay translated. And simpleos-progress knows the translated "Done".
+# and no progress window got a percentage. Every parsed call runs through c_run of i18n.sh (#260: LANGUAGE unset,
+# LC_ALL=C.UTF-8; the Flathub installs: lib/simpleos/flathub-install, #204); our own texts stay translated – the root
+# helpers pass the language to the Python filters as SIMPLEOS_LANG, no longer as LANGUAGE, which apt reads too. And
+# simpleos-progress knows the translated "Done".
 check "Progress: a tool whose output progress-filter reads runs in the system language (no percentages in German)" \
-      "[ \$(grep -c 'LANGUAGE= LC_ALL=C.UTF-8 \\(apt-get\\|\\\$APT_GET\\|flatpak\\|timeout 1800 fwupdmgr\\)' /usr/local/sbin/simpleos-system-setup) -eq 4 ] &&
-       grep -q 'LANGUAGE= LC_ALL=C.UTF-8 \$unbuf timeshift' /usr/local/sbin/simpleos-backup-helper &&
-       grep -q 'LANGUAGE= LC_ALL=C.UTF-8 flatpak install' /usr/local/lib/simpleos/flathub-install &&
-       grep -q 'LC_ALL=\"C.UTF-8\", LANGUAGE=\"\"' /usr/local/bin/simpleos-software-center &&
+      "[ \$(grep -c 'c_run \\(apt-get\\|\\\$APT_GET\\|flatpak\\|timeout 1800 fwupdmgr\\)' /usr/local/sbin/simpleos-system-setup) -eq 4 ] &&
+       grep -q 'c_run \$unbuf timeshift' /usr/local/sbin/simpleos-backup-helper &&
+       grep -q 'c_run flatpak install' /usr/local/lib/simpleos/flathub-install &&
+       grep -q 'env = c_env() if cmdline\[0\] == \"flatpak\"' /usr/local/bin/simpleos-software-center &&
        grep -q 'words = {\"Done\", _(\"Done\")}' /usr/local/bin/simpleos-progress && grep -q '^DONE_WORDS = _done_words()' /usr/local/bin/simpleos-progress"
+# #260: the behavior behind it. c_run (also for a shell function: the Wi-Fi tool's nmcli), c_env, and the language of a
+# root helper (no LANG: pkexec) – in SIMPLEOS_LANG for our filters, not in LANGUAGE for apt
+crl=$(mktemp); printf 'LANG=de_DE.UTF-8\n' > "$crl"
+check "c_run: a parsed program gets LANGUAGE or a non-English LC_ALL (apt/nmcli lines in German, #260)" \
+      "[ \"\$(env -i PATH=/usr/bin:/bin LANG=de_DE.UTF-8 LANGUAGE=de:en LC_ALL=de_DE.UTF-8 sh -c '. /usr/local/lib/simpleos/i18n.sh
+f() { echo \"\${LANGUAGE-unset} \$LC_ALL\"; }; c_run sh -c \"echo \\\"\\\${LANGUAGE-unset} \\\$LC_ALL\\\"\"; c_run f; echo \"\$LANGUAGE \$LC_ALL\"')\" = \"\$(printf 'unset C.UTF-8\nunset C.UTF-8\nde:en de_DE.UTF-8')\" ] &&
+       env -i PATH=/usr/bin:/bin LANGUAGE=de LC_ALL=de_DE.UTF-8 python3 -B -c \"import sys; sys.path.insert(0, '/usr/local/lib/simpleos/python')
+from simpleos.run import c_env, c_run; e = c_env(); assert e['LC_ALL'] == 'C.UTF-8' and 'LANGUAGE' not in e, e
+r = c_run('sh', '-c', 'echo \\\${LANGUAGE-unset} \\\$LC_ALL'); assert r.stdout == 'unset C.UTF-8\n', r\""
+check "i18n.sh as root without LANG: the system language not passed as SIMPLEOS_LANG, or exported as LANGUAGE (apt in German, #260)" \
+      "[ \"\$(env -i PATH=/usr/bin:/bin SIMPLEOS_LOCALE_FILE=$crl sh -c '. /usr/local/lib/simpleos/i18n.sh; sh -c \"echo \\\${SIMPLEOS_LANG-unset} \\\${LANGUAGE-unset}\"')\" = 'de_DE unset' ] &&
+       [ \"\$(env -i PATH=/usr/bin:/bin LANG=fr_FR.UTF-8 SIMPLEOS_LOCALE_FILE=$crl sh -c '. /usr/local/lib/simpleos/i18n.sh; echo \${SIMPLEOS_LANG-unset}')\" = unset ]"
+i18n_done() { env -i PATH=/usr/bin:/bin "$@" python3 -B -c "import sys; sys.path.insert(0, '/usr/local/lib/simpleos/python')
+from simpleos.i18n import _; print(_('Done'))"; }
+check "simpleos.i18n: SIMPLEOS_LANG of a root helper ignored, or it wins over the session's language (#260)" \
+      "[ \"\$(i18n_done SIMPLEOS_LANG=de_DE)\" = Fertig ] && [ \"\$(i18n_done SIMPLEOS_LANG=de LC_ALL=C.UTF-8)\" = Fertig ] &&
+       [ \"\$(i18n_done SIMPLEOS_LANG=de LANG=en_US.UTF-8)\" = Done ] && [ \"\$(i18n_done LANGUAGE=de SIMPLEOS_LANG=fr)\" = Fertig ] &&
+       [ \"\$(i18n_done LANG=C)\" = Done ]"
+rm -f "$crl"
 # #151: a failed first setup left a half-made bottle "Windows" -> the next try made "Windows__123" and every double-click
 # ended in Bottles' bottle picker. Now: half-made bottle removed, one retry, a plain "could not be set up" window.
 check "SOS Bridge: a half-made bottle blocks every later try / failure opens Bottles' bottle picker (#151)" \

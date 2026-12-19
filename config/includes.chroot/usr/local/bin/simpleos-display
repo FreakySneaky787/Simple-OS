@@ -52,7 +52,7 @@ case "${1:-}" in
 esac
 
 # ---- Read xrandr. Q = output of "xrandr --query" (once per menu round)
-query() { Q=$(LC_ALL=C xrandr --query 2>/dev/null); }
+query() { Q=$(c_run xrandr --query 2>/dev/null); }
 connected() { printf '%s\n' "$Q" | awk '$2 == "connected" { print $1 }'; }
 # Output active (has a geometry WxH+X+Y)?
 is_on() { printf '%s\n' "$Q" | awk -v o="$1" '$1 == o { for (i = 3; i <= NF; i++) if ($i ~ /^[0-9]+x[0-9]+\+/) f = 1 } END { exit !f }'; }
@@ -189,7 +189,7 @@ hotplug() {
     for o in $added; do
         case " $seen " in *" $o "*) ;; *) fresh="$fresh $o"; seen="$seen $o " ;; esac
     done
-    Q=$(LC_ALL=C xrandr --current 2>/dev/null)   # the geometry after the changes above, without probing again
+    Q=$(c_run xrandr --current 2>/dev/null)   # the geometry after the changes above, without probing again
     printf '%s\n%s\n%s\n' "$now" "$seen" "$(geometry)" > "$HP_STATE"
     if [ -n "$fresh" ]; then
         names=
@@ -203,7 +203,7 @@ watch_displays() {
     command -v udevadm >/dev/null || { sos_log "udevadm missing"; return 0; }
     # the start state without probing every connector again (#211: --restore probed a moment ago; xrandr --query takes
     # 100 ms to over a second on old laptops with VGA/DVI)
-    Q=$(LC_ALL=C xrandr --current 2>/dev/null)
+    Q=$(c_run xrandr --current 2>/dev/null)
     now=$(connected | tr '\n' ' ')
     printf '%s\n%s\n%s\n' "$now" "$now" "$(geometry)" > "$HP_STATE"
     udevadm monitor --udev --subsystem-match=drm 2>/dev/null | while read -r _ _ ev _; do

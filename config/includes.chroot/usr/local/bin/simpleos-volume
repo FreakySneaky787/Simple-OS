@@ -48,10 +48,10 @@ if [ "${1:-}" = --panel ]; then
     while kill -0 "$PPID" 2>/dev/null; do
         line=$(panel_line)
         [ "$line" != "$last" ] && { printf '%s\n' "$line" || exit 0; last=$line; }
-        if command -v pactl >/dev/null && LC_ALL=C pactl info >/dev/null 2>&1; then
+        if command -v pactl >/dev/null && c_run pactl info >/dev/null 2>&1; then
             # one line per sink/server event; the icon only changes when the state does. Ends when the sound server
             # restarts (Bluetooth, an update) -> the loop starts it again
-            LC_ALL=C pactl subscribe 2>/dev/null | while read -r ev; do
+            c_run pactl subscribe 2>/dev/null | while read -r ev; do
                 case "$ev" in *" sink "*|*" server "*) ;; *) continue ;; esac
                 kill -0 "$PPID" 2>/dev/null || exit 0
                 line=$(panel_line)
@@ -105,7 +105,7 @@ step_volume() {  # $1 = +10 | -10
 # without ports; unavailable ports (headphones not plugged in) are missing
 outputs() {
     default=$(pactl get-default-sink 2>/dev/null)
-    LC_ALL=C pactl list sinks 2>/dev/null | awk -v def="$default" -v OFS='\t' '
+    c_run pactl list sinks 2>/dev/null | awk -v def="$default" -v OFS='\t' '
         function flush() {
             if (name == "") return
             if (nports == 0) print name, "", desc, (name == def)

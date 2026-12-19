@@ -1,4 +1,5 @@
 """Run a program and read its output – never an exception (#198)."""
+import os
 import subprocess
 
 
@@ -15,3 +16,16 @@ def run(*args, timeout=15, env=None, input=None):
         return subprocess.CompletedProcess(args, 124, "", f"{args[0]}: timeout")
     except OSError as err:
         return subprocess.CompletedProcess(args, 1, "", str(err))
+
+
+def c_env(env=None):
+    """The environment for a program whose output is read (#260; c_run of i18n.sh): English, UTF-8 for names with
+    umlauts, without LANGUAGE – a session may set it, and it wins over LC_ALL in some programs."""
+    env = dict(os.environ if env is None else env, LC_ALL="C.UTF-8")
+    env.pop("LANGUAGE", None)
+    return env
+
+
+def c_run(*args, **kwargs):
+    """run() with English, parseable output"""
+    return run(*args, env=c_env(), **kwargs)

@@ -16,6 +16,7 @@ if [ -r "${SIMPLEOS_I18N:-/usr/local/lib/simpleos/i18n.sh}" ]; then
 else
     _t() { printf '%s' "$1"; }
     sos_esc() { printf '%s' "$1"; }
+    c_run() { (unset LANGUAGE; LC_ALL=C.UTF-8; export LC_ALL; "$@"); }
 fi
 # The tool's name in notifications and window titles (SOS_TITLE=Power …; the texts are in config/i18n/extra.txt)
 SOS_TITLE=$(_t "$SOS_TITLE")
@@ -70,8 +71,8 @@ sos_panel_guard() {
 # state, and one step with the one rule – never above 100 % (distorts otherwise), never below 0 %, and "up" keeps a
 # value already above 100 % (set in pavucontrol) instead of lowering it. sos_volume_step ±N unmutes, prints the new
 # value (the caller needs not ask pactl again) and sets it; exit code that of pactl.
-sos_volume() { LC_ALL=C pactl get-sink-volume @DEFAULT_SINK@ 2>/dev/null | sed -n 's/^[^/]*\/ *\([0-9]*\)%.*/\1/p' | head -n 1; }
-sos_muted() { LC_ALL=C pactl get-sink-mute @DEFAULT_SINK@ 2>/dev/null | grep -q yes; }
+sos_volume() { c_run pactl get-sink-volume @DEFAULT_SINK@ 2>/dev/null | sed -n 's/^[^/]*\/ *\([0-9]*\)%.*/\1/p' | head -n 1; }
+sos_muted() { c_run pactl get-sink-mute @DEFAULT_SINK@ 2>/dev/null | grep -q yes; }
 sos_volume_step() {
     _sos_old=$(sos_volume); sos_is_num "$_sos_old" || _sos_old=0
     _sos_v=$((_sos_old + $1))

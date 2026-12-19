@@ -39,7 +39,8 @@
 set -u
 PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
 # Translations (#43): _t "text" in the system language (i18n.sh); English if that file is missing
-if [ -r /usr/local/lib/simpleos/i18n.sh ]; then . /usr/local/lib/simpleos/i18n.sh; else _t() { printf '%s' "$1"; }; fi
+if [ -r /usr/local/lib/simpleos/i18n.sh ]; then . /usr/local/lib/simpleos/i18n.sh; else
+    _t() { printf '%s' "$1"; }; c_run() { (unset LANGUAGE; LC_ALL=C.UTF-8; export LC_ALL; "$@"); }; fi
 ROOT=${SIMPLEOS_BACKUP_ROOT:-}
 # Test root: its bin/ (timeshift dummy) first – can only be set directly as root, pkexec clears the environment
 [ -n "$ROOT" ] && PATH=$ROOT/bin:$PATH
@@ -249,8 +250,8 @@ progress_filter() {
 ts() {
     rcf=$TSDIR/rc
     unbuf=; command -v stdbuf >/dev/null && unbuf="stdbuf -o0 -e0"
-    # English lines for progress-filter and classify (LANGUAGE= too: it wins over LC_ALL otherwise)
-    { LANGUAGE= LC_ALL=C.UTF-8 $unbuf timeshift "$@" 2>&1; echo $? > "$rcf"; } | tee "$TSOUT" | progress_filter
+    # English lines for progress-filter and classify (i18n.sh c_run)
+    { c_run $unbuf timeshift "$@" 2>&1; echo $? > "$rcf"; } | tee "$TSOUT" | progress_filter
     trc=$(cat "$rcf" 2>/dev/null); rm -f "$rcf"
     cat "$TSOUT" >&2
     return "${trc:-1}"

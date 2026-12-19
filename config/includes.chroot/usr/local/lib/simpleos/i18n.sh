@@ -19,12 +19,17 @@ SOS_LANG=${LANG:-}
 case "$SOS_LANG" in
     ""|C|C.*|POSIX) SOS_LANG=$(sos_locale_var LANG) || SOS_LANG= ;;   # || : a script with set -e must not end here (#265)
 esac
-# Root helpers (no LANG): our Python filters (progress-filter) find the language through LANGUAGE; C programs ignore it
-# without a LANG, so apt's and dpkg's output – which the helpers read – stays English
-if [ -z "${LANG:-}" ] && [ -z "${LANGUAGE:-}" ] && [ -n "$SOS_LANG" ]; then
-    LANGUAGE=${SOS_LANG%%.*}
-    export LANGUAGE
+# Root helpers (no LANG): our Python filters (progress-filter) get the language as SIMPLEOS_LANG (simpleos/i18n.py
+# reads it when the environment names no language). Not LANGUAGE (until 1.2.3): every program reads that one, so
+# each call whose output is parsed had to clear it again (#260) – and one that forgot it read German apt lines.
+if [ -z "${LANG:-}" ] && [ -z "${SIMPLEOS_LANG:-}" ] && [ -n "$SOS_LANG" ]; then
+    SIMPLEOS_LANG=${SOS_LANG%%.*}
+    export SIMPLEOS_LANG
 fi
+# c_run CMD [ARG…]: CMD with English, parseable output – for every program whose output is read (apt, flatpak,
+# fwupdmgr, timeshift, nmcli, xrandr, pactl …; #260). UTF-8, so names with umlauts stay intact; without LANGUAGE,
+# which a session may set and which wins over LC_ALL in some programs. A subshell: CMD may be a shell function too.
+c_run() { (unset LANGUAGE; LC_ALL=C.UTF-8; export LC_ALL; "$@"); }
 # gettext only if a catalog exists for one of the languages gettext would look at – LANGUAGE first, then the locale
 # (#206): English has none, and one gettext process per text cost 100–300 ms per flyout on old hardware. Without a
 # catalog gettext printed the English text anyway, so the output is the same.

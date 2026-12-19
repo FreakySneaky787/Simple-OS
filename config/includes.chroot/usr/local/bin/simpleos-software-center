@@ -31,7 +31,7 @@ sys.dont_write_bytecode = True  # the shared module (#198): no __pycache__ in /u
 sys.path.insert(0, "/usr/local/lib/simpleos/python")
 from simpleos.i18n import _, N_  # noqa: E402  translations (#43): the system language, else English
 from simpleos.notify import notify as send  # noqa: E402  category x-simpleos (dunst battery filter)
-from simpleos.run import run  # noqa: E402  a command, never an exception
+from simpleos.run import c_env, run  # noqa: E402  a command, never an exception; English output (#260)
 from simpleos import failure  # noqa: E402  why an installation failed: one keyword list (#204)
 from simpleos.progress import follow, parse_progress, time_left  # noqa: E402  output through a file (#250), PROGRESS lines (#202)
 from simpleos.progress import remaining  # noqa: E402,F401  the hook calls it by this name
@@ -416,7 +416,7 @@ def main(argv):
                 try:
                     # Flatpak in English: explain() reads its English lines (flathub-install sets it for installing).
                     # Not for pkexec simpleos-system-setup – its own texts are translated
-                    env = dict(os.environ, LC_ALL="C.UTF-8", LANGUAGE="") if cmdline[0] == "flatpak" else None
+                    env = c_env() if cmdline[0] == "flatpak" else None
                     out = []
 
                     def line_in(line):

@@ -304,6 +304,7 @@ fw=$(mktemp -d)
 mkdir -p "$fw/bin"
 sed -n '/^FWUPD_OPTS=/p;/^fw_refresh() {/,/^}/p;/^fw_pending() {/,/^}/p;/^fw_update() {/,/^}/p' $SSU > "$fw/fn.sh"
 echo '_t() { printf "%s" "$1"; }   # translations (#43): English in the test' >> "$fw/fn.sh"
+sed -n 's/^\(c_run() {.*}\)$/\1/p' /usr/local/lib/simpleos/i18n.sh >> "$fw/fn.sh"   # English, parseable output (#260)
 cat > "$fw/bin/fwupdmgr" <<'MOCK'
 #!/bin/sh
 echo "fwupdmgr $*" >> "$R/calls"
