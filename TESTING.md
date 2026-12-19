@@ -310,8 +310,33 @@ Before publishing (Sunday 2026-11-15), with the new ISO (built 2026-11-11 from f
 
 ## 12. What changed in 1.2.3 (cleanup release)
 
-Release ISO 61fd3b05 (built 2026-12-18 from b5c8ce7, verify hook OK, `dirty=0`, `channel=on`); qemu-test BIOS + UEFI
-PASS (desktop "Simple OS 1.2.3" after 7/8 s). VM tests on an overlay of the 1.2.2 system (German, alex + sam), 2026-12-18:
+**Release ISO f93162d6** (built 2026-12-19 from 88bcf4f, after the second code review of 2026-12-18 (#264) and the new
+"What's new"; verify hook OK, `dirty=0`, `channel=on`); qemu-test BIOS + UEFI PASS (desktop "Simple OS 1.2.3" after
+8/7 s). VM tests 2026-12-19 on a fresh overlay of the 1.2.2 system (German, alex):
+- [x] **Update 1.2.2 → 1.2.2.1 → 1.2.3:** 1.2.2.1 from GitHub ("latest", simpleos 1.2.2.1+20261217172708), restart,
+      then the local repo of this build: Software Updates "2 Updates verfügbar: Simple OS 1.2.3, rofi" → Jetzt
+      installieren → password → "Simple OS 1.2.3 ist installiert …"; simpleos 1.2.3+20261219110009, rofi +simpleos2,
+      `dpkg --audit` clean. After a restart "Neuigkeiten in Simple OS" shows only 1.2.3 ("Behoben in 1.2.3" …).
+- [x] **A third-party source that is never reached** (2378daa): `repo.dead-host.invalid` added → "package source not
+      reached: … not a Debian or Simple OS source, the other updates go on", Software Updates "Dein System ist
+      aktuell."; network cut with the same source (lists made old) → "Updates konnten gerade nicht geprüft werden –
+      bist du mit dem Internet verbunden?" as before.
+- [x] **Wi-Fi without a password that fails** (e536baf, simulated Wi-Fi: mac80211_hwsim + hostapd with a MAC filter
+      that refuses everyone): `connect_wifi` → "Das hat nicht geklappt. Geh näher an deinen Router …" after 26 s, no
+      profile left; Setup Wizard (wired link unmanaged) shows that message and "Verbinden" works again (before: stayed
+      on "Verbinde …"); Control Center → WLAN shows it in a dialog; no traceback in either log.
+- [x] **Wi-Fi menu while connected** (b876330): WPA network `Lab\Net` with DHCP → connected; disconnected and
+      `connect_wifi` without a password uses the saved profile ("Mit Lab\Net verbunden. Du bist online."); the
+      taskbar menu shows "Verbunden: Lab\Net" and "Erneut suchen".
+- [x] **Sleep lock** (#247, 367e793), fake suspend: with xss-lock one lock, one greeter, no marker; xss-lock stopped
+      and the first Lock refused → "locking now" → locked once; every Lock before sleep refused → "sleeping anyway,
+      locking again after waking up" → "woke up after a lock that did not happen (refused)" → locked, lock screen on
+      screen, no marker left. Unlocked with the password each time.
+- [x] **Browser Selector feed** (c714bab): `flathub-install --run net.mullvad.MullvadBrowser --no-window >> feed`
+      after "STEP: first" → rc 0, "Installation complete.", 51 PROGRESS lines, the first line still there.
+- [ ] **ThinkPad E16:** lid closed and opened (real sleep) → locked once, the password unlocks (#96, #247).
+
+Earlier on ISO 61fd3b05 (2026-12-18, b5c8ce7 – before the second review), same 1.2.2 system (German, alex + sam):
 - [x] **Update 1.2.2 → 1.2.2.1 → 1.2.3:** 1.2.2.1 from GitHub ("latest"), restart, then the local repo of this build:
       Software Updates "2 Updates verfügbar: Simple OS 1.2.3, rofi" → Install now → password → "Simple OS 1.2.3 ist
       installiert. Melde dich ab und wieder an …"; simpleos 1.2.3+20261218155416, rofi +simpleos2, `dpkg --audit`
@@ -331,4 +356,3 @@ PASS (desktop "Simple OS 1.2.3" after 7/8 s). VM tests on an overlay of the 1.2.
       "test.exe wird gestartet …", started in Bottles.
 - [x] **Apps launcher** (#192): "Dateien" finds Thunar-Dateiverwaltung; Enter on text without a match opens the search
       with that text (no "Failed to execute").
-- [ ] **ThinkPad E16:** lid closed and opened (real sleep) → locked once, the password unlocks (#96, #247).
