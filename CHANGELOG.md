@@ -5,7 +5,7 @@ system requirements and known issues – are in [RELEASE_NOTES.md](RELEASE_NOTES
 [releases page](https://github.com/FreakySneaky787/Simple-OS/releases), which also has the notes of versions before
 1.1.
 
-## 1.2.3 – not released yet
+## 1.2.3 – 19 December 2026
 
 A cleanup release before Simple OS 2.0. We went through Simple OS's own code three times, made it simpler, and fixed
 what two code reviews found. Your desktop works as before, and a few things are fixed or faster. If you run Simple OS
