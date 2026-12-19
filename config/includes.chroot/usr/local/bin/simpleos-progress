@@ -49,6 +49,7 @@ import gettext
 sys.dont_write_bytecode = True  # the shared module (#198): no __pycache__ in /usr/local (#99)
 sys.path.insert(0, "/usr/local/lib/simpleos/python")
 from simpleos.i18n import _  # noqa: E402  translations (#43): the system language, else English
+from simpleos import palette  # noqa: E402  the accent colors (#207)
 
 
 def _done_words():
@@ -75,10 +76,7 @@ TAG = "simpleos-progress"
 STROKE = 3          # arc and ring
 BAR_H = 6           # pill height
 W = 420
-ACCENTS = {  # Mocha, Latte
-    "blue": ("#89b4fa", "#1e66f5"), "mauve": ("#cba6f7", "#8839ef"), "pink": ("#f5c2e7", "#ea76cb"),
-    "green": ("#a6e3a1", "#40a02b"), "peach": ("#fab387", "#fe640b"), "teal": ("#94e2d5", "#179299"),
-}
+ACCENTS = palette.ACCENTS   # key -> (Mocha, Latte): /usr/share/simpleos/palette (#207)
 PALETTES = {  # Catppuccin: base, surface0, text, subtext0, overlay0
     "dark": {"bg": "#1e1e2e", "track": "#313244", "fg": "#cdd6f4", "sub": "#a6adc8", "dim": "#6c7086"},
     "light": {"bg": "#eff1f5", "track": "#ccd0da", "fg": "#4c4f69", "sub": "#6c6f85", "dim": "#9ca0b0"},

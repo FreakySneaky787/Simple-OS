@@ -63,6 +63,18 @@ tcase "--no-wallpaper" "DISPLAY=:0 XSD_RUNNING=1" "--mode dark --no-wallpaper" '
 theme_home
 tcase "without a screen: files only, no signals" "" "--mode light" \
     'grep -qx "gtk-theme-name=Arc-Lighter" '"$G3"' && [ ! -e $S/power ] && ! grep -q "HUP\|USR1" $S/pkill 2>/dev/null && [ ! -e $S/xsd ]'
+# #207: one list of accents (/usr/share/simpleos/palette) – the values exactly as the five copies had them
+check "Accent colors: the palette lost or changed a color, or a tool does not read it (#207)" \
+      "env SIMPLEOS_WIZARD_DRYRUN=1 python3 -c \"$WZ
+import sys; sys.path.insert(0, '/usr/local/lib/simpleos/python'); from simpleos import palette
+want = {'blue': ('#89b4fa', '#1e66f5'), 'mauve': ('#cba6f7', '#8839ef'), 'pink': ('#f5c2e7', '#ea76cb'),
+        'green': ('#a6e3a1', '#40a02b'), 'peach': ('#fab387', '#fe640b'), 'teal': ('#94e2d5', '#179299')}
+assert palette.read() == want and list(palette.ACCENTS) == list(want), palette.ACCENTS
+assert w.ACCENTS == [(k, v[0]) for k, v in want.items()] and w.LATTE_ACCENTS == {k: v[1] for k, v in want.items()}
+pg = load('pg', '/usr/local/bin/simpleos-progress'); assert pg.ACCENTS == want
+c = load('c', '/usr/local/bin/simpleos-control-center'); assert c.ACCENTS == list(want)
+assert palette.read('/nonexistent') == {'blue': ('#89b4fa', '#1e66f5')}\" &&
+       ! env -i PATH=/usr/bin:/bin HOME=/nonexistent /usr/local/bin/simpleos-theme --accent purple --no-wallpaper >/dev/null 2>&1"
 tcase "accent pink in light mode: Latte shade in Rofi" "DISPLAY=:0 XSD_RUNNING=1" "--accent pink" 'grep -qE "^ *accent: *#ea76cb;" '"$RASI"' && grep -qE "^ *sel: *#ea76cb40;" '"$RASI"
 # 1.1.2: a config.rasi from before (no "sel" line) gets it after the accent
 sed -i '/^ *sel: *#/d' "$RASI"

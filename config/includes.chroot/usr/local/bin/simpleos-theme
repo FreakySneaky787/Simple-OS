@@ -85,25 +85,11 @@ while [ $# -gt 0 ]; do
     esac
 done
 
-hex_of() {
-    case "$1" in
-        blue)  echo "#89b4fa" ;;
-        mauve) echo "#cba6f7" ;;
-        pink)  echo "#f5c2e7" ;;
-        green) echo "#a6e3a1" ;;
-        peach) echo "#fab387" ;;
-        teal)  echo "#94e2d5" ;;
-        *) return 1 ;;
-    esac
-}
-# Latte accents (darker, readable on a light background) for Rofi in light mode
-latte_of() {
-    case "$1" in
-        blue) echo "#1e66f5" ;; mauve) echo "#8839ef" ;; pink) echo "#ea76cb" ;;
-        green) echo "#40a02b" ;; peach) echo "#fe640b" ;; teal) echo "#179299" ;;
-        *) return 1 ;;
-    esac
-}
+# The accent's Mocha color, and its Latte one (darker, readable on a light background) for Rofi in light mode – from
+# the one list of accents, /usr/share/simpleos/palette (#207); an unknown key: exit 1
+PALETTE=/usr/share/simpleos/palette
+hex_of() { awk -v k="$1" '$1 == k && NF == 3 { print $2; f = 1; exit } END { exit !f }' "$PALETTE" 2>/dev/null; }
+latte_of() { awk -v k="$1" '$1 == k && NF == 3 { print $3; f = 1; exit } END { exit !f }' "$PALETTE" 2>/dev/null; }
 hex=$(hex_of "$accent") || { echo "Unknown accent: $accent" >&2; exit 2; }
 old_hex=$(hex_of "$old_accent" 2>/dev/null || echo "$BASE_ACCENT")
 

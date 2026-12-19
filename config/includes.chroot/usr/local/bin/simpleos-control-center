@@ -52,6 +52,7 @@ sys.dont_write_bytecode = True  # the shared module (#198): no __pycache__ in /u
 sys.path.insert(0, "/usr/local/lib/simpleos/python")
 from simpleos.i18n import _  # noqa: E402  translations (#43): the system language, else English
 from simpleos.desktop import app_dirs, read_desktop  # noqa: E402  .desktop files: folders (Flatpak included) and keys
+from simpleos import palette  # noqa: E402  the accent colors (#207)
 from simpleos import syslocale  # noqa: E402  /etc/default/locale, read like i18n.sh
 from simpleos.os_release import version as os_version  # noqa: E402,F401  the System page (ccui) and the hook
 from simpleos import network  # noqa: E402  Wi-Fi page (#199)
@@ -84,7 +85,7 @@ UFW_CONF = Path(os.environ.get("SIMPLEOS_UFW_CONF", "/etc/ufw/ufw.conf"))
 PROFILES = [("power-saver", _("Power saver"), _("Longer battery life, a bit slower")),
             ("balanced", _("Balanced"), _("Recommended")),
             ("performance", _("Performance"), _("Fastest – uses more power, fans get louder"))]
-ACCENTS = ["blue", "mauve", "pink", "green", "peach", "teal"]
+ACCENTS = list(palette.ACCENTS)   # /usr/share/simpleos/palette (#207)
 SCREEN_OFF = [(0, _("Never")), (5, _("5 minutes")), (10, _("10 minutes")), (15, _("15 minutes")), (30, _("30 minutes")),
               (60, _("1 hour"))]
 

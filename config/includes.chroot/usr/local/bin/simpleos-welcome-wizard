@@ -32,6 +32,7 @@ from simpleos.paths import config_dir, wizard_done  # noqa: E402  $XDG_CONFIG_HO
 from simpleos.desktop import app_dirs  # noqa: E402  .desktop files: folders (Flatpak included) and keys
 from simpleos.live import is_live  # noqa: E402  same rule as simpleos-live --check, no process
 from simpleos import failure  # noqa: E402  why an installation failed: one keyword list (#204)
+from simpleos import palette  # noqa: E402  the accent colors (#207)
 from simpleos.progress import follow, parse_progress, time_left  # noqa: E402  output through a file (#250), PROGRESS lines (#202)
 from simpleos.progress import remaining as remaining_text  # noqa: E402,F401  the hook calls it by this name
 
@@ -55,10 +56,7 @@ BROWSERS = [
     ("chromium.desktop", "Chromium", _("Open-source base of Chrome. Installed from Debian (about 100 MB).")),
     ("net.mullvad.MullvadBrowser.desktop", "Mullvad Browser", _("Built for privacy. Installed from Flathub.")),
 ]
-ACCENTS = [
-    ("blue", "#89b4fa"), ("mauve", "#cba6f7"), ("pink", "#f5c2e7"),
-    ("green", "#a6e3a1"), ("peach", "#fab387"), ("teal", "#94e2d5"),
-]
+ACCENTS = [(key, mocha) for key, (mocha, _latte) in palette.ACCENTS.items()]   # /usr/share/simpleos/palette (#207)
 ACCENT_NAMES = {"blue": N_("Blue"), "mauve": N_("Mauve"), "pink": N_("Pink"), "green": N_("Green"),
                 "peach": N_("Peach"), "teal": N_("Teal")}
 # Office: (key, name, description, desktop ID for detection)
@@ -123,8 +121,7 @@ PALETTES = {
     "light": {"BASE": "#eff1f5", "MANTLE": "#e6e9ef", "SURFACE": "#ccd0da", "TEXT": "#4c4f69", "SUB": "#6c6f85",
               "OVERLAY": "#8c8fa1", "ONACCENT": "#ffffff", "ONLINE": "#40a02b", "OFFLINE": "#fe640b"},
 }
-LATTE_ACCENTS = {"blue": "#1e66f5", "mauve": "#8839ef", "pink": "#ea76cb", "green": "#40a02b", "peach": "#fe640b",
-                 "teal": "#179299"}
+LATTE_ACCENTS = {key: latte for key, (_mocha, latte) in palette.ACCENTS.items()}
 GTK_ACCENT = "/usr/local/lib/simpleos/gtk-accent"
 
 
