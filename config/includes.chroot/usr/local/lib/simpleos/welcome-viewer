@@ -107,6 +107,22 @@ def live_banner():
     return box
 
 
+def window_title(path):
+    """The welcome page: "Welcome to Simple OS"; other pages (help, #85): their <title>"""
+    if WELCOME:
+        return _("Welcome to Simple OS")
+    try:
+        import html
+        import re
+        with open(path, encoding="utf-8") as f:
+            m = re.search(r"<title>(.*?)</title>", f.read(4096), re.S)
+        if m and m.group(1).strip():
+            return html.unescape(m.group(1).strip())
+    except OSError:
+        pass
+    return _("Simple OS")
+
+
 if "--probe" in sys.argv:
     # Bindings and proxy/acceleration API present (without a window)
     assert hasattr(WebKit2.WebsiteDataManager, "set_network_proxy_settings")
@@ -114,6 +130,8 @@ if "--probe" in sys.argv:
     assert WebKit2.HardwareAccelerationPolicy.NEVER is not None
     print("welcome-viewer: ok")
     print(f"live banner: {'on' if is_live() else 'off'}")
+    print(f"page: {page}")                  # the page it would show (bare names, the translated file)
+    print(f"title: {window_title(page)}")
     sys.exit(0)
 
 if not Gtk.init_check(sys.argv)[0]:
@@ -140,22 +158,6 @@ def on_decide_policy(_view, decision, decision_type):
         except Exception as err:  # noqa: BLE001 – a missing browser must not end the window
             print(f"welcome-viewer: cannot open {uri}: {err}", file=sys.stderr)
     return True
-
-
-def window_title(path):
-    """The welcome page: "Welcome to Simple OS"; other pages (help, #85): their <title>"""
-    if WELCOME:
-        return _("Welcome to Simple OS")
-    try:
-        import html
-        import re
-        with open(path, encoding="utf-8") as f:
-            m = re.search(r"<title>(.*?)</title>", f.read(4096), re.S)
-        if m and m.group(1).strip():
-            return html.unescape(m.group(1).strip())
-    except OSError:
-        pass
-    return _("Simple OS")
 
 
 def main():

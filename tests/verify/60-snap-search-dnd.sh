@@ -510,7 +510,9 @@ for home in /etc/skel /home/simple; do
 done
 check "Translations: German welcome/Windows help pages missing or not chosen" \
       "[ -s /usr/share/simpleos/welcome.de.html ] && [ -s /usr/share/simpleos/windows-programs.de.html ] &&
-       grep -q '^page = localized(page)' /usr/local/lib/simpleos/welcome-viewer && grep -q '<html lang=\"de\">' /usr/share/simpleos/welcome.de.html"
+       grep -q '<html lang=\"de\">' /usr/share/simpleos/welcome.de.html &&
+       env -i PATH=/usr/bin:/bin LANG=de_DE.UTF-8 python3 /usr/local/lib/simpleos/welcome-viewer --probe 2>/dev/null | grep -qx 'page: /usr/share/simpleos/welcome.de.html' &&
+       env -i PATH=/usr/bin:/bin LANG=de_DE.UTF-8 python3 /usr/local/lib/simpleos/welcome-viewer --probe windows-programs.html 2>/dev/null | grep -qx 'page: /usr/share/simpleos/windows-programs.de.html'"
 # #217: one rule for "the translated file next to it" – the welcome pages (welcome.de.html) and What's New (whats-new.de)
 loc=$(mktemp -d); touch "$loc/page.html" "$loc/page.de.html" "$loc/notes" "$loc/notes.fr"
 locpick() { env -i PATH=/usr/bin:/bin "$@" python3 -B -c "import sys; sys.path.insert(0, '/usr/local/lib/simpleos/python')
@@ -521,7 +523,7 @@ check "Translations: the translated page or What's New not picked, or picked in 
       "[ \"\$(locpick LANGUAGE=de)\" = 'page.de.html notes' ] && [ \"\$(locpick LANG=fr_FR.UTF-8)\" = 'page.html notes.fr' ] &&
        [ \"\$(locpick LANGUAGE=fr_CH:de LANG=de_DE.UTF-8)\" = 'page.de.html notes.fr' ] && [ \"\$(locpick LANGUAGE=en:de)\" = 'page.html notes' ] &&
        [ \"\$(locpick LANG=C.UTF-8)\" = 'page.html notes' ] && [ \"\$(locpick)\" = 'page.html notes' ] &&
-       grep -q '^NOTES = localized(NOTES)' /usr/local/bin/simpleos-whats-new"
+       [ \"\$(env -i PATH=/usr/bin:/bin LANG=fr_FR.UTF-8 python3 -B -c \"$PYLOAD; print(load('wn', '/usr/local/bin/simpleos-whats-new').NOTES)\")\" = /usr/share/simpleos/whats-new.fr ]"
 rm -rf "$loc"
 check "Translations: polkit asks in English only" "[ \$(grep -l 'message xml:lang=\"de\"' /usr/share/polkit-1/actions/org.simpleos.*.policy | wc -l) -eq \$(ls /usr/share/polkit-1/actions/org.simpleos.*.policy | wc -l) ]"
 # (Rofi's "Search" placeholder: the wrapper check below; the shortcut overview in French: part 20)
