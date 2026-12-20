@@ -110,7 +110,7 @@ check "simpleos-power --restart: refused, but exit code 0 (callers would not tel
 # (since #220 they go through the power menu, which restarts through simpleos-power)
 check "simpleos-power: Control Center, search and update window do not restart through it (#167)" \
       "pm=\$(mktemp -d) && printf '#!/bin/sh\\necho \"\$*\" > %s/ran\\n' \$pm > \$pm/pm && chmod 0755 \$pm/pm &&
-       python3 -c \"$CCL; import time; c.POWERMENU = '\$pm/pm'; assert c.power_action('restart') is not False; time.sleep(1)\" &&
+       python3 -c \"$CCL; import time; c.desktop.POWERMENU = '\$pm/pm'; assert c.power_action('restart') is not False; time.sleep(1)\" &&
        grep -qx -- '--run restart' \$pm/ran && rm -rf \$pm && grep -q '\\[POWERMENU, \"--run\", key\\]' /usr/local/bin/simpleos-search &&
        grep -q 'simpleos-powermenu --run restart' /usr/local/bin/simpleos-update &&
        grep -q 'reboot) p=--restart' /usr/local/bin/simpleos-powermenu && grep -q '/usr/local/bin/simpleos-power \"\$p\"' /usr/local/bin/simpleos-powermenu"

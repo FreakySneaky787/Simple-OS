@@ -58,8 +58,6 @@ BROWSERS = [
     ("net.mullvad.MullvadBrowser.desktop", "Mullvad Browser", _("Built for privacy. Installed from Flathub.")),
 ]
 ACCENTS = [(key, mocha) for key, (mocha, _latte) in palette.ACCENTS.items()]   # /usr/share/simpleos/palette (#207)
-ACCENT_NAMES = {"blue": N_("Blue"), "mauve": N_("Mauve"), "pink": N_("Pink"), "green": N_("Green"),
-                "peach": N_("Peach"), "teal": N_("Teal")}
 # Office: (key, name, description, desktop ID for detection)
 OFFICE = [
     ("libreoffice", "LibreOffice", _("The classic: Writer, Calc, Impress and Draw. Installed from Debian."),
@@ -632,7 +630,7 @@ class Wizard(Gtk.Window):
             swatch = Gtk.RadioButton.new_from_widget(group)
             group = group or swatch
             swatch.set_mode(False)  # draw as a button, without the radio circle
-            swatch.set_tooltip_text(_(ACCENT_NAMES[name]))
+            swatch.set_tooltip_text(palette.name(name))
             ctx = swatch.get_style_context()
             ctx.add_class("swatch")
             ctx.add_class(f"swatch-{name}")

@@ -9,6 +9,7 @@ gi.require_version("Gtk", "3.0")
 from gi.repository import GLib, Gtk  # noqa: E402
 
 from simpleos.i18n import _  # noqa: E402
+from simpleos import palette  # noqa: E402
 from simpleos.gtkui import ask, bg, button, card, debounce, label  # noqa: E402
 from simpleos.run import run as cmd  # noqa: E402
 from simpleos.cc.base import Page, spawn_button  # noqa: E402
@@ -205,10 +206,8 @@ class AppearancePage(Page):
         dark.append("light", _("Light"))
         dark.set_active_id(mode)
         acc = Gtk.ComboBoxText()
-        names = {"blue": _("Blue"), "mauve": _("Mauve"), "pink": _("Pink"), "green": _("Green"),
-                 "peach": _("Peach"), "teal": _("Teal")}
         for a in c.ACCENTS:
-            acc.append(a, names.get(a, a.capitalize()))     # in the system language, like the Setup Wizard
+            acc.append(a, palette.name(a))     # in the system language, the Setup Wizard's names (#200)
         acc.set_active_id(accent)
 
         def apply_theme(*_):

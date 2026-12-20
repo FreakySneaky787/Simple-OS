@@ -5,6 +5,8 @@ so the tools still start. theme_state(): the chosen mode and accent."""
 
 import os
 
+from simpleos.i18n import _, N_
+
 PALETTE = "/usr/share/simpleos/palette"
 MODES = ("dark", "light")
 
@@ -23,6 +25,14 @@ def read(path=PALETTE):
 
 
 ACCENTS = read()
+# the names the choosers show (Setup Wizard, Control Center), English here, translated by name()
+NAMES = {"blue": N_("Blue"), "mauve": N_("Mauve"), "pink": N_("Pink"), "green": N_("Green"), "peach": N_("Peach"),
+         "teal": N_("Teal")}
+
+
+def name(key):
+    """An accent's name in the system language; a color added to the palette file without a name: its key"""
+    return _(NAMES[key]) if key in NAMES else key.capitalize()
 
 
 def theme_state(path=None):

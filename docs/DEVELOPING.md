@@ -208,8 +208,12 @@ the lb default files, the generated graphics and the fastfetch package.
   `error`; it loads GTK, so text modes must not import it, #200), and `cc` – the Control Center's window (GTK; #200):
   `cc/base.py` (`Page`, `spawn_button`), `cc/pages/` (one module per group of the sidebar: `connections`,
   `screen_sound`, `devices`, `apps_system`), `cc/window.py` (the window, the application, the self-test and its page
-  dump). The program `bin/simpleos-control-center` keeps the logic without GTK (the verify hook loads it and replaces
-  functions); its `main()` calls `simpleos.cc.window.run()` with itself, which hands it to every module as `c`. Each tool starts with
+  dump), `cc/logic/` (the logic without GTK, one module per area: `sound_display`, `connections`, `desktop`,
+  `region`, `apps`, `users`). The program `bin/simpleos-control-center` keeps the page list and `ALIASES` and
+  re-exports every name of `cc/logic` – the window and the verify hook use them as `c.NAME`; a test that replaces a
+  constant sets it on its module (`c.region.LOCALE_FILE = …`). Its `main()` calls `simpleos.cc.window.run()` with
+  itself, which hands it to every window module as `c`. `palette.name(key)`: an accent color's translated name
+  (Setup Wizard and Control Center). Each tool starts with
   `sys.dont_write_bytecode = True` (no `__pycache__` in /usr/local, #99) and
   `sys.path.insert(0, "/usr/local/lib/simpleos/python")` – a fixed path, never one from the environment (root helpers
   import it).

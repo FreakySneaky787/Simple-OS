@@ -146,6 +146,10 @@ The second part of the cleanup before Simple OS 2.0, and fixes for what the code
 - Cleanup (issue #200, step 3): the Control Center's window is the package `simpleos/cc` instead of one file of
   1,700 lines – `base` (the page), `pages/` (one module per group of the sidebar: connections, screen & sound,
   devices, apps & system) and `window` (window, application, self-test). No behavior changes.
+- Cleanup (issue #200, step 4): the Control Center's logic – 1,000 lines of tool calls, settings files and lists –
+  is `simpleos/cc/logic/` (sound & display, connections, desktop, region, apps, users); the program is the page
+  list, the old page names and the start. The accent colors' names are one list (`palette.name`), shared with the
+  Setup Wizard. No behavior changes.
 - Fixed (issue #257): six switches of the Control Center (Wi-Fi radio, Bluetooth, dynamic wallpaper and theme, Do
   Not Disturb, keyboard layout) read their state in the background thread – GTK is not thread-safe; they read it
   before the job starts now.

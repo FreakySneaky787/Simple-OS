@@ -113,7 +113,7 @@ msgstr "Vérifier"
 msgid "Delete"
 msgstr "Supprimer"
 
-#: usr/local/bin/simpleos-backup:110 usr/local/bin/simpleos-bluetooth:152 usr/local/bin/simpleos-bluetooth:164 usr/local/bin/simpleos-cleaner:193 usr/local/bin/simpleos-search:441 usr/local/bin/simpleos-search:447 usr/local/bin/simpleos-search:458 usr/local/bin/simpleos-volume:203 usr/local/bin/simpleos-welcome-wizard:305 usr/local/bin/simpleos-wifi:155 usr/local/lib/simpleos/python/simpleos/cc/pages/connections.py:168 usr/local/lib/simpleos/python/simpleos/cc/pages/connections.py:168
+#: usr/local/bin/simpleos-backup:110 usr/local/bin/simpleos-bluetooth:152 usr/local/bin/simpleos-bluetooth:164 usr/local/bin/simpleos-cleaner:193 usr/local/bin/simpleos-search:441 usr/local/bin/simpleos-search:447 usr/local/bin/simpleos-search:458 usr/local/bin/simpleos-volume:203 usr/local/bin/simpleos-welcome-wizard:303 usr/local/bin/simpleos-wifi:155 usr/local/lib/simpleos/python/simpleos/cc/pages/connections.py:168 usr/local/lib/simpleos/python/simpleos/cc/pages/connections.py:168
 msgid "Back"
 msgstr "Retour"
 
@@ -197,11 +197,11 @@ msgstr "Créer un point de restauration maintenant"
 msgid "Restore point before updates"
 msgstr "Point de restauration avant les mises à jour"
 
-#: usr/local/bin/simpleos-backup:144 usr/local/bin/simpleos-bluetooth:205 usr/local/bin/simpleos-nightlight:122 usr/local/lib/simpleos/python/simpleos/cc/pages/connections.py:131 usr/local/lib/simpleos/python/simpleos/cc/pages/screen_sound.py:135
+#: usr/local/bin/simpleos-backup:144 usr/local/bin/simpleos-bluetooth:205 usr/local/bin/simpleos-nightlight:122 usr/local/lib/simpleos/python/simpleos/cc/pages/connections.py:131 usr/local/lib/simpleos/python/simpleos/cc/pages/screen_sound.py:136
 msgid "On"
 msgstr "Activé"
 
-#: usr/local/bin/simpleos-backup:146 usr/local/bin/simpleos-bluetooth:208 usr/local/bin/simpleos-display:423 usr/local/bin/simpleos-nightlight:122 usr/local/lib/simpleos/python/simpleos/cc/pages/apps_system.py:519 usr/local/lib/simpleos/python/simpleos/cc/pages/connections.py:131 usr/local/lib/simpleos/python/simpleos/cc/pages/screen_sound.py:110 usr/local/lib/simpleos/python/simpleos/cc/pages/screen_sound.py:135
+#: usr/local/bin/simpleos-backup:146 usr/local/bin/simpleos-bluetooth:208 usr/local/bin/simpleos-display:423 usr/local/bin/simpleos-nightlight:122 usr/local/lib/simpleos/python/simpleos/cc/pages/apps_system.py:519 usr/local/lib/simpleos/python/simpleos/cc/pages/connections.py:131 usr/local/lib/simpleos/python/simpleos/cc/pages/screen_sound.py:111 usr/local/lib/simpleos/python/simpleos/cc/pages/screen_sound.py:136
 msgid "Off"
 msgstr "Désactivé"
 
@@ -293,7 +293,7 @@ msgstr "Tablette"
 msgid "Phone"
 msgstr "Téléphone"
 
-#: usr/local/bin/simpleos-bluetooth:81 usr/local/bin/simpleos-welcome-wizard:170
+#: usr/local/bin/simpleos-bluetooth:81 usr/local/bin/simpleos-welcome-wizard:168
 msgid "Computer"
 msgstr "Ordinateur"
 
@@ -341,11 +341,11 @@ msgstr "Ajouter un appareil"
 msgid "Click a device to pair"
 msgstr "Cliquez sur un appareil pour l’appairer"
 
-#: usr/local/bin/simpleos-bluetooth:161 usr/local/bin/simpleos-control-center:230 usr/local/bin/simpleos-wifi:153 usr/local/lib/simpleos/python/simpleos/cc/pages/connections.py:136
+#: usr/local/bin/simpleos-bluetooth:161 usr/local/bin/simpleos-wifi:153 usr/local/lib/simpleos/python/simpleos/cc/logic/connections.py:30 usr/local/lib/simpleos/python/simpleos/cc/pages/connections.py:136
 msgid "Disconnect"
 msgstr "Déconnecter"
 
-#: usr/local/bin/simpleos-bluetooth:162 usr/local/bin/simpleos-control-center:230 usr/local/bin/simpleos-welcome-wizard:433 usr/local/lib/simpleos/python/simpleos/cc/pages/connections.py:136 usr/local/lib/simpleos/python/simpleos/cc/window.py:162
+#: usr/local/bin/simpleos-bluetooth:162 usr/local/bin/simpleos-welcome-wizard:431 usr/local/lib/simpleos/python/simpleos/cc/logic/connections.py:30 usr/local/lib/simpleos/python/simpleos/cc/pages/connections.py:136 usr/local/lib/simpleos/python/simpleos/cc/window.py:162
 msgid "Connect"
 msgstr "Connecter"
 
@@ -377,7 +377,7 @@ msgstr "Aucun adaptateur Bluetooth trouvé. Les machines virtuelles et beaucoup 
 msgid "Turn off Bluetooth"
 msgstr "Désactiver Bluetooth"
 
-#: usr/local/bin/simpleos-bluetooth:197 usr/local/bin/simpleos-control-center:229 usr/local/bin/simpleos-wifi:157 usr/local/lib/simpleos/python/simpleos/network.py:98
+#: usr/local/bin/simpleos-bluetooth:197 usr/local/bin/simpleos-wifi:157 usr/local/lib/simpleos/python/simpleos/cc/logic/connections.py:29 usr/local/lib/simpleos/python/simpleos/network.py:98
 msgid "Connected"
 msgstr "Connecté"
 
@@ -413,7 +413,7 @@ msgstr "Plus de navigateurs dans la Boutique de logiciels ..."
 msgid "Browser Selector"
 msgstr "Choix du navigateur"
 
-#: usr/local/bin/simpleos-browser-select:58 usr/local/bin/simpleos-welcome-wizard:88
+#: usr/local/bin/simpleos-browser-select:58 usr/local/bin/simpleos-welcome-wizard:86
 msgid "Browser"
 msgstr "Navigateur"
 
@@ -653,210 +653,6 @@ msgstr "Le texte n’a pas pu être copié (xclip manquant)."
 msgid "The clipboard history ran into a problem: {e}"
 msgstr "L’historique du presse-papiers a rencontré un problème : {e}"
 
-#: usr/local/bin/simpleos-control-center:79
-msgid "Longer battery life, a bit slower"
-msgstr "Batterie plus longue, un peu plus lent"
-
-#: usr/local/bin/simpleos-control-center:79
-msgid "Power saver"
-msgstr "Économie d’énergie"
-
-#: usr/local/bin/simpleos-control-center:80
-msgid "Balanced"
-msgstr "Équilibré"
-
-#: usr/local/bin/simpleos-control-center:80
-msgid "Recommended"
-msgstr "Recommandé"
-
-#: usr/local/bin/simpleos-control-center:81
-msgid "Fastest – uses more power, fans get louder"
-msgstr "Le plus rapide – consomme plus, les ventilateurs sont plus bruyants"
-
-#: usr/local/bin/simpleos-control-center:81
-msgid "Performance"
-msgstr "Performance"
-
-#: usr/local/bin/simpleos-control-center:83
-msgid "10 minutes"
-msgstr "10 minutes"
-
-#: usr/local/bin/simpleos-control-center:83
-msgid "15 minutes"
-msgstr "15 minutes"
-
-#: usr/local/bin/simpleos-control-center:83
-msgid "30 minutes"
-msgstr "30 minutes"
-
-#: usr/local/bin/simpleos-control-center:83
-msgid "5 minutes"
-msgstr "5 minutes"
-
-#: usr/local/bin/simpleos-control-center:83
-msgid "Never"
-msgstr "Jamais"
-
-#: usr/local/bin/simpleos-control-center:84
-msgid "1 hour"
-msgstr "1 heure"
-
-#: usr/local/bin/simpleos-control-center:220
-msgid "Connected to {network}"
-msgstr "Connecté à {network}"
-
-#: usr/local/bin/simpleos-control-center:222
-msgid "Connected with a network cable"
-msgstr "Connecté par câble réseau"
-
-#: usr/local/bin/simpleos-control-center:224 usr/local/bin/simpleos-wifi:108
-msgid "Not connected"
-msgstr "Non connecté"
-
-#: usr/local/bin/simpleos-control-center:229 usr/local/lib/simpleos/python/simpleos/network.py:98
-msgid " · needs password"
-msgstr " · mot de passe requis"
-
-#: usr/local/bin/simpleos-control-center:229 usr/local/lib/simpleos/python/simpleos/network.py:98
-msgid " · open"
-msgstr " · ouvert"
-
-#: usr/local/bin/simpleos-control-center:232
-msgid "This computer has no Wi-Fi."
-msgstr "Cet ordinateur n’a pas de Wi-Fi."
-
-#: usr/local/bin/simpleos-control-center:233 usr/local/lib/simpleos/python/simpleos/network.py:106
-msgid "This computer has no Wi-Fi. Plug in a network cable – it connects by itself."
-msgstr "Cet ordinateur n’a pas de Wi-Fi. Branchez un câble réseau – il se connecte tout seul."
-
-#: usr/local/bin/simpleos-control-center:235
-msgid "Wi-Fi is turned off. Turn it on with the switch to see the networks around you."
-msgstr "Le Wi-Fi est désactivé. Activez-le avec l’interrupteur pour voir les réseaux autour de vous."
-
-#: usr/local/bin/simpleos-control-center:237
-msgid "No Wi-Fi networks found nearby. Move closer to your router and click Refresh."
-msgstr "Aucun réseau Wi-Fi trouvé à proximité. Rapprochez-vous de votre box et cliquez sur Actualiser."
-
-#: usr/local/bin/simpleos-control-center:239
-msgid "To switch, click Connect next to another network."
-msgstr "Pour changer, cliquez sur Connecter à côté d’un autre réseau."
-
-#: usr/local/bin/simpleos-control-center:241
-msgid "Click Connect next to your network and type its password if it asks for one (often on a sticker on your router)."
-msgstr "Cliquez sur Connecter à côté de votre réseau et saisissez son mot de passe s’il le demande (souvent sur une étiquette de votre box)."
-
-#: usr/local/bin/simpleos-control-center:265
-msgid "Could not disconnect. Please try again."
-msgstr "Impossible de se déconnecter. Veuillez réessayer."
-
-#: usr/local/bin/simpleos-control-center:265
-msgid "Disconnected."
-msgstr "Déconnecté."
-
-#: usr/local/bin/simpleos-control-center:303
-msgid " · Battery {battery} %"
-msgstr " · Batterie {battery} %"
-
-#: usr/local/bin/simpleos-control-center:303
-msgid " · Connected"
-msgstr " · Connecté"
-
-#: usr/local/bin/simpleos-control-center:630
-msgid "Charging"
-msgstr "En charge"
-
-#: usr/local/bin/simpleos-control-center:630 usr/local/bin/simpleos-taskbar-select:240
-msgid "Full"
-msgstr "Pleine"
-
-#: usr/local/bin/simpleos-control-center:630
-msgid "On battery"
-msgstr "Sur batterie"
-
-#: usr/local/bin/simpleos-control-center:631
-msgid "Plugged in"
-msgstr "Branché"
-
-#: usr/local/bin/simpleos-control-center:691
-msgid "Links and web pages"
-msgstr "Liens et pages web"
-
-#: usr/local/bin/simpleos-control-center:691
-msgid "Web browser"
-msgstr "Navigateur web"
-
-#: usr/local/bin/simpleos-control-center:692
-msgid "Email"
-msgstr "E-mail"
-
-#: usr/local/bin/simpleos-control-center:692
-msgid "Opens “send an email” links"
-msgstr "Ouvre les liens « envoyer un e-mail »"
-
-#: usr/local/bin/simpleos-control-center:693
-msgid "PDF documents"
-msgstr "Documents PDF"
-
-#: usr/local/bin/simpleos-control-center:694 usr/local/lib/simpleos/python/simpleos/cc/pages/apps_system.py:680 usr/local/lib/simpleos/python/simpleos/cc/pages/screen_sound.py:225
-msgid "Pictures"
-msgstr "Images"
-
-#: usr/local/bin/simpleos-control-center:695
-msgid "Music"
-msgstr "Musique"
-
-#: usr/local/bin/simpleos-control-center:696
-msgid "Videos"
-msgstr "Vidéos"
-
-#: usr/local/bin/simpleos-control-center:697
-msgid "Text files"
-msgstr "Fichiers texte"
-
-#: usr/local/bin/simpleos-control-center:698
-msgid "Documents"
-msgstr "Documents"
-
-#: usr/local/bin/simpleos-control-center:698
-msgid "Word and Writer files (.docx, .odt, .doc …)"
-msgstr "Fichiers Word et Writer (.docx, .odt, .doc …)"
-
-#: usr/local/bin/simpleos-control-center:700
-msgid "Excel and Calc files (.xlsx, .ods, .csv …)"
-msgstr "Fichiers Excel et Calc (.xlsx, .ods, .csv …)"
-
-#: usr/local/bin/simpleos-control-center:700
-msgid "Spreadsheets"
-msgstr "Tableurs"
-
-#: usr/local/bin/simpleos-control-center:702
-msgid "PowerPoint and Impress files (.pptx, .odp …)"
-msgstr "Fichiers PowerPoint et Impress (.pptx, .odp …)"
-
-#: usr/local/bin/simpleos-control-center:702
-msgid "Presentations"
-msgstr "Présentations"
-
-#: usr/local/bin/simpleos-control-center:974
-msgid "The current password is wrong."
-msgstr "Le mot de passe actuel est incorrect."
-
-#: usr/local/bin/simpleos-control-center:976
-msgid "The new password is too short – please use at least 8 characters."
-msgstr "Le nouveau mot de passe est trop court – utilisez au moins 8 caractères."
-
-#: usr/local/bin/simpleos-control-center:979
-msgid "The new password is too simple or too close to the old one – please choose another one."
-msgstr "Le nouveau mot de passe est trop simple ou trop proche de l’ancien – choisissez-en un autre."
-
-#: usr/local/bin/simpleos-control-center:981
-msgid "The two new passwords don't match."
-msgstr "Les deux nouveaux mots de passe ne correspondent pas."
-
-#: usr/local/bin/simpleos-control-center:982 usr/local/lib/simpleos/python/simpleos/cc/pages/apps_system.py:459
-msgid "The password could not be changed."
-msgstr "Le mot de passe n’a pas pu être modifié."
-
 #: usr/local/bin/simpleos-copy-file:11
 msgid "Copying is not available (xclip missing)."
 msgstr "La copie n’est pas disponible (xclip manquant)."
@@ -905,15 +701,15 @@ msgstr "Écran"
 msgid "Display connected: %s. The desktop now extends onto it – Super+P changes that."
 msgstr "Écran connecté : %s. Le bureau s’étend maintenant dessus – Super+P change cela."
 
-#: usr/local/bin/simpleos-display:266 usr/local/lib/simpleos/python/simpleos/cc/pages/screen_sound.py:161
+#: usr/local/bin/simpleos-display:266 usr/local/lib/simpleos/python/simpleos/cc/pages/screen_sound.py:162
 msgid "Keep changes"
 msgstr "Conserver"
 
-#: usr/local/bin/simpleos-display:266 usr/local/lib/simpleos/python/simpleos/cc/pages/screen_sound.py:161
+#: usr/local/bin/simpleos-display:266 usr/local/lib/simpleos/python/simpleos/cc/pages/screen_sound.py:162
 msgid "Revert"
 msgstr "Annuler les changements"
 
-#: usr/local/bin/simpleos-display:267 usr/local/lib/simpleos/python/simpleos/cc/pages/screen_sound.py:160
+#: usr/local/bin/simpleos-display:267 usr/local/lib/simpleos/python/simpleos/cc/pages/screen_sound.py:161
 msgid "Keep these display settings?"
 msgstr "Conserver ces réglages d’affichage ?"
 
@@ -921,7 +717,7 @@ msgstr "Conserver ces réglages d’affichage ?"
 msgid "Reverting in %s seconds…"
 msgstr "Retour en arrière dans %s secondes…"
 
-#: usr/local/bin/simpleos-display:284 usr/local/lib/simpleos/python/simpleos/cc/pages/screen_sound.py:157
+#: usr/local/bin/simpleos-display:284 usr/local/lib/simpleos/python/simpleos/cc/pages/screen_sound.py:158
 msgid "This display setting is not supported."
 msgstr "Ce réglage d’affichage n’est pas pris en charge."
 
@@ -937,7 +733,7 @@ msgstr "Réglages d’affichage rétablis."
 msgid "Current"
 msgstr "Actuel"
 
-#: usr/local/bin/simpleos-display:309 usr/local/bin/simpleos-display:324 usr/local/bin/simpleos-display:418 usr/local/lib/simpleos/python/simpleos/cc/pages/screen_sound.py:113
+#: usr/local/bin/simpleos-display:309 usr/local/bin/simpleos-display:324 usr/local/bin/simpleos-display:418 usr/local/lib/simpleos/python/simpleos/cc/pages/screen_sound.py:114
 msgid "Resolution"
 msgstr "Résolution"
 
@@ -945,7 +741,7 @@ msgstr "Résolution"
 msgid "This display is off."
 msgstr "Cet écran est éteint."
 
-#: usr/local/bin/simpleos-display:319 usr/local/bin/simpleos-display:325 usr/local/bin/simpleos-display:419 usr/local/lib/simpleos/python/simpleos/cc/pages/screen_sound.py:113
+#: usr/local/bin/simpleos-display:319 usr/local/bin/simpleos-display:325 usr/local/bin/simpleos-display:419 usr/local/lib/simpleos/python/simpleos/cc/pages/screen_sound.py:114
 msgid "Refresh rate"
 msgstr "Fréquence de rafraîchissement"
 
@@ -965,7 +761,7 @@ msgstr "Allumer"
 msgid "No display found."
 msgstr "Aucun écran trouvé."
 
-#: usr/local/bin/simpleos-display:420 usr/local/bin/simpleos-display:433 usr/local/lib/simpleos/python/simpleos/cc/pages/screen_sound.py:69 usr/local/lib/simpleos/python/simpleos/cc_pages.py:18 config/i18n/extra.txt:9 config/i18n/extra.txt:49
+#: usr/local/bin/simpleos-display:420 usr/local/bin/simpleos-display:433 usr/local/lib/simpleos/python/simpleos/cc/pages/screen_sound.py:70 usr/local/lib/simpleos/python/simpleos/cc_pages.py:18 config/i18n/extra.txt:9 config/i18n/extra.txt:49
 msgid "Display"
 msgstr "Écran"
 
@@ -973,15 +769,15 @@ msgstr "Écran"
 msgid "Main"
 msgstr "Principal"
 
-#: usr/local/bin/simpleos-display:427 usr/local/lib/simpleos/python/simpleos/cc/pages/screen_sound.py:118
+#: usr/local/bin/simpleos-display:427 usr/local/lib/simpleos/python/simpleos/cc/pages/screen_sound.py:119
 msgid "Duplicate"
 msgstr "Dupliquer"
 
-#: usr/local/bin/simpleos-display:428 usr/local/lib/simpleos/python/simpleos/cc/pages/screen_sound.py:118
+#: usr/local/bin/simpleos-display:428 usr/local/lib/simpleos/python/simpleos/cc/pages/screen_sound.py:119
 msgid "Extend right"
 msgstr "Étendre à droite"
 
-#: usr/local/bin/simpleos-display:429 usr/local/lib/simpleos/python/simpleos/cc/pages/screen_sound.py:118
+#: usr/local/bin/simpleos-display:429 usr/local/lib/simpleos/python/simpleos/cc/pages/screen_sound.py:119
 msgid "Extend left"
 msgstr "Étendre à gauche"
 
@@ -993,7 +789,7 @@ msgstr "Seulement %s"
 msgid "%s displays"
 msgstr "%s écrans"
 
-#: usr/local/bin/simpleos-display:435 usr/local/lib/simpleos/python/simpleos/cc/pages/screen_sound.py:148
+#: usr/local/bin/simpleos-display:435 usr/local/lib/simpleos/python/simpleos/cc/pages/screen_sound.py:149
 msgid "Advanced Display Settings"
 msgstr "Réglages d’affichage avancés"
 
@@ -1345,7 +1141,7 @@ msgstr "L’éclairage nocturne est désactivé."
 msgid "Night light is automatic – warmer colors from 20:00 to 07:00 (%s)."
 msgstr "L’éclairage nocturne est automatique – couleurs plus chaudes de 20:00 à 07:00 (%s)."
 
-#: usr/local/bin/simpleos-nightlight:125 usr/local/lib/simpleos/python/simpleos/cc/pages/screen_sound.py:135
+#: usr/local/bin/simpleos-nightlight:125 usr/local/lib/simpleos/python/simpleos/cc/pages/screen_sound.py:136
 msgid "Automatic (20:00–07:00)"
 msgstr "Automatique (20:00–07:00)"
 
@@ -1365,7 +1161,7 @@ msgstr "Doux"
 msgid "Slight"
 msgstr "Léger"
 
-#: usr/local/bin/simpleos-nightlight:130 usr/local/lib/simpleos/python/simpleos/cc/pages/screen_sound.py:146 config/i18n/extra.txt:16
+#: usr/local/bin/simpleos-nightlight:130 usr/local/lib/simpleos/python/simpleos/cc/pages/screen_sound.py:147 config/i18n/extra.txt:16
 msgid "Night light"
 msgstr "Éclairage nocturne"
 
@@ -1401,7 +1197,7 @@ msgstr "Éteindre"
 msgid "Switch user"
 msgstr "Changer d’utilisateur"
 
-#: usr/local/bin/simpleos-powermenu:98 usr/local/bin/simpleos-search:50 usr/local/lib/simpleos/python/simpleos/cc/pages/apps_system.py:336 usr/local/lib/simpleos/python/simpleos/cc/pages/screen_sound.py:188
+#: usr/local/bin/simpleos-powermenu:98 usr/local/bin/simpleos-search:50 usr/local/lib/simpleos/python/simpleos/cc/pages/apps_system.py:336 usr/local/lib/simpleos/python/simpleos/cc/pages/screen_sound.py:189
 msgid "Sign out"
 msgstr "Se déconnecter"
 
@@ -1713,7 +1509,7 @@ msgstr "La Boutique de logiciels n’a pas pu être installée. Détails : ~/.ca
 msgid "Games"
 msgstr "Jeux"
 
-#: usr/local/bin/simpleos-software-center:52 usr/local/bin/simpleos-welcome-wizard:76
+#: usr/local/bin/simpleos-software-center:52 usr/local/bin/simpleos-welcome-wizard:74
 msgid "Gaming Support"
 msgstr "Support des jeux"
 
@@ -1725,11 +1521,11 @@ msgstr "Steam, Lutris, MangoHud et manettes de jeu – des milliers de jeux"
 msgid "Documents, spreadsheets and presentations"
 msgstr "Documents, tableurs et présentations"
 
-#: usr/local/bin/simpleos-software-center:54 usr/local/bin/simpleos-software-center:78 usr/local/bin/simpleos-software-center:80 usr/local/bin/simpleos-software-center:82 usr/local/bin/simpleos-software-center:101 usr/local/bin/simpleos-welcome-wizard:88
+#: usr/local/bin/simpleos-software-center:54 usr/local/bin/simpleos-software-center:78 usr/local/bin/simpleos-software-center:80 usr/local/bin/simpleos-software-center:82 usr/local/bin/simpleos-software-center:101 usr/local/bin/simpleos-welcome-wizard:86
 msgid "Office"
 msgstr "Bureautique"
 
-#: usr/local/bin/simpleos-software-center:56 usr/local/bin/simpleos-software-center:62 usr/local/bin/simpleos-software-center:64 usr/local/bin/simpleos-software-center:65 usr/local/bin/simpleos-software-center:66 usr/local/bin/simpleos-software-center:84 usr/local/bin/simpleos-software-center:101 usr/local/bin/simpleos-welcome-wizard:88
+#: usr/local/bin/simpleos-software-center:56 usr/local/bin/simpleos-software-center:62 usr/local/bin/simpleos-software-center:64 usr/local/bin/simpleos-software-center:65 usr/local/bin/simpleos-software-center:66 usr/local/bin/simpleos-software-center:84 usr/local/bin/simpleos-software-center:101 usr/local/bin/simpleos-welcome-wizard:86
 msgid "Internet"
 msgstr "Internet"
 
@@ -1829,7 +1625,7 @@ msgstr "Lanceur Minecraft"
 msgid "Run many Windows programs (Bottles and Wine) – double-click a .exe"
 msgstr "Exécuter de nombreux programmes Windows (Bottles et Wine) – double-cliquez sur un .exe"
 
-#: usr/local/bin/simpleos-software-center:92 usr/local/bin/simpleos-welcome-wizard:78
+#: usr/local/bin/simpleos-software-center:92 usr/local/bin/simpleos-welcome-wizard:76
 msgid "Developer Tools"
 msgstr "Outils de développement"
 
@@ -1925,7 +1721,7 @@ msgstr "Aucune application trouvée. Essayez « Plus d’applications » pour le
 msgid "Working…"
 msgstr "En cours…"
 
-#: usr/local/bin/simpleos-software-center:298 usr/local/bin/simpleos-usb-notify:78 usr/local/bin/simpleos-usb-notify:79 usr/local/lib/simpleos/python/simpleos/cc/pages/apps_system.py:255 usr/local/lib/simpleos/python/simpleos/cc/pages/apps_system.py:352 usr/local/lib/simpleos/python/simpleos/cc/pages/apps_system.py:358 usr/local/lib/simpleos/python/simpleos/cc/pages/apps_system.py:372 usr/local/lib/simpleos/python/simpleos/cc/pages/apps_system.py:378 usr/local/lib/simpleos/python/simpleos/cc/pages/apps_system.py:762 usr/local/lib/simpleos/python/simpleos/cc/pages/apps_system.py:771 usr/local/lib/simpleos/python/simpleos/cc/pages/apps_system.py:773 usr/local/lib/simpleos/python/simpleos/cc/pages/connections.py:68 usr/local/lib/simpleos/python/simpleos/cc/pages/connections.py:147 usr/local/lib/simpleos/python/simpleos/cc/pages/devices.py:163 usr/local/lib/simpleos/python/simpleos/cc/pages/screen_sound.py:65 usr/local/lib/simpleos/python/simpleos/cc/pages/screen_sound.py:149 usr/local/lib/simpleos/python/simpleos/cc/pages/screen_sound.py:250
+#: usr/local/bin/simpleos-software-center:298 usr/local/bin/simpleos-usb-notify:78 usr/local/bin/simpleos-usb-notify:79 usr/local/lib/simpleos/python/simpleos/cc/pages/apps_system.py:255 usr/local/lib/simpleos/python/simpleos/cc/pages/apps_system.py:352 usr/local/lib/simpleos/python/simpleos/cc/pages/apps_system.py:358 usr/local/lib/simpleos/python/simpleos/cc/pages/apps_system.py:372 usr/local/lib/simpleos/python/simpleos/cc/pages/apps_system.py:378 usr/local/lib/simpleos/python/simpleos/cc/pages/apps_system.py:762 usr/local/lib/simpleos/python/simpleos/cc/pages/apps_system.py:771 usr/local/lib/simpleos/python/simpleos/cc/pages/apps_system.py:773 usr/local/lib/simpleos/python/simpleos/cc/pages/connections.py:68 usr/local/lib/simpleos/python/simpleos/cc/pages/connections.py:147 usr/local/lib/simpleos/python/simpleos/cc/pages/devices.py:163 usr/local/lib/simpleos/python/simpleos/cc/pages/screen_sound.py:66 usr/local/lib/simpleos/python/simpleos/cc/pages/screen_sound.py:150 usr/local/lib/simpleos/python/simpleos/cc/pages/screen_sound.py:249
 msgid "Open"
 msgstr "Ouvrir"
 
@@ -2001,7 +1797,7 @@ msgstr "Applications (Super)"
 msgid "Shut down / Restart (Super+X)"
 msgstr "Éteindre / Redémarrer (Super+X)"
 
-#: usr/local/bin/simpleos-taskbar-select:234 usr/local/lib/simpleos/python/simpleos/cc/pages/screen_sound.py:249 config/i18n/extra.txt:25
+#: usr/local/bin/simpleos-taskbar-select:234 usr/local/lib/simpleos/python/simpleos/cc/pages/screen_sound.py:248 config/i18n/extra.txt:25
 msgid "Taskbar"
 msgstr "Barre des tâches"
 
@@ -2012,6 +1808,10 @@ msgstr "En bas"
 #: usr/local/bin/simpleos-taskbar-select:240 usr/local/bin/simpleos-taskbar-select:255
 msgid "Top"
 msgstr "En haut"
+
+#: usr/local/bin/simpleos-taskbar-select:240 usr/local/lib/simpleos/python/simpleos/cc/logic/desktop.py:148
+msgid "Full"
+msgstr "Pleine"
 
 #: usr/local/bin/simpleos-taskbar-select:240
 msgid "Compact"
@@ -2029,7 +1829,7 @@ msgstr "icônes + texte"
 msgid "icons only"
 msgstr "icônes seules"
 
-#: usr/local/bin/simpleos-taskbar-select:242 usr/local/bin/simpleos-taskbar-select:264 usr/local/bin/simpleos-welcome-wizard:611 usr/local/lib/simpleos/python/simpleos/cc/pages/screen_sound.py:204
+#: usr/local/bin/simpleos-taskbar-select:242 usr/local/bin/simpleos-taskbar-select:264 usr/local/bin/simpleos-welcome-wizard:609 usr/local/lib/simpleos/python/simpleos/cc/pages/screen_sound.py:205
 msgid "Dark"
 msgstr "Sombre"
 
@@ -2137,7 +1937,7 @@ msgstr "Tous les utilisateurs"
 msgid "User"
 msgstr "Utilisateur"
 
-#: usr/local/bin/simpleos-taskmanager:236 usr/local/bin/simpleos-welcome-wizard:173
+#: usr/local/bin/simpleos-taskmanager:236 usr/local/bin/simpleos-welcome-wizard:171
 msgid "Memory"
 msgstr "Mémoire"
 
@@ -2229,7 +2029,7 @@ msgstr "Accent : pêche"
 msgid "Accent: teal"
 msgstr "Accent : sarcelle"
 
-#: usr/local/bin/simpleos-theme:74 usr/local/bin/simpleos-welcome-wizard:88 usr/local/lib/simpleos/python/simpleos/cc/pages/screen_sound.py:195 usr/local/lib/simpleos/python/simpleos/cc_pages.py:21 config/i18n/extra.txt:5
+#: usr/local/bin/simpleos-theme:74 usr/local/bin/simpleos-welcome-wizard:86 usr/local/lib/simpleos/python/simpleos/cc/pages/screen_sound.py:196 usr/local/lib/simpleos/python/simpleos/cc_pages.py:21 config/i18n/extra.txt:5
 msgid "Appearance"
 msgstr "Apparence"
 
@@ -2469,7 +2269,7 @@ msgstr "Les réglages audio avancés ne sont pas installés (pavucontrol manquan
 msgid "The sound menu could not open. Opening the advanced sound settings instead."
 msgstr "Le menu du son n’a pas pu s’ouvrir. Ouverture des réglages audio avancés à la place."
 
-#: usr/local/bin/simpleos-volume:87 usr/local/lib/simpleos/python/simpleos/cc/pages/screen_sound.py:30
+#: usr/local/bin/simpleos-volume:87 usr/local/lib/simpleos/python/simpleos/cc/pages/screen_sound.py:31
 msgid "Sound control is not available (pactl missing)."
 msgstr "Le réglage du son n’est pas disponible (pactl manquant)."
 
@@ -2485,7 +2285,7 @@ msgstr "Cette sortie n’a pas pu être sélectionnée."
 msgid "Sound now plays on %s."
 msgstr "Le son est maintenant joué sur %s."
 
-#: usr/local/bin/simpleos-volume:169 usr/local/bin/simpleos-volume:175 usr/local/lib/simpleos/python/simpleos/cc/pages/screen_sound.py:20 usr/local/lib/simpleos/python/simpleos/cc_pages.py:16 config/i18n/extra.txt:22 config/i18n/extra.txt:48
+#: usr/local/bin/simpleos-volume:169 usr/local/bin/simpleos-volume:175 usr/local/lib/simpleos/python/simpleos/cc/pages/screen_sound.py:21 usr/local/lib/simpleos/python/simpleos/cc_pages.py:16 config/i18n/extra.txt:22 config/i18n/extra.txt:48
 msgid "Sound"
 msgstr "Son"
 
@@ -2513,7 +2313,7 @@ msgstr "Régler le volume…"
 msgid "Unmute"
 msgstr "Rétablir le son"
 
-#: usr/local/bin/simpleos-volume:179 usr/local/lib/simpleos/python/simpleos/cc/pages/screen_sound.py:60
+#: usr/local/bin/simpleos-volume:179 usr/local/lib/simpleos/python/simpleos/cc/pages/screen_sound.py:61
 msgid "Mute"
 msgstr "Couper le son"
 
@@ -2521,11 +2321,11 @@ msgstr "Couper le son"
 msgid "Active"
 msgstr "Actif"
 
-#: usr/local/bin/simpleos-volume:195 usr/local/lib/simpleos/python/simpleos/cc/pages/screen_sound.py:61
+#: usr/local/bin/simpleos-volume:195 usr/local/lib/simpleos/python/simpleos/cc/pages/screen_sound.py:62
 msgid "No sound output found"
 msgstr "Aucune sortie audio trouvée"
 
-#: usr/local/bin/simpleos-volume:197 usr/local/lib/simpleos/python/simpleos/cc/pages/screen_sound.py:64
+#: usr/local/bin/simpleos-volume:197 usr/local/lib/simpleos/python/simpleos/cc/pages/screen_sound.py:65
 msgid "Advanced Audio Settings"
 msgstr "Réglages audio avancés"
 
@@ -2545,7 +2345,7 @@ msgstr "La coupure du son n’a pas pu être modifiée."
 msgid "the selected output"
 msgstr "la sortie choisie"
 
-#: usr/local/bin/simpleos-wallpaper:10 usr/local/lib/simpleos/python/simpleos/cc/pages/screen_sound.py:235
+#: usr/local/bin/simpleos-wallpaper:10 usr/local/lib/simpleos/python/simpleos/cc/pages/screen_sound.py:234
 msgid "Wallpaper"
 msgstr "Fond d’écran"
 
@@ -2581,303 +2381,279 @@ msgstr "Base libre de Chrome. Installé depuis Debian (environ 100 Mo)."
 msgid "Built for privacy. Installed from Flathub."
 msgstr "Conçu pour la vie privée. Installé depuis Flathub."
 
-#: usr/local/bin/simpleos-welcome-wizard:61 usr/local/lib/simpleos/python/simpleos/cc/pages/screen_sound.py:208
-msgid "Blue"
-msgstr "Bleu"
-
-#: usr/local/bin/simpleos-welcome-wizard:61 usr/local/lib/simpleos/python/simpleos/cc/pages/screen_sound.py:208
-msgid "Green"
-msgstr "Vert"
-
-#: usr/local/bin/simpleos-welcome-wizard:61 usr/local/lib/simpleos/python/simpleos/cc/pages/screen_sound.py:208
-msgid "Mauve"
-msgstr "Mauve"
-
-#: usr/local/bin/simpleos-welcome-wizard:61 usr/local/lib/simpleos/python/simpleos/cc/pages/screen_sound.py:208
-msgid "Pink"
-msgstr "Rose"
-
-#: usr/local/bin/simpleos-welcome-wizard:62 usr/local/lib/simpleos/python/simpleos/cc/pages/screen_sound.py:209
-msgid "Peach"
-msgstr "Pêche"
-
-#: usr/local/bin/simpleos-welcome-wizard:62 usr/local/lib/simpleos/python/simpleos/cc/pages/screen_sound.py:209
-msgid "Teal"
-msgstr "Sarcelle"
-
-#: usr/local/bin/simpleos-welcome-wizard:65
+#: usr/local/bin/simpleos-welcome-wizard:63
 msgid "The classic: Writer, Calc, Impress and Draw. Installed from Debian."
 msgstr "Le classique : Writer, Calc, Impress et Draw. Installé depuis Debian."
 
-#: usr/local/bin/simpleos-welcome-wizard:67
+#: usr/local/bin/simpleos-welcome-wizard:65
 msgid "Modern alternative, very compatible with Microsoft Office. Installed from Flathub."
 msgstr "Alternative moderne, très compatible avec Microsoft Office. Installé depuis Flathub."
 
-#: usr/local/bin/simpleos-welcome-wizard:69
+#: usr/local/bin/simpleos-welcome-wizard:67
 msgid "Minimal"
 msgstr "Minimal"
 
-#: usr/local/bin/simpleos-welcome-wizard:69
+#: usr/local/bin/simpleos-welcome-wizard:67
 msgid "No office suite. You can install one later from the Software Center."
 msgstr "Pas de suite bureautique. Vous pourrez en installer une plus tard depuis le Centre de logiciels."
 
-#: usr/local/bin/simpleos-welcome-wizard:74
+#: usr/local/bin/simpleos-welcome-wizard:72
 msgid "Run many Windows programs with Bottles and Wine – no Windows needed."
 msgstr "Exécutez de nombreux programmes Windows avec Bottles et Wine – sans Windows."
 
-#: usr/local/bin/simpleos-welcome-wizard:75
+#: usr/local/bin/simpleos-welcome-wizard:73
 msgid "about 700 MB download"
 msgstr "environ 700 Mo à télécharger"
 
-#: usr/local/bin/simpleos-welcome-wizard:76
+#: usr/local/bin/simpleos-welcome-wizard:74
 msgid "Steam, Lutris and MangoHud with 32-bit support and game controllers. GameMode is already built in."
 msgstr "Steam, Lutris et MangoHud avec support 32 bits et manettes de jeu. GameMode est déjà intégré."
 
-#: usr/local/bin/simpleos-welcome-wizard:77
+#: usr/local/bin/simpleos-welcome-wizard:75
 msgid "about 1 GB download"
 msgstr "environ 1 Go à télécharger"
 
-#: usr/local/bin/simpleos-welcome-wizard:78
+#: usr/local/bin/simpleos-welcome-wizard:76
 msgid "Git, compilers, Python tools and the code editor VSCodium."
 msgstr "Git, compilateurs, outils Python et l’éditeur de code VSCodium."
 
-#: usr/local/bin/simpleos-welcome-wizard:79
+#: usr/local/bin/simpleos-welcome-wizard:77
 msgid "about 800 MB download"
 msgstr "environ 800 Mo à télécharger"
 
-#: usr/local/bin/simpleos-welcome-wizard:88 usr/local/bin/simpleos-welcome-wizard:607 usr/local/lib/simpleos/python/simpleos/cc/pages/apps_system.py:25 usr/local/lib/simpleos/python/simpleos/cc/pages/screen_sound.py:221 usr/local/lib/simpleos/python/simpleos/cc_pages.py:35 config/i18n/extra.txt:37
+#: usr/local/bin/simpleos-welcome-wizard:86 usr/local/bin/simpleos-welcome-wizard:605 usr/local/lib/simpleos/python/simpleos/cc/pages/apps_system.py:25 usr/local/lib/simpleos/python/simpleos/cc/pages/screen_sound.py:220 usr/local/lib/simpleos/python/simpleos/cc_pages.py:35 config/i18n/extra.txt:37
 msgid "Apps"
 msgstr "Applications"
 
-#: usr/local/bin/simpleos-welcome-wizard:88
+#: usr/local/bin/simpleos-welcome-wizard:86
 msgid "Extras"
 msgstr "Extras"
 
-#: usr/local/bin/simpleos-welcome-wizard:88 config/i18n/extra.txt:28
+#: usr/local/bin/simpleos-welcome-wizard:86 config/i18n/extra.txt:28
 msgid "Welcome"
 msgstr "Bienvenue"
 
-#: usr/local/bin/simpleos-welcome-wizard:144
+#: usr/local/bin/simpleos-welcome-wizard:142
 msgid "{model} ({threads} threads)"
 msgstr "{model} ({threads} threads)"
 
-#: usr/local/bin/simpleos-welcome-wizard:148
+#: usr/local/bin/simpleos-welcome-wizard:146
 msgid "{threads} threads"
 msgstr "{threads} threads"
 
-#: usr/local/bin/simpleos-welcome-wizard:164
+#: usr/local/bin/simpleos-welcome-wizard:162
 msgid "{free:.0f} GiB free of {total:.0f} GiB"
 msgstr "{free:.0f} Gio libres sur {total:.0f} Gio"
 
-#: usr/local/bin/simpleos-welcome-wizard:169
+#: usr/local/bin/simpleos-welcome-wizard:167
 msgid "System"
 msgstr "Système"
 
-#: usr/local/bin/simpleos-welcome-wizard:171
+#: usr/local/bin/simpleos-welcome-wizard:169
 msgid "Kernel"
 msgstr "Noyau"
 
-#: usr/local/bin/simpleos-welcome-wizard:172
+#: usr/local/bin/simpleos-welcome-wizard:170
 msgid "Processor"
 msgstr "Processeur"
 
-#: usr/local/bin/simpleos-welcome-wizard:174 config/i18n/extra.txt:23
+#: usr/local/bin/simpleos-welcome-wizard:172 config/i18n/extra.txt:23
 msgid "Storage"
 msgstr "Stockage"
 
-#: usr/local/bin/simpleos-welcome-wizard:240
+#: usr/local/bin/simpleos-welcome-wizard:238
 msgid "Simple OS Setup"
 msgstr "Configuration de Simple OS"
 
-#: usr/local/bin/simpleos-welcome-wizard:297
+#: usr/local/bin/simpleos-welcome-wizard:295
 msgid "Skip setup"
 msgstr "Passer la configuration"
 
-#: usr/local/bin/simpleos-welcome-wizard:298
+#: usr/local/bin/simpleos-welcome-wizard:296
 msgid "Keep the defaults and don't show this again"
 msgstr "Garder les valeurs par défaut et ne plus afficher ceci"
 
-#: usr/local/bin/simpleos-welcome-wizard:301 usr/local/bin/simpleos-welcome-wizard:804
+#: usr/local/bin/simpleos-welcome-wizard:299 usr/local/bin/simpleos-welcome-wizard:802
 msgid "Next"
 msgstr "Suivant"
 
-#: usr/local/bin/simpleos-welcome-wizard:323
+#: usr/local/bin/simpleos-welcome-wizard:321
 msgid "You're already online"
 msgstr "Vous êtes déjà en ligne"
 
-#: usr/local/bin/simpleos-welcome-wizard:386 usr/local/lib/simpleos/welcome-viewer:148 config/i18n/extra.txt:64
+#: usr/local/bin/simpleos-welcome-wizard:384 usr/local/lib/simpleos/welcome-viewer:148 config/i18n/extra.txt:64
 msgid "Welcome to Simple OS"
 msgstr "Bienvenue dans Simple OS"
 
-#: usr/local/bin/simpleos-welcome-wizard:387
+#: usr/local/bin/simpleos-welcome-wizard:385
 msgid "Let's set up a few things. This takes less than a minute."
 msgstr "Réglons quelques détails. Cela prend moins d’une minute."
 
-#: usr/local/bin/simpleos-welcome-wizard:406
+#: usr/local/bin/simpleos-welcome-wizard:404
 msgid "Connect to the internet"
 msgstr "Se connecter à Internet"
 
-#: usr/local/bin/simpleos-welcome-wizard:407
+#: usr/local/bin/simpleos-welcome-wizard:405
 msgid "The next steps download your browser and apps, so Simple OS needs the internet once."
 msgstr "Les étapes suivantes téléchargent votre navigateur et vos applications, Simple OS a donc besoin d’Internet une fois."
 
-#: usr/local/bin/simpleos-welcome-wizard:409 usr/local/bin/simpleos-welcome-wizard:458
+#: usr/local/bin/simpleos-welcome-wizard:407 usr/local/bin/simpleos-welcome-wizard:456
 msgid "Checking your connection ..."
 msgstr "Vérification de votre connexion ..."
 
-#: usr/local/bin/simpleos-welcome-wizard:427 usr/local/lib/simpleos/python/simpleos/cc/window.py:164
+#: usr/local/bin/simpleos-welcome-wizard:425 usr/local/lib/simpleos/python/simpleos/cc/window.py:164
 msgid "Wi-Fi password"
 msgstr "Mot de passe Wi-Fi"
 
-#: usr/local/bin/simpleos-welcome-wizard:429
+#: usr/local/bin/simpleos-welcome-wizard:427
 msgid "Show the password"
 msgstr "Afficher le mot de passe"
 
-#: usr/local/bin/simpleos-welcome-wizard:436 usr/local/bin/simpleos-wifi:137 usr/local/lib/simpleos/python/simpleos/cc/pages/connections.py:66 usr/local/lib/simpleos/python/simpleos/cc/pages/connections.py:167 usr/local/lib/simpleos/python/simpleos/network.py:113 usr/local/lib/simpleos/python/simpleos/network.py:116 usr/local/lib/simpleos/python/simpleos/network.py:120
+#: usr/local/bin/simpleos-welcome-wizard:434 usr/local/bin/simpleos-wifi:137 usr/local/lib/simpleos/python/simpleos/cc/pages/connections.py:66 usr/local/lib/simpleos/python/simpleos/cc/pages/connections.py:167 usr/local/lib/simpleos/python/simpleos/network.py:113 usr/local/lib/simpleos/python/simpleos/network.py:116 usr/local/lib/simpleos/python/simpleos/network.py:120
 msgid "Search again"
 msgstr "Rechercher à nouveau"
 
-#: usr/local/bin/simpleos-welcome-wizard:442
+#: usr/local/bin/simpleos-welcome-wizard:440
 msgid "Not now? Just click Next. Later, click the network display in the taskbar (bottom right) to connect."
 msgstr "Pas maintenant ? Cliquez simplement sur Suivant. Plus tard, cliquez sur l’affichage réseau dans la barre des tâches (en bas à droite) pour vous connecter."
 
-#: usr/local/bin/simpleos-welcome-wizard:513
+#: usr/local/bin/simpleos-welcome-wizard:511
 msgid "Password for “{ssid}”:"
 msgstr "Mot de passe pour « {ssid} » :"
 
-#: usr/local/bin/simpleos-welcome-wizard:529
+#: usr/local/bin/simpleos-welcome-wizard:527
 msgid "Please type the password for \"{ssid}\", then click Connect."
 msgstr "Veuillez saisir le mot de passe de « {ssid} », puis cliquez sur Connecter."
 
-#: usr/local/bin/simpleos-welcome-wizard:534
+#: usr/local/bin/simpleos-welcome-wizard:532
 msgid "Connecting to {ssid} ..."
 msgstr "Connexion à {ssid} ..."
 
-#: usr/local/bin/simpleos-welcome-wizard:544 usr/local/lib/simpleos/python/simpleos/network.py:179
+#: usr/local/bin/simpleos-welcome-wizard:542 usr/local/lib/simpleos/python/simpleos/network.py:179
 msgid "That didn't work. Move closer to your router and try again."
 msgstr "Cela n’a pas fonctionné. Rapprochez-vous de votre box et réessayez."
 
-#: usr/local/bin/simpleos-welcome-wizard:552
+#: usr/local/bin/simpleos-welcome-wizard:550
 msgid " Click Next to continue."
 msgstr " Cliquez sur Suivant pour continuer."
 
-#: usr/local/bin/simpleos-welcome-wizard:575
+#: usr/local/bin/simpleos-welcome-wizard:573
 msgid "Turning on Wi-Fi ..."
 msgstr "Activation du Wi-Fi ..."
 
-#: usr/local/bin/simpleos-welcome-wizard:580
+#: usr/local/bin/simpleos-welcome-wizard:578
 msgid "Choose your web browser"
 msgstr "Choisissez votre navigateur web"
 
-#: usr/local/bin/simpleos-welcome-wizard:581
+#: usr/local/bin/simpleos-welcome-wizard:579
 msgid "Links and Super+B open this browser. Missing browsers are installed for you."
 msgstr "Les liens et Super+B ouvrent ce navigateur. Les navigateurs manquants sont installés pour vous."
 
-#: usr/local/bin/simpleos-welcome-wizard:586 usr/local/bin/simpleos-welcome-wizard:673 usr/local/bin/simpleos-welcome-wizard:689
+#: usr/local/bin/simpleos-welcome-wizard:584 usr/local/bin/simpleos-welcome-wizard:671 usr/local/bin/simpleos-welcome-wizard:687
 msgid "installed"
 msgstr "installé"
 
-#: usr/local/bin/simpleos-welcome-wizard:586 usr/local/bin/simpleos-welcome-wizard:673
+#: usr/local/bin/simpleos-welcome-wizard:584 usr/local/bin/simpleos-welcome-wizard:671
 msgid "will be installed"
 msgstr "sera installé"
 
-#: usr/local/bin/simpleos-welcome-wizard:600
+#: usr/local/bin/simpleos-welcome-wizard:598
 msgid "You can change this later in Control Center → Apps."
 msgstr "Vous pourrez changer cela plus tard dans Centre de contrôle → Applications."
 
-#: usr/local/bin/simpleos-welcome-wizard:604
+#: usr/local/bin/simpleos-welcome-wizard:602
 msgid "Make it yours"
 msgstr "Personnalisez"
 
-#: usr/local/bin/simpleos-welcome-wizard:605
+#: usr/local/bin/simpleos-welcome-wizard:603
 msgid "Pick a style for your apps and an accent color for menus, panel and windows."
 msgstr "Choisissez un style pour vos applications et une couleur d’accent pour les menus, le panneau et les fenêtres."
 
-#: usr/local/bin/simpleos-welcome-wizard:612 usr/local/lib/simpleos/python/simpleos/cc/pages/screen_sound.py:205
+#: usr/local/bin/simpleos-welcome-wizard:610 usr/local/lib/simpleos/python/simpleos/cc/pages/screen_sound.py:206
 msgid "Light"
 msgstr "Clair"
 
-#: usr/local/bin/simpleos-welcome-wizard:619
+#: usr/local/bin/simpleos-welcome-wizard:617
 msgid "The panel, menus and terminal always stay dark."
 msgstr "Le panneau, les menus et le terminal restent toujours sombres."
 
-#: usr/local/bin/simpleos-welcome-wizard:621 usr/local/lib/simpleos/python/simpleos/cc/pages/screen_sound.py:222
+#: usr/local/bin/simpleos-welcome-wizard:619 usr/local/lib/simpleos/python/simpleos/cc/pages/screen_sound.py:221
 msgid "Accent color"
 msgstr "Couleur d’accent"
 
-#: usr/local/bin/simpleos-welcome-wizard:666
+#: usr/local/bin/simpleos-welcome-wizard:664
 msgid "Office suite"
 msgstr "Suite bureautique"
 
-#: usr/local/bin/simpleos-welcome-wizard:667
+#: usr/local/bin/simpleos-welcome-wizard:665
 msgid "Documents, spreadsheets and presentations. Pick one or keep the system minimal."
 msgstr "Documents, tableurs et présentations. Choisissez-en une ou gardez le système minimal."
 
-#: usr/local/bin/simpleos-welcome-wizard:676
+#: usr/local/bin/simpleos-welcome-wizard:674
 msgid "Already installed office apps are not removed."
 msgstr "Les applications bureautiques déjà installées ne sont pas supprimées."
 
-#: usr/local/bin/simpleos-welcome-wizard:680
+#: usr/local/bin/simpleos-welcome-wizard:678
 msgid "Optional components"
 msgstr "Composants facultatifs"
 
-#: usr/local/bin/simpleos-welcome-wizard:681
+#: usr/local/bin/simpleos-welcome-wizard:679
 msgid "Add extras now or later in the Software Center. Nothing is installed unless you turn it on."
 msgstr "Ajoutez des extras maintenant ou plus tard dans le Centre de logiciels. Rien n’est installé tant que vous ne l’activez pas."
 
-#: usr/local/bin/simpleos-welcome-wizard:704
+#: usr/local/bin/simpleos-welcome-wizard:702
 msgid "What runs with SOS Bridge?"
 msgstr "Qu’est-ce qui fonctionne avec SOS Bridge ?"
 
-#: usr/local/bin/simpleos-welcome-wizard:709
+#: usr/local/bin/simpleos-welcome-wizard:707
 msgid "Gaming Support: by turning it on you accept the Steam license agreement (store.steampowered.com/subscriber_agreement)."
 msgstr "Support des jeux : en l’activant, vous acceptez le contrat de licence de Steam (store.steampowered.com/subscriber_agreement)."
 
-#: usr/local/bin/simpleos-welcome-wizard:721
+#: usr/local/bin/simpleos-welcome-wizard:719
 msgid "You're offline – connect to the internet (step 2) to add these now, or add them later in the Software Center."
 msgstr "Vous êtes hors ligne – connectez-vous à Internet (étape 2) pour les ajouter maintenant, ou ajoutez-les plus tard dans le Centre de logiciels."
 
-#: usr/local/bin/simpleos-welcome-wizard:726
+#: usr/local/bin/simpleos-welcome-wizard:724
 msgid "Nothing selected – you can add these later in the Software Center."
 msgstr "Rien de sélectionné – vous pourrez les ajouter plus tard dans le Centre de logiciels."
 
-#: usr/local/bin/simpleos-welcome-wizard:728
+#: usr/local/bin/simpleos-welcome-wizard:726
 msgid "Selected: {components} – additional downloads, installed at the end of the setup."
 msgstr "Sélectionné : {components} – téléchargements supplémentaires, installés à la fin de la configuration."
 
-#: usr/local/bin/simpleos-welcome-wizard:746
+#: usr/local/bin/simpleos-welcome-wizard:744
 msgid "Installing your software"
 msgstr "Installation de vos logiciels"
 
-#: usr/local/bin/simpleos-welcome-wizard:747
+#: usr/local/bin/simpleos-welcome-wizard:745
 msgid "You will be asked for your password once. Please keep this window open."
 msgstr "Votre mot de passe vous sera demandé une fois. Veuillez laisser cette fenêtre ouverte."
 
-#: usr/local/bin/simpleos-welcome-wizard:752 usr/local/bin/simpleos-welcome-wizard:799
+#: usr/local/bin/simpleos-welcome-wizard:750 usr/local/bin/simpleos-welcome-wizard:797
 msgid "Starting ..."
 msgstr "Démarrage ..."
 
-#: usr/local/bin/simpleos-welcome-wizard:768
+#: usr/local/bin/simpleos-welcome-wizard:766
 msgid "Details"
 msgstr "Détails"
 
-#: usr/local/bin/simpleos-welcome-wizard:776
+#: usr/local/bin/simpleos-welcome-wizard:774
 msgid "Get more apps"
 msgstr "Obtenir plus d’applications"
 
-#: usr/local/bin/simpleos-welcome-wizard:777
+#: usr/local/bin/simpleos-welcome-wizard:775
 msgid "The Software Center installs popular apps like Steam, Spotify or Zoom with one click."
 msgstr "Le Centre de logiciels installe en un clic des applications populaires comme Steam, Spotify ou Zoom."
 
-#: usr/local/bin/simpleos-welcome-wizard:781
+#: usr/local/bin/simpleos-welcome-wizard:779
 msgid "Open the Software Center after setup"
 msgstr "Ouvrir le Centre de logiciels après la configuration"
 
-#: usr/local/bin/simpleos-welcome-wizard:784
+#: usr/local/bin/simpleos-welcome-wizard:782
 msgid "Its button \"More apps\" leads to thousands more from Flathub."
 msgstr "Son bouton « Plus d’applications » mène à des milliers d’autres sur Flathub."
 
-#: usr/local/bin/simpleos-welcome-wizard:791
+#: usr/local/bin/simpleos-welcome-wizard:789
 msgid ""
 "You find the Software Center in the menu any time.\n"
 "Run this wizard again any time from Menu → Help → Setup Wizard."
@@ -2885,55 +2661,55 @@ msgstr ""
 "Le Centre de logiciels se trouve toujours dans le menu.\n"
 "Relancez cet assistant à tout moment depuis Menu → Aide → Assistant de configuration."
 
-#: usr/local/bin/simpleos-welcome-wizard:804 usr/local/bin/simpleos-welcome-wizard:965
+#: usr/local/bin/simpleos-welcome-wizard:802 usr/local/bin/simpleos-welcome-wizard:963
 msgid "Finish"
 msgstr "Terminer"
 
-#: usr/local/bin/simpleos-welcome-wizard:843
+#: usr/local/bin/simpleos-welcome-wizard:841
 msgid "Firefox ESR will be removed completely to free up space."
 msgstr "Firefox ESR sera complètement supprimé pour libérer de l’espace."
 
-#: usr/local/bin/simpleos-welcome-wizard:894
+#: usr/local/bin/simpleos-welcome-wizard:892
 msgid "Remove Firefox ESR?"
 msgstr "Supprimer Firefox ESR ?"
 
-#: usr/local/bin/simpleos-welcome-wizard:895
+#: usr/local/bin/simpleos-welcome-wizard:893
 msgid "Your new browser is ready, so Firefox ESR can be removed to free up space. Your bookmarks in Firefox are kept in your home folder."
 msgstr "Votre nouveau navigateur est prêt, Firefox ESR peut donc être supprimé pour libérer de l’espace. Vos favoris Firefox restent dans votre dossier personnel."
 
-#: usr/local/bin/simpleos-welcome-wizard:919
+#: usr/local/bin/simpleos-welcome-wizard:917
 msgid "Waiting for your password ..."
 msgstr "En attente de votre mot de passe ..."
 
-#: usr/local/bin/simpleos-welcome-wizard:963
+#: usr/local/bin/simpleos-welcome-wizard:961
 msgid "No password entered – nothing was installed or removed. Click Finish to try again or Back to change your choices."
 msgstr "Aucun mot de passe saisi – rien n’a été installé ni supprimé. Cliquez sur Terminer pour réessayer ou sur Retour pour changer vos choix."
 
-#: usr/local/bin/simpleos-welcome-wizard:972
+#: usr/local/bin/simpleos-welcome-wizard:970
 msgid "an optional component"
 msgstr "un composant facultatif"
 
-#: usr/local/bin/simpleos-welcome-wizard:973
+#: usr/local/bin/simpleos-welcome-wizard:971
 msgid "Everything is set up – except {names}: it could not be installed (no internet or not enough space?). You can add it later in the Software Center."
 msgstr "Tout est configuré – sauf {names} : impossible de l’installer (pas d’Internet ou pas assez d’espace ?). Vous pourrez l’ajouter plus tard dans le Centre de logiciels."
 
-#: usr/local/bin/simpleos-welcome-wizard:977 usr/local/bin/simpleos-welcome-wizard:985 usr/local/bin/simpleos-whats-new:156 usr/local/bin/simpleos-windows-app:912 usr/local/bin/simpleos-windows-app:948 usr/local/lib/simpleos/python/simpleos/cc/pages/apps_system.py:606
+#: usr/local/bin/simpleos-welcome-wizard:975 usr/local/bin/simpleos-welcome-wizard:983 usr/local/bin/simpleos-whats-new:156 usr/local/bin/simpleos-windows-app:912 usr/local/bin/simpleos-windows-app:948 usr/local/lib/simpleos/python/simpleos/cc/pages/apps_system.py:606
 msgid "Close"
 msgstr "Fermer"
 
-#: usr/local/bin/simpleos-welcome-wizard:1014
+#: usr/local/bin/simpleos-welcome-wizard:1012
 msgid " Run the wizard again from Menu → Help → Setup Wizard."
 msgstr " Relancez l’assistant depuis Menu → Aide → Assistant de configuration."
 
-#: usr/local/bin/simpleos-welcome-wizard:1016
+#: usr/local/bin/simpleos-welcome-wizard:1014
 msgid "Some software could not be installed: not enough free space. In Live mode, apps are kept in memory – install Simple OS first."
 msgstr "Certains logiciels n’ont pas pu être installés : pas assez d’espace libre. En mode Live, les applications sont gardées en mémoire – installez d’abord Simple OS."
 
-#: usr/local/bin/simpleos-welcome-wizard:1019
+#: usr/local/bin/simpleos-welcome-wizard:1017
 msgid "Some software could not be installed: no internet connection. Check your network."
 msgstr "Certains logiciels n’ont pas pu être installés : pas de connexion Internet. Vérifiez votre réseau."
 
-#: usr/local/bin/simpleos-welcome-wizard:1020
+#: usr/local/bin/simpleos-welcome-wizard:1018
 msgid "Some software could not be installed (details below)."
 msgstr "Certains logiciels n’ont pas pu être installés (détails ci-dessous)."
 
@@ -3000,6 +2776,10 @@ msgstr "Connecté : %s"
 #: usr/local/bin/simpleos-wifi:106
 msgid "Connected: Ethernet"
 msgstr "Connecté : Ethernet"
+
+#: usr/local/bin/simpleos-wifi:108 usr/local/lib/simpleos/python/simpleos/cc/logic/connections.py:24
+msgid "Not connected"
+msgstr "Non connecté"
 
 #: usr/local/bin/simpleos-wifi:110
 msgid "Cable unplugged"
@@ -3731,6 +3511,202 @@ msgstr "Installation"
 msgid "Copying system files · {ts_files:,} files"
 msgstr "Copie des fichiers système · {ts_files:,} fichiers"
 
+#: usr/local/lib/simpleos/python/simpleos/cc/logic/apps.py:53
+msgid "Links and web pages"
+msgstr "Liens et pages web"
+
+#: usr/local/lib/simpleos/python/simpleos/cc/logic/apps.py:53
+msgid "Web browser"
+msgstr "Navigateur web"
+
+#: usr/local/lib/simpleos/python/simpleos/cc/logic/apps.py:54
+msgid "Email"
+msgstr "E-mail"
+
+#: usr/local/lib/simpleos/python/simpleos/cc/logic/apps.py:54
+msgid "Opens “send an email” links"
+msgstr "Ouvre les liens « envoyer un e-mail »"
+
+#: usr/local/lib/simpleos/python/simpleos/cc/logic/apps.py:55
+msgid "PDF documents"
+msgstr "Documents PDF"
+
+#: usr/local/lib/simpleos/python/simpleos/cc/logic/apps.py:56 usr/local/lib/simpleos/python/simpleos/cc/pages/apps_system.py:680 usr/local/lib/simpleos/python/simpleos/cc/pages/screen_sound.py:224
+msgid "Pictures"
+msgstr "Images"
+
+#: usr/local/lib/simpleos/python/simpleos/cc/logic/apps.py:57
+msgid "Music"
+msgstr "Musique"
+
+#: usr/local/lib/simpleos/python/simpleos/cc/logic/apps.py:58
+msgid "Videos"
+msgstr "Vidéos"
+
+#: usr/local/lib/simpleos/python/simpleos/cc/logic/apps.py:59
+msgid "Text files"
+msgstr "Fichiers texte"
+
+#: usr/local/lib/simpleos/python/simpleos/cc/logic/apps.py:60
+msgid "Documents"
+msgstr "Documents"
+
+#: usr/local/lib/simpleos/python/simpleos/cc/logic/apps.py:60
+msgid "Word and Writer files (.docx, .odt, .doc …)"
+msgstr "Fichiers Word et Writer (.docx, .odt, .doc …)"
+
+#: usr/local/lib/simpleos/python/simpleos/cc/logic/apps.py:62
+msgid "Excel and Calc files (.xlsx, .ods, .csv …)"
+msgstr "Fichiers Excel et Calc (.xlsx, .ods, .csv …)"
+
+#: usr/local/lib/simpleos/python/simpleos/cc/logic/apps.py:62
+msgid "Spreadsheets"
+msgstr "Tableurs"
+
+#: usr/local/lib/simpleos/python/simpleos/cc/logic/apps.py:64
+msgid "PowerPoint and Impress files (.pptx, .odp …)"
+msgstr "Fichiers PowerPoint et Impress (.pptx, .odp …)"
+
+#: usr/local/lib/simpleos/python/simpleos/cc/logic/apps.py:64
+msgid "Presentations"
+msgstr "Présentations"
+
+#: usr/local/lib/simpleos/python/simpleos/cc/logic/connections.py:20
+msgid "Connected to {network}"
+msgstr "Connecté à {network}"
+
+#: usr/local/lib/simpleos/python/simpleos/cc/logic/connections.py:22
+msgid "Connected with a network cable"
+msgstr "Connecté par câble réseau"
+
+#: usr/local/lib/simpleos/python/simpleos/cc/logic/connections.py:29 usr/local/lib/simpleos/python/simpleos/network.py:98
+msgid " · needs password"
+msgstr " · mot de passe requis"
+
+#: usr/local/lib/simpleos/python/simpleos/cc/logic/connections.py:29 usr/local/lib/simpleos/python/simpleos/network.py:98
+msgid " · open"
+msgstr " · ouvert"
+
+#: usr/local/lib/simpleos/python/simpleos/cc/logic/connections.py:32
+msgid "This computer has no Wi-Fi."
+msgstr "Cet ordinateur n’a pas de Wi-Fi."
+
+#: usr/local/lib/simpleos/python/simpleos/cc/logic/connections.py:33 usr/local/lib/simpleos/python/simpleos/network.py:106
+msgid "This computer has no Wi-Fi. Plug in a network cable – it connects by itself."
+msgstr "Cet ordinateur n’a pas de Wi-Fi. Branchez un câble réseau – il se connecte tout seul."
+
+#: usr/local/lib/simpleos/python/simpleos/cc/logic/connections.py:35
+msgid "Wi-Fi is turned off. Turn it on with the switch to see the networks around you."
+msgstr "Le Wi-Fi est désactivé. Activez-le avec l’interrupteur pour voir les réseaux autour de vous."
+
+#: usr/local/lib/simpleos/python/simpleos/cc/logic/connections.py:37
+msgid "No Wi-Fi networks found nearby. Move closer to your router and click Refresh."
+msgstr "Aucun réseau Wi-Fi trouvé à proximité. Rapprochez-vous de votre box et cliquez sur Actualiser."
+
+#: usr/local/lib/simpleos/python/simpleos/cc/logic/connections.py:39
+msgid "To switch, click Connect next to another network."
+msgstr "Pour changer, cliquez sur Connecter à côté d’un autre réseau."
+
+#: usr/local/lib/simpleos/python/simpleos/cc/logic/connections.py:41
+msgid "Click Connect next to your network and type its password if it asks for one (often on a sticker on your router)."
+msgstr "Cliquez sur Connecter à côté de votre réseau et saisissez son mot de passe s’il le demande (souvent sur une étiquette de votre box)."
+
+#: usr/local/lib/simpleos/python/simpleos/cc/logic/connections.py:65
+msgid "Could not disconnect. Please try again."
+msgstr "Impossible de se déconnecter. Veuillez réessayer."
+
+#: usr/local/lib/simpleos/python/simpleos/cc/logic/connections.py:65
+msgid "Disconnected."
+msgstr "Déconnecté."
+
+#: usr/local/lib/simpleos/python/simpleos/cc/logic/connections.py:103
+msgid " · Battery {battery} %"
+msgstr " · Batterie {battery} %"
+
+#: usr/local/lib/simpleos/python/simpleos/cc/logic/connections.py:103
+msgid " · Connected"
+msgstr " · Connecté"
+
+#: usr/local/lib/simpleos/python/simpleos/cc/logic/desktop.py:14
+msgid "Longer battery life, a bit slower"
+msgstr "Batterie plus longue, un peu plus lent"
+
+#: usr/local/lib/simpleos/python/simpleos/cc/logic/desktop.py:14
+msgid "Power saver"
+msgstr "Économie d’énergie"
+
+#: usr/local/lib/simpleos/python/simpleos/cc/logic/desktop.py:15
+msgid "Balanced"
+msgstr "Équilibré"
+
+#: usr/local/lib/simpleos/python/simpleos/cc/logic/desktop.py:15
+msgid "Recommended"
+msgstr "Recommandé"
+
+#: usr/local/lib/simpleos/python/simpleos/cc/logic/desktop.py:16
+msgid "Fastest – uses more power, fans get louder"
+msgstr "Le plus rapide – consomme plus, les ventilateurs sont plus bruyants"
+
+#: usr/local/lib/simpleos/python/simpleos/cc/logic/desktop.py:16
+msgid "Performance"
+msgstr "Performance"
+
+#: usr/local/lib/simpleos/python/simpleos/cc/logic/desktop.py:18
+msgid "10 minutes"
+msgstr "10 minutes"
+
+#: usr/local/lib/simpleos/python/simpleos/cc/logic/desktop.py:18
+msgid "15 minutes"
+msgstr "15 minutes"
+
+#: usr/local/lib/simpleos/python/simpleos/cc/logic/desktop.py:18
+msgid "30 minutes"
+msgstr "30 minutes"
+
+#: usr/local/lib/simpleos/python/simpleos/cc/logic/desktop.py:18
+msgid "5 minutes"
+msgstr "5 minutes"
+
+#: usr/local/lib/simpleos/python/simpleos/cc/logic/desktop.py:18
+msgid "Never"
+msgstr "Jamais"
+
+#: usr/local/lib/simpleos/python/simpleos/cc/logic/desktop.py:19
+msgid "1 hour"
+msgstr "1 heure"
+
+#: usr/local/lib/simpleos/python/simpleos/cc/logic/desktop.py:148
+msgid "Charging"
+msgstr "En charge"
+
+#: usr/local/lib/simpleos/python/simpleos/cc/logic/desktop.py:148
+msgid "On battery"
+msgstr "Sur batterie"
+
+#: usr/local/lib/simpleos/python/simpleos/cc/logic/desktop.py:149
+msgid "Plugged in"
+msgstr "Branché"
+
+#: usr/local/lib/simpleos/python/simpleos/cc/logic/users.py:107
+msgid "The current password is wrong."
+msgstr "Le mot de passe actuel est incorrect."
+
+#: usr/local/lib/simpleos/python/simpleos/cc/logic/users.py:109
+msgid "The new password is too short – please use at least 8 characters."
+msgstr "Le nouveau mot de passe est trop court – utilisez au moins 8 caractères."
+
+#: usr/local/lib/simpleos/python/simpleos/cc/logic/users.py:112
+msgid "The new password is too simple or too close to the old one – please choose another one."
+msgstr "Le nouveau mot de passe est trop simple ou trop proche de l’ancien – choisissez-en un autre."
+
+#: usr/local/lib/simpleos/python/simpleos/cc/logic/users.py:114
+msgid "The two new passwords don't match."
+msgstr "Les deux nouveaux mots de passe ne correspondent pas."
+
+#: usr/local/lib/simpleos/python/simpleos/cc/logic/users.py:115 usr/local/lib/simpleos/python/simpleos/cc/pages/apps_system.py:459
+msgid "The password could not be changed."
+msgstr "Le mot de passe n’a pas pu être modifié."
+
 #: usr/local/lib/simpleos/python/simpleos/cc/pages/apps_system.py:36
 msgid "The apps could not be read: {res}"
 msgstr "Les applications n’ont pas pu être lues : {res}"
@@ -4259,7 +4235,7 @@ msgstr "Veuillez saisir un nom sans : , ="
 msgid "The name could not be changed"
 msgstr "Le nom n’a pas pu être modifié"
 
-#: usr/local/lib/simpleos/python/simpleos/cc/pages/apps_system.py:676 usr/local/lib/simpleos/python/simpleos/cc/pages/screen_sound.py:223
+#: usr/local/lib/simpleos/python/simpleos/cc/pages/apps_system.py:676 usr/local/lib/simpleos/python/simpleos/cc/pages/screen_sound.py:222
 msgid "Choose a picture"
 msgstr "Choisir une image"
 
@@ -4619,175 +4595,175 @@ msgstr "Scanners et imprimantes avec scanner"
 msgid "Scan"
 msgstr "Numériser"
 
-#: usr/local/lib/simpleos/python/simpleos/cc/pages/screen_sound.py:60
+#: usr/local/lib/simpleos/python/simpleos/cc/pages/screen_sound.py:61
 msgid "Volume"
 msgstr "Volume"
 
-#: usr/local/lib/simpleos/python/simpleos/cc/pages/screen_sound.py:61
+#: usr/local/lib/simpleos/python/simpleos/cc/pages/screen_sound.py:62
 msgid "Output"
 msgstr "Sortie"
 
-#: usr/local/lib/simpleos/python/simpleos/cc/pages/screen_sound.py:61
+#: usr/local/lib/simpleos/python/simpleos/cc/pages/screen_sound.py:62
 msgid "Speakers, headphones, HDMI, Bluetooth"
 msgstr "Haut-parleurs, casque, HDMI, Bluetooth"
 
-#: usr/local/lib/simpleos/python/simpleos/cc/pages/screen_sound.py:63
+#: usr/local/lib/simpleos/python/simpleos/cc/pages/screen_sound.py:64
 msgid "Microphone"
 msgstr "Microphone"
 
-#: usr/local/lib/simpleos/python/simpleos/cc/pages/screen_sound.py:64
+#: usr/local/lib/simpleos/python/simpleos/cc/pages/screen_sound.py:65
 msgid "Per-app volume, inputs, profiles"
 msgstr "Volume par application, entrées, profils"
 
-#: usr/local/lib/simpleos/python/simpleos/cc/pages/screen_sound.py:80
+#: usr/local/lib/simpleos/python/simpleos/cc/pages/screen_sound.py:81
 msgid "Automatic ({percent} %)"
 msgstr "Automatique ({percent} %)"
 
-#: usr/local/lib/simpleos/python/simpleos/cc/pages/screen_sound.py:85
+#: usr/local/lib/simpleos/python/simpleos/cc/pages/screen_sound.py:86
 msgid "Scale"
 msgstr "Échelle"
 
-#: usr/local/lib/simpleos/python/simpleos/cc/pages/screen_sound.py:85
+#: usr/local/lib/simpleos/python/simpleos/cc/pages/screen_sound.py:86
 msgid "Size of text, taskbar, menus and the mouse pointer"
 msgstr "Taille du texte, de la barre des tâches, des menus et du pointeur"
 
-#: usr/local/lib/simpleos/python/simpleos/cc/pages/screen_sound.py:88
+#: usr/local/lib/simpleos/python/simpleos/cc/pages/screen_sound.py:89
 msgid "No display found (xrandr missing or not running in a desktop session)."
 msgstr "Aucun écran trouvé (xrandr manquant ou pas dans une session de bureau)."
 
-#: usr/local/lib/simpleos/python/simpleos/cc/pages/screen_sound.py:110
+#: usr/local/lib/simpleos/python/simpleos/cc/pages/screen_sound.py:111
 msgid "Main · "
 msgstr "Principal · "
 
-#: usr/local/lib/simpleos/python/simpleos/cc/pages/screen_sound.py:114 usr/local/lib/simpleos/python/simpleos/cc/pages/screen_sound.py:123
+#: usr/local/lib/simpleos/python/simpleos/cc/pages/screen_sound.py:115 usr/local/lib/simpleos/python/simpleos/cc/pages/screen_sound.py:124
 msgid "Apply"
 msgstr "Appliquer"
 
-#: usr/local/lib/simpleos/python/simpleos/cc/pages/screen_sound.py:119
+#: usr/local/lib/simpleos/python/simpleos/cc/pages/screen_sound.py:120
 msgid "Only {screen}"
 msgstr "Seulement {screen}"
 
-#: usr/local/lib/simpleos/python/simpleos/cc/pages/screen_sound.py:122
+#: usr/local/lib/simpleos/python/simpleos/cc/pages/screen_sound.py:123
 msgid "Like Windows+P"
 msgstr "Comme Windows+P"
 
-#: usr/local/lib/simpleos/python/simpleos/cc/pages/screen_sound.py:122
+#: usr/local/lib/simpleos/python/simpleos/cc/pages/screen_sound.py:123
 msgid "Multiple displays"
 msgstr "Plusieurs écrans"
 
-#: usr/local/lib/simpleos/python/simpleos/cc/pages/screen_sound.py:131
+#: usr/local/lib/simpleos/python/simpleos/cc/pages/screen_sound.py:132
 msgid "Brightness"
 msgstr "Luminosité"
 
-#: usr/local/lib/simpleos/python/simpleos/cc/pages/screen_sound.py:132
+#: usr/local/lib/simpleos/python/simpleos/cc/pages/screen_sound.py:133
 msgid "Screen brightness"
 msgstr "Luminosité de l’écran"
 
-#: usr/local/lib/simpleos/python/simpleos/cc/pages/screen_sound.py:132
+#: usr/local/lib/simpleos/python/simpleos/cc/pages/screen_sound.py:133
 msgid "The brightness keys do the same"
 msgstr "Les touches de luminosité font la même chose"
 
-#: usr/local/lib/simpleos/python/simpleos/cc/pages/screen_sound.py:145
+#: usr/local/lib/simpleos/python/simpleos/cc/pages/screen_sound.py:146
 msgid "<b>Night light</b>"
 msgstr "<b>Éclairage nocturne</b>"
 
-#: usr/local/lib/simpleos/python/simpleos/cc/pages/screen_sound.py:146
+#: usr/local/lib/simpleos/python/simpleos/cc/pages/screen_sound.py:147
 msgid "Warmer colors in the evening"
 msgstr "Couleurs plus chaudes le soir"
 
-#: usr/local/lib/simpleos/python/simpleos/cc/pages/screen_sound.py:147
+#: usr/local/lib/simpleos/python/simpleos/cc/pages/screen_sound.py:148
 msgid "Right = warmer"
 msgstr "À droite = plus chaud"
 
-#: usr/local/lib/simpleos/python/simpleos/cc/pages/screen_sound.py:147
+#: usr/local/lib/simpleos/python/simpleos/cc/pages/screen_sound.py:148
 msgid "Warmth"
 msgstr "Chaleur"
 
-#: usr/local/lib/simpleos/python/simpleos/cc/pages/screen_sound.py:148
+#: usr/local/lib/simpleos/python/simpleos/cc/pages/screen_sound.py:149
 msgid "Drag screens into place"
 msgstr "Faites glisser les écrans à leur place"
 
-#: usr/local/lib/simpleos/python/simpleos/cc/pages/screen_sound.py:169
+#: usr/local/lib/simpleos/python/simpleos/cc/pages/screen_sound.py:170
 msgid "Reverting in {seconds} seconds…"
 msgstr "Retour en arrière dans {seconds} secondes…"
 
-#: usr/local/lib/simpleos/python/simpleos/cc/pages/screen_sound.py:171
+#: usr/local/lib/simpleos/python/simpleos/cc/pages/screen_sound.py:172
 msgid "Reverting in 15 seconds…"
 msgstr "Retour en arrière dans 15 secondes…"
 
-#: usr/local/lib/simpleos/python/simpleos/cc/pages/screen_sound.py:186
+#: usr/local/lib/simpleos/python/simpleos/cc/pages/screen_sound.py:187
 msgid "The scale could not be changed."
 msgstr "L’échelle n’a pas pu être modifiée."
 
-#: usr/local/lib/simpleos/python/simpleos/cc/pages/screen_sound.py:187
+#: usr/local/lib/simpleos/python/simpleos/cc/pages/screen_sound.py:188
 msgid "Apps that are open, like Firefox or the Terminal, use the new size after you close and open them again. Signing out applies it everywhere."
 msgstr "Les applications ouvertes, comme Firefox ou le Terminal, utilisent la nouvelle taille après les avoir fermées et rouvertes. Une déconnexion l’applique partout."
 
-#: usr/local/lib/simpleos/python/simpleos/cc/pages/screen_sound.py:187
+#: usr/local/lib/simpleos/python/simpleos/cc/pages/screen_sound.py:188
 msgid "The scale has changed"
 msgstr "L’échelle a changé"
 
-#: usr/local/lib/simpleos/python/simpleos/cc/pages/screen_sound.py:221
+#: usr/local/lib/simpleos/python/simpleos/cc/pages/screen_sound.py:220
 msgid "Dark or light windows"
 msgstr "Fenêtres sombres ou claires"
 
-#: usr/local/lib/simpleos/python/simpleos/cc/pages/screen_sound.py:222
+#: usr/local/lib/simpleos/python/simpleos/cc/pages/screen_sound.py:221
 msgid "Menus, taskbar, window borders"
 msgstr "Menus, barre des tâches, bordures des fenêtres"
 
-#: usr/local/lib/simpleos/python/simpleos/cc/pages/screen_sound.py:235
+#: usr/local/lib/simpleos/python/simpleos/cc/pages/screen_sound.py:234
 msgid "Or right-click a picture in Files → Set as Wallpaper"
 msgstr "Ou faites un clic droit sur une image dans Fichiers → Définir comme fond d’écran"
 
-#: usr/local/lib/simpleos/python/simpleos/cc/pages/screen_sound.py:236
+#: usr/local/lib/simpleos/python/simpleos/cc/pages/screen_sound.py:235
 msgid "Default wallpaper"
 msgstr "Fond d’écran par défaut"
 
-#: usr/local/lib/simpleos/python/simpleos/cc/pages/screen_sound.py:237
+#: usr/local/lib/simpleos/python/simpleos/cc/pages/screen_sound.py:236
 msgid "Restore"
 msgstr "Rétablir"
 
-#: usr/local/lib/simpleos/python/simpleos/cc/pages/screen_sound.py:246
+#: usr/local/lib/simpleos/python/simpleos/cc/pages/screen_sound.py:245
 msgid "Dynamic wallpaper (day/night)"
 msgstr "Fond d’écran dynamique (jour/nuit)"
 
-#: usr/local/lib/simpleos/python/simpleos/cc/pages/screen_sound.py:247
+#: usr/local/lib/simpleos/python/simpleos/cc/pages/screen_sound.py:246
 msgid "Light during the day, dark in the evening and whenever night light is on"
 msgstr "Clair la journée, sombre le soir et dès que l’éclairage nocturne est activé"
 
-#: usr/local/lib/simpleos/python/simpleos/cc/pages/screen_sound.py:248
+#: usr/local/lib/simpleos/python/simpleos/cc/pages/screen_sound.py:247
 msgid "Apps, menus and taskbar follow the wallpaper"
 msgstr "Les applications, menus et la barre des tâches suivent le fond d’écran"
 
-#: usr/local/lib/simpleos/python/simpleos/cc/pages/screen_sound.py:248
+#: usr/local/lib/simpleos/python/simpleos/cc/pages/screen_sound.py:247
 msgid "Switch light/dark mode with it"
 msgstr "Basculer aussi le mode clair/sombre"
 
-#: usr/local/lib/simpleos/python/simpleos/cc/pages/screen_sound.py:249
+#: usr/local/lib/simpleos/python/simpleos/cc/pages/screen_sound.py:248
 msgid "Position, size, style"
 msgstr "Position, taille, style"
 
-#: usr/local/lib/simpleos/python/simpleos/cc/pages/screen_sound.py:255 usr/local/lib/simpleos/python/simpleos/cc_pages.py:24
+#: usr/local/lib/simpleos/python/simpleos/cc/pages/screen_sound.py:254 usr/local/lib/simpleos/python/simpleos/cc_pages.py:24
 msgid "Notifications"
 msgstr "Notifications"
 
-#: usr/local/lib/simpleos/python/simpleos/cc/pages/screen_sound.py:269 config/i18n/extra.txt:10
+#: usr/local/lib/simpleos/python/simpleos/cc/pages/screen_sound.py:268 config/i18n/extra.txt:10
 msgid "Do Not Disturb"
 msgstr "Ne pas déranger"
 
-#: usr/local/lib/simpleos/python/simpleos/cc/pages/screen_sound.py:269
+#: usr/local/lib/simpleos/python/simpleos/cc/pages/screen_sound.py:268
 msgid "Pause notifications until you turn it off"
 msgstr "Suspendre les notifications jusqu’à ce que vous le désactiviez"
 
-#: usr/local/lib/simpleos/python/simpleos/cc/pages/screen_sound.py:270
+#: usr/local/lib/simpleos/python/simpleos/cc/pages/screen_sound.py:269
 msgid "Also turn off window effects"
 msgstr "Désactiver aussi les effets de fenêtre"
 
-#: usr/local/lib/simpleos/python/simpleos/cc/pages/screen_sound.py:270
+#: usr/local/lib/simpleos/python/simpleos/cc/pages/screen_sound.py:269
 msgid "No shadows or transparency while it is on"
 msgstr "Pas d’ombres ni de transparence tant que c’est activé"
 
-#: usr/local/lib/simpleos/python/simpleos/cc/pages/screen_sound.py:271
+#: usr/local/lib/simpleos/python/simpleos/cc/pages/screen_sound.py:270
 msgid "While Do Not Disturb is on, the taskbar shows a crossed-out bell – click it to turn Do Not Disturb off again."
 msgstr "Tant que Ne pas déranger est activé, la barre des tâches affiche une cloche barrée – cliquez dessus pour le désactiver."
 
@@ -4930,6 +4906,30 @@ msgstr "Cela n’a pas fonctionné. Le mot de passe enregistré est peut-être f
 #: usr/local/lib/simpleos/python/simpleos/network.py:177
 msgid "That didn't work. The password may be wrong – please check it and try again."
 msgstr "Cela n’a pas fonctionné. Le mot de passe est peut-être faux – vérifiez-le et réessayez."
+
+#: usr/local/lib/simpleos/python/simpleos/palette.py:29
+msgid "Blue"
+msgstr "Bleu"
+
+#: usr/local/lib/simpleos/python/simpleos/palette.py:29
+msgid "Green"
+msgstr "Vert"
+
+#: usr/local/lib/simpleos/python/simpleos/palette.py:29
+msgid "Mauve"
+msgstr "Mauve"
+
+#: usr/local/lib/simpleos/python/simpleos/palette.py:29
+msgid "Peach"
+msgstr "Pêche"
+
+#: usr/local/lib/simpleos/python/simpleos/palette.py:29
+msgid "Pink"
+msgstr "Rose"
+
+#: usr/local/lib/simpleos/python/simpleos/palette.py:30
+msgid "Teal"
+msgstr "Sarcelle"
 
 #: usr/local/lib/simpleos/python/simpleos/progress.py:128
 msgid " · less than a minute left"

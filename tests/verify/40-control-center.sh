@@ -13,7 +13,7 @@ assert c.scale_status() == {'setting': 'auto', 'scale': '200', 'recommended': '2
 assert [k for k, _t in c.SCALES] == ['100', '125', '150', '200']\""
 check "Control Center: a resolution change does not keep the taskbar at the display scale" \
       "da=\$(mktemp -d) && for t in xrandr simpleos-scale simpleos-display; do printf '#!/bin/sh\\necho \"%s \$*\" >> %s/calls\\n' \$t \$da > \$da/\$t; chmod 0755 \$da/\$t; done &&
-       env PATH=\$da:\$PATH python3 -c \"$CCL; c.DISPLAY_TOOL = '\$da/simpleos-display'
+       env PATH=\$da:\$PATH python3 -c \"$CCL; c.sound_display.DISPLAY_TOOL = '\$da/simpleos-display'
 c.display_applied(False, ['--output', 'eDP-1', '--mode', '1920x1080'])
 c.display_applied(True, None)\" &&
        [ \"\$(cat \$da/calls)\" = \"\$(printf '%s\\n' 'xrandr --output eDP-1 --mode 1920x1080' 'simpleos-scale --refresh' 'simpleos-display --save' 'simpleos-scale --refresh')\" ] && rm -rf \$da"
@@ -25,7 +25,7 @@ assert o == [('alsa_output.pci.analog-stereo', 'analog-output-speaker', 'Built-i
 assert c.volume() == 50 and not c.muted()\""
 check "Control Center: reads the sound outputs itself instead of through simpleos-volume --outputs (#212)" \
       "vo=\$(mktemp -d) && printf '#!/bin/sh\\nexit 1\\n' > \$vo/pactl && printf '#!/bin/sh\\necho \"\$*\" >> %s/calls\\n[ \"\$1\" = --outputs ] && printf \"s1\\\\tp1\\\\tSpeakers\\\\t1\\\\n\"\\nexit 0\\n' \$vo > \$vo/vol &&
-       chmod 0755 \$vo/pactl \$vo/vol && env PATH=\$vo:\$PATH python3 -c \"$CCL; c.VOLUME = '\$vo/vol'
+       chmod 0755 \$vo/pactl \$vo/vol && env PATH=\$vo:\$PATH python3 -c \"$CCL; c.sound_display.VOLUME = '\$vo/vol'
 assert c.outputs() == [('s1', 'p1', 'Speakers', True)], c.outputs(); assert c.switch_output('s2', 'p2')\" &&
        grep -qx -- '--switch s2 p2' \$vo/calls; r=\$?; rm -rf \$vo; [ \$r = 0 ]"
 check "Control Center: switch output" "ccpy python3 -c \"$CCL; assert c.switch_output('alsa_output.pci.hdmi-stereo', 'hdmi-output-0')\" &&
@@ -73,7 +73,7 @@ assert [x[1] for x in c.bt_scan(1)] == ['Xbox Controller']\""
 check "Control Center: reads Bluetooth devices itself instead of through simpleos-bluetooth (#212)" \
       "bo=\$(mktemp -d) && for t in bluetoothctl busctl; do printf '#!/bin/sh\\nexit 1\\n' > \$bo/\$t; done &&
        printf '#!/bin/sh\\necho \"\$*\" >> %s/calls\\n[ \"\$1\" = --devices ] && printf \"AA:BB\\\\tPods\\\\t1\\\\tHeadphones\\\\t1\\\\t\\\\n\"\\nexit 0\\n' \$bo > \$bo/bt &&
-       chmod 0755 \$bo/* && { env PATH=\$bo:\$PATH python3 -c \"$CCL; c.BLUETOOTH = '\$bo/bt'
+       chmod 0755 \$bo/* && { env PATH=\$bo:\$PATH python3 -c \"$CCL; c.connections.BLUETOOTH = '\$bo/bt'
 assert c.bt_devices() == [('AA:BB', 'Pods', True, 'Headphones', True, None)], c.bt_devices(); assert c.bt_pair('AA:BB')\" &&
        grep -qx -- '--pair AA:BB' \$bo/calls; }; r=\$?; rm -rf \$bo; [ \$r = 0 ]"
 # #201: one tool call per page instead of two or three – the values come from one answer
@@ -103,8 +103,8 @@ n = c.locales()
 assert n['de_CH.UTF-8'] == ('German – Deutsch', 'Switzerland') and n['en_US.UTF-8'] == ('English', 'United States'), n.get('de_CH.UTF-8')
 assert n['sr_RS@latin'][1] == 'Serbia (Latin)' and n['el_GR.UTF-8'][0].startswith('Greek') and len(n) > 250, len(n)
 assert len({v[0] for v in n.values() if v[0].startswith('German')}) == 1 and 'de_DE' not in n
-c.LOCALE_FILE = c.Path('$LRF'); assert c.system_locale() == ('de_CH.UTF-8', 'de_DE.UTF-8'), c.system_locale()
-c.LOCALE_FILE = c.Path('/nonexistent'); assert c.system_locale() == ('en_US.UTF-8', 'en_US.UTF-8')
+c.region.LOCALE_FILE = c.Path('$LRF'); assert c.system_locale() == ('de_CH.UTF-8', 'de_DE.UTF-8'), c.system_locale()
+c.region.LOCALE_FILE = c.Path('/nonexistent'); assert c.system_locale() == ('en_US.UTF-8', 'en_US.UTF-8')
 assert c.locale_key('de_DE.utf8') == c.locale_key('de_DE.UTF-8') != c.locale_key('de_CH.UTF-8')
 assert c.locale_source('ca_ES.UTF-8@valencia') == 'ca_ES@valencia' and c.locale_source('sr_RS@latin') == 'sr_RS@latin'
 e = c.format_example('en_US.UTF-8')
