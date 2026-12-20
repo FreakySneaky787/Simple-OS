@@ -409,6 +409,25 @@ MOCK
           "[ $rc -eq 0 ] && [ -e $S/sc-finished ] && grep -q -- '--gaming' $S/pkexec &&
            grep -q 'Installing Gaming Support continues in the background' $S/notify && grep -q 'Gaming Support is installed' $S/notify"
     rm -rf "$wt/scmock"
+    # simpleos.gtkui (#200): a slider dragged over three values applies once, the last value; bg() hands an
+    # exception of the work to done() instead of losing it (the Software Center's windows hung on one before)
+    bw_start
+    out=$($ENV -i HOME="$wt/home" XDG_RUNTIME_DIR="$wt/bw" PATH="$wt/py:$wt/sys:/usr/bin:/bin" \
+        GDK_BACKEND=broadway BROADWAY_DISPLAY=:17 DISPLAY=:17 PYTHONPATH=/usr/local/lib/simpleos/python timeout 30 python3 -c "
+from simpleos import gtkui
+from gi.repository import GLib, Gtk
+got = []
+sc = gtkui.debounce(Gtk.Scale.new_with_range(Gtk.Orientation.HORIZONTAL, 0, 100, 1), 100, lambda s: got.append(s.get_value()))
+for v in (10, 20, 30):
+    sc.set_value(v)
+gtkui.bg(lambda: 1 / 0, lambda r: got.append(type(r).__name__))
+GLib.timeout_add(600, Gtk.main_quit)
+Gtk.main()
+print(sorted(map(str, got)))" 2>"$wt/gtkui.err") || out="$out $(tail -3 "$wt/gtkui.err")"
+    kill "$bwpid" 2>/dev/null || true
+    wait "$bwpid" 2>/dev/null || true
+    check "gtkui: a slider applies more than once / not the last value, or bg() loses an error (#200: $out)" \
+          "[ \"\$out\" = \"['30.0', 'ZeroDivisionError']\" ]"
 else
     check "broadwayd/dbus-run-session missing (libgtk-3-bin) – GUI self-test not possible" "false"
 fi

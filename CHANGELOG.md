@@ -139,6 +139,10 @@ The second part of the cleanup before Simple OS 2.0, and fixes for what the code
   dummies write down the commands (`SIMPLEOS_CC_SELFTEST_ACT`); logic moved out of the window where a check needed
   it (`locale_args`, `display_applied`); two GTK rules (no widget read in a background job, none after
   `destroy()`) are checked over every module.
+- Cleanup (issue #200, step 2): `simpleos.gtkui` holds the GTK building blocks the Control Center and the Software
+  Center repeated – background work (`bg`), label, framed rows, button, a slider that applies when it rests
+  (`debounce`, four hand-written copies before), a two-button question (both "Sign out?" dialogs) and the error
+  message. The Software Center's background jobs no longer hang the window silently when one fails.
 - Fixed (issue #257): six switches of the Control Center (Wi-Fi radio, Bluetooth, dynamic wallpaper and theme, Do
   Not Disturb, keyboard layout) read their state in the background thread – GTK is not thread-safe; they read it
   before the job starts now.

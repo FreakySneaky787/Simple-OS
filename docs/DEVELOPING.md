@@ -203,7 +203,9 @@ the lb default files, the generated graphics and the fastfetch package.
   `/usr/share/simpleos/palette`, which `simpleos-theme` reads too, and `theme_state()`, #207), `defaults` (the one
   writer of default apps; shell tools call `lib/simpleos/set-default APP_ID TYPE…`, #207), `components` (installed?
   one rule for the Setup Wizard and the Software Center: packages and Flatpak apps, #207), `cc_pages` (the Control Center's pages, also
-  the search's settings entries, #217), and `ccui` – the Control Center's window (pages,
+  the search's settings entries, #217), `gtkui` (GTK building blocks several windows share: `bg` – background
+  work, result in GTK's thread, never read widgets in it –, `label`, `card`, `button`, `debounce` for sliders, `ask`,
+  `error`; it loads GTK, so text modes must not import it, #200), and `ccui` – the Control Center's window (pages,
   dialogs, GTK; #200): the program `bin/simpleos-control-center` keeps the logic without GTK (the verify hook loads
   it and replaces functions), its `main()` imports `ccui` and passes itself as `c`. Each tool starts with
   `sys.dont_write_bytecode = True` (no `__pycache__` in /usr/local, #99) and

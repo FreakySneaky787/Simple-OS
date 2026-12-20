@@ -24,7 +24,6 @@ import os
 import shutil
 import subprocess
 import sys
-import threading
 import time
 
 sys.dont_write_bytecode = True  # the shared module (#198): no __pycache__ in /usr/local (#99)
@@ -178,6 +177,8 @@ def main(argv):
     import gi
     gi.require_version("Gtk", "3.0")
     from gi.repository import Gio, GLib, Gtk
+    from simpleos import gtkui
+    from simpleos.gtkui import bg, label
 
     selftest = os.environ.get("SIMPLEOS_SC_SELFTEST") in ("1", "close")
     errors = []
@@ -186,14 +187,6 @@ def main(argv):
             errors.append(value)
             sys.__excepthook__(etype, value, tb)
         sys.excepthook = hook
-
-    def label(text, markup=False, dim=False):
-        lab = Gtk.Label(xalign=0)
-        lab.set_line_wrap(True)
-        lab.set_markup(text) if markup else lab.set_text(text)
-        if dim:
-            lab.get_style_context().add_class("dim-label")
-        return lab
 
     class Store(Gtk.ApplicationWindow):
         def __init__(self, app):
@@ -275,7 +268,7 @@ def main(argv):
             def done(res):
                 self.flatpaks, self.states = res
                 self.fill()
-            threading.Thread(target=lambda: (lambda r: GLib.idle_add(done, r))(work()), daemon=True).start()
+            bg(work, done)
 
         def fill(self):
             for child in self.list.get_children():
@@ -427,16 +420,13 @@ def main(argv):
                     if hidden:
                         return self.destroy()
                 self.reload()
-            threading.Thread(target=lambda: (lambda r: GLib.idle_add(done, r))(work()), daemon=True).start()
+            bg(work, done)
 
         def notify(self, text):
             send(_("Software Center"), text, _("Software Center"), "system-software-install", wait=False)
 
         def error(self, text):
-            d = Gtk.MessageDialog(transient_for=self, modal=True, message_type=Gtk.MessageType.WARNING,
-                                  buttons=Gtk.ButtonsType.OK, text=text)
-            d.run()
-            d.destroy()
+            gtkui.error(self, text)
 
     class App(Gtk.Application):
         def __init__(self):

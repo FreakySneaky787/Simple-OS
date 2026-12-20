@@ -8,7 +8,6 @@ import os
 import shutil
 import subprocess
 import sys
-import threading
 from pathlib import Path
 
 import gi
@@ -22,6 +21,8 @@ from simpleos.log import log_path  # noqa: E402
 from simpleos.os_release import version as os_version  # noqa: E402
 from simpleos import network  # noqa: E402
 from simpleos import progress  # noqa: E402
+from simpleos.gtkui import ask, bg, button, card, debounce, label  # noqa: E402  (the pages use them by these names)
+from simpleos import gtkui  # noqa: E402
 from simpleos.run import run as cmd  # noqa: E402
 
 c = None   # the simpleos-control-center program: its logic and lists (run() sets it)
@@ -79,51 +80,6 @@ def dump_pages(win, path):
             for kind, text, command in page_texts(page):
                 f.write(f"{key}\t{kind}\t{text.replace(chr(10), ' ')}\t{command}\n")
 
-
-def bg(work, done):
-    """work() in the background, then done(result) in the GTK thread."""
-    def run():
-        try:
-            res = work()
-        except Exception as err:  # never let the window crash
-            res = err
-        GLib.idle_add(lambda: (done(res), False)[1])
-    threading.Thread(target=run, daemon=True).start()
-
-def label(text, markup=False, dim=False, wrap=True, xalign=0.0):
-    lab = Gtk.Label(xalign=xalign)
-    lab.set_line_wrap(wrap)
-    if markup:
-        lab.set_markup(text)
-    else:
-        lab.set_text(text)
-    if dim:
-        lab.get_style_context().add_class("dim-label")
-    return lab
-
-def card(rows):
-    """Framed list: rows = [(title, subtitle|None, widget|None)]"""
-    box = Gtk.ListBox(selection_mode=Gtk.SelectionMode.NONE)
-    box.get_style_context().add_class("frame")
-    for title, sub, widget in rows:
-        row = Gtk.Box(spacing=12, margin=10)
-        texts = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
-        texts.pack_start(label(title), False, False, 0)
-        if sub:
-            texts.pack_start(label(sub, dim=True), False, False, 0)
-        row.pack_start(texts, True, True, 0)
-        if widget:
-            widget.set_valign(Gtk.Align.CENTER)
-            row.pack_end(widget, False, False, 0)
-        box.add(row)
-    return box
-
-def button(text, cb, style=None):
-    b = Gtk.Button(label=text)
-    b.connect("clicked", lambda *_: cb())
-    if style:
-        b.get_style_context().add_class(style)
-    return b
 
 def spawn_button(text, *cmd, style=None):
     """A button that starts a program (c.spawn); it keeps the command, so the self-test's page list says what each
@@ -196,23 +152,10 @@ class SoundPage(Page):
 
         # dragging fires "value-changed" for every step and set_volume runs pactl: apply only when the slider rests
         # for a moment (otherwise the window stutters)
-        pend = {}
-
-        def debounced(widget, kind, after=None):
-            def fire():
-                pend.pop(kind, None)
-                c.set_volume(widget.get_value(), kind)
-                if after:
-                    after()
-                return False
-            if kind in pend:
-                GLib.source_remove(pend[kind])
-            pend[kind] = GLib.timeout_add(150, fire)
-
         def unmuted():                         # set_volume unmuted the output -> update the switch
             if mute.get_active():
                 mute.set_active(False)
-        vol.connect("value-changed", lambda s: debounced(s, "sink", unmuted))
+        debounce(vol, 150, lambda s: (c.set_volume(s.get_value(), "sink"), unmuted()))
         combo = Gtk.ComboBoxText()
         for i, (sink, port, lab, active) in enumerate(outs):
             combo.append(str(i), lab)
@@ -227,7 +170,7 @@ class SoundPage(Page):
         mic = Gtk.Scale.new_with_range(Gtk.Orientation.HORIZONTAL, 0, 100, 5)
         mic.set_value(cur_mic)
         mic.set_size_request(260, -1)
-        mic.connect("value-changed", lambda s: debounced(s, "source"))
+        debounce(mic, 150, lambda s: c.set_volume(s.get_value(), "source"))
         self.put(card([(_("Volume"), None, vol), (_("Mute"), None, mute),
                        (_("Output"), _("Speakers, headphones, HDMI, Bluetooth") if outs else _("No sound output found"),
                         combo if outs else None)]))
@@ -298,18 +241,7 @@ class DisplayPage(Page):
             bright = Gtk.Scale.new_with_range(Gtk.Orientation.HORIZONTAL, 5, 100, 5)
             bright.set_value(level)
             bright.set_size_request(220, -1)
-            bpending = [None]
-
-            def apply_brightness():
-                bpending[0] = None
-                cmd("simpleos-osd", "brightness", "set", str(int(bright.get_value())))
-                return False
-
-            def bright_changed(_s):
-                if bpending[0]:
-                    GLib.source_remove(bpending[0])
-                bpending[0] = GLib.timeout_add(150, apply_brightness)
-            bright.connect("value-changed", bright_changed)
+            debounce(bright, 150, lambda s: cmd("simpleos-osd", "brightness", "set", str(int(s.get_value()))))
             self.put(label("<b>" + _("Brightness") + "</b>", markup=True))
             self.put(card([(_("Screen brightness"), _("The brightness keys do the same"), bright)]))
         # Night light
@@ -323,18 +255,7 @@ class DisplayPage(Page):
         warm.set_value(temp)
         warm.set_size_request(220, -1)
         # every change (mouse, keyboard, mouse wheel) – slightly delayed so dragging does not apply every intermediate value
-        pending = [None]
-
-        def apply_warmth():
-            pending[0] = None
-            cmd("simpleos-nightlight", "--temp", str(int(warm.get_value())), timeout=20)
-            return False
-
-        def warm_changed(_s):
-            if pending[0]:
-                GLib.source_remove(pending[0])
-            pending[0] = GLib.timeout_add(400, apply_warmth)
-        warm.connect("value-changed", warm_changed)
+        debounce(warm, 400, lambda s: cmd("simpleos-nightlight", "--temp", str(int(s.get_value())), timeout=20))
         self.put(label(_("<b>Night light</b>"), markup=True))
         self.put(card([(_("Night light"), _("Warmer colors in the evening"), nl),
                        (_("Warmth"), _("Right = warmer"), warm)]))
@@ -377,14 +298,10 @@ class DisplayPage(Page):
             self.refresh()
             if getattr(res, "returncode", 1) != 0:
                 return self.win.error(_("The scale could not be changed."))
-            d = Gtk.MessageDialog(transient_for=self.win, modal=True, message_type=Gtk.MessageType.INFO,
-                                  text=_("The scale has changed"))
-            d.format_secondary_text(_("Apps that are open, like Firefox or the Terminal, use the new size after you "
-                                    "close and open them again. Signing out applies it everywhere."))
-            d.add_buttons("OK", Gtk.ResponseType.CANCEL, _("Sign out"), Gtk.ResponseType.OK)
-            if d.run() == Gtk.ResponseType.OK:
+            if ask(self.win, _("The scale has changed"), _("Apps that are open, like Firefox or the Terminal, use the new "
+                   "size after you close and open them again. Signing out applies it everywhere."), "OK", _("Sign out"),
+                   Gtk.MessageType.INFO):
                 c.spawn("openbox", "--exit")
-            d.destroy()
         bg(lambda: cmd("simpleos-scale", "--set", value, timeout=60), done)
 
 class WifiPage(Page):
@@ -615,25 +532,14 @@ class InputPage(Page):
         if st.get("touchpad") != "yes" and st.get("mouse") != "yes":
             self.note(_("No mouse or touchpad found. Settings for a device appear here once it is connected."))
             return self.show_all_now()
-        pend = {}
 
         def speed_slider(key, cur):
             sc = Gtk.Scale.new_with_range(Gtk.Orientation.HORIZONTAL, -1, 1, 0.1)
             sc.set_value(float(cur or 0))
             sc.set_size_request(220, -1)
             sc.add_mark(0, Gtk.PositionType.BOTTOM, None)
-
-            def fire():
-                pend.pop(key, None)
-                cmd("simpleos-input", "--set", key, f"{sc.get_value():.1f}")
-                return False
-
-            def moved(_s):   # dragging fires for every step: set the speed when the slider rests
-                if key in pend:
-                    GLib.source_remove(pend[key])
-                pend[key] = GLib.timeout_add(150, fire)
-            sc.connect("value-changed", moved)
-            return sc
+            # dragging fires for every step: set the speed when the slider rests
+            return debounce(sc, 150, lambda s: cmd("simpleos-input", "--set", key, f"{s.get_value():.1f}"))
 
         def switch(key, on):
             sw = Gtk.Switch(active=on == "on")
@@ -1091,14 +997,10 @@ class LanguagePage(Page):
                 return
             if rc != 0:
                 return self.win.error(_("The language could not be changed. Details: ~/.cache/simpleos-language.log"))
-            d = Gtk.MessageDialog(transient_for=self.win, modal=True, message_type=Gtk.MessageType.QUESTION,
-                                  text=_("Sign out now to use the new formats?") if what == "formats" else
-                                  _("Sign out now to use the new language?"))
-            d.format_secondary_text(_("Save your work first – open apps will close."))
-            d.add_buttons(_("Later"), Gtk.ResponseType.CANCEL, _("Sign out"), Gtk.ResponseType.OK)
-            if d.run() == Gtk.ResponseType.OK:
+            if ask(self.win, _("Sign out now to use the new formats?") if what == "formats" else
+                   _("Sign out now to use the new language?"), _("Save your work first – open apps will close."),
+                   _("Later"), _("Sign out")):
                 c.spawn("openbox", "--exit")
-            d.destroy()
         bg(work, done)
 
 class StoragePage(Page):
@@ -1642,10 +1544,7 @@ class Window(Gtk.ApplicationWindow):
         self.pages[key].refresh()
 
     def error(self, text):
-        d = Gtk.MessageDialog(transient_for=self, modal=True, message_type=Gtk.MessageType.WARNING,
-                              buttons=Gtk.ButtonsType.OK, text=text)
-        d.run()
-        d.destroy()
+        gtkui.error(self, text)
 
     def ask_password(self, ssid):
         d = Gtk.Dialog(title=_('Connect to {ssid}').format(ssid=ssid), transient_for=self, modal=True)
