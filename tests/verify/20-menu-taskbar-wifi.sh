@@ -33,7 +33,6 @@ for home in /etc/skel /home/simple; do
     check "tint2: app button tooltip missing in $home" "grep -qx 'button_tooltip = Apps (Super)' '$tint2rc'"
 done
 check "taskbar launcher missing" "grep -qx 'Exec=simpleos-taskbar-select' /usr/share/applications/simpleos-taskbar.desktop"
-check "Control Center → Appearance: Taskbar button missing" "grep -qF 'spawn(\"simpleos-taskbar-select\")' /usr/local/bin/simpleos-control-center $CCUI"
 check "simpleos-taskbar-select: shell syntax error" "sh -n /usr/local/bin/simpleos-taskbar-select"
 check "simpleos-theme does not pull the taskbar along (Match theme)" "grep -q 'simpleos-taskbar-select --apply' /usr/local/bin/simpleos-theme"
 check "keyboard shortcut overview without groups" "grep -q -- '-markup-rows' /usr/local/bin/simpleos-help"
@@ -105,8 +104,11 @@ check "migration 110: a hideDelay chosen by the user is overwritten" \
 rm -rf "${mt:?}"
 # #116: no empty photo file; Language & Region hands the helper Debian's own spelling of LANG
 check "camera: an empty photo would be saved (#116)" "grep -q 'if not data:' /usr/local/bin/simpleos-camera"
-check "Language & Region: LANG not mapped to its SUPPORTED name before the helper (#116)" \
-      "grep -q 'lang, fmt = known(lang), known(fmt)' /usr/local/bin/simpleos-control-center $CCUI"
+check "Language & Region: LANG not mapped to its SUPPORTED name before the helper (#116)" "python3 -c \"$CCL
+names = ['de_DE.UTF-8', 'en_US.UTF-8', 'fr_FR.UTF-8']
+assert c.locale_args('de_DE.utf8', 'de_DE.utf8', names) == ['--locale', 'de_DE.UTF-8'], c.locale_args('de_DE.utf8', 'de_DE.utf8', names)
+assert c.locale_args('de_DE.utf8', 'C.UTF-8', names) == ['--locale', 'de_DE.UTF-8', '--formats', 'en_US.UTF-8']
+assert c.locale_args('fr_FR.UTF-8', 'de_DE.UTF-8', names) == ['--locale', 'fr_FR.UTF-8', '--formats', 'de_DE.UTF-8']\""
 
 # Network: nm-applet in the tray (left click = Wi-Fi list), Rofi menu (status, Wi-Fi networks, details), password via Rofi,
 # nmcli; no terminals/TUI (nmtui)

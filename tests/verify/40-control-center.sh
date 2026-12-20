@@ -12,7 +12,11 @@ check "Control Center → Display: scale not read or choices wrong" "ccpy python
 assert c.scale_status() == {'setting': 'auto', 'scale': '200', 'recommended': '200'}, c.scale_status()
 assert [k for k, _t in c.SCALES] == ['100', '125', '150', '200']\""
 check "Control Center: a resolution change does not keep the taskbar at the display scale" \
-      "grep -q 'cmd(\"simpleos-scale\", \"--refresh\"' $CCUI && grep -q 'self.set_scale(' $CCUI"
+      "da=\$(mktemp -d) && for t in xrandr simpleos-scale simpleos-display; do printf '#!/bin/sh\\necho \"%s \$*\" >> %s/calls\\n' \$t \$da > \$da/\$t; chmod 0755 \$da/\$t; done &&
+       env PATH=\$da:\$PATH python3 -c \"$CCL; c.DISPLAY_TOOL = '\$da/simpleos-display'
+c.display_applied(False, ['--output', 'eDP-1', '--mode', '1920x1080'])
+c.display_applied(True, None)\" &&
+       [ \"\$(cat \$da/calls)\" = \"\$(printf '%s\\n' 'xrandr --output eDP-1 --mode 1920x1080' 'simpleos-scale --refresh' 'simpleos-display --save' 'simpleos-scale --refresh')\" ] && rm -rf \$da"
 check "Control Center: sound outputs read incorrectly" "ccpy PHONES=1 python3 -c \"$CCL
 o = c.outputs()
 assert o == [('alsa_output.pci.analog-stereo', 'analog-output-speaker', 'Built-in Audio – Speakers', True),
@@ -20,7 +24,10 @@ assert o == [('alsa_output.pci.analog-stereo', 'analog-output-speaker', 'Built-i
              ('alsa_output.pci.hdmi-stereo', 'hdmi-output-0', 'HDMI Audio', False)], o
 assert c.volume() == 50 and not c.muted()\""
 check "Control Center: reads the sound outputs itself instead of through simpleos-volume --outputs (#212)" \
-      "! grep -q '\"list\", \"sinks\"' $CC $CCUI && grep -q 'VOLUME, \"--outputs\"' $CC && grep -q 'VOLUME, \"--switch\"' $CC"
+      "vo=\$(mktemp -d) && printf '#!/bin/sh\\nexit 1\\n' > \$vo/pactl && printf '#!/bin/sh\\necho \"\$*\" >> %s/calls\\n[ \"\$1\" = --outputs ] && printf \"s1\\\\tp1\\\\tSpeakers\\\\t1\\\\n\"\\nexit 0\\n' \$vo > \$vo/vol &&
+       chmod 0755 \$vo/pactl \$vo/vol && env PATH=\$vo:\$PATH python3 -c \"$CCL; c.VOLUME = '\$vo/vol'
+assert c.outputs() == [('s1', 'p1', 'Speakers', True)], c.outputs(); assert c.switch_output('s2', 'p2')\" &&
+       grep -qx -- '--switch s2 p2' \$vo/calls; r=\$?; rm -rf \$vo; [ \$r = 0 ]"
 check "Control Center: switch output" "ccpy python3 -c \"$CCL; assert c.switch_output('alsa_output.pci.hdmi-stereo', 'hdmi-output-0')\" &&
       grep -qx 'pactl move-sink-input 13 alsa_output.pci.hdmi-stereo' $S/pactl"
 # #211: the page reads, names, groups and lays out the screens through simpleos-display (one implementation with Super+P)
@@ -64,7 +71,11 @@ assert [(x[1], x[2], x[3], x[5]) for x in d] == [('WH-1000XM4', True, 'Headphone
 assert c.bt_subtitle('Headphones', True, 80) == 'Headphones · Connected · Battery 80 %' and c.bt_subtitle('Mouse', False, None) == 'Mouse'
 assert [x[1] for x in c.bt_scan(1)] == ['Xbox Controller']\""
 check "Control Center: reads Bluetooth devices itself instead of through simpleos-bluetooth (#212)" \
-      "! grep -q '\"info\", mac' $CC $CCUI && ! grep -q 'busctl' $CC $CCUI && grep -q 'BLUETOOTH, \"--devices\"' $CC && grep -q 'BLUETOOTH, \"--pair\"' $CC"
+      "bo=\$(mktemp -d) && for t in bluetoothctl busctl; do printf '#!/bin/sh\\nexit 1\\n' > \$bo/\$t; done &&
+       printf '#!/bin/sh\\necho \"\$*\" >> %s/calls\\n[ \"\$1\" = --devices ] && printf \"AA:BB\\\\tPods\\\\t1\\\\tHeadphones\\\\t1\\\\t\\\\n\"\\nexit 0\\n' \$bo > \$bo/bt &&
+       chmod 0755 \$bo/* && { env PATH=\$bo:\$PATH python3 -c \"$CCL; c.BLUETOOTH = '\$bo/bt'
+assert c.bt_devices() == [('AA:BB', 'Pods', True, 'Headphones', True, None)], c.bt_devices(); assert c.bt_pair('AA:BB')\" &&
+       grep -qx -- '--pair AA:BB' \$bo/calls; }; r=\$?; rm -rf \$bo; [ \$r = 0 ]"
 # #201: one tool call per page instead of two or three – the values come from one answer
 check "Control Center: power/clock/wallpaper values read from the one answer wrongly (#201)" "python3 -c \"$CCL
 p = {'screen_off': '5', 'lock': 'off', 'charge_limit': 'on'}
@@ -431,9 +442,53 @@ check "Software Center: '--search' of a second start does not reach the open win
       "grep -q 'HANDLES_COMMAND_LINE' /usr/local/bin/simpleos-software-center && grep -q 'def do_command_line' /usr/local/bin/simpleos-software-center"
 # #175: our own login helpers are not "startup apps" – switching one off broke it (SOS Bridge menu sync)
 check "Control Center → Startup apps lists an internal Simple OS login helper (AUTOSTART_OWN, #175)" \
-      "(for f in /etc/xdg/autostart/simpleos-*.desktop; do grep -q \"\\\"\${f##*/}\\\"\" /usr/local/bin/simpleos-control-center $CCUI || { echo \$f >&2; exit 1; }; done)"
+      "env XDG_CONFIG_HOME=$wt/home/.config-none XDG_CONFIG_DIRS=/etc/xdg python3 -c \"$CCL; import glob, os
+own = {os.path.basename(f) for f in glob.glob('/etc/xdg/autostart/simpleos-*.desktop')}
+shown = {a[0] for a in c.startup_apps()}
+assert own and not own & shown, sorted(own & shown)\""
+# #259: two GTK rules as a check of the code's structure (any module, wherever #200 moves the code) instead of greps
+# for one line each – the background job of bg() reads no widget (#175), nothing reads a widget after destroy() (#150)
+cat > "$wt/gtklint.py" <<'GTKLINT'
+"""gtklint.py FILE…: two GTK rules – (1) no widget read (get_text, get_active …) inside the work function of bg()
+(a background thread; GTK is not thread-safe, #175); (2) no widget read after .destroy() in the same function
+(a destroyed Gtk.Entry returns "", #150/#242)."""
+import ast, sys
+READS = {"get_text", "get_active", "get_value", "get_active_id", "get_active_text", "get_buffer"}
+bad = []
+for path in sys.argv[1:]:
+    tree = ast.parse(open(path).read(), path)
+    funcs = {}
+    for node in ast.walk(tree):
+        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+            funcs.setdefault(node.name, []).append(node)
+    def reads(node):
+        return [n for n in ast.walk(node) if isinstance(n, ast.Call) and isinstance(n.func, ast.Attribute) and n.func.attr in READS]
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Call) and getattr(node.func, "id", getattr(node.func, "attr", "")) == "bg" and node.args:
+            work = node.args[0]
+            # a lambda's default arguments run when it is made (GTK's thread): only its body runs in the job
+            body = [work.body] if isinstance(work, ast.Lambda) else funcs.get(getattr(work, "id", ""), [])
+            for b in body:
+                for r in reads(b):
+                    bad.append(f"{path}:{r.lineno}: widget read in a background job ({r.func.attr})")
+        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+            destroyed = [n.lineno for n in ast.walk(node) if isinstance(n, ast.Call) and isinstance(n.func, ast.Attribute)
+                         and n.func.attr == "destroy" and isinstance(n.func.value, ast.Name)]
+            if destroyed:
+                first = min(destroyed)
+                inner = {id(x) for f in ast.walk(node) if f is not node and isinstance(f, (ast.FunctionDef, ast.Lambda)) for x in ast.walk(f)}
+                for r in reads(node):
+                    if r.lineno > first and id(r) not in inner:
+                        bad.append(f"{path}:{r.lineno}: widget read after destroy() (line {first})")
+print("\n".join(bad))
+sys.exit(1 if bad else 0)
+GTKLINT
+GTKSRC="/usr/local/bin/simpleos-control-center /usr/local/lib/simpleos/python/simpleos/*.py"
+python3 "$wt/gtklint.py" $GTKSRC > "$wt/gtklint.out" 2>&1
 check "Control Center: the password entries are read inside the background job (GTK is not thread-safe, #175)" \
-      "! grep -q 'change_own_password(old.get_text()' /usr/local/bin/simpleos-control-center $CCUI"
+      "[ -s /usr/local/lib/simpleos/python/simpleos/ccui.py ] && ! grep -v 'after destroy' $wt/gtklint.out | grep ."
+check "Control Center → Users: password read after the dialog is destroyed (new accounts get no password, #150)" \
+      "! grep -q 'Traceback\|after destroy' $wt/gtklint.out"
 # #234: passwd's questions answered by their text – an account without a password gets no "Current password:"
 # (PWD_MODE=empty); PWD_MODE=weak: PAM refuses the new password and asks again
 pwm=$(mktemp -d)
@@ -458,8 +513,6 @@ check "Control Center: own password – PAM asks again for a too short one, the 
 import time; t = time.monotonic(); r = c.change_own_password('old1', 'new2', 20); assert not r[0] and 'too short' in r[1] and time.monotonic() - t < 10, r\""
 rm -rf "$pwm"
 # #75: two apps for a type and nothing chosen (LibreOffice + ONLYOFFICE) -> "Choose an app…" instead of an empty field
-check "Control Center → Apps: empty choice field with two office suites (#75)" \
-      "grep -qF 'combo.prepend(c.CHOOSE, _(\"Choose an app…\"))' $CCUI && grep -qF 'if not app_id or app_id == c.CHOOSE:' $CCUI"
 printf 'VERSION_ID="9.9.9"\n' > "$wt/osr"
 check "Control Center: Simple OS version not read" "ccpy SIMPLEOS_OS_RELEASE=$wt/osr python3 -c \"$CCL; assert c.os_version() == '9.9.9'\""
 # Callers that open a page by name: every name must be a page or an alias (otherwise the window opens on Wi-Fi)

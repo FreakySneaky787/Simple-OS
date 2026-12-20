@@ -31,33 +31,53 @@ errors = []   # the self-test's exceptions
 
 def page_texts(widget, out=None):
     """What a page shows (#259): the texts of its labels and buttons and the entries of its choosers, in tree order –
-    the self-test writes them down, and the verify hook checks what the person sees instead of lines of this code"""
+    the self-test writes them down, and the verify hook checks what the person sees instead of lines of this code.
+    A button that starts a program (spawn_button) also gives the command: ("button", label, "cmd arg …")"""
     out = [] if out is None else out
+    if isinstance(widget, Gtk.Button) and getattr(widget, "simpleos_cmd", None):
+        out.append(("button", widget.get_label() or "", " ".join(widget.simpleos_cmd)))
     if isinstance(widget, Gtk.ComboBox):   # ComboBoxText too: the text is column 0
         for row in widget.get_model() or []:
             if isinstance(row[0], str) and row[0]:
-                out.append(("choice", row[0]))
+                out.append(("choice", row[0], ""))
         return out
     if isinstance(widget, Gtk.Label):
         if widget.get_text():
-            out.append(("text", widget.get_text()))
+            out.append(("text", widget.get_text(), ""))
         return out
     if isinstance(widget, Gtk.Switch):
-        out.append(("switch", ""))
+        out.append(("switch", "on" if widget.get_active() else "off", ""))
     elif isinstance(widget, Gtk.Scale):
-        out.append(("slider", ""))
+        out.append(("slider", "", ""))
     if isinstance(widget, Gtk.Container):
         for child in widget.get_children():
             page_texts(child, out)
     return out
 
 
+def act_pages(win):
+    """SIMPLEOS_CC_SELFTEST_ACT=1: flip every switch of every page once, the way a click does – the verify hook's
+    dummies write down which tools that runs (#259). Dialogs answer "Cancel" by themselves (no one is there to click)."""
+    Gtk.Dialog.run = lambda self: Gtk.ResponseType.CANCEL
+
+    def switches(widget):
+        if isinstance(widget, Gtk.Switch):
+            yield widget
+        elif isinstance(widget, Gtk.Container):
+            for child in widget.get_children():
+                yield from switches(child)
+    for page in win.pages.values():
+        for sw in list(switches(page)):
+            if sw.get_sensitive():
+                sw.set_active(not sw.get_active())
+
+
 def dump_pages(win, path):
-    """SIMPLEOS_CC_SELFTEST_DUMP: "PAGE<TAB>KIND<TAB>TEXT" per line, every page (#259)"""
+    """SIMPLEOS_CC_SELFTEST_DUMP: "PAGE<TAB>KIND<TAB>TEXT<TAB>COMMAND" per line, every page (#259)"""
     with open(path, "w") as f:
         for key, page in win.pages.items():
-            for kind, text in page_texts(page):
-                f.write(f"{key}\t{kind}\t{text.replace(chr(10), ' ')}\n")
+            for kind, text, command in page_texts(page):
+                f.write(f"{key}\t{kind}\t{text.replace(chr(10), ' ')}\t{command}\n")
 
 
 def bg(work, done):
@@ -103,6 +123,13 @@ def button(text, cb, style=None):
     b.connect("clicked", lambda *_: cb())
     if style:
         b.get_style_context().add_class(style)
+    return b
+
+def spawn_button(text, *cmd, style=None):
+    """A button that starts a program (c.spawn); it keeps the command, so the self-test's page list says what each
+    button starts (#259) – the verify hook checks that instead of lines of this code"""
+    b = button(text, lambda: c.spawn(*cmd), style)
+    b.simpleos_cmd = cmd
     return b
 
 class Page(Gtk.ScrolledWindow):
@@ -206,7 +233,7 @@ class SoundPage(Page):
                         combo if outs else None)]))
         self.put(card([(_("Microphone"), None, mic)]))
         self.put(card([(_("Advanced Audio Settings"), _("Per-app volume, inputs, profiles"),
-                        button(_("Open"), lambda: c.spawn("pavucontrol")))]))
+                        spawn_button(_("Open"), "pavucontrol"))]))
         self.show_all_now()
 
 class DisplayPage(Page):
@@ -339,11 +366,7 @@ class DisplayPage(Page):
         resp = dialog.run()
         GLib.source_remove(timer) if left[0] > 0 else None
         dialog.destroy()
-        if resp == Gtk.ResponseType.OK:
-            c.save_display()
-        elif before:
-            cmd("xrandr", *before)
-        cmd("simpleos-scale", "--refresh", timeout=30)   # the taskbar keeps the display scale (#41)
+        c.display_applied(resp == Gtk.ResponseType.OK, before)
         self.refresh()
 
     def set_scale(self, value, current):
@@ -394,7 +417,7 @@ class WifiPage(Page):
         view = c.wifi_view(state, nets)
         radio = Gtk.Switch(active=bool(state["radio"]), sensitive=bool(state["wifi"]))
         radio.connect("notify::active", lambda s, _p: bg(
-            lambda: self.w.nmcli("radio", "wifi", "on" if s.get_active() else "off"), lambda _r: self.refresh()))
+            lambda on=s.get_active(): self.w.nmcli("radio", "wifi", "on" if on else "off"), lambda _r: self.refresh()))
         self.put(card([(view["status"], view["hint"], radio if state["wifi"] else None)]))
         if state["kind"] == "wifi" and state["name"]:
             # Some routers' 5 GHz channel (wide, with radar detection) is unstable: downloads drop to a few kB/s although
@@ -414,7 +437,7 @@ class WifiPage(Page):
             self.put(card(rows))
         self.put(card([(_("Search again"), None, button(_("Refresh"), self.refresh)),
                        (_("More network options"), _("Wired, VPN, hidden networks"),
-                        button(_("Open"), lambda: c.spawn("nm-connection-editor")))]))
+                        spawn_button(_("Open"), "nm-connection-editor"))]))
         self.show_all_now()
 
     def set_band(self, name, key):
@@ -475,8 +498,8 @@ class BluetoothPage(Page):
             return self.show_all_now()
         sw = Gtk.Switch(active=powered)
         sw.connect("notify::active", lambda s, _p: bg(
-            lambda: (cmd("rfkill", "unblock", "bluetooth") if s.get_active() else None,
-                     c.bt("power", "on" if s.get_active() else "off")), lambda _r: self.refresh()))
+            lambda on=s.get_active(): (cmd("rfkill", "unblock", "bluetooth") if on else None,
+                                       c.bt("power", "on" if on else "off")), lambda _r: self.refresh()))
         self.put(card([(_("Bluetooth"), _("On") if powered else _("Off"), sw)]))
         if powered:
             rows = []
@@ -493,7 +516,7 @@ class BluetoothPage(Page):
                 self.put(card(rows))
             self.put(card([(_("Add device"), _("Put your device in pairing mode first"),
                             button(_("Search"), self.scan, "suggested-action"))]))
-        self.put(card([(_("More Bluetooth settings"), None, button(_("Open"), lambda: c.spawn("blueman-manager")))]))
+        self.put(card([(_("More Bluetooth settings"), None, spawn_button(_("Open"), "blueman-manager"))]))
         self.show_all_now()
 
     def scan(self):
@@ -563,17 +586,17 @@ class AppearancePage(Page):
                         button(_("Restore"), lambda: (cmd("simpleos-wallpaper", "--default"), self.refresh())))]))
         dyn = Gtk.Switch(active=c.dynamic_wallpaper_on(sched))
         dyn.connect("notify::active", lambda s, _p: bg(
-            lambda: cmd("simpleos-wallpaper-schedule", "--on" if s.get_active() else "--off", timeout=30),
+            lambda on=s.get_active(): cmd("simpleos-wallpaper-schedule", "--on" if on else "--off", timeout=30),
             lambda _r: None))
         follow = Gtk.Switch(active=c.dynamic_theme_on(sched))
         follow.connect("notify::active", lambda s, _p: bg(
-            lambda: cmd("simpleos-wallpaper-schedule", "--theme", "on" if s.get_active() else "off", timeout=60),
+            lambda on=s.get_active(): cmd("simpleos-wallpaper-schedule", "--theme", "on" if on else "off", timeout=60),
             lambda _r: self.refresh()))
         self.put(card([(_("Dynamic wallpaper (day/night)"),
                         _("Light during the day, dark in the evening and whenever night light is on"), dyn),
                        (_("Switch light/dark mode with it"), _("Apps, menus and taskbar follow the wallpaper"), follow)]))
         self.put(card([(_("Taskbar"), _("Position, size, style"),
-                        button(_("Open"), lambda: c.spawn("simpleos-taskbar-select")))]))
+                        spawn_button(_("Open"), "simpleos-taskbar-select"))]))
         self.show_all_now()
 
 class InputPage(Page):
@@ -715,7 +738,7 @@ class NotificationsPage(Page):
         self.clear()
         dnd = Gtk.Switch(active=on)
         dnd.connect("notify::active", lambda s, _p: bg(
-            lambda: cmd("simpleos-dnd", "--on" if s.get_active() else "--off", timeout=30), lambda _r: None))
+            lambda on=s.get_active(): cmd("simpleos-dnd", "--on" if on else "--off", timeout=30), lambda _r: None))
         quiet = Gtk.Switch(active=no_effects)
         quiet.connect("notify::active", lambda s, _p: cmd("simpleos-dnd", "--no-effects",
                                                           "on" if s.get_active() else "off"))
@@ -740,11 +763,11 @@ class KeyboardPage(Page):
         if not kb.set_active_id(cur):
             kb.append(cur, cur.replace(":", " – ") or _("Unknown"))
             kb.set_active_id(cur)
-        kb.connect("changed", lambda c: c.get_active_id() and bg(
-            lambda: cmd("simpleos-keyboard-setup", "--set", c.get_active_id(), timeout=120), lambda _r: None))
+        kb.connect("changed", lambda combo: combo.get_active_id() and bg(
+            lambda lay=combo.get_active_id(): cmd("simpleos-keyboard-setup", "--set", lay, timeout=120), lambda _r: None))
         self.put(card([(_("Keyboard layout"), _("Applies right away – also on the login screen"), kb)]))
         self.put(card([(_("Keyboard shortcuts"), _("Super+H shows them at any time"),
-                        button(_("Show"), lambda: c.spawn("simpleos-help")))]))
+                        spawn_button(_("Show"), "simpleos-help"))]))
         self.show_all_now()
 
 class PrintersPage(Page):
@@ -753,9 +776,9 @@ class PrintersPage(Page):
     def refresh(self):
         self.clear()
         self.put(card([(_("Printers"), _("Most printers on your network or USB are found automatically"),
-                        button(_("Open"), lambda: c.spawn("system-config-printer"))),
+                        spawn_button(_("Open"), "system-config-printer")),
                        (_("Scan a document"), _("Scanners and printers with a scanner"),
-                        button(_("Scan"), lambda: c.spawn("simple-scan")))]))
+                        spawn_button(_("Scan"), "simple-scan"))]))
         self.show_all_now()
 
 class AppsPage(Page):
@@ -782,7 +805,7 @@ class AppsPage(Page):
             cur = c.current_default(main, apps)
             if not cands:
                 rows.append((title, _("No app installed for this yet"),
-                             button(_("Get one…"), lambda: c.spawn("simpleos-software-center"))))
+                             spawn_button(_("Get one…"), "simpleos-software-center")))
             else:
                 combo = Gtk.ComboBoxText()
                 for i, name in cands:
@@ -799,7 +822,7 @@ class AppsPage(Page):
                 rows.append((title, sub, combo))
             if key == "browser":
                 rows.append((_("More browsers"), _("Install Chromium or Mullvad Browser"),
-                             button(_("Choose…"), lambda: c.spawn("simpleos-browser-select"))))
+                             spawn_button(_("Choose…"), "simpleos-browser-select")))
         self.put(card(rows))
         self.put(label(_("<b>Startup apps</b>"), markup=True))
         self.note(_("Apps that start by themselves when you sign in. Fewer startup apps = a faster start."))
@@ -1052,12 +1075,7 @@ class LanguagePage(Page):
         box.pack_start(label(_("Changing the language…")), False, False, 0)
         self.put(box)
         self.show_all_now()
-        # The helper only takes Debian's own spelling (SUPPORTED: "de_DE.UTF-8"). LANG/LC_TIME of an edited or old
-        # /etc/default/locale may read "de_DE.utf8" or "C.UTF-8" – a formats-only change then failed (#116)
-        def known(loc):
-            return next((k for k in self.names if c.locale_key(k) == c.locale_key(loc)), "en_US.UTF-8")
-        lang, fmt = known(lang), known(fmt)
-        args = ["--locale", lang] + (["--formats", fmt] if c.locale_key(fmt) != c.locale_key(lang) else [])
+        args = c.locale_args(lang, fmt, self.names)
 
         def work():
             log = log_path("simpleos-language")
@@ -1093,17 +1111,17 @@ class StoragePage(Page):
         bar.set_size_request(240, 10)
         self.put(card([(_("System disk"), _('{free} free of {total}').format(free=c.human(total - used), total=c.human(total)), bar),
                        (_("Free up space"), _("Package cache, unused apps, old logs, thumbnails"),
-                        button(_("Clean up"), lambda: c.spawn("simpleos-cleaner"), "suggested-action")),
+                        spawn_button(_("Clean up"), "simpleos-cleaner", style="suggested-action")),
                        (_("Disks & USB sticks"), _("Format a USB stick, write an ISO image, check disk health"),
-                        button(_("Open"), lambda: c.spawn("gnome-disks")))]))
+                        spawn_button(_("Open"), "gnome-disks"))]))
         self.put(label("<b>" + _("Backups") + "</b>", markup=True))
         if live_session():
             self.note(_("Backups can only be created on an installed system."))
         else:
             self.put(card([(_("Restore points"), _("Undo system changes – your personal files are not touched"),
-                            button(_("Open"), lambda: c.spawn("simpleos-backup"))),
+                            spawn_button(_("Open"), "simpleos-backup")),
                            (_("Create a restore point now"), _("The first one can take 10–20 minutes"),
-                            button(_("Create"), lambda: c.spawn("simpleos-backup", "--create"), "suggested-action"))]))
+                            spawn_button(_("Create"), "simpleos-backup", "--create", style="suggested-action"))]))
         self.show_all_now()
 
 class SecurityPage(Page):
@@ -1503,9 +1521,9 @@ class SystemPage(Page):
         self.clear()
         ver = os_version()
         self.put(card([(f"Simple OS {ver}".strip(), _("Based on Debian 12 “bookworm”"),
-                        button(_("What's new"), lambda: c.spawn("simpleos-whats-new"))),
+                        spawn_button(_("What's new"), "simpleos-whats-new")),
                        (_("Software Updates"), _("Simple OS, apps and security fixes"),
-                        button(_("Open"), lambda: c.spawn("simpleos-update"), "suggested-action"))]))
+                        spawn_button(_("Open"), "simpleos-update", style="suggested-action"))]))
         self.put(label(_("<b>Hardware &amp; Drivers</b>"), markup=True))
         hw = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
         hw.pack_start(card([(_("Checking graphics, Wi-Fi and CPU…"), None, Gtk.Spinner(active=True))]),
@@ -1514,11 +1532,11 @@ class SystemPage(Page):
         bg(c.drivers_report, lambda rep: self.show_drivers(hw, rep))
         self.put(label("<b>" + _("Help") + "</b>", markup=True))
         self.put(card([(_("Task Manager"), _("See what slows the computer down · Ctrl+Shift+Esc"),
-                        button(_("Open"), lambda: c.spawn("simpleos-taskmanager"))),
+                        spawn_button(_("Open"), "simpleos-taskmanager")),
                        (_("Setup Wizard"), _("Run the first-start setup again (Wi-Fi, browser, apps)"),
-                        button(_("Open"), lambda: c.spawn("simpleos-welcome-wizard"))),
+                        spawn_button(_("Open"), "simpleos-welcome-wizard")),
                        (_("Report a problem"), _("Saves details about this computer for a bug report"),
-                        button(_("Report"), lambda: c.spawn("simpleos-report")))]))
+                        spawn_button(_("Report"), "simpleos-report"))]))
         self.show_all_now()
 
     def show_drivers(self, hw, rep):
@@ -1537,8 +1555,7 @@ class SystemPage(Page):
         rows.append((_('CPU · {name}').format(name=cpu.get('name', 'Unknown')), cpu.get("status"), None))
         todo = rep.get("recommended") or []
         if todo:
-            b = button(_("Install Recommended Drivers"), lambda: c.spawn("simpleos-drivers", "--install"),
-                       "suggested-action")
+            b = spawn_button(_("Install Recommended Drivers"), "simpleos-drivers", "--install", style="suggested-action")
             rows.append((_("1 package recommended") if len(todo) == 1 else
                          _("{count} packages recommended").format(count=len(todo)),
                          ", ".join(todo), b))
@@ -1675,11 +1692,15 @@ class App(Gtk.Application):
 
             def finish():
                 dump = os.environ.get("SIMPLEOS_CC_SELFTEST_DUMP")
-                if dump:
-                    try:
+                try:
+                    if dump:
                         dump_pages(self.win, dump)
-                    except Exception as err:   # counted like every other self-test error
-                        errors.append(err)
+                    if os.environ.get("SIMPLEOS_CC_SELFTEST_ACT") == "1":
+                        act_pages(self.win)
+                        GLib.timeout_add(2500, self.quit)   # the switches' background calls
+                        return False
+                except Exception as err:   # counted like every other self-test error
+                    errors.append(err)
                 self.quit()
                 return False
             GLib.timeout_add(700, step)

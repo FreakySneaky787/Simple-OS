@@ -25,8 +25,6 @@ check "Control Center: Windows not recognized (dual-boot clock) – boot menu, U
 check "Control Center: Windows found where there is none (Linux only, NTFS USB drive)" \
       "[ \"\$(wp $wt/grub-lin.cfg $wt/efivars-lin none)\" = False ] && [ \"\$(wp /nonexistent /nonexistent usb)\" = False ]"
 rm -rf "$wt/efivars-win" "$wt/efivars-lin" "$wt/mock/lsblk"
-check "Control Center: dual-boot clock switch / fast-startup hint missing" \
-      "grep -qF 'cmd(\"timedatectl\", \"set-local-rtc\"' $CCUI && grep -qF 'Turn on fast startup' $CCUI"
 check "post-install: no local-time clock with Windows on the disk" \
       "grep -qF -- \"grep -qs -- '--class windows' /boot/grub/grub.cfg\" /usr/local/sbin/simpleos-post-install &&
        grep -qF 'hwclock --systohc --localtime' /usr/local/sbin/simpleos-post-install"
@@ -278,7 +276,49 @@ if command -v broadwayd >/dev/null && command -v dbus-run-session >/dev/null; th
     }
     # NET=…: the Control Center once more with a Wi-Fi device (nmcli dummy), online and offline – the build has no
     # Wi-Fi, so the plain run never fills the Wi-Fi page's list (#76 slipped through that way)
+    # HW=1: the Control Center once more on a "laptop" ($wt/cchw first in PATH): battery, backlight, power profiles,
+    # a screen, a recommended driver – rows that only show with that hardware (#259: checked on the page below)
+    mkdir -p "$wt/cchw" "$wt/cchw/ps/BAT0"
+    echo 80 > "$wt/cchw/ps/BAT0/capacity"; echo "Not charging" > "$wt/cchw/ps/BAT0/status"
+    cat > "$wt/cchw/simpleos-power" <<'MOCK'
+#!/bin/sh
+case "$1" in
+    --get) printf 'screen_off=600\nlock=on\ncharge_limit=off\n' ;;
+    --profile) [ -n "$2" ] || printf 'current=balanced\navailable=power-saver balanced performance\n' ;;
+esac
+exit 0
+MOCK
+    printf '#!/bin/sh\n[ "$1 $2" = "brightness get" ] && echo 70\nexit 0\n' > "$wt/cchw/simpleos-osd"
+    printf '#!/bin/sh\nexit 0\n' > "$wt/cchw/simpleos-battery"
+    cat > "$wt/cchw/simpleos-drivers" <<'MOCK'
+#!/bin/sh
+[ "$1" = --json ] && echo '{"gpu": [{"name": "Intel UHD", "status": "ok"}], "wifi": [], "cpu": {"name": "Core i5", "status": "ok"}, "recommended": ["firmware-misc-nonfree"]}'
+exit 0
+MOCK
+    cat > "$wt/cchw/xrandr" <<'MOCK'
+#!/bin/sh
+cat <<XR
+Screen 0: minimum 8 x 8, current 1920 x 1080, maximum 32767 x 32767
+eDP-1 connected primary 1920x1080+0+0 (normal left inverted right x axis y axis) 344mm x 194mm
+   1920x1080     60.00*+  48.00
+   1280x720      60.00
+HDMI-1 disconnected (normal left inverted right x axis y axis)
+XR
+MOCK
+    # SIMPLEOS_CC_SELFTEST_ACT: after writing the pages down, every switch is flipped once – these dummies write down
+    # what that runs ($wt/cchw/calls); Windows in GRUB's menu (the clock row), two office suites and no choice yet
+    printf '#!/bin/sh\necho "pkexec $*" >> %s/calls\n' "$wt/cchw" > "$wt/cchw/pkexec"
+    printf '#!/bin/sh\necho "timedatectl $*" >> %s/calls\n[ "$1" = show ] && printf "Timezone=Europe/Zurich\\nNTP=yes\\nCanNTP=yes\\nNTPSynchronized=yes\\nLocalRTC=no\\n"\nexit 0\n' "$wt/cchw" > "$wt/cchw/timedatectl"
+    printf '#!/bin/sh\necho "simpleos-dnd $*" >> %s/calls\n[ "$1" = --status ] && echo on\nexit 0\n' "$wt/cchw" > "$wt/cchw/simpleos-dnd"
+    printf 'menuentry "Windows Boot Manager" --class windows --class os {\n}\n' > "$wt/cchw/grub.cfg"
+    mkdir -p "$wt/cchw/data/applications"
+    for o in lowriter:LibreOffice oowriter:ONLYOFFICE; do
+        printf '[Desktop Entry]\nType=Application\nName=%s\nExec=%s %%f\nMimeType=application/vnd.openxmlformats-officedocument.wordprocessingml.document;\n' \
+            "${o#*:}" "${o%%:*}" > "$wt/cchw/data/applications/${o%%:*}.desktop"
+    done
+    chmod 0755 "$wt/cchw/"simpleos-* "$wt/cchw/xrandr" "$wt/cchw/pkexec" "$wt/cchw/timedatectl"
     for app in "$CC|SIMPLEOS_CC_SELFTEST" "$CC|SIMPLEOS_CC_SELFTEST|NET=wifi" "$CC|SIMPLEOS_CC_SELFTEST|NET=wifi-down" \
+               "$CC|SIMPLEOS_CC_SELFTEST|HW=1" "$CC|SIMPLEOS_CC_SELFTEST|SIMPLEOS_LIVE=1" \
                "$SC|SIMPLEOS_SC_SELFTEST" "/usr/local/bin/simpleos-taskmanager|SIMPLEOS_TM_SELFTEST" \
                "/usr/local/bin/simpleos-calendar|SIMPLEOS_CALENDAR_SELFTEST" "/usr/local/bin/simpleos-whats-new|SIMPLEOS_WHATS_NEW_SELFTEST" \
                "/usr/local/bin/simpleos-camera|SIMPLEOS_CAMERA_SELFTEST" \
@@ -286,7 +326,11 @@ if command -v broadwayd >/dev/null && command -v dbus-run-session >/dev/null; th
         prog=${app%%|*}; rest=${app#*|}; var=${rest%%|*}; net=; [ "$rest" = "$var" ] || net=${rest#*|}
         bw_start
         rc=0
-        $ENV -i HOME="$wt/home" WT="$S" XDG_RUNTIME_DIR="$wt/bw" PATH="$wt/mock:$wt/py:$wt/sys:/usr/bin:/bin" \
+        hw=; hwenv=; [ "$net" = HW=1 ] && hw="$wt/cchw:" &&
+            hwenv="SIMPLEOS_CC_SELFTEST_ACT=1 SIMPLEOS_GRUB_CFG=$wt/cchw/grub.cfg XDG_DATA_HOME=$wt/cchw/data"
+        # shellcheck disable=SC2086  # hwenv: several NAME=value words
+        $ENV -i HOME="$wt/home" WT="$S" XDG_RUNTIME_DIR="$wt/bw" PATH="$hw$wt/mock:$wt/py:$wt/sys:/usr/bin:/bin" \
+            SIMPLEOS_POWER_SUPPLY="$wt/cchw/ps" $hwenv \
             GDK_BACKEND=broadway BROADWAY_DISPLAY=:17 DISPLAY=:17 "$var=1" ${net:+"$net"} \
             SIMPLEOS_CC_SELFTEST_DUMP="$wt/ccpages${net:+-$net}.tsv" \
             timeout 90 "$DRS" -- python3 "$prog" >"$S/gui" 2>&1 || rc=$?
@@ -296,13 +340,22 @@ if command -v broadwayd >/dev/null && command -v dbus-run-session >/dev/null; th
     done
     # #259: what the Control Center's pages show (the self-test above writes it down: PAGE, KIND, TEXT) – instead of
     # lines of its code, which break the check when the code moves (#200 splits it) while nothing changes on screen
-    ccshows() {  # PAGE KIND TEXT [switch] [FILE]: the page shows it (switch: a switch within its row – the next 2 lines)
-        awk -F'\t' -v p="$1" -v k="$2" -v t="$3" -v sw="$4" '
+    ccshows() {  # PAGE KIND TEXT [CONTROL] [FILE]: the page shows it; CONTROL (switch, slider, choice; switch:on /
+                 # switch:off with its state): its control, within its row – the next 2 lines (a subtitle may come first)
+        awk -F'\t' -v p="$1" -v k="$2" -v t="$3" -v ctl="$4" '
             $1 != p { next }
-            f { if (++n > 2) exit; if ($2 == "switch") { ok = 1; exit } next }
-            $2 == k && $3 == t { if (sw != "switch") { ok = 1; exit } f = 1 }
+            f { if (++n > 2) exit; if ($2 == ctl || $2 ":" $3 == ctl) { ok = 1; exit } next }
+            $2 == k && $3 == t { if (ctl == "") { ok = 1; exit } f = 1 }
             END { exit !ok }' "${5:-$wt/ccpages.tsv}"
     }
+    ccstarts() {  # PAGE COMMAND [FILE]: a button on the page starts exactly that program (spawn_button)
+        awk -F'\t' -v p="$1" -v c="$2" '$1 == p && $2 == "button" && $4 == c { ok = 1 } END { exit !ok }' "${3:-$wt/ccpages.tsv}"
+    }
+    cchas() {  # PAGE TEXT [FILE]: a text on the page contains TEXT
+        awk -F'\t' -v p="$1" -v t="$2" '$1 == p && $2 == "text" && index($3, t) { ok = 1 } END { exit !ok }' "${3:-$wt/ccpages.tsv}"
+    }
+    CCHW="$wt/ccpages-HW=1.tsv"
+    CCLIVE="$wt/ccpages-SIMPLEOS_LIVE=1.tsv"
     check "Control Center: the self-test wrote down no pages (#259: every check below would fail for nothing)" \
           "[ \$(cut -f1 $wt/ccpages.tsv | sort -u | wc -l) -ge 15 ] && ! ccshows power text 'Lock' switch"
     check "Control Center: lock switch missing" "ccshows power text 'Lock when the screen turns off' switch"
@@ -312,6 +365,33 @@ if command -v broadwayd >/dev/null && command -v dbus-run-session >/dev/null; th
     check "DND: Control Center switch missing" "ccshows notifications text 'Do Not Disturb' switch"
     check "Control Center: 'Do Not Disturb' missing" "ccshows notifications text 'Pause notifications until you turn it off'"
     check "Control Center: 'Dynamic wallpaper (day/night)' missing" "ccshows appearance text 'Dynamic wallpaper (day/night)' switch"
+    for s in simpleos-backup simpleos-cleaner; do
+        check "Control Center: '$s' missing" "ccstarts storage $s"
+    done
+    check "Control Center → Appearance: Taskbar button missing" "ccshows appearance text Taskbar && ccstarts appearance simpleos-taskbar-select"
+    check "Control Center: disks missing" "ccshows storage text 'Disks & USB sticks' && ccstarts storage gnome-disks"
+    check "Control Center: printers & scanners missing" "ccstarts printers system-config-printer && ccstarts printers simple-scan"
+    check "Control Center: Report a problem does not start simpleos-report (#259)" "ccstarts system simpleos-report"
+    check "Control Center: battery protection switch missing" "ccshows power text 'Battery protection' switch '$CCHW' && ! ccshows power text 'Battery protection'"
+    check "Control Center: power profile missing" "ccshows power text 'Power mode' choice '$CCHW' && ccshows power choice Balanced '' '$CCHW'"
+    check "Control Center: brightness slider missing" "ccshows display text 'Screen brightness' slider '$CCHW'"
+    check "Control Center: refresh rate selection missing" "ccshows display text 'Refresh rate' choice '$CCHW' && ccshows display choice '60 Hz' '' '$CCHW'"
+    check "Control Center: tile 'Hardware & Drivers' / button missing" \
+          "ccshows system text 'Hardware & Drivers' && ccshows system text '1 package recommended' '' '$CCHW' && ccstarts system 'simpleos-drivers --install' '$CCHW'"
+    # what flipping the switches ran (SIMPLEOS_CC_SELFTEST_ACT, $wt/cchw/calls)
+    check "Control Center: the firewall switch does not use the helper" \
+          "grep -qE '^pkexec /usr/local/sbin/simpleos-system-setup --firewall (on|off)\$' $wt/cchw/calls"
+    check "Control Center: dual-boot clock switch / fast-startup hint missing" \
+          "ccshows datetime text 'Keep the clock like Windows does' switch:off '$CCHW' && cchas datetime 'Turn on fast startup' '$CCHW' &&
+           ! cchas datetime 'Turn on fast startup' && grep -qx 'timedatectl set-local-rtc true' $wt/cchw/calls"
+    check "DND: the Control Center does not read the state from simpleos-dnd" \
+          "ccshows notifications text 'Do Not Disturb' switch:on '$CCHW' && grep -qx 'simpleos-dnd --off' $wt/cchw/calls"
+    check "Control Center → Apps: empty choice field with two office suites (#75)" "ccshows apps choice 'Choose an app…' '' '$CCHW'"
+    check "Password & Security: password still changed in a terminal" \
+          "! awk -F'\t' '\$2 == \"button\" && \$4 ~ /^kitty/' $wt/ccpages*.tsv | grep -q ."
+    check "Control Center: live hint for backups not consistent" \
+          "ccshows storage text 'Backups can only be created on an installed system.' '' '$CCLIVE' &&
+           ! ccshows storage text 'Backups can only be created on an installed system.' && ! ccstarts storage simpleos-backup '$CCLIVE'"
     check "Control Center: Wi-Fi band selector missing" "ccshows wifi choice '2.4 GHz only' '' '$wt/ccpages-NET=wifi.tsv' && ccshows wifi choice '5 GHz only' '' '$wt/ccpages-NET=wifi.tsv'"
     # #83: Software Center installs Steam, the window is closed at once -> the installation runs to its end (up to
     # 1.0.5 the helper died at its next output line: SIGPIPE), a notification, then the program ends by itself

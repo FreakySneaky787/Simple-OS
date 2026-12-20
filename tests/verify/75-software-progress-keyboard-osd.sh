@@ -353,7 +353,6 @@ hcase "$DSP --restore" "saved monitor unplugged: no highest rate as a replacemen
     'grep -q "GONE-1" $S/xrandr && grep -qx "xrandr --output DP-1 --mode 2560x1440 --rate 143.97" $S/xrandr'
 rm -f "$wt/home/.config/simpleos/display"
 hcase "$DSP --best" "--best without rofi (autostart)" "rofi" "" "" 'grep -q -- "--rate 143.97" $S/xrandr && [ ! -s $S/notify ]'
-check "Control Center: refresh rate selection missing" "grep -qF 'rate.append(r, c.hz(r))' $CCUI"
 rm -f "$wt/mock/xrandr"
 
 # ---- Keyboard layout (simpleos-keyboard-setup): right away (setxkbmap), for the account, system-wide (localectl ->
@@ -471,7 +470,6 @@ hcase "$OSD brightness set 80" "slider: 80 % via logind, no on-screen display" "
 hcase "$OSD brightness set 0" "slider: never black (5 %)" "" "SIMPLEOS_BACKLIGHT=$bl" "" \
     'grep -q "SetBrightness ssu backlight intel_backlight 50\$" $S/busctl'
 check "simpleos-osd: 'set' without a number accepted" "! env -i HOME=$wt/home PATH=$wt/mock:$wt/sys SIMPLEOS_BACKLIGHT=$bl $wt/sys/sh $OSD brightness set abc >/dev/null 2>&1"
-check "Control Center: brightness slider missing" "grep -q '\"brightness\", \"set\"' /usr/local/bin/simpleos-control-center $CCUI"
 rm -rf "${bl:?}" "$wt/mock/pactl" "$wt/mock/busctl"
 [ -e "$wt/pactl.keep" ] && mv "$wt/pactl.keep" "$wt/mock/pactl"
 for home in /etc/skel /home/simple; do

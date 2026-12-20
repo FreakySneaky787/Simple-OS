@@ -133,6 +133,15 @@ The second part of the cleanup before Simple OS 2.0, and fixes for what the code
   (`SIMPLEOS_CC_SELFTEST_DUMP`); eight checks that grepped its code for a row (lock switch, keyboard layout, Do Not
   Disturb, dynamic wallpaper, Date & Time, Wi-Fi band, Report a problem) check the page instead – they survive the
   split of #200. A mutation run (two rows renamed) failed exactly those checks.
+- Verify hook (issue #259, part 2): no check greps the Control Center's code any more. The self-test also runs on
+  a "laptop" (battery, backlight, power profiles, a screen, a recommended driver, Windows in GRUB, two office
+  suites) and in a live session, writes down which program each button starts, and flips every switch once while
+  dummies write down the commands (`SIMPLEOS_CC_SELFTEST_ACT`); logic moved out of the window where a check needed
+  it (`locale_args`, `display_applied`); two GTK rules (no widget read in a background job, none after
+  `destroy()`) are checked over every module.
+- Fixed (issue #257): six switches of the Control Center (Wi-Fi radio, Bluetooth, dynamic wallpaper and theme, Do
+  Not Disturb, keyboard layout) read their state in the background thread – GTK is not thread-safe; they read it
+  before the job starts now.
 - Cleanup (issue #217, part 1): the clipboard service keeps the history in memory and reads the file again only when
   the Super+V window or `--clear` changed it, instead of parsing it on every copy.
 - Cleanup (issue #217): "the translated file next to it" – the welcome pages and What's New – is one function,

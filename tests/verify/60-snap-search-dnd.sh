@@ -359,7 +359,6 @@ check "DND taskbar: wakes up more often than once an hour without a change (#215
 # Game Mode completely replaced: no script, no governor helper, no passwordless polkit action, no texts
 check "DND: launcher missing/wrong" \
       "grep -qx 'Name=Do Not Disturb' /usr/share/applications/simpleos-dnd.desktop && grep -qx 'Exec=/usr/local/bin/simpleos-dnd --toggle' /usr/share/applications/simpleos-dnd.desktop"
-check "DND: the Control Center does not read the state from simpleos-dnd" "grep -qF 'cmd(\"simpleos-dnd\", \"--status\")' /usr/local/bin/simpleos-control-center $CCUI"
 # #68: user accounts – root helper (test mode: own passwd/group, commands only printed), polkit action, CC page
 UH=/usr/local/sbin/simpleos-users-helper
 UPOL=/usr/share/polkit-1/actions/org.simpleos.users.policy
@@ -402,8 +401,7 @@ assert c.valid_username('anna') and not c.valid_username('Anna') and not c.valid
 assert c.password_message('passwd: Authentication token manipulation error') == 'The current password is wrong.'
 assert ('users', 'Users', 'system-users') in c.PAGES and c.ALIASES['accounts'] == 'users'\" 2>/dev/null"
 # #150: a destroyed Gtk.Entry returns "" – the passwords must be read before the dialog is destroyed
-check "Control Center → Users: password read after the dialog is destroyed (new accounts get no password, #150)" \
-      "! grep -A2 -F 'd.destroy()' /usr/local/bin/simpleos-control-center $CCUI | grep -q 'password=pw.get_text()'"
+# #150 (password read after the dialog is destroyed): a rule for every module, part 40 (#259)
 # #242: what close_then() stores runs after d.destroy() – a widget read in it gets "" / None ("Save" for the full name
 # did nothing). Every action handed to close_then must get its values as arguments (lambda full=entry.get_text(): …)
 cat > "$wt/close-then.py" <<'PYCT'
@@ -456,7 +454,6 @@ PYNM
 check "a Python tool reads a name that is never set in its file (NameError in a branch nobody ran)" \
       "python3 -B $wt/names.py /usr/local/bin/* /usr/local/sbin/* /usr/local/lib/simpleos/* /usr/local/lib/simpleos/python/simpleos/*.py"
 check "Users: an empty password is accepted" "printf '\\n' | env SIMPLEOS_USERS_TEST=1 SIMPLEOS_USERS_ETC=$ue SIMPLEOS_USERS_CALLER=pax $UH --create bob Bob standard >/dev/null 2>&1; [ \$? -eq 2 ]"
-check "Password & Security: password still changed in a terminal" "! grep -q '\"kitty\", \"--title\", \"Change password\"' /usr/local/bin/simpleos-control-center $CCUI"
 rm -rf "${ue:?}"
 check "accountsservice missing (account pictures on the login screen, #68)" "dpkg -s accountsservice >/dev/null 2>&1"
 # #43: Simple OS's own texts in German (tools/i18n.py build -> simpleos.mo); English systems keep the English text

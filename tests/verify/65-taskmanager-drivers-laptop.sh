@@ -197,9 +197,6 @@ check "Driver installation: foreign package / combination accepted" \
       "SIMPLEOS_SETUP_DRYRUN=1 $SSU --drivers intel-microcode sudo >/dev/null 2>&1; a=\$?;
        SIMPLEOS_SETUP_DRYRUN=1 $SSU --drivers 'nvidia-driver;id' >/dev/null 2>&1; b=\$?;
        SIMPLEOS_SETUP_DRYRUN=1 $SSU --gaming --drivers intel-microcode >/dev/null 2>&1; c=\$?; [ \$a -eq 2 ] && [ \$b -eq 2 ] && [ \$c -eq 2 ]"
-check "Control Center: tile 'Hardware & Drivers' / button missing" \
-      "grep -qF 'Hardware &amp; Drivers' /usr/local/bin/simpleos-control-center $CCUI && grep -qF 'Install Recommended Drivers' /usr/local/bin/simpleos-control-center $CCUI &&
-       grep -qF 'spawn(\"simpleos-drivers\", \"--install\")' /usr/local/bin/simpleos-control-center $CCUI"
 check "Drivers: launcher missing" "grep -qx 'Exec=/usr/local/bin/simpleos-drivers' /usr/share/applications/simpleos-drivers.desktop"
 
 # ---- Laptop: touchpad (tap = click, natural scrolling only for the touchpad), lid = sleep

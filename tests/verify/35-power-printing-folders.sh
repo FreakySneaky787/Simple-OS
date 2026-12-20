@@ -35,7 +35,6 @@ check "simpleos-power: invalid --charge-limit value accepted" "! env HOME=$wt/ho
 check "udev: charge limit not writable for administrators" \
       "grep -q 'DRIVER==\"ideapad_acpi\".*conservation_mode.*chgrp sudo' /etc/udev/rules.d/60-simpleos-charge-limit.rules &&
        grep -q 'ATTR{type}==\"Battery\".*charge_control_end_threshold.*chgrp sudo' /etc/udev/rules.d/60-simpleos-charge-limit.rules"
-check "Control Center: battery protection switch missing" "grep -q '\"--charge-limit\"' /usr/local/bin/simpleos-control-center $CCUI"
 # Power profiles: powerprofilesctl dummy, PPD=vm (only balanced/power-saver, placeholder) | down (service off);
 # detail lines ("CpuDriver:\tintel_pstate", "Degraded:   no") must not count as a profile
 cat > "$wt/mock/powerprofilesctl" <<'MOCK'
@@ -58,7 +57,6 @@ hcase "$PW --profile power-saver" "set the profile" "" "" "" 'grep -qx "set powe
 check "simpleos-power: error when changing the profile not reported" \
       "! env -i HOME=$wt/home WT=$S PATH=$wt/mock:/usr/bin:/bin PPD_RC=1 $PW --profile performance >/dev/null 2>&1"
 check "simpleos-power: unknown profile accepted" "! env -i HOME=$wt/home PATH=$wt/mock:/usr/bin:/bin $PW --profile turbo >/dev/null 2>&1"
-check "Control Center: power profile missing" "grep -q '\"--profile\"' /usr/local/bin/simpleos-control-center $CCUI"
 rm -f "$wt/home/.config/simpleos/power"
 hcase "$PW --screen-off 5" "5 minutes" "" "DISPLAY=:0" "" \
     'grep -qx "xset s 300 300 +dpms dpms 300 300 300" $S/xset && grep -qx "screen_off=5" $wt/home/.config/simpleos/power'
@@ -111,7 +109,9 @@ rc=0; pwr pc POWER_RC=1 -- --restart || rc=$?   # '|| rc=$?': a bare failing cal
 check "simpleos-power --restart: refused, but exit code 0 (callers would not tell the user)" "[ $rc -ne 0 ]"
 # (since #220 they go through the power menu, which restarts through simpleos-power)
 check "simpleos-power: Control Center, search and update window do not restart through it (#167)" \
-      "grep -q '\\[POWERMENU, \"--run\", ' /usr/local/bin/simpleos-control-center $CCUI && grep -q '\\[POWERMENU, \"--run\", key\\]' /usr/local/bin/simpleos-search &&
+      "pm=\$(mktemp -d) && printf '#!/bin/sh\\necho \"\$*\" > %s/ran\\n' \$pm > \$pm/pm && chmod 0755 \$pm/pm &&
+       python3 -c \"$CCL; import time; c.POWERMENU = '\$pm/pm'; assert c.power_action('restart') is not False; time.sleep(1)\" &&
+       grep -qx -- '--run restart' \$pm/ran && rm -rf \$pm && grep -q '\\[POWERMENU, \"--run\", key\\]' /usr/local/bin/simpleos-search &&
        grep -q 'simpleos-powermenu --run restart' /usr/local/bin/simpleos-update &&
        grep -q 'reboot) p=--restart' /usr/local/bin/simpleos-powermenu && grep -q '/usr/local/bin/simpleos-power \"\$p\"' /usr/local/bin/simpleos-powermenu"
 pwr lap -- --screen-off 5
@@ -263,8 +263,6 @@ check "the live user may not set up printers (lpadmin)" "id -nG simple | tr ' ' 
 check "the live user is no longer in sudo" "id -nG simple | tr ' ' '\n' | grep -qx sudo"
 check "Calamares: new users without lpadmin/scanner" \
       "grep -qx '    - lpadmin' /etc/calamares/modules/users.conf && grep -qx '    - scanner' /etc/calamares/modules/users.conf"
-check "Control Center: printers & scanners missing" \
-      "grep -q 'spawn(\"system-config-printer\")' /usr/local/bin/simpleos-control-center $CCUI && grep -q 'spawn(\"simple-scan\")' /usr/local/bin/simpleos-control-center $CCUI"
 
 # ---- Protection and maintenance (15-system, hook 12): firewall, earlyoom, power profiles, thermald, firmware updates
 check "firewall: does not start at boot (ENABLED=yes missing)" "grep -qx 'ENABLED=yes' /etc/ufw/ufw.conf"
@@ -298,7 +296,6 @@ check "helper: --firewall with an invalid value accepted" "SIMPLEOS_SETUP_DRYRUN
 check "helper: --firewall can be mixed with other actions" \
       "SIMPLEOS_SETUP_DRYRUN=1 $SSU --firewall on --gaming >/dev/null 2>&1; a=\$?; SIMPLEOS_SETUP_DRYRUN=1 $SSU --upgrade --firewall off >/dev/null 2>&1; b=\$?;
        SIMPLEOS_SETUP_DRYRUN=1 $SSU --firewall on --drivers intel-microcode >/dev/null 2>&1; c=\$?; [ \$a -eq 2 ] && [ \$b -eq 2 ] && [ \$c -eq 2 ]"
-check "Control Center: the firewall switch does not use the helper" "grep -q '\"pkexec\", c.HELPER, \"--firewall\"' /usr/local/bin/simpleos-control-center $CCUI"
 # Firmware in the update: functions from the helper with a fwupdmgr dummy (FW=1: update available, FWRC=power|fail), VIRT=1: VM
 fw=$(mktemp -d)
 mkdir -p "$fw/bin"
@@ -335,7 +332,6 @@ check "firmware: success without a restart hint" "fwrun ok fw_update && grep -qx
 check "firmware: no hint without a charger" "fwrun power fw_update FWRC=power && grep -qx 'FIRMWARE: needs-power' $fw/power/out && [ ! -e $fw/power/rb ]"
 check "firmware: an error aborts the system update" "fwrun fail fw_update FWRC=fail && grep -qx 'FIRMWARE: failed' $fw/fail/out"
 rm -rf "${fw:?}"
-check "Control Center: disks missing" "grep -q 'spawn(\"gnome-disks\")' /usr/local/bin/simpleos-control-center $CCUI"
 
 # ---- Standard folders: in /etc/skel and for the live user, fixed English names, browser downloads go there
 for home in /etc/skel /home/simple; do
