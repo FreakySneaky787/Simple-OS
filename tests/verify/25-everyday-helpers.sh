@@ -152,8 +152,7 @@ check "polkit: checking for updates needs a password (rule missing)" \
 check "polkit: a standard user is asked for an administrator's password when Software Updates checks" \
       "! grep -q 'isInGroup' $RR"
 check "polkit: the update rule allows more than --refresh" "! grep -qE 'upgrade|drivers|indexOf|startsWith' $RR"
-check "simpleos-update: checking not with exactly the allowed command line" \
-      "grep -q 'pkexec \"\$HELPER\" --refresh' /usr/local/bin/simpleos-update && grep -qx 'HELPER=/usr/local/sbin/simpleos-system-setup' /usr/local/bin/simpleos-update"
+# (simpleos-update checks with exactly the command line the rule allows: its runs below, pkexec dummy, "--refresh")
 check "helper: restart marker also after a failed update" \
       "awk '/planned.*mark_reboot/ { ok = (prev ~ /-eq 0 \\]; then/) } { prev = \$0 } END { exit !ok }' /usr/local/sbin/simpleos-system-setup"
 check "helper: --refresh missing or can be mixed" \
@@ -297,7 +296,7 @@ for a in "--upgrade --refresh" "--repos --upgrade" "--refresh --browser mullvad"
          "--upgrade --bridge" "--devtools --firewall on" "--refresh --devtools"; do
     check "helper: invalid call '$a' accepted" "! SIMPLEOS_SETUP_ARGCHECK=1 /usr/local/sbin/simpleos-system-setup $a >/dev/null 2>&1"
 done
-check "simpleos-update does not call the helper with --upgrade" "grep -q 'pkexec \"\$HELPER\" --upgrade' /usr/local/bin/simpleos-update"
+# (simpleos-update installs with "--upgrade": its runs below, pkexec dummy)
 # Control Center → Language & Region (#42): --locale switches the locales on (locale-enable dummy), writes /etc/default/locale
 # without the old LANGUAGE/LC_ALL lines, ALWAYS with the LC_* lines (= the formats, or the language): LightDM's environment
 # keeps the boot's LC_* values, a file with only LANG left the old formats in the session; locale-enable failing -> nothing written
@@ -605,6 +604,8 @@ hcase "$N" "rofi missing -> info as a notification" "rofi" "NET=eth DISPLAY=:0" 
 hcase "$N" "rofi does not start -> info as a notification" "" "NET=eth DISPLAY=:0 ROFI=broken" "" 'grep -q "LAN IP  *10.0.2.15" $S/notify'
 hcase "$N" "rofi grab error -> new attempt" "" "NET=eth DISPLAY=:0 ROFI=grab" "-" \
     'grep -q "^LAN IP  *10.0.2.15" $S/rofi.0 && grep -q "^Public IP  *not reachable" $S/rofi.0 && [ ! -s $S/notify ]'
+hcase "$N" "'Wi-Fi & network settings' -> the Wi-Fi menu" "" "NET=wifi DISPLAY=:0 ROFI_AT=information</b>:last" "-" \
+    '[ "$(tail -n 1 $S/rofi.0)" = "Wi-Fi & network settings" ] && grep -q "Home" $S/rofi.1 && grep -q "Office" $S/rofi.1'
 for cmd in "/usr/local/bin/simpleos-theme --pick" /usr/local/bin/simpleos-taskbar-select /usr/local/bin/simpleos-browser-select; do
     hcase "$cmd" "rofi missing -> notification" "rofi" "" "" 'grep -q "could not open" $S/notify'
     hcase "$cmd" "rofi does not start -> notification" "" "ROFI=broken" "" 'grep -q "could not open" $S/notify'

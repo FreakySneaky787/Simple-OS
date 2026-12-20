@@ -290,7 +290,7 @@ hcase "$WS" "no browser, no WebKit screen -> notification with the path" "firefo
 HPY=
 rm -rf "${wt:?}"
 check "Wi-Fi launcher missing (absolute path)" "grep -qx 'Exec=/usr/local/bin/simpleos-wifi' /usr/share/applications/simpleos-wifi.desktop"
-check "Network info does not point to the Wi-Fi menu" "grep -q 'exec /usr/local/bin/simpleos-wifi' /usr/local/bin/simpleos-netinfo"
+# (network info → its last row opens the Wi-Fi menu: part 25 runs it)
 check "simpleos-setup does not start the setup wizard" "grep -q 'exec /usr/local/bin/simpleos-welcome-wizard' /usr/local/bin/simpleos-setup"
 
 # Welcome page: sections and core content
