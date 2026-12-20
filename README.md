@@ -18,13 +18,13 @@
 > - Cleanup: Control Center split into a package – window, one module per group of pages, logic per area, shared
 >   GTK building blocks `simpleos.gtkui` (#200); Setup Wizard split into state and window, one reader
 >   of progress lines for every window (#202); one display implementation (#211); no `LANGUAGE` export in root helpers (#260);
->   SOS Bridge menu refresh (#261 part 1); one list each for accent colors, theme state, default apps and
->   "is a component installed" (#207 parts 1–3); one firmware/taskbar reader (#262); less work in the clipboard,
+>   SOS Bridge menu refresh (#261 part 1); one list each for accent colors, theme state, default apps,
+>   "is a component installed" and what Simple OS offers (#207); one firmware/taskbar reader (#262); less work in the clipboard,
 >   task manager, progress window and search; GTK windows as modules of their own (#217).
 > - Tests: checks that could never fail now can (#251); `88-security.sh` (#252); the Control Center checks look at
 >   what its pages show and run, not at its code; the Setup Wizard has a self-test (#259 parts 1–3).
 >
-> **Still in progress** (plan order): one component list (#207), SOS Bridge dialog and shortcut filter (#261 part 2),
+> **Still in progress** (plan order): SOS Bridge dialog and shortcut filter (#261 part 2),
 > display confirm with the shared rofi retry (#211), the other tools' checks (#259).
 
 <p align="center"><img src="docs/sos-banner.png" alt="SOS – Simple Operating System. Keep it Simple." width="100%"></p>
