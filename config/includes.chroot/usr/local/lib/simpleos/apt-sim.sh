@@ -32,3 +32,10 @@ sos_apt_held() {
       printf '%s\n' "$SOS_SIM_FULL" | sos_apt_pending | sed 's/^/F /'; } |
         awk '$1 == "S" { s[$2] = 1; next } !($2 in s) { print $2 }'
 }
+# Firmware too (#262): "fwupdmgr get-updates --json" on stdin -> one line per device with an update (its name; in the
+# JSON the device name comes before "Releases", release names only after it). The update window lists them, the
+# helper only asks whether there is one – they parsed it two ways.
+sos_fw_devices() {
+    awk '/"Name" *:/ { n = $0; sub(/^[^:]*: *"/, "", n); sub(/",? *$/, "", n) }
+         /"Releases" *: *\[/ { if (n != "") print n; n = "" }'
+}

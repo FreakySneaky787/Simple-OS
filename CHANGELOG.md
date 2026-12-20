@@ -127,6 +127,8 @@ The second part of the cleanup before Simple OS 2.0, and fixes for what the code
 - Fixed (issue #207): the Setup Wizard and the Software Center could disagree whether Gaming Support, Developer
   Tools or SOS Bridge is installed – the wizard looked for files (a `gcc` from elsewhere counted), the Software
   Center for packages. Both ask the packages and Flatpak apps now (`simpleos.components`).
+- Cleanup (issue #262, rest): the update window and the root helper read `fwupdmgr get-updates --json` with one
+  parser, `sos_fw_devices` in `lib/simpleos/apt-sim.sh` – the window listed devices with awk, the helper only grepped.
 - Cleanup (issue #217, part 1): the clipboard service keeps the history in memory and reads the file again only when
   the Super+V window or `--clear` changed it, instead of parsing it on every copy.
 - Cleanup (issue #217): "the translated file next to it" – the welcome pages and What's New – is one function,

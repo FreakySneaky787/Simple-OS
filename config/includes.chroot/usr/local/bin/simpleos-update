@@ -122,9 +122,7 @@ firmware() {
     # like the helper (fw_pending): nothing is installed in a VM – listed there, it was offered after every update
     systemd-detect-virt -q --vm 2>/dev/null && return 0
     timeout 30 fwupdmgr get-updates --json --no-authenticate --no-unreported-check --no-metadata-check \
-        --no-remote-check 2>/dev/null |
-        awk '/"Name" *:/ { n = $0; sub(/^[^:]*: *"/, "", n); sub(/",? *$/, "", n) }
-             /"Releases" *: *\[/ { if (n != "") print n; n = "" }'
+        --no-remote-check 2>/dev/null | sos_fw_devices   # lib/simpleos/apt-sim.sh, shared with the helper (#262)
 }
 # Apps from the Software Store (Flatpak, system installation) with an update, one line per name. Needs the network (it
 # asks Flathub) and no root; offline the list stays empty. The helper installs them with "flatpak update --system".

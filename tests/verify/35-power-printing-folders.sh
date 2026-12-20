@@ -305,6 +305,7 @@ mkdir -p "$fw/bin"
 sed -n '/^FWUPD_OPTS=/p;/^fw_refresh() {/,/^}/p;/^fw_pending() {/,/^}/p;/^fw_update() {/,/^}/p' $SSU > "$fw/fn.sh"
 echo '_t() { printf "%s" "$1"; }   # translations (#43): English in the test' >> "$fw/fn.sh"
 sed -n 's/^\(c_run() {.*}\)$/\1/p' /usr/local/lib/simpleos/i18n.sh >> "$fw/fn.sh"   # English, parseable output (#260)
+sed -n '/^sos_fw_devices() {/,/^}/p' /usr/local/lib/simpleos/apt-sim.sh >> "$fw/fn.sh"   # the shared parser (#262)
 cat > "$fw/bin/fwupdmgr" <<'MOCK'
 #!/bin/sh
 echo "fwupdmgr $*" >> "$R/calls"
@@ -325,6 +326,10 @@ fwrun() {   # $1 = case, $2 = function, rest = environment; output in $fw/$1/out
 check "firmware: update not detected" "fwrun yes fw_pending FW=1"
 check "firmware: 'pending' without an update anyway" "! fwrun no fw_pending FW=0"
 check "firmware: searched in a VM" "! fwrun vm fw_pending FW=1 VIRT=1 && [ ! -e $fw/vm/calls ]"
+# #262: one parser for the update window's list and the helper's "pending?" – the devices with a release, by name
+check "firmware: the update window and the helper read fwupdmgr's list differently (#262)" \
+      "[ \"\$(printf '{\n \"Devices\" : [\n  {\n   \"Name\" : \"System Firmware\",\n   \"Releases\" : [\n    { \"Name\" : \"1.2\" }\n   ]\n  },\n  {\n   \"Name\" : \"UEFI dbx\",\n   \"Releases\" : [ ]\n  }\n ]\n}\n' |
+          sh -c '. /usr/local/lib/simpleos/apt-sim.sh; sos_fw_devices')\" = \"\$(printf 'System Firmware\nUEFI dbx')\" ]"
 check "firmware: asks questions (options missing)" "grep -q '^fwupdmgr get-updates --json --assume-yes --no-unreported-check' $fw/yes/calls"
 check "firmware: success without a restart hint" "fwrun ok fw_update && grep -qx 'FIRMWARE: installed' $fw/ok/out && [ -e $fw/ok/rb ]"
 check "firmware: no hint without a charger" "fwrun power fw_update FWRC=power && grep -qx 'FIRMWARE: needs-power' $fw/power/out && [ ! -e $fw/power/rb ]"
