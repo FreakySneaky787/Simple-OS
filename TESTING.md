@@ -400,6 +400,10 @@ Not built yet. To test in the VM once there is an ISO from `next`:
 - [ ] **SOS Bridge menu entries** (#261): install a program with a start menu shortcut (7-Zip, Notepad++) – its menu
       entry appears within 15 seconds while the installer is still open, and after it closes; uninstalling it
       removes the entry.
+- [ ] **SOS Bridge shortcuts and windows** (#261 part 2): install VLC, LibreOffice (Windows) and ShareX in SOS Bridge –
+      the menu has the programs (VLC, LibreOffice Writer/Calc/…, ShareX) but no uninstaller, help, web link, "reset
+      preferences" or "Safe mode" entry, also on a German system; open a GIMP Windows installer and a Media Creation
+      Tool .exe – both windows look as before (title, text, buttons, width).
 - [ ] **Task Manager** (#217): open it, "All users" on – the list and CPU column update every 2 s; minimize it for a
       minute and bring it back – the list is up to date at once; start Firefox from a terminal – it shows as
       "firefox-esr", not "sh"; end a task.

@@ -464,6 +464,29 @@ print(sorted(map(str, got)))" 2>"$wt/gtkui.err") || out="$out $(tail -3 "$wt/gtk
     wait "$bwpid" 2>/dev/null || true
     check "gtkui: a slider applies more than once / not the last value, or bg() loses an error (#200: $out)" \
           "[ \"\$out\" = \"['30.0', 'ZeroDivisionError']\" ]"
+    # SOS Bridge's windows (#261: one windows_dialog): "has its own version" opens the Software Center at its key,
+    # "made for Windows itself" only closes; both show their title and text
+    bw_start
+    out=$($ENV -i HOME="$wt/home" XDG_RUNTIME_DIR="$wt/bw" PATH="$wt/py:$wt/sys:/usr/bin:/bin" SIMPLEOS_WA_DRYRUN=1 \
+        GDK_BACKEND=broadway BROADWAY_DISPLAY=:17 DISPLAY=:17 PYTHONPATH=/usr/local/lib/simpleos/python timeout 30 python3 -c "
+$PYLOAD
+from simpleos import gtkui
+from gi.repository import Gtk
+a = load('a', '/usr/local/bin/simpleos-windows-app')
+seen = []
+def run(dialog):
+    seen.append(' | '.join(t for k, t, _c in gtkui.widget_texts(dialog) if t))
+    return Gtk.ResponseType.OK if len(seen) == 1 else Gtk.ResponseType.CLOSE
+Gtk.Dialog.run = run
+print(a.native_window('/x/gimp-2.10-setup.exe', 'native gimp'), a.native_window('/x/MediaCreationTool.exe', 'windows-only'))
+print(*seen, sep='\n')" 2>"$wt/wadlg.err") || out="$out $(tail -3 "$wt/wadlg.err")"
+    kill "$bwpid" 2>/dev/null || true
+    wait "$bwpid" 2>/dev/null || true
+    printf '%s\n' "$out" > "$wt/wadlg.out"
+    check "SOS Bridge: the 'own version for Simple OS' / 'made for Windows itself' window does not show its text or open the Software Center (#261: $(head -c 300 "$wt/wadlg.out"))" \
+          "grep -qx 'DRYRUN: software center gimp' $wt/wadlg.out && grep -qx '0 0' $wt/wadlg.out &&
+           grep -q '^GIMP has its own version for Simple OS | gimp-2.10-setup.exe is the Windows installer of GIMP' $wt/wadlg.out &&
+           grep -q '^MediaCreationTool.exe is made for Windows itself | Windows installation media' $wt/wadlg.out"
 else
     check "broadwayd/dbus-run-session missing (libgtk-3-bin) – GUI self-test not possible" "false"
 fi

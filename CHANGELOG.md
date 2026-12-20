@@ -110,6 +110,11 @@ The second part of the cleanup before Simple OS 2.0, and fixes for what the code
   named the screens, grouped the refresh rates and built the Duplicate/Extend layouts itself – a second copy of
   what `simpleos-display` (Super+P) does, and the two had already drifted apart once (#210). The page now asks
   `simpleos-display --status`, `--layout`, `--snapshot` and `--save` and keeps only its own dialog.
+- Cleanup (issue #261, part 2): SOS Bridge decides which start-menu shortcuts become menu entries by what they
+  start, in every language: no uninstaller, document, web link or help file, not Windows' own viewer, and one entry
+  per program and arguments ([MS-SHLLINK] string data). The en/de/fr word list only decides when the target can't be
+  read, or when one program has several shortcuts with other arguments ("Safe mode"). Its two windows share one
+  `windows_dialog()`; a Broadway check looks at both and a check with synthetic shortcuts at the filter.
 - Cleanup (issue #261, part 1): while a Windows program runs, SOS Bridge makes the menu entries again only when a
   start menu folder in the bottle changed – before, it read the whole start menu every 15 seconds for up to three
   hours. Its three waits (the program start, Wine's end, the first setup) use one helper, and the command-line option

@@ -128,6 +128,41 @@ wal=$(mktemp -d)
 printf 'L\000\000\000junk\000C:\\Program Files\\Notepad++\\notepad++.exe\000' > "$wal/n.lnk"
 check "Windows programs: the program of a shortcut not found (second try off whenever any program runs, #175)" \
       "python3 -c \"$PYLOAD; a = load('a', '$WA'); assert a.lnk_exe('$wal/n.lnk') == 'notepad++.exe', a.lnk_exe('$wal/n.lnk'); assert a.lnk_exe('/nonexistent.lnk') == ''\" 2>/dev/null"
+# #261: a shortcut is a menu entry by what it opens – not a document/web link/help file, no uninstaller, not Windows'
+# own viewer, not a second way into the same .exe – in every language; the word list only when the target is unreadable
+cat > "$wal/keep.py" <<'KEEP'
+import os, struct, sys
+a = load("a", "/usr/local/bin/simpleos-windows-app")
+d = sys.argv[1]
+def lnk(file, target, args="", icon=""):
+    # [MS-SHLLINK]: header (flags HasLinkInfo, IsUnicode, HasArguments/HasIconLocation), LinkInfo with the ANSI path,
+    # string data (UTF-16, count + text)
+    flags = 0x02 | 0x80 | (0x20 if args else 0) | (0x40 if icon else 0)
+    head = struct.pack("<I16sI", 0x4C, b"\0" * 16, flags) + b"\0" * 52
+    path = target.encode("latin-1") + b"\0"
+    info = struct.pack("<I", 4 + len(path)) + path
+    strings = b"".join(struct.pack("<H", len(t)) + t.encode("utf-16-le") for t in (args, icon) if t)
+    p = os.path.join(d, file + ".lnk"); open(p, "wb").write(head + info + strings); return p
+cases = {"ShareX": lnk("a", r"C:\Program Files\ShareX\ShareX.exe"),
+         "ShareX (copy)": lnk("b", r"C:\Program Files\ShareX\ShareX.exe"),
+         "ShareX (Abgesicherter Modus)": lnk("c", r"C:\Program Files\ShareX\ShareX.exe", "-safemode"),
+         "Désinstaller Foo": lnk("d", r"C:\Program Files\Foo\unins000.exe"),
+         "Foo Handbuch": lnk("e", r"C:\Program Files\Foo\manual.chm", icon=r"C:\Program Files\Foo\foo.exe"),
+         "Foo Ayuda": lnk("f", r"C:\Windows\hh.exe", r"C:\Program Files\Foo\foo.chm"),
+         "Foo": lnk("g", r"C:\Program Files\Foo.Bar Baz\foo.exe"),
+         "Website": lnk("h", r"C:\Program Files\Foo\website.url"),
+         "Support Tool": lnk("i", r"C:\Program Files\Foo\support.exe"),
+         "Suite Writer": lnk("j", r"C:\Program Files\Suite\suite.exe", "--writer"),
+         "Suite Calc": lnk("k", r"C:\Program Files\Suite\suite.exe", "--calc"),
+         "Readme": os.path.join(d, "r.lnk")}
+open(cases["Readme"], "wb").write(b"L\0\0\0unreadable")
+assert a.lnk_target(cases["Foo"]) == "foo.exe" and a.lnk_target(cases["Foo Handbuch"]) == "manual.chm"
+assert a.lnk_arguments(cases["Suite Calc"]) == "--calc" and a.lnk_arguments(cases["Foo"]) == ""
+kept = sorted(n for n, _p in a.keep_programs({f"e{i}": c for i, c in enumerate(cases.items())}).values())
+assert kept == ["Foo", "ShareX", "Suite Calc", "Suite Writer", "Support Tool"], kept
+KEEP
+check "SOS Bridge: a shortcut that is no program (uninstaller, help, web link, a second way into the same .exe) in the menu, or a program left out (#261)" \
+      "python3 -c \"$PYLOAD; exec(open('$wal/keep.py').read())\" $wal"
 rm -rf "$wal"
 wexe=$(mktemp --suffix=.exe)
 check "Windows programs: tool missing or Python error" "[ -x $WA ] && $PYSYNTAX $WA"

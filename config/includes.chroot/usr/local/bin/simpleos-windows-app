@@ -89,6 +89,13 @@ WINE_SERVICES = {"wineserver", "services.exe", "winedevice.exe", "plugplay.exe",
 # Start menu shortcuts that are no programs, or only a variant/repair mode of one (English, German and French names;
 # #153: "VLC … reset preferences and cache files", "VLC (skinned)", "LibreOffice (troubleshoot mode)", "Python … module
 # docs" made the menu longer without adding a program)
+# A shortcut is a program for the menu by what it starts (#261): not a document, web link or help file, not an
+# uninstaller, not Windows' own viewer opening one (help, a text file, a web page), not a copy of another shortcut (the
+# same .exe and arguments). The names below decide only what the target can't: an unreadable shortcut, or the same .exe
+# with other arguments ("Safe mode", "Reset settings" – or a second program of a suite).
+NOT_A_PROGRAM = re.compile(r"^(unins\w*|uninst\w*|uninstall\w*|setup-uninstall)\.exe$|"
+                           r"^(hh|notepad|wordpad|write|explorer|iexplore|msedge|winhlp32|msiexec|rundll32|cmd)\.exe$")
+# Fallback (target unknown): names of shortcuts that are no programs, in the languages Simple OS ships
 SKIP_SHORTCUT = re.compile(r"uninstall|deinstall|entfern|désinstall|help|hilfe|aide|readme|read me|liesmich|lisez|"
                            r"website|web site|homepage|site web|manual|handbuch|manuel|documentation|dokumentation|"
                            r"module docs|licen[cs]e|lizenz|faq|support|release notes|changelog|what's new|"
@@ -542,7 +549,7 @@ def start_menu_shortcuts():
         lnks = sorted(root.rglob("*")) if root.is_dir() else []
         lnks += sorted(menu.glob("*")) if menu.is_dir() else []
         for lnk in lnks:
-            if lnk.suffix.lower() != ".lnk" or not lnk.is_file() or SKIP_SHORTCUT.search(lnk.stem):
+            if lnk.suffix.lower() != ".lnk" or not lnk.is_file():
                 continue
             # a control character (a line break) in the name or path would add its own lines – an Exec= running
             # outside the sandbox – to the menu entry (#244)
@@ -556,7 +563,27 @@ def start_menu_shortcuts():
             rel = str((lnk.relative_to(root) if lnk.parent != menu else Path(lnk.name)).with_suffix(""))
             slug = re.sub(r"[^a-z0-9]+", "-", rel.lower()).strip("-") or "program"
             found.setdefault(MENU_PREFIX + slug + ".desktop", (lnk.stem, str(lnk)))
-    return found
+    return keep_programs(found)
+
+
+def keep_programs(found):
+    """The entries of start_menu_shortcuts() that are programs (#261): by the shortcut's target (lnk_target) – one
+    entry per .exe and arguments, the shortest name –, by its name (SKIP_SHORTCUT) when the target can't be read or
+    another shortcut starts the same .exe with other arguments"""
+    keep, seen, exes = set(), set(), {}
+    starts = {entry: (lnk_target(path), lnk_arguments(path)) for entry, (_name, path) in found.items()}
+    for target, args in starts.values():
+        exes.setdefault(target, set()).add(args)
+    for entry, (name, _path) in sorted(found.items(), key=lambda e: (len(e[1][0]), e[0])):
+        target, args = starts[entry]
+        if target and (not target.endswith(".exe") or NOT_A_PROGRAM.search(target) or (target, args) in seen):
+            continue
+        if not target or len(exes[target]) > 1:            # the target doesn't tell: the name does
+            if SKIP_SHORTCUT.search(name):
+                continue
+        seen.add((target, args))
+        keep.add(entry)
+    return {e: found[e] for e in found if e in keep}
 
 
 def desktop_quote(arg):
@@ -642,6 +669,45 @@ def remove_empty_games():
                 log(f"removed the empty {games}")
     except OSError as err:
         log(f"{games}: {err}")
+
+
+def lnk_target(lnk):
+    """File name of what a Windows shortcut (.lnk) opens, lower case ("notepad++.exe", "manual.chm", "unins000.exe");
+    "" if it can't be read. The first full path in it is its target (LinkInfo, ANSI); the icon or working folder come
+    later (string data, UTF-16) – those are searched only when there is no ANSI path"""
+    try:
+        data = Path(lnk).read_bytes()[:65536]
+    except OSError:
+        return ""
+    for text in (data.decode("latin-1"), data.decode("utf-16-le", errors="ignore"), data[1:].decode("utf-16-le", errors="ignore")):
+        found = re.search(r"[A-Za-z]:\\[^\x00-\x1f\"*?<>|]{0,250}?([^\\/\x00-\x1f\"*?<>|]+\.[A-Za-z0-9]{2,4})(?![A-Za-z0-9.\\/ ])", text)
+        if found:
+            return found.group(1).lower()
+    return ""
+
+
+def lnk_arguments(lnk):
+    """The command-line arguments a Windows shortcut (.lnk) passes ("" if none or unreadable): the
+    COMMAND_LINE_ARGUMENTS string of its string data ([MS-SHLLINK] 2.4), after the item list and LinkInfo"""
+    try:
+        data = Path(lnk).read_bytes()[:65536]
+        flags = int.from_bytes(data[20:24], "little")
+        pos = 76
+        if flags & 0x01:                                   # HasLinkTargetIDList: size (2 bytes) + list
+            pos += 2 + int.from_bytes(data[pos:pos + 2], "little")
+        if flags & 0x02:                                   # HasLinkInfo: its size includes its size field
+            pos += int.from_bytes(data[pos:pos + 4], "little")
+        width = 2 if flags & 0x80 else 1                    # IsUnicode
+        for bit in (0x04, 0x08, 0x10, 0x20):               # name, relative path, working folder, arguments
+            if flags & bit:
+                count = int.from_bytes(data[pos:pos + 2], "little")
+                text = data[pos + 2:pos + 2 + count * width]
+                pos += 2 + count * width
+                if bit == 0x20:
+                    return text.decode("utf-16-le" if width == 2 else "latin-1", errors="replace").strip()
+    except (OSError, ValueError):
+        pass
+    return ""
 
 
 def lnk_exe(lnk):
@@ -762,14 +828,12 @@ def install():
 
 
 # ------------------------------------------------------------------ Window
-def ask(path, start=False):
-    """SOS Bridge is missing: explain it, offer to install it, then open the file (start=True: a menu entry's
-    Windows shortcut of a program installed earlier, #165)"""
+def windows_dialog(title_markup, text):
+    """The window SOS Bridge's questions share (#261): "Windows program", its icon, a big title and a text; the
+    caller adds what else it needs to the returned box and its buttons to the dialog"""
     import gi
     gi.require_version("Gtk", "3.0")
-    from gi.repository import GLib, Gtk
-
-    name = Path(path).stem if start else os.path.basename(path)
+    from gi.repository import Gtk
     dialog = Gtk.Dialog(title=_("Windows program"))
     dialog.set_default_size(520, -1)
     dialog.set_position(Gtk.WindowPosition.CENTER)
@@ -779,22 +843,32 @@ def ask(path, start=False):
     for side in ("start", "end", "top", "bottom"):
         getattr(box, f"set_margin_{side}")(18)
     title = Gtk.Label(xalign=0, wrap=True)
+    title.set_markup(title_markup)
+    box.pack_start(title, False, False, 0)
+    box.pack_start(Gtk.Label(xalign=0, wrap=True, max_width_chars=60, label=text), False, False, 0)
+    return dialog, box
+
+
+def ask(path, start=False):
+    """SOS Bridge is missing: explain it, offer to install it, then open the file (start=True: a menu entry's
+    Windows shortcut of a program installed earlier, #165)"""
+    import gi
+    gi.require_version("Gtk", "3.0")
+    from gi.repository import GLib, Gtk
+
+    name = Path(path).stem if start else os.path.basename(path)
     if start:
-        title.set_markup(_('<b><big>{program} needs SOS Bridge</big></b>').format(
-            program=GLib.markup_escape_text(name)))
+        title = _('<b><big>{program} needs SOS Bridge</big></b>').format(program=GLib.markup_escape_text(name))
         text = _("{program} is a Windows program. It runs with SOS Bridge, which is not installed any more. "
                  "Your Windows programs and their files are still there – install SOS Bridge again and "
                  "{program} opens.").format(program=name)
     else:
-        title.set_markup(_('<b><big>{program} is a Windows program</big></b>').format(
-            program=GLib.markup_escape_text(name)))
+        title = _('<b><big>{program} is a Windows program</big></b>').format(program=GLib.markup_escape_text(name))
         text = _("Simple OS can try to run it with SOS Bridge – the free app Bottles with Wine, no Windows needed. "
                  "Many Windows programs work, some don't (for example Microsoft 365, current Adobe apps and games "
                  "with anti-cheat). Programs made for Windows itself never work: Windows installation media and "
                  "setup tools, drivers and antivirus programs.")
-    box.pack_start(title, False, False, 0)
-    body = Gtk.Label(xalign=0, wrap=True, max_width_chars=60, label=text)
-    box.pack_start(body, False, False, 0)
+    dialog, box = windows_dialog(title, text)
     note = Gtk.Label(xalign=0, wrap=True, max_width_chars=60,
                      label=_('Additional download required: SOS Bridge comes once from Flathub ({DOWNLOAD}). You can also '
                              'install it later in the Software Center.').format(DOWNLOAD=DOWNLOAD))
@@ -898,33 +972,20 @@ def native_window(path, what):
     gi.require_version("Gtk", "3.0")
     from gi.repository import GLib, Gtk
     file = os.path.basename(path)
-    dialog = Gtk.Dialog(title=_("Windows program"))
-    dialog.set_default_size(520, -1)
-    dialog.set_position(Gtk.WindowPosition.CENTER)
-    dialog.set_icon_name(APP)
-    box = dialog.get_content_area()
-    box.set_spacing(10)
-    for side in ("start", "end", "top", "bottom"):
-        getattr(box, f"set_margin_{side}")(18)
-    title = Gtk.Label(xalign=0, wrap=True)
-    body = Gtk.Label(xalign=0, wrap=True, max_width_chars=60)
-    box.pack_start(title, False, False, 0)
-    box.pack_start(body, False, False, 0)
     if what == "windows-only":
-        title.set_markup(_("<b><big>{program} is made for Windows itself</big></b>").format(
-            program=GLib.markup_escape_text(file)))
-        body.set_text(_("Windows installation media and setup tools only work on a Windows computer – SOS Bridge "
-                        "can't run them, and Simple OS doesn't need them."))
+        dialog, _box = windows_dialog(
+            _("<b><big>{program} is made for Windows itself</big></b>").format(program=GLib.markup_escape_text(file)),
+            _("Windows installation media and setup tools only work on a Windows computer – SOS Bridge "
+              "can't run them, and Simple OS doesn't need them."))
         dialog.add_button(_("What works?"), 1)
         ok = dialog.add_button(_("Close"), Gtk.ResponseType.CLOSE)
     else:
         key = what.split(" ", 1)[1]
         name = next(n for _p, n, k in NATIVE if k == key)
-        title.set_markup(_("<b><big>{name} has its own version for Simple OS</big></b>").format(
-            name=GLib.markup_escape_text(name)))
-        body.set_text(_("{program} is the Windows installer of {name}. The version for Simple OS works much better "
-                        "and updates itself – install it from the Software Center with one click.").format(
-                            program=file, name=name))
+        dialog, _box = windows_dialog(
+            _("<b><big>{name} has its own version for Simple OS</big></b>").format(name=GLib.markup_escape_text(name)),
+            _("{program} is the Windows installer of {name}. The version for Simple OS works much better "
+              "and updates itself – install it from the Software Center with one click.").format(program=file, name=name))
         dialog.add_button(_("Run the Windows version anyway"), 2)
         dialog.add_button(_("Cancel"), Gtk.ResponseType.CANCEL)
         ok = dialog.add_button(_("Open in the Software Center"), Gtk.ResponseType.OK)
