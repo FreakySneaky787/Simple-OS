@@ -105,18 +105,6 @@ def follow(cmd, on_line, env=None, prefix="simpleos-helper.", poll=0.15):
         os.unlink(path)
 
 
-def parse_progress(payload):
-    """The part after "PROGRESS: " – "<percent> [<rest>]", rest = the time left from the download speed
-    (progress-filter, Flatpak) – as (percent 0–100, rest); None for a line that is no percentage. The Setup Wizard and
-    the Software Center read it here (#202: both had their own copy)."""
-    num, _sep, rest = payload.partition(" ")
-    try:
-        pct = max(0, min(100, int(float(num))))
-    except (ValueError, OverflowError):
-        return None
-    return pct, rest.strip()
-
-
 def remaining(pct, t0):
     """' · about 4 min left' from the speed of this step so far (t0 = its start, time.monotonic()); only from 3 % –
     before that too inaccurate – and never at 100 %"""

@@ -213,7 +213,14 @@ the lb default files, the generated graphics and the fastfetch package.
   re-exports every name of `cc/logic` – the window and the verify hook use them as `c.NAME`; a test that replaces a
   constant sets it on its module (`c.region.LOCALE_FILE = …`). Its `main()` calls `simpleos.cc.window.run()` with
   itself, which hands it to every window module as `c`. `palette.name(key)`: an accent color's translated name
-  (Setup Wizard and Control Center). Each tool starts with
+  (Setup Wizard and Control Center). `progress_protocol` (`State`: the helpers' STEP/STAGE/PROGRESS/HINT/DONE
+  lines read into a state – the progress window, the Setup Wizard and the Software Center, #202). `wizard` – the
+  Setup Wizard (#202): `wizard/state.py` (what it offers and what is there, `system_changes()` – the helper's
+  arguments for a choice; no GTK) and `wizard/window.py` (the pages, GTK); `bin/simpleos-welcome-wizard` keeps
+  the quick `--first-run` exit before any import and re-exports both as `w.NAME` for the verify hook.
+  `gtkui.widget_texts()` reads what a window shows – the self-tests of the Control Center
+  (`SIMPLEOS_CC_SELFTEST_DUMP`) and the Setup Wizard (`SIMPLEOS_WIZARD_SELFTEST=1`, `SIMPLEOS_WIZARD_SELFTEST_DUMP`)
+  write it down for the verify hook. Each tool starts with
   `sys.dont_write_bytecode = True` (no `__pycache__` in /usr/local, #99) and
   `sys.path.insert(0, "/usr/local/lib/simpleos/python")` – a fixed path, never one from the environment (root helpers
   import it).

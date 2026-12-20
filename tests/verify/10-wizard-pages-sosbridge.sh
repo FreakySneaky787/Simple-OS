@@ -56,7 +56,6 @@ check "polkit action does not point to the helper" "grep -q '>/usr/local/sbin/si
 check "helper: shell syntax error" "sh -n /usr/local/sbin/simpleos-system-setup"
 check "helper does not reject invalid options" \
       "env SIMPLEOS_SETUP_ARGCHECK=1 SIMPLEOS_SETUP_DRYRUN=1 /usr/local/sbin/simpleos-system-setup --office evil >/dev/null 2>&1; [ \$? -eq 2 ]"
-check "wizard does not use the helper via pkexec" "grep -q '\"pkexec\", HELPER' /usr/local/bin/simpleos-welcome-wizard"
 # #126: optional components – all off by default, one helper call, a failed extra is no error screen (exit 3)
 # what the pages need – as functions of the loaded wizard, wherever they live (connect_wifi: simpleos.network, #199)
 check "wizard: a page or network function missing" \
@@ -65,18 +64,14 @@ missing += [n for n in ('page_network', 'refresh_network', 'page_office', 'page_
 assert not missing, missing\""
 check "wizard: optional components not SOS Bridge, Gaming Support, Developer Tools with their helper arguments" \
       "env SIMPLEOS_WIZARD_DRYRUN=1 python3 -c \"$WZ; assert [(k, n, a) for k, n, _d, _s, a in w.COMPONENTS] == [('bridge', 'SOS Bridge', '--bridge'), ('gaming', 'Gaming Support', '--gaming'), ('devtools', 'Developer Tools', '--devtools')]; assert w.STEPS[w.EXTRAS_PAGE] == 'Extras' and len(w.STEPS) == 7\" 2>/dev/null"
-check "wizard: a component is preselected" "grep -q 'self.components = {key: False for key, \*_ in COMPONENTS}' /usr/local/bin/simpleos-welcome-wizard"
-check "wizard: a failed optional component ends in the error screen (helper exit 3)" \
-      "grep -q 'if code == 3:' /usr/local/bin/simpleos-welcome-wizard && grep -q 'OPTIONAL-FAILED: ' /usr/local/bin/simpleos-welcome-wizard"
 # #250: Firefox is removed only when the browser was changed in this run; Next after a failed Wi-Fi password goes on
 check "wizard: running it again with Chromium already the default removes Firefox (#250)" \
-      "env SIMPLEOS_WIZARD_DRYRUN=1 python3 -c \"$WZ; from types import SimpleNamespace as N
-w.is_installed = lambda d: True
-f = lambda b, i: w.Wizard.removes_firefox(N(browser=b, initial_browser=i))
+      "env SIMPLEOS_WIZARD_DRYRUN=1 python3 -c \"$WZ
+w.state.is_installed = lambda d: True
+f = w.removes_firefox
 assert not f('chromium.desktop', 'chromium.desktop') and f('chromium.desktop', 'firefox-esr.desktop') and not f('firefox-esr.desktop', 'chromium.desktop')
-s = N(browser='chromium.desktop', initial_browser='chromium.desktop', office='none', components={})
-s.removes_firefox = lambda: w.Wizard.removes_firefox(s)
-assert '--purge-firefox' not in w.Wizard.system_changes(s)\" 2>/dev/null"
+assert w.system_changes('chromium.desktop', 'chromium.desktop', 'none', {}) == []
+assert w.system_changes('chromium.desktop', 'firefox-esr.desktop', 'none', {}) == ['--browser', 'chromium', '--purge-firefox']\" 2>/dev/null"
 cat > "$wt/wiznext.py" <<'WIZNEXT'
 from types import SimpleNamespace as N
 calls = []
@@ -98,9 +93,6 @@ WIZNEXT
 check "wizard: Next keeps retrying a Wi-Fi password that just failed, or a connect that never started jumps later (#250)" \
       "env SIMPLEOS_WIZARD_DRYRUN=1 python3 -c \"$WZ; exec(open('$wt/wiznext.py').read())\" 2>/dev/null"
 rm -f "$wt/wiznext.py"
-check "wizard / Software Center: the root helper's output through a pipe – it dies with the window (#250)" \
-      "grep -q 'rc = follow(cmd, ' /usr/local/bin/simpleos-welcome-wizard && grep -q 'rc = follow(cmdline, line_in, env=env)' /usr/local/bin/simpleos-software-center &&
-       ! grep -q 'stdout=subprocess.PIPE' /usr/local/bin/simpleos-welcome-wizard /usr/local/bin/simpleos-software-center"
 check "simpleos.progress.follow: lines, the last one without a newline, exit code, or a missing program wrong (#250)" \
       "python3 -B -c 'import sys; sys.path.insert(0, \"/usr/local/lib/simpleos/python\"); from simpleos.progress import follow
 got = []
@@ -212,7 +204,9 @@ check "Progress: a tool whose output progress-filter reads runs in the system la
        grep -q 'c_run \$unbuf timeshift' /usr/local/sbin/simpleos-backup-helper &&
        grep -q 'c_run flatpak install' /usr/local/lib/simpleos/flathub-install &&
        grep -q 'env = c_env() if cmdline\[0\] == \"flatpak\"' /usr/local/bin/simpleos-software-center &&
-       grep -q 'words = {\"Done\", _(\"Done\")}' /usr/local/bin/simpleos-progress && grep -q '^DONE_WORDS = _done_words()' /usr/local/bin/simpleos-progress"
+       python3 -B -c \"import sys; sys.path.insert(0, '/usr/local/lib/simpleos/python'); from simpleos.progress_protocol import State, DONE_WORDS
+assert 'Done' in DONE_WORDS and 'Fertig' in DONE_WORDS, DONE_WORDS
+st = State('T'); st.feed('STEP: Installieren'); st.feed('STEP: Fertig'); assert st.title == 'Installieren', st.title\""
 # #260: the behavior behind it. c_run (also for a shell function: the Wi-Fi tool's nmcli), c_env, and the language of a
 # root helper (no LANG: pkexec) – in SIMPLEOS_LANG for our filters, not in LANGUAGE for apt
 crl=$(mktemp); printf 'LANG=de_DE.UTF-8\n' > "$crl"

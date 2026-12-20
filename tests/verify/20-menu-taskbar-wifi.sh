@@ -270,8 +270,6 @@ done
 # Setup Wizard, step "Internet" (#63): skipped when the PC is online at the start; online on the page = only
 # "You're online" + Next, the Wi-Fi list only after "Use a different network"; offline = list with numbered steps,
 # no "Disconnect" in the wizard. The same dummies, call the functions without a screen.
-check "wizard: step Internet missing" "grep -q 'STEPS = \[N_(\"Welcome\"), N_(\"Internet\")' $WIZ"
-check "wizard: 'You're all set' without a list" "! grep -q \"You're all set\" $WIZ"
 wiz() { rm -rf "${S:?}"; mkdir -p "$S"; $ENV -i HOME="$wt/home" WT="$S" PATH="$wt/mock:$wt/py:$wt/sys" "$@" 2>/dev/null; }
 check "wizard: Wi-Fi list read incorrectly" "[ \"\$(wiz NET=wifi python3 -c \"$WZ; print(w.wifi_networks('wlan0'))\")\" = \"[('Home', 80, True, True), ('Office', 60, True, False), ('Cafe', 30, False, False)]\" ]"
 check "wizard: online via Wi-Fi -> list shown or no 'Use a different network'" "wiz NET=wifi python3 -c \"$WZ
@@ -287,10 +285,14 @@ assert not v['online'] and v['show_list'] and v['hint'].startswith('1.') and 'ne
 check "wizard: online via cable -> wrong status" "wiz NET=wifi-eth python3 -c \"$WZ
 s = w.network_state(); v = w.network_view(s, w.wifi_networks(s['wifi']))
 assert 'network cable' in v['status'] and v['online'] and not v['show_list'], v\""
-check "wizard: Internet step not skipped when already online (#63)" \
-      "grep -q 'self.skip_network = True' $WIZ && grep -q 'self.skip_network and self.page + 1 == NETWORK_PAGE' $WIZ"
 check "wizard: Next with a typed Wi-Fi password does not connect first" \
-      "grep -q 'self.net_then_next = True' $WIZ && grep -q 'if then_next and self.page == NETWORK_PAGE' $WIZ"
+      "env SIMPLEOS_WIZARD_DRYRUN=1 python3 -c \"$WZ; from types import SimpleNamespace as N
+went = []
+s = N(net_busy=True, net_then_next=True, page=w.NETWORK_PAGE, go_to=went.append, refresh_network=lambda **k: went.append('refresh'))
+w.Wizard.network_connected(s, True, 'Connected.')
+assert went == [w.NETWORK_PAGE + 1] and not s.net_then_next, went
+s = N(net_busy=True, net_then_next=False, page=w.NETWORK_PAGE, go_to=went.append, refresh_network=lambda **k: went.append('refresh'))
+went.clear(); w.Wizard.network_connected(s, True, 'Connected.'); assert went == ['refresh'], went\" 2>/dev/null"
 check "wizard: Wi-Fi off -> no 'Turn on Wi-Fi'" "wiz NET=wifi-off python3 -c \"$WZ
 s = w.network_state(); v = w.network_view(s, [])
 assert v['action'] == 'Turn on Wi-Fi' and not v['show_list'], v\""

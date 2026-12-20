@@ -98,3 +98,32 @@ def error(parent, text):
                           buttons=Gtk.ButtonsType.OK, text=text)
     d.run()
     d.destroy()
+
+
+def widget_texts(widget, out=None):
+    """What a widget shows (#259): [(kind, text, command)] – the texts of its labels, the entries of its choosers, the
+    state of its switches and radio buttons, in tree order. The self-tests write them down, and the verify hook checks
+    what the person sees instead of lines of code. A button that starts a program (the Control Center's spawn_button)
+    also gives the command: ("button", label, "cmd arg …")"""
+    out = [] if out is None else out
+    if isinstance(widget, Gtk.Button) and getattr(widget, "simpleos_cmd", None):
+        out.append(("button", widget.get_label() or "", " ".join(widget.simpleos_cmd)))
+    if isinstance(widget, Gtk.ComboBox):   # ComboBoxText too: the text is column 0
+        for row in widget.get_model() or []:
+            if isinstance(row[0], str) and row[0]:
+                out.append(("choice", row[0], ""))
+        return out
+    if isinstance(widget, Gtk.Label):
+        if widget.get_text():
+            out.append(("text", widget.get_text(), ""))
+        return out
+    if isinstance(widget, Gtk.Switch):
+        out.append(("switch", "on" if widget.get_active() else "off", ""))
+    elif isinstance(widget, Gtk.RadioButton):
+        out.append(("radio", "on" if widget.get_active() else "off", ""))
+    elif isinstance(widget, Gtk.Scale):
+        out.append(("slider", "", ""))
+    if isinstance(widget, Gtk.Container):
+        for child in widget.get_children():
+            widget_texts(child, out)
+    return out

@@ -24,7 +24,6 @@ import os
 import shutil
 import subprocess
 import sys
-import time
 
 sys.dont_write_bytecode = True  # the shared module (#198): no __pycache__ in /usr/local (#99)
 sys.path.insert(0, "/usr/local/lib/simpleos/python")
@@ -34,7 +33,8 @@ from simpleos.run import c_env  # noqa: E402  English output (#260)
 from simpleos import failure  # noqa: E402  why an installation failed: one keyword list (#204)
 from simpleos import components  # noqa: E402  installed? one rule with the Setup Wizard (#207)
 from simpleos.components import flatpak_installed  # noqa: E402  which Flatpak apps, and for whom
-from simpleos.progress import follow, parse_progress, time_left  # noqa: E402  output through a file (#250), PROGRESS lines (#202)
+from simpleos.progress import follow, time_left  # noqa: E402  output through a file (#250), PROGRESS lines (#202)
+from simpleos.progress_protocol import State  # noqa: E402  STEP/STAGE/PROGRESS lines (#202)
 from simpleos.progress import remaining  # noqa: E402,F401  the hook calls it by this name
 
 HELPER = "/usr/local/sbin/simpleos-system-setup"
@@ -361,23 +361,21 @@ def main(argv):
             self.fill()
             self.progress.set_text(_("{doing}… (this can take a few minutes)").format(doing=doing))
             self.progress.show()
-            # pulse until real percentages arrive (PROGRESS lines), then a fixed bar + time left
-            state = {"pct": None, "t0": time.monotonic(), "label": doing}
-            pulse = GLib.timeout_add(150, lambda: (state["pct"] is None and self.progress.pulse(), True)[1])
+            # pulse until real percentages arrive (PROGRESS lines), then a fixed bar + time left; the lines are read
+            # like the progress window reads them (#202)
+            state = State(doing)
+            pulse = GLib.timeout_add(150, lambda: (state.pct is None and self.progress.pulse(), True)[1])
 
             def show(line):
-                if line.startswith("STEP: "):
-                    state["label"] = line[6:]
-                    state["pct"], state["t0"] = None, time.monotonic()
-                    self.progress.set_text(state["label"])
-                elif line.startswith("PROGRESS: "):
-                    parsed = parse_progress(line[10:])
-                    if parsed is None:
-                        return False
-                    pct, rest = parsed
-                    state["pct"] = pct
+                if not line.startswith(("STEP: ", "PROGRESS: ")):
+                    return False
+                kind = state.feed(line)
+                if kind == "step":
+                    self.progress.set_text(state.title)
+                elif kind == "progress" and state.pct is not None:
+                    pct = int(state.pct)
                     self.progress.set_fraction(pct / 100)
-                    self.progress.set_text(f"{state['label']} · {pct}%{time_left(pct, state['t0'], rest)}")
+                    self.progress.set_text(f"{state.title} · {pct}%{time_left(pct, state.t0, state.remaining)}")
                 return False
 
             def work():

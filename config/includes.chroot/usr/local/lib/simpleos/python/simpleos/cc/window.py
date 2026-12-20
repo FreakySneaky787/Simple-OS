@@ -28,32 +28,6 @@ selftest = os.environ.get("SIMPLEOS_CC_SELFTEST") == "1"
 errors = []   # the self-test's exceptions
 
 
-def page_texts(widget, out=None):
-    """What a page shows (#259): the texts of its labels and buttons and the entries of its choosers, in tree order –
-    the self-test writes them down, and the verify hook checks what the person sees instead of lines of this code.
-    A button that starts a program (spawn_button) also gives the command: ("button", label, "cmd arg …")"""
-    out = [] if out is None else out
-    if isinstance(widget, Gtk.Button) and getattr(widget, "simpleos_cmd", None):
-        out.append(("button", widget.get_label() or "", " ".join(widget.simpleos_cmd)))
-    if isinstance(widget, Gtk.ComboBox):   # ComboBoxText too: the text is column 0
-        for row in widget.get_model() or []:
-            if isinstance(row[0], str) and row[0]:
-                out.append(("choice", row[0], ""))
-        return out
-    if isinstance(widget, Gtk.Label):
-        if widget.get_text():
-            out.append(("text", widget.get_text(), ""))
-        return out
-    if isinstance(widget, Gtk.Switch):
-        out.append(("switch", "on" if widget.get_active() else "off", ""))
-    elif isinstance(widget, Gtk.Scale):
-        out.append(("slider", "", ""))
-    if isinstance(widget, Gtk.Container):
-        for child in widget.get_children():
-            page_texts(child, out)
-    return out
-
-
 def act_pages(win):
     """SIMPLEOS_CC_SELFTEST_ACT=1: flip every switch of every page once, the way a click does – the verify hook's
     dummies write down which tools that runs (#259). Dialogs answer "Cancel" by themselves (no one is there to click)."""
@@ -75,7 +49,7 @@ def dump_pages(win, path):
     """SIMPLEOS_CC_SELFTEST_DUMP: "PAGE<TAB>KIND<TAB>TEXT<TAB>COMMAND" per line, every page (#259)"""
     with open(path, "w") as f:
         for key, page in win.pages.items():
-            for kind, text, command in page_texts(page):
+            for kind, text, command in gtkui.widget_texts(page):
                 f.write(f"{key}\t{kind}\t{text.replace(chr(10), ' ')}\t{command}\n")
 
 

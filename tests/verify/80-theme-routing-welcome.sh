@@ -142,18 +142,34 @@ check "simpleos-theme / migration 160 do not apply the accent to GTK apps (#158)
 check "Setup Wizard: buttons look clickable while it installs (#196)" \
       "env SIMPLEOS_WIZARD_DRYRUN=1 python3 -c \"$WZ; import re; assert re.search(r'button:disabled *\\{ *opacity', w.CSS)\""
 check "Setup Wizard always dark / mode not live (#158)" \
-      "env SIMPLEOS_WIZARD_DRYRUN=1 python3 -c \"$WZ; import inspect; src = inspect.getsource(w.Wizard.on_mode) + inspect.getsource(w.Wizard.apply_css); assert 'apply_css()' in src and 'if light else' in src and w.PALETTES['light']['BASE'] == '#eff1f5' and 'Arc-Dark' not in inspect.getsource(w.main)\" 2>/dev/null"
+      "env SIMPLEOS_WIZARD_DRYRUN=1 python3 -c \"$WZ; from types import SimpleNamespace as N
+props, css = {}, []
+w.window.Gtk = N(Settings=N(get_default=lambda: N(set_property=props.__setitem__)))
+w.window.threading = N(Thread=lambda target, daemon: N(start=lambda: None))
+f = N(mode='dark', accent='blue', css=N(load_from_data=css.append), accent_rules={}, load_accent_rules=lambda *a: None)
+f.apply_css = lambda: w.Wizard.apply_css(f)
+w.Wizard.on_mode(f, N(get_active=lambda: True), 'light')
+assert f.mode == 'light' and css and b'#eff1f5' in css[-1] and props['gtk-theme-name'] == 'Arc-Lighter', props
+w.Wizard.on_mode(f, N(get_active=lambda: True), 'dark')
+assert b'#1e1e2e' in css[-1] and props['gtk-theme-name'] == 'Arc-Dark' and props['gtk-application-prefer-dark-theme'] is True\" 2>/dev/null"
 # #202: the app widgets' accent (gtk-accent, 0.5–1.5 s) once per accent and mode, after a click in the background –
 # a result that comes after a newer click is kept for later but not shown
 check "Setup Wizard: accent rules of an older click shown / not kept, or still read on every click (#202)" \
-      "env SIMPLEOS_WIZARD_DRYRUN=1 python3 -c \"$WZ; import inspect
+      "env SIMPLEOS_WIZARD_DRYRUN=1 python3 -c \"$WZ
 class F: pass
 f = F(); f.accent_rules = {}; f.accent, f.mode = 'green', 'dark'; shown = []
 f.accent_css = type('C', (), {'load_from_data': lambda self, b: shown.append(b)})()
 assert w.Wizard.load_accent_rules(f, ('mauve', 'dark'), 'M') is False and shown == [] and f.accent_rules == {('mauve', 'dark'): 'M'}
 w.Wizard.load_accent_rules(f, ('green', 'dark'), 'G'); assert shown == [b'G'], shown
 assert w.accent_rules('green', 'dark') == '', 'DRYRUN: no gtk-accent'
-src = inspect.getsource(w.Wizard.apply_css); assert 'threading.Thread' in src and 'in self.accent_rules' in src\" 2>/dev/null"
+from types import SimpleNamespace as N
+started, loaded = [], []
+w.window.Gtk = N(Settings=N(get_default=lambda: N(set_property=lambda *a: None)))
+w.window.threading = N(Thread=lambda target, daemon: N(start=lambda: started.append(1)))
+g = N(mode='dark', accent='green', css=N(load_from_data=lambda b: None), accent_rules={('green', 'dark'): 'G'},
+      load_accent_rules=lambda key, rules: loaded.append(key))
+w.Wizard.apply_css(g); assert loaded == [('green', 'dark')] and started == [], (loaded, started)
+g.accent = 'mauve'; w.Wizard.apply_css(g); assert started == [1] and loaded == [('green', 'dark')], (loaded, started)\" 2>/dev/null"
 theme_home
 tcase "--xsettings at login" "DISPLAY=:0" "--xsettings" 'grep -qx "Net/ThemeName \"Arc-Dark\"" '"$XSD"' && waitfor $S/xsd && grep -q "^xsettingsd -c " $S/xsd'
 check "skel: gtk-application-prefer-dark-theme not 0 (GTK reads the value only at start -> no live switch to light)" \

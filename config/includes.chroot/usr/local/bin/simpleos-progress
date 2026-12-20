@@ -38,39 +38,19 @@ paint() draws without a window (a Cairo context is enough) – the verify hook c
 import argparse
 import math
 import os
-import re
 import select
 import stat
 import subprocess
 import sys
 import time
-import gettext
 
 sys.dont_write_bytecode = True  # the shared module (#198): no __pycache__ in /usr/local (#99)
 sys.path.insert(0, "/usr/local/lib/simpleos/python")
 from simpleos.i18n import _  # noqa: E402  translations (#43): the system language, else English
 from simpleos import palette  # noqa: E402  the accent colors (#207)
+# the lines' meaning, shared with the Setup Wizard and the Software Center (#202)
+from simpleos.progress_protocol import State  # noqa: E402
 
-
-def _done_words():
-    """The helpers' last STEP line: "Done" in English and in every language Simple OS ships – the root helpers write
-    it in the system language (/etc/default/locale), which can differ from this session's (right after a language
-    change, until the next sign-in)"""
-    words = {"Done", _("Done")}
-    base = "/usr/share/locale"
-    try:
-        langs = [lang for lang in os.listdir(base) if os.path.isfile(f"{base}/{lang}/LC_MESSAGES/simpleos.mo")]
-    except OSError:
-        langs = []
-    for lang in langs:
-        try:
-            words.add(gettext.translation("simpleos", languages=[lang]).gettext("Done"))
-        except OSError:
-            pass
-    return tuple(words)
-
-
-DONE_WORDS = _done_words()
 
 TAG = "simpleos-progress"
 STROKE = 3          # arc and ring
@@ -102,98 +82,6 @@ def clock(sec):
 
 
 # ---------------------------------------------------------------- State + input
-PCT = re.compile(r"(\d{1,3}(?:\.\d+)?)\s?%")
-REMAIN = re.compile(r"\(([^()]*?) remaining\)")
-BARS = re.compile(r"\[[#=\-.>*\s]*\]|\[\s*\d{1,3}%\s*\]")
-MACHINE = re.compile(r"^[A-Z_]{2,}: ")
-APT_NOISE = re.compile(r"^(\(Reading database|Reading database|Unpacking |Preparing to unpack|Setting up |Selecting "
-                       r"previously unselected|Processing triggers for |(Get|Hit|Ign):\d|Fetched |Reading package lists|"
-                       r"Building dependency tree|Reading state information)")
-
-
-class State:
-    def __init__(self, title=_("Working"), message="", percent=None, fixed_title=False):
-        self.title, self.message, self.pct, self.remaining = title, message, percent, ""
-        self.fixed = fixed_title  # --title given: the helpers' STEP texts (raw point names) do not replace it
-        self.exit, self.started = None, False
-        self.done_text = ""  # the helper's "DONE: <text>" replaces --done
-        self.hint = None     # "HINT: <text>" replaces --hint (None = --hint)
-
-    def set_pct(self, val):
-        try:
-            v = max(0.0, min(100.0, float(val)))
-        except ValueError:
-            return False
-        # 0 % is "nothing measurable yet" (Timeshift's first restore point sits there for many minutes, #119): show
-        # it as working (gliding block) instead of a frozen 0 %
-        self.pct = v if v > 0 else None
-        return True
-
-    def set_remaining(self, text):
-        """Only a real time ("7m 40s", "0:12") and only with a percentage – never "???" or a time at 0 %."""
-        text = text.strip()
-        self.remaining = text if self.pct is not None and re.search(r"\d", text) else ""
-
-    def feed(self, line):
-        line = line.strip()
-        if not line:
-            return
-        if line.startswith("HINT:"):
-            self.hint = line[5:].strip() or None
-            return
-        key, sep, val = line.partition(": ")
-        val = val.strip()
-        if sep and key in ("TITLE", "STEP"):
-            self.started = True
-            # the helpers translate "Done" (#43): on a German system the last step is "Fertig" – compare with both,
-            # or the bar swung again and "Fertig" became the title at the very end. "Done – not installed: …"
-            # is a last step too (it stays as the title, it says what is missing)
-            done = val in DONE_WORDS
-            if key == "STEP" and not val.startswith(DONE_WORDS):
-                # new step (e.g. update: restore point -> apt -> Flatpak): its own progress from 0,
-                # until then the bar swings – otherwise it would stand at 100 % and jump back
-                self.pct, self.remaining, self.hint = None, "", None
-                # and its old description ("Finishing up" of the restore point under "Installing updates", #129) –
-                # empty until the step sends its own
-                self.message = ""
-            if val and not done and (key == "TITLE" or not self.fixed):
-                self.title = val
-        elif sep and key in ("MESSAGE", "STAGE"):
-            self.started, self.message = True, val
-        elif sep and key in ("PERCENT", "PROGRESS"):
-            num, _, rest = val.partition(" ")
-            if self.set_pct(num):
-                self.started = True
-                self.set_remaining(rest)
-        elif sep and key == "DONE":
-            self.done_text = val
-        elif sep and key == "EXIT":
-            try:
-                self.exit = int(val)
-            except ValueError:
-                self.exit = 1
-        elif MACHINE.match(line) or APT_NOISE.match(line):
-            return  # FREE:/NEED:/PATH: … of the helpers, apt/dpkg's lines (#120)
-        elif re.fullmatch(r"\d{1,3}(\.\d+)?", line):  # zenity: bare number
-            self.started = self.set_pct(line) or self.started
-        elif line.startswith("#"):  # zenity: "# text"
-            self.started, self.message = True, line.lstrip("# ").strip()
-        else:
-            self.started = True
-            m = PCT.findall(line)
-            if m:
-                self.set_pct(m[-1])
-            r = REMAIN.search(line)
-            if r:
-                self.set_remaining(r.group(1))
-            text = BARS.sub(" ", REMAIN.sub(" ", line))
-            text = PCT.sub(" ", text) if m else text
-            text = re.sub(r"\b(complete|Progress:)\s*", " ", text) if m else text
-            text = " ".join(text.split()).strip(" :·-")
-            if text:
-                self.message = text[:120]
-
-
 class Source:
     """Lines from --follow FILE (grows) or STDIN (pipe/file, non-blocking). \\r separates like \\n."""
 

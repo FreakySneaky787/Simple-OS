@@ -483,7 +483,7 @@ for path in sys.argv[1:]:
 print("\n".join(bad))
 sys.exit(1 if bad else 0)
 GTKLINT
-GTKSRC="/usr/local/bin/simpleos-control-center /usr/local/bin/simpleos-software-center /usr/local/lib/simpleos/python/simpleos/*.py $CCUI"
+GTKSRC="/usr/local/bin/simpleos-control-center /usr/local/bin/simpleos-software-center /usr/local/lib/simpleos/python/simpleos/*.py $CCUI /usr/local/lib/simpleos/python/simpleos/wizard/*.py"
 python3 "$wt/gtklint.py" $GTKSRC > "$wt/gtklint.out" 2>&1
 check "Control Center: the password entries are read inside the background job (GTK is not thread-safe, #175)" \
       "[ -s /usr/local/lib/simpleos/python/simpleos/cc/pages/apps_system.py ] && ! grep -v 'after destroy' $wt/gtklint.out | grep ."

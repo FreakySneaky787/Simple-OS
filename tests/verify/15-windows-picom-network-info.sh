@@ -4,8 +4,6 @@
 OM=/usr/local/lib/simpleos/office-menu
 check "office menu: sign-in step missing" \
       "grep -q 'timeout 10 $OM ' /etc/X11/Xsession.d/81simpleos-office-menu && sh -n /etc/X11/Xsession.d/81simpleos-office-menu && sh -n $OM"
-check "office menu: Setup Wizard/Software Center do not update the menu" \
-      "grep -q 'run(\[OFFICE_MENU\])' /usr/local/bin/simpleos-welcome-wizard && grep -q 'OFFICE_MENU, \"--reconfigure\"' /usr/local/bin/simpleos-software-center"
 check "helper writes office entries into the menus again (/etc/skel belongs to the package simpleos)" \
       "! grep -q 'openbox/menu.xml' /usr/local/sbin/simpleos-system-setup"
 for i in office-writer office-calc office-impress office-draw; do

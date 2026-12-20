@@ -45,6 +45,9 @@ done
 check "wizard: python3-gi/GTK3 cannot be imported" "python3 -c 'import gi; gi.require_version(\"Gtk\", \"3.0\"); from gi.repository import Gtk' 2>/dev/null"
 check "simpleos-progress: python3-gi-cairo missing (GTK cannot draw the progress window)" "python3 -c 'import cairo, gi; gi.require_version(\"Gtk\", \"3.0\"); from gi.repository import Gtk' 2>/dev/null"
 check "wizard: Python syntax error" "python3 -c 'import ast, sys; ast.parse(open(sys.argv[1]).read())' /usr/local/bin/simpleos-welcome-wizard 2>/dev/null"
+for f in /usr/local/lib/simpleos/python/simpleos/wizard/*.py /usr/local/lib/simpleos/python/simpleos/progress_protocol.py; do
+    check "$f: Python syntax error" "$PYSYNTAX $f"
+done
 check "wizard logo missing" "[ -s /usr/share/simpleos/logo.png ]"
 check "wizard launcher missing" "[ -f /usr/share/applications/simpleos-welcome-wizard.desktop ]"
 for home in /etc/skel /home/simple; do

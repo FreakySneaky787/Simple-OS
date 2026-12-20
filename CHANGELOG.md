@@ -150,6 +150,12 @@ The second part of the cleanup before Simple OS 2.0, and fixes for what the code
   is `simpleos/cc/logic/` (sound & display, connections, desktop, region, apps, users); the program is the page
   list, the old page names and the start. The accent colors' names are one list (`palette.name`), shared with the
   Setup Wizard. No behavior changes.
+- Cleanup (issue #202, rest): the Setup Wizard is `simpleos/wizard` – `state` (what it offers and what is there,
+  the helper's arguments as a function of the choices, no GTK) and `window` (its pages); one row for "name ·
+  status + description" (browsers, office suites, extras). The helpers' progress lines are read by one class
+  (`simpleos.progress_protocol.State`) in the progress window, the Setup Wizard and the Software Center; a time
+  left like "???" is no longer shown. The Setup Wizard has a self-test (every page, Next, an extra on, Finish
+  with a dummy helper, Close) whose page list the verify hook checks instead of lines of its code (#259).
 - Fixed (issue #257): six switches of the Control Center (Wi-Fi radio, Bluetooth, dynamic wallpaper and theme, Do
   Not Disturb, keyboard layout) read their state in the background thread – GTK is not thread-safe; they read it
   before the job starts now.

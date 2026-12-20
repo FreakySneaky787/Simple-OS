@@ -409,6 +409,42 @@ MOCK
           "[ $rc -eq 0 ] && [ -e $S/sc-finished ] && grep -q -- '--gaming' $S/pkexec &&
            grep -q 'Installing Gaming Support continues in the background' $S/notify && grep -q 'Gaming Support is installed' $S/notify"
     rm -rf "$wt/scmock"
+    # The Setup Wizard's self-test (#202, #259): every page, Next on the welcome page (online by cable: the Internet
+    # step is skipped), Gaming Support on, Finish – pkexec is a dummy that notes its arguments and whether its output
+    # goes into a pipe (#250: it must be a file), sends progress and fails the optional part (exit 3) – then Close
+    rm -rf "${S:?}" "$wt/wzmock"; mkdir -p "$S" "$wt/wzmock"
+    cat > "$wt/wzmock/pkexec" <<'MOCK'
+#!/bin/sh
+echo "$*" > "$WT/wz-pkexec"
+if [ -p /dev/stdout ]; then echo pipe; else echo file; fi > "$WT/wz-stdout"
+printf 'STEP: Installing Gaming Support\nSTAGE: Downloading\nPROGRESS: 40 1m 10s\nOPTIONAL-FAILED: Gaming Support\n'
+exit 3
+MOCK
+    chmod 0755 "$wt/wzmock/pkexec"
+    bw_start
+    rc=0
+    $ENV -i HOME="$wt/home" WT="$S" NET=eth XDG_RUNTIME_DIR="$wt/bw" PATH="$wt/wzmock:$wt/mock:$wt/py:$wt/sys:/usr/bin:/bin" \
+        GDK_BACKEND=broadway BROADWAY_DISPLAY=:17 DISPLAY=:17 SIMPLEOS_WIZARD_SELFTEST=1 SIMPLEOS_WIZARD_SELFTEST_DUMP="$wt/wizard.tsv" \
+        timeout 90 "$DRS" -- python3 "$WIZ" >"$S/gui" 2>&1 || rc=$?
+    kill "$bwpid" 2>/dev/null || true
+    wait "$bwpid" 2>/dev/null || true
+    check "$WIZ: GUI self-test (Broadway) exit $rc – $(grep -m1 -E 'Error|error' "$S/gui" 2>/dev/null)" "[ $rc -eq 0 ]"
+    wzhas() { awk -F'\t' -v p="$1" -v k="$2" -v t="$3" '$1 == p && $2 == k && index($3, t) == 1 { ok = 1 } END { exit !ok }' "$wt/wizard.tsv"; }
+    check "wizard: step Internet missing" "wzhas header text '2  Internet'"
+    check "wizard: 'You're all set' without a list" "grep -q '^Apps' $wt/wizard.tsv && ! grep -q \"You're all set\" $wt/wizard.tsv"
+    check "wizard: Internet step not skipped when already online (#63)" "wzhas next page 2"
+    check "wizard: a component is preselected" \
+          "[ \"\$(awk -F'\t' '\$1 == \"Extras\" && \$2 == \"switch\"' $wt/wizard.tsv | sort -u)\" = \"\$(printf 'Extras\tswitch\toff')\" ] &&
+           grep -q '^untouched' $wt/wizard.tsv && ! grep -qE '^untouched.*--(bridge|gaming|devtools)' $wt/wizard.tsv"
+    check "wizard does not use the helper via pkexec" "[ \"\$(cat $S/wz-pkexec 2>/dev/null)\" = '/usr/local/sbin/simpleos-system-setup --gaming' ]"
+    check "wizard: a failed optional component ends in the error screen (helper exit 3)" \
+          "wzhas done status 'Everything is set up – except Gaming Support'"
+    check "wizard / Software Center: the root helper's output through a pipe – it dies with the window (#250)" \
+          "[ \"\$(cat $S/wz-stdout 2>/dev/null)\" = file ] && grep -q 'rc = follow(cmdline, line_in, env=env)' /usr/local/bin/simpleos-software-center &&
+           ! grep -q 'stdout=subprocess.PIPE' /usr/local/bin/simpleos-software-center"
+    check "office menu: Setup Wizard/Software Center do not update the menu" \
+          "wzhas run cmd /usr/local/lib/simpleos/office-menu && grep -q 'OFFICE_MENU, \"--reconfigure\"' /usr/local/bin/simpleos-software-center"
+    rm -rf "$wt/wzmock"
     # simpleos.gtkui (#200): a slider dragged over three values applies once, the last value; bg() hands an
     # exception of the work to done() instead of losing it (the Software Center's windows hung on one before)
     bw_start

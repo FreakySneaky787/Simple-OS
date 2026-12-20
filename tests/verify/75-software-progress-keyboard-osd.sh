@@ -192,9 +192,6 @@ check "progress-filter flatpak: speed/remaining time or weight for (partial) wro
       "out=\$(printf ' 1.\t\tA.Locale\t1\ti\tflathub\t< 100.0 MB (partial)\n 2.\t\tB\t1\ti\tflathub\t< 95.0 MB\nInstalling 2/2… 10%%  1.7 kB/s\rInstalling 2/2… 50%%  81.6 kB/s  07:55\n' | $PF flatpak) &&
        [ \"\$(printf '%s\n' \"\$out\" | grep '^PROGRESS' | tr '\n' '|')\" = 'PROGRESS: 14|PROGRESS: 52|' ] &&
        printf '%s\n' \"\$out\" | grep -qx 'STAGE: Downloading part 2 of 2 · 82 kB/s' && ! printf '%s\n' \"\$out\" | grep -q '1.7 kB/s'"
-check "Wizard/Software Center: PROGRESS with remaining text not readable (the bar would stand still)" \
-      "grep -q 'parsed = parse_progress(line\[10:\])' /usr/local/bin/simpleos-welcome-wizard &&
-       grep -q 'parsed = parse_progress(line\[10:\])' /usr/local/bin/simpleos-software-center"   # the reader itself: #202 below
 check "progress-filter apt: download/installation mapped wrong" \
       "[ \"\$(printf 'dlstatus:1:50:x\npmstatus:sl:50:y\nE: Failure\n' | $PF apt | tr '\n' '|')\" = 'STAGE: Downloading|PROGRESS: 20|STAGE: Installing|PROGRESS: 70|E: Failure|' ] &&
        [ \"\$(printf 'dlstatus:1:100:x\n' | $PF apt --dl 5 40 | grep PROGRESS)\" = 'PROGRESS: 40' ]"
@@ -244,11 +241,15 @@ assert 'no internet' in w.failure_text(['E: Failed to fetch http://deb.debian.or
 assert 'internet' not in w.failure_text(['org.onlyoffice.desktopeditors permissions:', '    ipc network pulseaudio', 'error: x'])
 assert w.remaining_text(2, time.monotonic()) == '' and 'min left' in w.remaining_text(20, time.monotonic() - 240)
 \" 2>/dev/null"
-# #202: one reader of the PROGRESS lines for the wizard and the Software Center
+# #202: one reader of the helpers' lines for the progress window, the wizard and the Software Center
+check "Wizard/Software Center: PROGRESS with remaining text not readable (the bar would stand still)" \
+      "python3 -B -c \"import sys; sys.path.insert(0, '/usr/local/lib/simpleos/python'); from simpleos.progress_protocol import State
+st = State('Installing'); assert st.feed('PROGRESS: 42 3m 10s') == 'progress' and st.pct == 42 and st.remaining == '3m 10s', vars(st)
+assert st.feed('PROGRESS: 150') == 'progress' and st.pct == 100 and st.feed('PROGRESS: abc') is None and st.pct == 100
+assert st.feed('STEP: Installing Steam') == 'step' and st.title == 'Installing Steam' and st.pct is None
+assert st.feed('STAGE: Downloading') == 'stage' and st.message == 'Downloading' and st.feed('FREE: 500') is None\""
 check "simpleos.progress: PROGRESS line or time-left text read wrong (#202)" \
       "python3 -B -c \"import sys, time; sys.path.insert(0, '/usr/local/lib/simpleos/python'); from simpleos import progress as p
-assert p.parse_progress('42 3m 10s') == (42, '3m 10s') and p.parse_progress('150') == (100, '') and p.parse_progress('7.9') == (7, '')
-assert p.parse_progress('abc') is None and p.parse_progress('inf') is None and p.parse_progress('') is None
 assert p.time_left(50, time.monotonic(), '3m 10s') == ' · about 3m 10s left' and p.time_left(100, 0, '1m') == ''
 assert 'min left' in p.time_left(20, time.monotonic() - 240) and p.remaining(2, 0) == ''\""
 
