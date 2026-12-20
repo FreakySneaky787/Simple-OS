@@ -143,6 +143,9 @@ The second part of the cleanup before Simple OS 2.0, and fixes for what the code
   Center repeated – background work (`bg`), label, framed rows, button, a slider that applies when it rests
   (`debounce`, four hand-written copies before), a two-button question (both "Sign out?" dialogs) and the error
   message. The Software Center's background jobs no longer hang the window silently when one fails.
+- Cleanup (issue #200, step 3): the Control Center's window is the package `simpleos/cc` instead of one file of
+  1,700 lines – `base` (the page), `pages/` (one module per group of the sidebar: connections, screen & sound,
+  devices, apps & system) and `window` (window, application, self-test). No behavior changes.
 - Fixed (issue #257): six switches of the Control Center (Wi-Fi radio, Bluetooth, dynamic wallpaper and theme, Do
   Not Disturb, keyboard layout) read their state in the background thread – GTK is not thread-safe; they read it
   before the job starts now.

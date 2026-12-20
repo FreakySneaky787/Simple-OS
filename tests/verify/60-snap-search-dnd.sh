@@ -406,7 +406,7 @@ assert ('users', 'Users', 'system-users') in c.PAGES and c.ALIASES['accounts'] =
 # did nothing). Every action handed to close_then must get its values as arguments (lambda full=entry.get_text(): …)
 cat > "$wt/close-then.py" <<'PYCT'
 import ast, sys
-tree = ast.parse(open(sys.argv[1], encoding="utf-8").read())
+tree = ast.Module(body=[n for f in sys.argv[1:] for n in ast.parse(open(f, encoding="utf-8").read()).body], type_ignores=[])
 READ = {"get_text", "get_active_id", "get_active", "get_value", "get_active_text", "get_filename"}
 calls = [n for n in ast.walk(tree) if isinstance(n, ast.Call) and getattr(n.func, "id", "") == "close_then"]
 bad = [n.lineno for n in calls for a in n.args if isinstance(a, ast.Lambda) for x in ast.walk(a.body)

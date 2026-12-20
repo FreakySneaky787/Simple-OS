@@ -56,7 +56,7 @@ from simpleos import palette  # noqa: E402  the accent colors (#207)
 from simpleos import defaults  # noqa: E402  the one writer of default apps (#207)
 from simpleos.defaults import user_defaults_list, user_mimeapps  # noqa: E402  read by current_default
 from simpleos import syslocale  # noqa: E402  /etc/default/locale, read like i18n.sh
-from simpleos.os_release import version as os_version  # noqa: E402,F401  the System page (ccui) and the hook
+from simpleos.os_release import version as os_version  # noqa: E402,F401  the System page (simpleos.cc) and the hook
 from simpleos import network  # noqa: E402  Wi-Fi page (#199)
 from simpleos import cc_pages  # noqa: E402  the pages, shared with the search (#217)
 from simpleos.run import c_run, run as cmd  # noqa: E402  a command, never an exception
@@ -1090,9 +1090,9 @@ def load_gtk():
 
 
 def main(argv):
-    """The window (simpleos/ccui.py, #200): GTK is only imported from here on"""
-    from simpleos import ccui
-    return ccui.run(sys.modules[__name__], argv)
+    """The window (simpleos/cc/, #200): GTK is only imported from here on"""
+    from simpleos.cc import window
+    return window.run(sys.modules[__name__], argv)
 
 
 if __name__ == "__main__":

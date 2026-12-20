@@ -205,9 +205,11 @@ the lb default files, the generated graphics and the fastfetch package.
   one rule for the Setup Wizard and the Software Center: packages and Flatpak apps, #207), `cc_pages` (the Control Center's pages, also
   the search's settings entries, #217), `gtkui` (GTK building blocks several windows share: `bg` – background
   work, result in GTK's thread, never read widgets in it –, `label`, `card`, `button`, `debounce` for sliders, `ask`,
-  `error`; it loads GTK, so text modes must not import it, #200), and `ccui` – the Control Center's window (pages,
-  dialogs, GTK; #200): the program `bin/simpleos-control-center` keeps the logic without GTK (the verify hook loads
-  it and replaces functions), its `main()` imports `ccui` and passes itself as `c`. Each tool starts with
+  `error`; it loads GTK, so text modes must not import it, #200), and `cc` – the Control Center's window (GTK; #200):
+  `cc/base.py` (`Page`, `spawn_button`), `cc/pages/` (one module per group of the sidebar: `connections`,
+  `screen_sound`, `devices`, `apps_system`), `cc/window.py` (the window, the application, the self-test and its page
+  dump). The program `bin/simpleos-control-center` keeps the logic without GTK (the verify hook loads it and replaces
+  functions); its `main()` calls `simpleos.cc.window.run()` with itself, which hands it to every module as `c`. Each tool starts with
   `sys.dont_write_bytecode = True` (no `__pycache__` in /usr/local, #99) and
   `sys.path.insert(0, "/usr/local/lib/simpleos/python")` – a fixed path, never one from the environment (root helpers
   import it).

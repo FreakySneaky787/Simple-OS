@@ -483,10 +483,10 @@ for path in sys.argv[1:]:
 print("\n".join(bad))
 sys.exit(1 if bad else 0)
 GTKLINT
-GTKSRC="/usr/local/bin/simpleos-control-center /usr/local/lib/simpleos/python/simpleos/*.py"
+GTKSRC="/usr/local/bin/simpleos-control-center /usr/local/bin/simpleos-software-center /usr/local/lib/simpleos/python/simpleos/*.py $CCUI"
 python3 "$wt/gtklint.py" $GTKSRC > "$wt/gtklint.out" 2>&1
 check "Control Center: the password entries are read inside the background job (GTK is not thread-safe, #175)" \
-      "[ -s /usr/local/lib/simpleos/python/simpleos/ccui.py ] && ! grep -v 'after destroy' $wt/gtklint.out | grep ."
+      "[ -s /usr/local/lib/simpleos/python/simpleos/cc/pages/apps_system.py ] && ! grep -v 'after destroy' $wt/gtklint.out | grep ."
 check "Control Center → Users: password read after the dialog is destroyed (new accounts get no password, #150)" \
       "! grep -q 'Traceback\|after destroy' $wt/gtklint.out"
 # #234: passwd's questions answered by their text – an account without a password gets no "Current password:"
