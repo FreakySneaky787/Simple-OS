@@ -82,11 +82,15 @@ rm -rf "$sec_js" "$sec_js.d" "$sec_js.ok.py" "$sec_js.bad.py"
 
 # APT trust: every source signed, none trusted without a signature, no apt option that allows unsigned packages, and
 # Simple OS's key is the one in docs/MAINTAINING.md (any key passed before)
+# While the image is built, live-build adds its own local archive of packages.chroot (packages.list:
+# "deb [ trusted=yes ] file:/root/packages ./") and its 00secure (the options set to "false") – it removes both when
+# the build ends; only that exact line is not counted
 check "security: an APT source is trusted without a signature (trusted=yes / Trusted: yes) or has no Signed-By" \
-      "! grep -rqsiE '^[[:space:]]*Trusted:[[:space:]]*yes|\\[[^]]*trusted=yes' /etc/apt/sources.list /etc/apt/sources.list.d/ &&
+      "! grep -rsiE '^[[:space:]]*Trusted:[[:space:]]*yes|\\[[^]]*trusted=yes' /etc/apt/sources.list /etc/apt/sources.list.d/ |
+         grep -qvx '/etc/apt/sources.list.d/packages.list:deb \\[ trusted=yes \\] file:/root/packages \\./' &&
        (for s in /etc/apt/sources.list.d/*.sources; do grep -q '^Signed-By: /usr/share/keyrings/' \"\$s\" || exit 1; done)"
 check "security: an apt option allows unsigned or insecure repositories" \
-      "! grep -rqsiE 'AllowUnauthenticated|AllowInsecureRepositories|AllowDowngradeToInsecureRepositories|allow-insecure' /etc/apt/apt.conf /etc/apt/apt.conf.d/"
+      "! grep -rqsiE '(AllowUnauthenticated|AllowInsecureRepositories|AllowDowngradeToInsecureRepositories)[\\\" ]*(true|yes|1)|allow-insecure=yes' /etc/apt/apt.conf /etc/apt/apt.conf.d/ /etc/apt/sources.list /etc/apt/sources.list.d/"
 check "security: Simple OS's archive key is not the one published in docs/MAINTAINING.md" \
       "gh=\$(mktemp -d) && GNUPGHOME=\$gh gpg --batch --quiet --with-colons --show-keys /usr/share/keyrings/simpleos-archive-keyring.asc 2>/dev/null |
        awk -F: '\$1 == \"fpr\" { print \$10; exit }' | grep -qx F5F717EBB8B4F37249E6902281DBEC50266B69EB; r=\$?; rm -rf \"\$gh\"; [ \$r -eq 0 ]"
