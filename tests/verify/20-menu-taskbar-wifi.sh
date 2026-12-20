@@ -313,7 +313,7 @@ cat > "$bs/mock/pkexec" <<'MOCK'
 echo "$*" >> "$WT/pkexec"
 [ -n "$PKEXEC_RC" ] && exit "$PKEXEC_RC"
 echo "STEP: Installing Chromium"
-printf '[Desktop Entry]\nType=Application\nName=Chromium\nExec=chromium %%U\n' > "$XDG_DATA_HOME/applications/chromium.desktop"
+printf '[Desktop Entry]\nType=Application\nName=Chromium\nExec=chromium %%U\nMimeType=text/html;application/xhtml+xml;x-scheme-handler/https\n' > "$XDG_DATA_HOME/applications/chromium.desktop"
 MOCK
 printf '#!/bin/sh\necho "xdg-mime $*" >> "$WT/xdgmime"\n' > "$bs/mock/xdg-mime"
 chmod 0755 "$bs/mock/pkexec" "$bs/mock/xdg-mime"
@@ -341,14 +341,14 @@ check "Browser Selector: defaults.list entries land in another group than [Defau
 printf '[Default Applications]\ntext/plain=mousepad.desktop;\n' > "$bs/home/.config/mimeapps.list"
 cp "$bs/home/.config/mimeapps.list" "$bs/cc-mimeapps.list"; cp "$bs/data/applications/defaults.list" "$bs/cc-defaults.list"
 bsel
-check "Browser Selector and Control Center write default apps differently (#207)" \
+check "Browser Selector and Control Center write default apps differently, XHTML included (#207)" \
       "$ENV -i HOME=$bs/cchome XDG_CONFIG_HOME=$bs/cc XDG_DATA_HOME=$bs/ccdata python3 -c \"import sys
 sys.path.insert(0, '/usr/local/lib/simpleos/python'); from simpleos import defaults; import shutil, os
 os.makedirs('$bs/cc', exist_ok=True); os.makedirs('$bs/ccdata/applications', exist_ok=True)
 shutil.copy('$bs/cc-mimeapps.list', '$bs/cc/mimeapps.list'); shutil.copy('$bs/cc-defaults.list', '$bs/ccdata/applications/defaults.list')
-assert defaults.set_default('chromium.desktop', ['x-scheme-handler/http', 'x-scheme-handler/https', 'text/html'])\" &&
+assert defaults.set_default('chromium.desktop', ['x-scheme-handler/http', 'x-scheme-handler/https', 'text/html', 'application/xhtml+xml'])\" &&
        cmp -s $bs/cc/mimeapps.list $bs/home/.config/mimeapps.list && cmp -s $bs/ccdata/applications/defaults.list $bs/data/applications/defaults.list &&
-       grep -qx 'text/plain=mousepad.desktop;' $bs/home/.config/mimeapps.list &&
+       grep -qx 'text/plain=mousepad.desktop;' $bs/home/.config/mimeapps.list && grep -qx 'application/xhtml+xml=chromium.desktop;' $bs/home/.config/mimeapps.list &&
        ! /usr/local/lib/simpleos/set-default chromium.desktop 2>/dev/null && ! /usr/local/lib/simpleos/set-default 'x=y.desktop' text/html 2>/dev/null"
 rm -rf "$bs"
 

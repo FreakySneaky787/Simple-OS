@@ -122,7 +122,8 @@ The second part of the cleanup before Simple OS 2.0, and fixes for what the code
   way; an unknown value now gives the default everywhere.
 - Cleanup (issue #207, part 3): one writer of default apps (`simpleos.defaults`, for shell tools
   `lib/simpleos/set-default`) – the Browser Selector wrote with `xdg-mime` and its own awk, the Control Center with
-  its own Python; both write the same lines now. The Browser Selector keeps its three types (http, https, HTML).
+  its own Python; both write the same lines now. The Browser Selector also sets XHTML pages
+  (`application/xhtml+xml`) when the browser opens them, as the Control Center did.
 - Cleanup (issue #217, part 1): the clipboard service keeps the history in memory and reads the file again only when
   the Super+V window or `--clear` changed it, instead of parsing it on every copy.
 - Cleanup (issue #217): "the translated file next to it" – the welcome pages and What's New – is one function,

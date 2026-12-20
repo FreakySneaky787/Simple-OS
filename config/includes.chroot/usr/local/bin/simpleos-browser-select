@@ -106,7 +106,13 @@ if ! installed "$id"; then
 fi
 
 # The one writer of default apps, shared with the Control Center (#207): mimeapps.list + defaults.list, the entries
-# right under [Default Applications] (#250)
-/usr/local/lib/simpleos/set-default "$id" x-scheme-handler/http x-scheme-handler/https text/html ||
+# right under [Default Applications] (#250). XHTML pages too when the browser opens them – as the Control Center does
+xhtml=
+for dir in $dirs; do
+    [ -f "$dir/applications/$id" ] || continue
+    grep -Eq '^MimeType=(.*;)?application/xhtml\+xml(;|$)' "$dir/applications/$id" && xhtml=application/xhtml+xml
+    break
+done
+/usr/local/lib/simpleos/set-default "$id" x-scheme-handler/http x-scheme-handler/https text/html $xhtml ||
     echo "simpleos-browser-select: setting $id as the default failed" >&2
 notify-send -i web-browser "$(_t 'Browser Selector')" "$(printf "$(_t '%s is now your default browser.')" "$(sos_esc "$name")")"
