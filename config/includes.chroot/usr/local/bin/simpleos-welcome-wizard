@@ -189,13 +189,7 @@ def current_browser():
 
 
 def current_theme():
-    state = {"mode": "dark", "accent": "blue"}
-    try:
-        out = subprocess.run(["simpleos-theme", "--show"], capture_output=True, text=True, timeout=5).stdout
-        state.update(line.split("=", 1) for line in out.splitlines() if "=" in line)
-    except (OSError, subprocess.TimeoutExpired):
-        pass
-    return state
+    return palette.theme_state()   # the one reader of ~/.config/simpleos/theme (#207)
 
 
 def current_office():

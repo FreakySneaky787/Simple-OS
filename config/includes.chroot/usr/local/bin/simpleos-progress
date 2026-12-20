@@ -84,18 +84,8 @@ PALETTES = {  # Catppuccin: base, surface0, text, subtext0, overlay0
 
 
 def theme(path=None):
-    mode, accent = "dark", "blue"
-    try:
-        with open(path or os.path.expanduser("~/.config/simpleos/theme")) as f:
-            for line in f:
-                k, _, v = line.strip().partition("=")
-                v = v.strip("\"'")
-                if k == "mode" and v in PALETTES:
-                    mode = v
-                elif k == "accent" and v in ACCENTS:
-                    accent = v
-    except OSError:
-        pass
+    state = palette.theme_state(path)   # the one reader (#207)
+    mode, accent = state["mode"], state["accent"]
     pal = dict(PALETTES[mode])
     pal["accent"] = ACCENTS[accent][0 if mode == "dark" else 1]
     return pal

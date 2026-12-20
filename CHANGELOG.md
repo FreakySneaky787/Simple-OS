@@ -117,6 +117,9 @@ The second part of the cleanup before Simple OS 2.0, and fixes for what the code
 - Cleanup (issue #207, part 1): the accent colors are one list, `/usr/share/simpleos/palette`, read by
   `simpleos-theme`, the Setup Wizard, the Control Center and the progress window – before, five copies (the values
   are exactly the same). GTK apps keep their own, deliberately different shades in `gtk-accent`.
+- Cleanup (issue #207, part 2): one reader of the chosen mode and accent (`simpleos.palette.theme_state`) – the
+  Control Center and the Setup Wizard started `simpleos-theme --show` for it, the progress window read the file its own
+  way; an unknown value now gives the default everywhere.
 - Cleanup (issue #217, part 1): the clipboard service keeps the history in memory and reads the file again only when
   the Super+V window or `--clear` changed it, instead of parsing it on every copy.
 - Cleanup (issue #217): "the translated file next to it" – the welcome pages and What's New – is one function,

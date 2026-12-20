@@ -1,9 +1,12 @@
 """The accent colors (#207): /usr/share/simpleos/palette, the one list simpleos-theme reads too.
 
 ACCENTS = {key: (mocha, latte)} in the order the choosers show them. Without the file (Simple OS incomplete): blue only,
-so the tools still start."""
+so the tools still start. theme_state(): the chosen mode and accent."""
+
+import os
 
 PALETTE = "/usr/share/simpleos/palette"
+MODES = ("dark", "light")
 
 
 def read(path=PALETTE):
@@ -20,3 +23,20 @@ def read(path=PALETTE):
 
 
 ACCENTS = read()
+
+
+def theme_state(path=None):
+    """{"mode", "accent"} from ~/.config/simpleos/theme, the file simpleos-theme writes (and sources: KEY=value, maybe
+    quoted); dark and blue for what is missing or unknown. The one reader (#207) – the Control Center and the Setup
+    Wizard started simpleos-theme --show for it, the progress window read the file its own way."""
+    state = {"mode": "dark", "accent": "blue"}
+    try:
+        with open(path or os.path.join(os.path.expanduser("~"), ".config/simpleos/theme")) as f:
+            for line in f:
+                key, _, value = line.strip().partition("=")
+                value = value.strip("\"'")
+                if (key == "mode" and value in MODES) or (key == "accent" and value in ACCENTS):
+                    state[key] = value
+    except (OSError, UnicodeDecodeError):
+        pass
+    return state

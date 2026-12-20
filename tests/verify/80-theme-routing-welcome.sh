@@ -75,6 +75,22 @@ pg = load('pg', '/usr/local/bin/simpleos-progress'); assert pg.ACCENTS == want
 c = load('c', '/usr/local/bin/simpleos-control-center'); assert c.ACCENTS == list(want)
 assert palette.read('/nonexistent') == {'blue': ('#89b4fa', '#1e66f5')}\" &&
        ! env -i PATH=/usr/bin:/bin HOME=/nonexistent /usr/local/bin/simpleos-theme --accent purple --no-wallpaper >/dev/null 2>&1"
+# #207: one reader of the theme state – what simpleos-theme writes (and sources), defaults for what is missing/unknown
+ts=$(mktemp -d); mkdir -p "$ts/.config/simpleos"
+check "Theme state: read differently by Control Center, Setup Wizard and progress window, or wrong (#207)" \
+      "printf 'mode=\"light\"\naccent=teal\n' > $ts/.config/simpleos/theme && env HOME=$ts SIMPLEOS_WIZARD_DRYRUN=1 python3 -c \"$WZ
+c = load('c', '/usr/local/bin/simpleos-control-center'); pg = load('pg', '/usr/local/bin/simpleos-progress')
+from simpleos import palette
+assert c.theme_state() == ('light', 'teal') and w.current_theme() == {'mode': 'light', 'accent': 'teal'}, c.theme_state()
+assert pg.theme()['accent'] == '#179299' and pg.theme()['bg'] == '#eff1f5'
+open('$ts/.config/simpleos/theme', 'w').write('mode=dim\naccent=purple\n')
+assert c.theme_state() == ('dark', 'blue') and w.current_theme() == {'mode': 'dark', 'accent': 'blue'}
+assert palette.theme_state('/nonexistent') == {'mode': 'dark', 'accent': 'blue'}
+open('$ts/.config/simpleos/theme', 'wb').write(b'mode=light\n\xff\n')
+assert palette.theme_state() == {'mode': 'dark', 'accent': 'blue'}\" &&
+       printf 'mode=light\naccent=pink\n' > $ts/.config/simpleos/theme &&
+       [ \"\$(env -i HOME=$ts PATH=/usr/bin:/bin /usr/local/bin/simpleos-theme --show)\" = \"\$(printf 'mode=light\naccent=pink')\" ]"
+rm -rf "$ts"
 tcase "accent pink in light mode: Latte shade in Rofi" "DISPLAY=:0 XSD_RUNNING=1" "--accent pink" 'grep -qE "^ *accent: *#ea76cb;" '"$RASI"' && grep -qE "^ *sel: *#ea76cb40;" '"$RASI"
 # 1.1.2: a config.rasi from before (no "sel" line) gets it after the accent
 sed -i '/^ *sel: *#/d' "$RASI"

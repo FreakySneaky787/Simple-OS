@@ -308,10 +308,8 @@ def bt_pair(mac):
 
 # ------------------------------------------------------------------ Appearance / Power
 def theme_state():
-    out = cmd("simpleos-theme", "--show").stdout
-    mode = (re.search(r"^mode=(\w+)", out, re.M) or [None, "dark"])[1]
-    accent = (re.search(r"^accent=(\w+)", out, re.M) or [None, "blue"])[1]
-    return mode, accent
+    state = palette.theme_state()   # the one reader (#207)
+    return state["mode"], state["accent"]
 
 
 def current_wallpaper():
