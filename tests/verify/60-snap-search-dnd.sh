@@ -359,9 +359,7 @@ check "DND taskbar: wakes up more often than once an hour without a change (#215
 # Game Mode completely replaced: no script, no governor helper, no passwordless polkit action, no texts
 check "DND: launcher missing/wrong" \
       "grep -qx 'Name=Do Not Disturb' /usr/share/applications/simpleos-dnd.desktop && grep -qx 'Exec=/usr/local/bin/simpleos-dnd --toggle' /usr/share/applications/simpleos-dnd.desktop"
-check "DND: Control Center switch missing" \
-      "grep -qF '(_(\"Do Not Disturb\"), _(\"Pause notifications until you turn it off\"), dnd)' /usr/local/bin/simpleos-control-center $CCUI &&
-       grep -qF 'cmd(\"simpleos-dnd\", \"--status\")' /usr/local/bin/simpleos-control-center $CCUI"
+check "DND: the Control Center does not read the state from simpleos-dnd" "grep -qF 'cmd(\"simpleos-dnd\", \"--status\")' /usr/local/bin/simpleos-control-center $CCUI"
 # #68: user accounts – root helper (test mode: own passwd/group, commands only printed), polkit action, CC page
 UH=/usr/local/sbin/simpleos-users-helper
 UPOL=/usr/share/polkit-1/actions/org.simpleos.users.policy

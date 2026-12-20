@@ -129,6 +129,10 @@ The second part of the cleanup before Simple OS 2.0, and fixes for what the code
   Center for packages. Both ask the packages and Flatpak apps now (`simpleos.components`).
 - Cleanup (issue #262, rest): the update window and the root helper read `fwupdmgr get-updates --json` with one
   parser, `sos_fw_devices` in `lib/simpleos/apt-sim.sh` – the window listed devices with awk, the helper only grepped.
+- Verify hook (issue #259, part 1): the Control Center's self-test writes down what every page shows
+  (`SIMPLEOS_CC_SELFTEST_DUMP`); eight checks that grepped its code for a row (lock switch, keyboard layout, Do Not
+  Disturb, dynamic wallpaper, Date & Time, Wi-Fi band, Report a problem) check the page instead – they survive the
+  split of #200. A mutation run (two rows renamed) failed exactly those checks.
 - Cleanup (issue #217, part 1): the clipboard service keeps the history in memory and reads the file again only when
   the Super+V window or `--clear` changed it, instead of parsing it on every copy.
 - Cleanup (issue #217): "the translated file next to it" – the welcome pages and What's New – is one function,

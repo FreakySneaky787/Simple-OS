@@ -395,7 +395,6 @@ for home in /etc/skel /home/simple; do
     check "autostart: keyboard layout is not applied at login in $home" "grep -qx 'simpleos-keyboard-setup --apply' '$home/.config/openbox/autostart'"
     check "menu.xml: Keyboard missing in $home" "grep -qF '<command>/usr/local/bin/simpleos-control-center keyboard</command>' '$home/.config/openbox/menu.xml'"
 done
-check "Control Center: keyboard layout selection missing" "grep -qF '(_(\"Keyboard layout\"), _(\"Applies right away – also on the login screen\"), kb)' /usr/local/bin/simpleos-control-center $CCUI"
 check "Keyboard layout: launcher missing" "grep -qx 'Exec=/usr/local/bin/simpleos-keyboard-setup' /usr/share/applications/simpleos-keyboard.desktop"
 check "localectl does not write /etc/default/keyboard (systemd-localed without the Debian patch)" "grep -qa '/etc/default/keyboard' /lib/systemd/systemd-localed"
 

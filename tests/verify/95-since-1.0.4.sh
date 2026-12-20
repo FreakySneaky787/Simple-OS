@@ -51,7 +51,6 @@ from simpleos.syslocale import value
 assert (value('LANG'), value('LC_TIME', '$lf'), value('LC_PAPER')) == ('fr_FR.UTF-8', 'de_CH.UTF-8', ''), value('LANG')\" &&
        [ \"\$(env -i SIMPLEOS_LOCALE_FILE=$lf sh -c '. /usr/local/lib/simpleos/i18n.sh; echo \$SOS_LANG')\" = fr_FR.UTF-8 ]"
 rm -f "$lf"
-check "Control Center: lock switch missing" "grep -q '\"--lock\"' /usr/local/bin/simpleos-control-center $CCUI"
 for pkg in git xss-lock; do
     check "package $pkg missing (package list)" "dpkg -s $pkg >/dev/null 2>&1"
 done

@@ -29,6 +29,37 @@ selftest = os.environ.get("SIMPLEOS_CC_SELFTEST") == "1"
 errors = []   # the self-test's exceptions
 
 
+def page_texts(widget, out=None):
+    """What a page shows (#259): the texts of its labels and buttons and the entries of its choosers, in tree order –
+    the self-test writes them down, and the verify hook checks what the person sees instead of lines of this code"""
+    out = [] if out is None else out
+    if isinstance(widget, Gtk.ComboBox):   # ComboBoxText too: the text is column 0
+        for row in widget.get_model() or []:
+            if isinstance(row[0], str) and row[0]:
+                out.append(("choice", row[0]))
+        return out
+    if isinstance(widget, Gtk.Label):
+        if widget.get_text():
+            out.append(("text", widget.get_text()))
+        return out
+    if isinstance(widget, Gtk.Switch):
+        out.append(("switch", ""))
+    elif isinstance(widget, Gtk.Scale):
+        out.append(("slider", ""))
+    if isinstance(widget, Gtk.Container):
+        for child in widget.get_children():
+            page_texts(child, out)
+    return out
+
+
+def dump_pages(win, path):
+    """SIMPLEOS_CC_SELFTEST_DUMP: "PAGE<TAB>KIND<TAB>TEXT" per line, every page (#259)"""
+    with open(path, "w") as f:
+        for key, page in win.pages.items():
+            for kind, text in page_texts(page):
+                f.write(f"{key}\t{kind}\t{text.replace(chr(10), ' ')}\n")
+
+
 def bg(work, done):
     """work() in the background, then done(result) in the GTK thread."""
     def run():
@@ -1639,7 +1670,17 @@ class App(Gtk.Application):
                 if keys:
                     self.win.open(keys.pop(0))
                     return True
-                GLib.timeout_add(1500, self.quit)   # wait for the background calls of the last page
+                GLib.timeout_add(1500, finish)   # wait for the background calls of the last page
+                return False
+
+            def finish():
+                dump = os.environ.get("SIMPLEOS_CC_SELFTEST_DUMP")
+                if dump:
+                    try:
+                        dump_pages(self.win, dump)
+                    except Exception as err:   # counted like every other self-test error
+                        errors.append(err)
+                self.quit()
                 return False
             GLib.timeout_add(700, step)
         return 0

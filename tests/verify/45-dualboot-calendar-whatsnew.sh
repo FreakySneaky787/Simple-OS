@@ -288,11 +288,31 @@ if command -v broadwayd >/dev/null && command -v dbus-run-session >/dev/null; th
         rc=0
         $ENV -i HOME="$wt/home" WT="$S" XDG_RUNTIME_DIR="$wt/bw" PATH="$wt/mock:$wt/py:$wt/sys:/usr/bin:/bin" \
             GDK_BACKEND=broadway BROADWAY_DISPLAY=:17 DISPLAY=:17 "$var=1" ${net:+"$net"} \
+            SIMPLEOS_CC_SELFTEST_DUMP="$wt/ccpages${net:+-$net}.tsv" \
             timeout 90 "$DRS" -- python3 "$prog" >"$S/gui" 2>&1 || rc=$?
         kill "$bwpid" 2>/dev/null || true
         wait "$bwpid" 2>/dev/null || true
         check "$prog${net:+ ($net)}: GUI self-test (Broadway) exit $rc – $(grep -m1 -E 'Error|error' "$S/gui" 2>/dev/null)" "[ $rc -eq 0 ]"
     done
+    # #259: what the Control Center's pages show (the self-test above writes it down: PAGE, KIND, TEXT) – instead of
+    # lines of its code, which break the check when the code moves (#200 splits it) while nothing changes on screen
+    ccshows() {  # PAGE KIND TEXT [switch] [FILE]: the page shows it (switch: a switch within its row – the next 2 lines)
+        awk -F'\t' -v p="$1" -v k="$2" -v t="$3" -v sw="$4" '
+            $1 != p { next }
+            f { if (++n > 2) exit; if ($2 == "switch") { ok = 1; exit } next }
+            $2 == k && $3 == t { if (sw != "switch") { ok = 1; exit } f = 1 }
+            END { exit !ok }' "${5:-$wt/ccpages.tsv}"
+    }
+    check "Control Center: the self-test wrote down no pages (#259: every check below would fail for nothing)" \
+          "[ \$(cut -f1 $wt/ccpages.tsv | sort -u | wc -l) -ge 15 ] && ! ccshows power text 'Lock' switch"
+    check "Control Center: lock switch missing" "ccshows power text 'Lock when the screen turns off' switch"
+    check "Control Center: keyboard layout selection missing" "ccshows keyboard text 'Keyboard layout'"
+    check "Control Center: Report a problem missing" "ccshows system text 'Report a problem'"
+    check "Control Center: Date & Time missing" "ccshows datetime text 'Set the time automatically' switch && ccshows datetime text 'Time zone'"
+    check "DND: Control Center switch missing" "ccshows notifications text 'Do Not Disturb' switch"
+    check "Control Center: 'Do Not Disturb' missing" "ccshows notifications text 'Pause notifications until you turn it off'"
+    check "Control Center: 'Dynamic wallpaper (day/night)' missing" "ccshows appearance text 'Dynamic wallpaper (day/night)' switch"
+    check "Control Center: Wi-Fi band selector missing" "ccshows wifi choice '2.4 GHz only' '' '$wt/ccpages-NET=wifi.tsv' && ccshows wifi choice '5 GHz only' '' '$wt/ccpages-NET=wifi.tsv'"
     # #83: Software Center installs Steam, the window is closed at once -> the installation runs to its end (up to
     # 1.0.5 the helper died at its next output line: SIGPIPE), a notification, then the program ends by itself
     rm -rf "${S:?}" "$wt/scmock"; mkdir -p "$S" "$wt/scmock"
