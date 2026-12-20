@@ -7,9 +7,9 @@
 #   eth (cable connected) | eth-down (cable unplugged, connecting works) | eth-fail (connecting fails)
 #   offline (no network hardware) | wifi (connected to "Home"; "Office" WPA2, "Cafe" open)
 #   wifi-down (Wi-Fi present, not connected) | wifi-eth (online via cable, Wi-Fi free) | wifi-off | wifi-empty
-# ROFI=broken (never starts) | grab (first start: keyboard cannot be grabbed). ROFI_AT="TEXT:grab|hang|broken|last":
-# only the start whose arguments contain TEXT (grab: once; hang: answers the first row after 30 s; last: answers its
-# last row, the text – for rows PICKS can't name). PICKS = Rofi answers in
+# ROFI=broken (never starts) | grab (first start: keyboard cannot be grabbed). ROFI_AT="TEXT:grab|running|hang|broken|
+# last": only the start whose arguments contain TEXT (grab, running – "Rofi is already running": once; hang: answers the
+# first row after 30 s; last: answers its last row, the text – for rows PICKS can't name). PICKS = Rofi answers in
 # order ("-" = Esc). Results in $S: calls (nmcli calls), notify, rofi.N (menu rows), out, editor
 # Programs and loaders that several parts test
 P=/usr/local/bin/simpleos-powermenu
@@ -107,6 +107,7 @@ case "$*" in *"${ROFI_AT%:*}"*)
         hang) echo "$*" >> "$WT/rofi.args"   # answers "row 0" only after 30 s: a time limit must have ended it
               for s in /usr/bin/sleep /bin/sleep; do [ -x $s ] && { $s 30; echo 0; exit 0; }; done ;;
         grab) [ -e "$WT/grabbed" ] || { touch "$WT/grabbed"; echo "Failed to grab keyboard, even after 25 attempts." >&2; exit 1; } ;;
+        running) [ -e "$WT/grabbed" ] || { touch "$WT/grabbed"; echo "Rofi is already running (lock file)." >&2; exit 1; } ;;
     esac ;;
 esac
 n=$(cat "$WT/n" 2>/dev/null || echo 0); echo $((n + 1)) > "$WT/n"

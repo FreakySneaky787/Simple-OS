@@ -121,10 +121,14 @@ assert r and r[0].findtext(\"o:layer\", namespaces=ns) == \"above\" and r[0].fin
 done
 # Flyouts started by a click in the start menu arrive while the menu Rofi is still exiting ("Rofi already running",
 # lock file) -> all Rofi launchers then try again instead of reporting "could not open"
-check "Rofi: no new attempt on 'Rofi already running' (common.sh, netinfo, search)" \
-      "grep -qF \"grep -qiE 'grab|already running|pidfile'\" /usr/local/lib/simpleos/common.sh &&
-       grep -qF \"grep -qiE 'grab|already running|pidfile'\" /usr/local/bin/simpleos-netinfo &&
-       grep -qF '\"already running\" in err' /usr/local/bin/simpleos-search"
+# run with the Rofi dummy answering "Rofi is already running" once: sos_rofi (common.sh, the power menu), network info
+# (its own loop) and the search window (Python) start Rofi again, no "could not open"
+hcase "$P" "Rofi already running -> new attempt" "" "ROFI_AT=-dmenu:running" "-" '[ -e $S/grabbed ] && [ -s $S/rofi.0 ] && [ ! -s $S/notify ]'
+hcase /usr/local/bin/simpleos-netinfo "Rofi already running -> new attempt" "" "NET=eth DISPLAY=:0 ROFI_AT=information</b>:running" "-" \
+    '[ -e $S/grabbed ] && grep -q "^LAN IP" $S/rofi.0 && [ ! -s $S/notify ]'
+rm -rf "${S:?}"; mkdir -p "$S"
+$ENV -i HOME="$wt/home" WT="$S" PATH="$wt/mock:$wt/py:$wt/sys" ROFI_AT=search:running python3 /usr/local/bin/simpleos-search </dev/null >/dev/null 2>&1
+check "Search: no new attempt on 'Rofi already running'" "[ -e $S/grabbed ] && grep -q -- '-show search' $S/rofi.args && [ ! -s $S/notify ]"
 check "Rofi: -normal-window (then the always-on-top guarantee would no longer hold)" \
       "! grep -rqs -- '-normal-window' /usr/local/bin /usr/local/lib/simpleos /etc/skel/.config/tint2 /etc/skel/.config/openbox/menu.xml"
 
