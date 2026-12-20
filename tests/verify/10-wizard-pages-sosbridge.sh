@@ -103,6 +103,19 @@ check "Software Center: Gaming Support without the Steam license question (#250)
       "grep -q 'if app\[0\] == \"steam\" and ask:' $SCW && grep -q 'win.install(steam, ask=False)' $SCW"
 check "helper: Firefox removal still purges what autoremove finds (#250)" \
       "! grep -v '^ *#' /usr/local/sbin/simpleos-system-setup | grep -q 'autoremove --purge'"
+# #207: one list of what Simple OS offers (/usr/share/simpleos/components). The root helper keeps its own package lists
+# (it must not trust a file it reads as root) – every "system" row's argument and packages must be in it
+check "components: a helper argument or a system row's package is not in the root helper (#207)" \
+      "awk -F'\t' '!/^#/ && \$6 != \"-\" { print \$6 } !/^#/ && \$3 == \"system\" { n = split(\$5, p, \"+\"); for (i = 1; i <= n; i++) print p[i] }' /usr/share/simpleos/components |
+       sed 's/^flatpak://' | tr ' ' '\n' | sort -u > $wt/comp-words && [ \$(wc -l < $wt/comp-words) -ge 5 ] &&
+       ! while read -r word; do case \$word in --*) grep -q -- \"\$word)\" /usr/local/sbin/simpleos-system-setup ;; *) grep -qw -- \"\$word\" /usr/local/sbin/simpleos-system-setup ;; esac || echo \$word; done < $wt/comp-words | grep ."
+check "components: the Software Center, the Setup Wizard or SOS Bridge do not read the one list (#207)" \
+      "env SIMPLEOS_WIZARD_DRYRUN=1 python3 -c \"$PYLOAD; import sys
+s = load('s', '$SC'); w = load('w', '$WIZ'); a = load('a', '/usr/local/bin/simpleos-windows-app'); from simpleos import components as c
+assert [x[0] for x in s.CATALOG] == [r['key'] for r in c.ROWS] and len(s.CATALOG) >= 20
+assert {k: arg for k, _n, _d, _s, arg in w.COMPONENTS} == {r['wizard']: r['helper'] for r in c.ROWS if r['wizard']}
+assert dict((k, d) for k, _n, _s, d in w.OFFICE)['onlyoffice'] == c.BY_KEY['onlyoffice']['desktop']
+assert a.NATIVE == c.native() and {k for _p, _n, k in a.NATIVE} <= set(c.BY_KEY)\" 2>/dev/null"
 check "helper: optional components not reported or not exit 3" \
       "grep -q '^optional_fail() {' /usr/local/sbin/simpleos-system-setup && grep -q 'echo \"OPTIONAL-FAILED: \$1\"' /usr/local/sbin/simpleos-system-setup &&
        grep -q 'optional_fail \"SOS Bridge\"' /usr/local/sbin/simpleos-system-setup && grep -q 'optional_fail \"Developer Tools\"' /usr/local/sbin/simpleos-system-setup &&

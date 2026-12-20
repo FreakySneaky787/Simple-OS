@@ -160,6 +160,10 @@ The second part of the cleanup before Simple OS 2.0, and fixes for what the code
   window were classes defined inside a function; they are modules of their own now (`simpleos/*_window.py`),
   loaded only when a window opens. A check makes sure loading the tools and the Software Center's `--list` need
   no GTK.
+- Cleanup (issue #207, rest): what Simple OS offers is one list, `/usr/share/simpleos/components` – the Software
+  Center's catalog, the Setup Wizard's optional components and office launchers, SOS Bridge's "there is a
+  version for Simple OS" installers and the office menu's ONLYOFFICE launcher read it. The root helper keeps its
+  own package lists; the verify hook checks that every helper argument and package of the list is in it.
 - Fixed (issue #257): six switches of the Control Center (Wi-Fi radio, Bluetooth, dynamic wallpaper and theme, Do
   Not Disturb, keyboard layout) read their state in the background thread – GTK is not thread-safe; they read it
   before the job starts now.

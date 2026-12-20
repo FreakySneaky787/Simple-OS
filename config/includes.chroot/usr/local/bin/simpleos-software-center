@@ -40,57 +40,9 @@ LOW_SPACE_MB = 3000
 # (key, name, description, category, icon, source, identifier)
 #   source flatpak: identifier = Flathub ID
 #   source system:  identifier = "helper arguments|package for detection|start command"
-CATALOG = [
-    # The optional components of the Setup Wizard (#126) under the same names: Gaming Support, SOS Bridge (#85),
-    # Developer Tools
-    ("steam", _("Gaming Support"), _("Steam, Lutris, MangoHud and game controllers – thousands of games"), N_("Games"), "steam",
-     "system", f"--gaming|{components.NEEDS['gaming']}|steam"),
-    ("libreoffice", "LibreOffice", _("Documents, spreadsheets and presentations"), N_("Office"), "libreoffice-startcenter",
-     "system", "--office libreoffice|libreoffice-writer|libreoffice"),
-    ("discord", "Discord", _("Voice, video and text chat"), N_("Internet"), "com.discordapp.Discord", "flatpak",
-     "com.discordapp.Discord"),
-    ("spotify", "Spotify", _("Music and podcasts"), N_("Media"), "com.spotify.Client", "flatpak", "com.spotify.Client"),
-    ("vlc", "VLC", _("Plays almost every video and audio file"), N_("Media"), "org.videolan.VLC", "flatpak", "org.videolan.VLC"),
-    ("onlyoffice", "ONLYOFFICE", _("Office suite that looks like Microsoft Office"), "Office",
-     "org.onlyoffice.desktopeditors", "flatpak", "org.onlyoffice.desktopeditors"),
-    ("thunderbird", "Thunderbird", _("Email and calendar"), N_("Internet"), "org.mozilla.Thunderbird", "flatpak",
-     "org.mozilla.Thunderbird"),
-    ("telegram", "Telegram", _("Messenger"), N_("Internet"), "org.telegram.desktop", "flatpak", "org.telegram.desktop"),
-    ("signal", "Signal", _("Private messenger"), N_("Internet"), "org.signal.Signal", "flatpak", "org.signal.Signal"),
-    ("zoom", "Zoom", _("Video meetings"), N_("Internet"), "us.zoom.Zoom", "flatpak", "us.zoom.Zoom"),
-    ("gimp", "GIMP", _("Edit photos and images"), N_("Graphics"), "org.gimp.GIMP", "flatpak", "org.gimp.GIMP"),
-    ("krita", "Krita", _("Digital painting"), N_("Graphics"), "org.kde.krita", "flatpak", "org.kde.krita"),
-    ("inkscape", "Inkscape", _("Vector graphics"), N_("Graphics"), "org.inkscape.Inkscape", "flatpak", "org.inkscape.Inkscape"),
-    ("obs", "OBS Studio", _("Record and stream your screen"), N_("Media"), "com.obsproject.Studio", "flatpak",
-     "com.obsproject.Studio"),
-    ("kdenlive", "Kdenlive", _("Video editor"), N_("Media"), "org.kde.kdenlive", "flatpak", "org.kde.kdenlive"),
-    ("audacity", "Audacity", _("Record and edit audio"), N_("Media"), "org.audacityteam.Audacity", "flatpak",
-     "org.audacityteam.Audacity"),
-    # #181, #182: their Windows versions don't run with SOS Bridge (Qt 6 crash, .NET 10 runtime) – SOS Bridge points here
-    ("handbrake", "HandBrake", _("Convert videos to other formats"), N_("Media"), "fr.handbrake.ghb", "flatpak",
-     "fr.handbrake.ghb"),
-    ("anki", "Anki", _("Learn with flashcards"), N_("Office"), "net.ankiweb.Anki", "flatpak", "net.ankiweb.Anki"),
-    # #185: the same for Calibre, GeoGebra and FileZilla
-    ("calibre", "Calibre", _("Manage and convert e-books"), N_("Office"), "com.calibre_ebook.calibre", "flatpak",
-     "com.calibre_ebook.calibre"),
-    ("geogebra", "GeoGebra", _("Math: graphs, geometry and calculations"), N_("Office"), "org.geogebra.GeoGebra",
-     "flatpak", "org.geogebra.GeoGebra"),
-    ("filezilla", "FileZilla", _("Transfer files to a server (FTP, SFTP)"), N_("Internet"),
-     "org.filezillaproject.Filezilla", "flatpak", "org.filezillaproject.Filezilla"),
-    ("heroic", "Heroic Games Launcher", _("Epic Games, GOG and Amazon games"), N_("Games"), "com.heroicgameslauncher.hgl",
-     "flatpak", "com.heroicgameslauncher.hgl"),
-    ("prism", "Prism Launcher", _("Minecraft launcher"), N_("Games"), "org.prismlauncher.PrismLauncher", "flatpak",
-     "org.prismlauncher.PrismLauncher"),
-    ("bottles", "SOS Bridge", _("Run many Windows programs (Bottles and Wine) – double-click a .exe"), "Utilities",
-     "com.usebottles.bottles", "flatpak", "com.usebottles.bottles"),
-    ("devtools", _("Developer Tools"), _("Git, compilers, Python tools and the VSCodium code editor"), "Development",
-     "com.vscodium.codium", "system", f"--devtools|{components.NEEDS['devtools']}|flatpak run com.vscodium.codium"),
-    ("vscode", "Visual Studio Code", _("Code editor"), N_("Development"), "com.visualstudio.code", "flatpak",
-     "com.visualstudio.code"),
-    ("bitwarden", "Bitwarden", _("Password manager"), N_("Utilities"), "com.bitwarden.desktop", "flatpak",
-     "com.bitwarden.desktop"),
-    ("kodi", "Kodi", _("Media center for TV and movies"), N_("Media"), "tv.kodi.Kodi", "flatpak", "tv.kodi.Kodi"),
-]
+# The apps it offers – the one list /usr/share/simpleos/components, with the Setup Wizard and SOS Bridge (#207):
+# (key, name, description, category, id, kind, install); kind system: install = "HELPER-ARGS|NEEDS|LAUNCH"
+CATALOG = components.catalog()
 # Categories are filter keys: English in the code (N_), translated where they are shown
 CATEGORIES = [N_("All"), N_("Internet"), N_("Office"), N_("Media"), N_("Graphics"), N_("Games"), N_("Development"),
               N_("Utilities")]

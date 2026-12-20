@@ -201,8 +201,11 @@ the lb default files, the generated graphics and the fastfetch package.
   (category `x-simpleos`), `log` (`~/.cache/<tool>.log`, `XDG_CACHE_HOME` honoured), `live`, `os_release`, `desktop`,
   `network`, `paths`, `syslocale` (`/etc/default/locale`), `palette` (the accent colors of
   `/usr/share/simpleos/palette`, which `simpleos-theme` reads too, and `theme_state()`, #207), `defaults` (the one
-  writer of default apps; shell tools call `lib/simpleos/set-default APP_ID TYPE…`, #207), `components` (installed?
-  one rule for the Setup Wizard and the Software Center: packages and Flatpak apps, #207), `cc_pages` (the Control Center's pages, also
+  writer of default apps; shell tools call `lib/simpleos/set-default APP_ID TYPE…`, #207), `components` (what Simple OS offers –
+  the one list `/usr/share/simpleos/components` for the Software Center, the Setup Wizard, SOS Bridge and the office
+  menu, with the names and descriptions to translate – and installed? one rule for the Setup Wizard and the Software
+  Center: packages and Flatpak apps, #207; the root helper keeps its own package lists, the verify hook compares
+  them), `cc_pages` (the Control Center's pages, also
   the search's settings entries, #217), `gtkui` (GTK building blocks several windows share: `bg` – background
   work, result in GTK's thread, never read widgets in it –, `label`, `card`, `button`, `debounce` for sliders, `ask`,
   `error`; it loads GTK, so text modes must not import it, #200), and `cc` – the Control Center's window (GTK; #200):

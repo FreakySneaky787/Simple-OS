@@ -26,20 +26,25 @@ ACCENTS = [(key, mocha) for key, (mocha, _latte) in palette.ACCENTS.items()]   #
 # Office: (key, name, description, desktop ID for detection)
 OFFICE = [
     ("libreoffice", "LibreOffice", _("The classic: Writer, Calc, Impress and Draw. Installed from Debian."),
-     "libreoffice-writer.desktop"),
+     components.BY_KEY.get("libreoffice", {}).get("desktop")),
     ("onlyoffice", "ONLYOFFICE", _("Modern alternative, very compatible with Microsoft Office. Installed from Flathub."),
-     "org.onlyoffice.desktopeditors.desktop"),
+     components.BY_KEY.get("onlyoffice", {}).get("desktop")),
     ("none", _("Minimal"), _("No office suite. You can install one later from the Software Center."), None),
 ]
 # Optional components (#126): (key, name, description, download, helper argument). All off by default; plain words,
 # no package names. The Software Center offers the same bundles under the same names.
+def _component(key, desc, size):
+    """name and helper argument from the one list (/usr/share/simpleos/components, #207); the wizard's own words"""
+    row = next((r for r in components.ROWS if r["wizard"] == key), {})
+    return key, components.name(row.get("key", key)), desc, size, row.get("helper") or f"--{key}"
+
+
 COMPONENTS = [
-    ("bridge", "SOS Bridge", _("Run many Windows programs with Bottles and Wine – no Windows needed."),
-     _("about 700 MB download"), "--bridge"),
-    ("gaming", _("Gaming Support"), _("Steam, Lutris and MangoHud with 32-bit support and game controllers. "
-     "GameMode is already built in."), _("about 1 GB download"), "--gaming"),
-    ("devtools", _("Developer Tools"), _("Git, compilers, Python tools and the code editor VSCodium."),
-     _("about 800 MB download"), "--devtools"),
+    _component("bridge", _("Run many Windows programs with Bottles and Wine – no Windows needed."),
+               _("about 700 MB download")),
+    _component("gaming", _("Steam, Lutris and MangoHud with 32-bit support and game controllers. "
+                           "GameMode is already built in."), _("about 1 GB download")),
+    _component("devtools", _("Git, compilers, Python tools and the code editor VSCodium."), _("about 800 MB download")),
 ]
 FIREFOX_ID = "firefox-esr.desktop"
 HELPER = "/usr/local/sbin/simpleos-system-setup"

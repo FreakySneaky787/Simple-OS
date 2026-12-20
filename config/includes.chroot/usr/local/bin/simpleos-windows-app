@@ -59,6 +59,7 @@ from simpleos.notify import ask as notify_ask, notify  # noqa: E402  category x-
 from simpleos.live import is_live  # noqa: E402  same rule as simpleos-live --check, no process
 from simpleos import log as _log  # noqa: E402  ~/.cache/<tool>.log, XDG_CACHE_HOME honoured
 from simpleos import progress  # noqa: E402  the progress window, fed through a file (#203)
+from simpleos import components  # noqa: E402  what Simple OS offers: one list (#207)
 
 APP = "com.usebottles.bottles"
 EXPORTS = "/var/lib/flatpak/exports/share/applications"
@@ -75,37 +76,7 @@ BOTTLES_DATA = Path.home() / ".var/app" / APP / "data/bottles"
 SOFTWARE_CENTER = "/usr/local/bin/simpleos-software-center"
 # Windows installers of apps with their own version for Simple OS: (file name pattern, app name, Software Center
 # catalog key – also its search text). Matched against the lower-case file name.
-NATIVE = [
-    (r"^steam(setup|_?installer)", "Steam", "steam"),
-    (r"^discord(setup|.*installer)", "Discord", "discord"),
-    (r"^spotify(full)?(setup|installer)", "Spotify", "spotify"),
-    (r"^vlc-.*win(32|64)", "VLC", "vlc"),
-    (r"^tsetup", "Telegram", "telegram"),
-    (r"^signal-(desktop-)?.*(setup|win)", "Signal", "signal"),
-    (r"^zoom.*installer", "Zoom", "zoom"),
-    (r"^gimp-.*setup", "GIMP", "gimp"),
-    (r"^krita-", "Krita", "krita"),
-    (r"^inkscape-", "Inkscape", "inkscape"),
-    (r"^obs-studio-", "OBS Studio", "obs"),
-    (r"^kdenlive-", "Kdenlive", "kdenlive"),
-    (r"^audacity-win", "Audacity", "audacity"),
-    (r"^handbrake-", "HandBrake", "handbrake"),     # #182: asks for the .NET 10 Desktop Runtime and never starts
-    (r"^anki-", "Anki", "anki"),                    # #181: crashes at start (Qt 6)
-    # #185: Calibre's .msi stops with error 1603 (its .url shortcut), GeoGebra opens no window, FileZilla's installer
-    # offers other software (Chrome) and its welcome window is garbled
-    (r"^calibre-", "Calibre", "calibre"),
-    (r"^geogebra", "GeoGebra", "geogebra"),
-    (r"^filezilla_", "FileZilla", "filezilla"),
-    (r"^thunderbird", "Thunderbird", "thunderbird"),
-    (r"^libreoffice_", "LibreOffice", "libreoffice"),
-    (r"^(desktopeditors_|onlyoffice)", "ONLYOFFICE", "onlyoffice"),
-    (r"^vscode(user)?setup", "Visual Studio Code", "vscode"),
-    (r"^bitwarden-", "Bitwarden", "bitwarden"),
-    (r"^kodi-", "Kodi", "kodi"),
-    (r"^prismlauncher", "Prism Launcher", "prism"),
-    (r"^minecraftinstaller", "Prism Launcher", "prism"),
-    (r"^(heroic.*setup|epicinstaller|epicgameslauncherinstaller)", "Heroic Games Launcher", "heroic"),
-]
+NATIVE = components.native()   # /usr/share/simpleos/components (#207): (pattern, program name, Software Center key)
 # Made for Windows itself: never runs here
 WINDOWS_ONLY = re.compile(r"^(mediacreationtool|windows\d*-?(installation|upgrade)assistant|win1[01].*(upgrade|assistant))")
 MENU_DIR = Path(os.environ.get("XDG_DATA_HOME", Path.home() / ".local/share")) / "applications"
