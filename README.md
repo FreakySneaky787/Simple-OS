@@ -7,6 +7,25 @@
 > and the [latest release](https://github.com/FreakySneaky787/Simple-OS/releases/latest). What 1.2.4 brings:
 > [ROADMAP](ROADMAP.md#123-and-124--cleanup-before-the-port) and the
 > [milestone 1.2.4](https://github.com/FreakySneaky787/Simple-OS/milestone/16). Pull requests go here.
+>
+> **What's already done on `next`** (coded and checked by the verify hook; the VM click-through is still to come –
+> details in [CHANGELOG.md](CHANGELOG.md), list updated with the work):
+> - Fixes: quick shutdown (#266), "&"/"<" in notifications (#246), odd file names in the search (#245), no NVIDIA
+>   driver with Secure Boot (#248), shutdown waits for updates (#249), Setup Wizard / Software Center / Browser
+>   Selector fixes (#250), Wi-Fi band can't leave you offline (#243), a more careful SOS Bridge (#244), Debian
+>   updates keep Simple OS's changes (#224 part 1), six Control Center switches no longer read GTK from a thread
+>   (#257), smaller fixes from the 1.2.3 review (#265).
+> - Cleanup: Control Center window in its own module (#200 step 1); Setup Wizard reads progress like the Software
+>   Center (#202 parts 1–2); one display implementation (#211); no `LANGUAGE` export in root helpers (#260);
+>   SOS Bridge menu refresh (#261 part 1); one list each for accent colors, theme state, default apps and
+>   "is a component installed" (#207 parts 1–3); one firmware/taskbar reader (#262); less work in the clipboard,
+>   task manager, progress window and search (#217 part 1).
+> - Tests: checks that could never fail now can (#251); `88-security.sh` (#252); the Control Center checks look at
+>   what its pages show and run, not at its code (#259 parts 1–2).
+>
+> **Still in progress** (plan order): Control Center split into modules (#200), Setup Wizard split (#202), GTK
+> classes out of `main()` (#217), one component list (#207), SOS Bridge dialog and shortcut filter (#261 part 2),
+> display confirm with the shared rofi retry (#211), the other tools' checks (#259).
 
 <p align="center"><img src="docs/sos-banner.png" alt="SOS – Simple Operating System. Keep it Simple." width="100%"></p>
 
