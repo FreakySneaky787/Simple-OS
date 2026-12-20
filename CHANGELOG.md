@@ -110,6 +110,10 @@ The second part of the cleanup before Simple OS 2.0, and fixes for what the code
   named the screens, grouped the refresh rates and built the Duplicate/Extend layouts itself – a second copy of
   what `simpleos-display` (Super+P) does, and the two had already drifted apart once (#210). The page now asks
   `simpleos-display --status`, `--layout`, `--snapshot` and `--save` and keeps only its own dialog.
+- Cleanup (issue #211, rest): the display question after a change ("Keep these display settings?") goes through
+  the shared `sos_rofi` like every other menu: a grab error right after the mode change asks again, the 15 s time
+  limit stays (`SOS_ROFI_TIMEOUT`), and a Rofi that cannot open reverts the change instead of opening the advanced
+  settings. The verify hook's Rofi mock can fail one question (`ROFI_AT=TEXT:grab|hang|broken`).
 - Cleanup (issue #261, part 2): SOS Bridge decides which start-menu shortcuts become menu entries by what they
   start, in every language: no uninstaller, document, web link or help file, not Windows' own viewer, and one entry
   per program and arguments ([MS-SHLLINK] string data). The en/de/fr word list only decides when the target can't be

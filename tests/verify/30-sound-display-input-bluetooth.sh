@@ -79,6 +79,21 @@ hcase "$DISP" "resolution, confirmation with Esc -> revert" "" "" "0 1 - -" \
 hcase "$DISP" "resolution, Keep changes -> saved" "" "" "0 1 0 -" \
     'grep -qx "xrandr --output Virtual-1 --mode 1280x720" $S/xrandr && ! grep -qx "xrandr $SNAP" $S/xrandr &&
      grep -qx -- "$SNAP" $SAVED_DISP && grep -q "Display settings saved" $S/notify'
+rm -f "$SAVED_DISP"
+# #211: the question goes through sos_rofi (common.sh) – a grab error right after the mode change asks again; it keeps
+# its time limit (no answer = revert) and a Rofi that does not start reverts too, nothing else opens
+hcase "$DISP" "confirmation: grab error -> asked again, Keep changes saved (#211)" "" "ROFI_AT=Keep:grab" "0 1 0 -" \
+    '[ -e $S/grabbed ] && grep -qx -- "$SNAP" $SAVED_DISP && grep -q "Display settings saved" $S/notify'
+rm -f "$SAVED_DISP"
+hcase "$DISP" "confirmation not answered -> reverted after the time limit (#211)" "" \
+    "ROFI_AT=Keep:hang SIMPLEOS_DISPLAY_TIMEOUT=1" "0 1 0 -" \
+    'grep -q "Keep these" $S/rofi.args && grep -qx "xrandr $SNAP" $S/xrandr && grep -q "Display settings restored" $S/notify &&
+     [ ! -e $SAVED_DISP ]'
+rm -f "$SAVED_DISP"
+hcase "$DISP" "confirmation: Rofi does not start -> reverted, no advanced settings (#211)" "" "ROFI_AT=Keep:broken" "0 1 0 -" \
+    'grep -qx "xrandr $SNAP" $S/xrandr && grep -q "Display settings restored" $S/notify && [ ! -e $SAVED_DISP ] &&
+     ! grep -q "could not open" $S/notify && [ ! -e $S/arandr ]'
+hcase "$DISP" "resolution, Keep changes -> saved (again, for --restore)" "" "" "0 1 0 -" 'grep -qx -- "$SNAP" $SAVED_DISP'
 hcase "$DISP --restore" "login: saved setting" "" "" "" 'grep -qx "xrandr $SNAP" $S/xrandr && [ ! -e $S/rofi.0 ]'
 rm -f "$SAVED_DISP"
 # without a saved setting only query (the highest rate is already running) – change nothing, no notification

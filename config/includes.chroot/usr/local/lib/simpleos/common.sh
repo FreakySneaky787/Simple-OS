@@ -166,7 +166,9 @@ sos_rofi() {
     rc=1 out= try=0
     while [ "$try" -lt 40 ]; do
         try=$((try + 1))
-        out=$(rofi "$@" < "$rin" 2>"$rerr"); rc=$?
+        # SOS_ROFI_TIMEOUT=SECONDS: a question that answers itself (no answer = Esc, e.g. a display change reverts)
+        # shellcheck disable=SC2086
+        out=$(${SOS_ROFI_TIMEOUT:+timeout $SOS_ROFI_TIMEOUT} rofi "$@" < "$rin" 2>"$rerr"); rc=$?
         [ "$rc" -eq 0 ] && break
         [ -s "$rerr" ] || break                          # Esc: code 1 without a message
         cat "$rerr" >&2

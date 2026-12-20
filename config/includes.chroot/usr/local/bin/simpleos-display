@@ -42,6 +42,8 @@ advanced() {
     exit 0
 }
 sos_rofi_failed() {
+    # in the question after a change (confirm): no answer – it is reverted, nothing else opens
+    [ "${CONFIRMING:-0}" = 1 ] && { sos_log "confirmation could not open"; return 0; }
     sos_notify "$(_t 'The display menu could not open. Opening the advanced display settings instead.')"
     advanced
 }
@@ -256,23 +258,14 @@ snapshot() {
     printf '%s' "${args# }"
 }
 
-# Question with a time limit: exit 0 only on "Keep changes". Grab errors right after the mode change
-# -> new attempt; no Rofi, Esc or time is up -> revert.
+# Question with a time limit: exit 0 only on "Keep changes". sos_rofi (common.sh, #211): a grab error right after
+# the mode change -> new attempt; no Rofi, Esc or time is up -> revert.
 confirm() {
-    try=0
-    while [ "$try" -lt 20 ]; do
-        try=$((try + 1))
-        err=$(mktemp 2>/dev/null) || err=/dev/null
-        answer=$(printf '%s\n%s\n' "$(_t 'Keep changes')" "$(_t 'Revert')" | timeout "$TIMEOUT" rofi -dmenu -i -no-custom -format i -p "$SOS_TITLE" \
-            -mesg "<b>$(_t 'Keep these display settings?')</b>   $(printf "$(_t 'Reverting in %s seconds…')" "$TIMEOUT")" -markup \
-            -theme-str 'window { width: 420px; location: center; anchor: center; } mainbox { children: [ message, listview ]; }
-                        listview { lines: 2; } element-icon { enabled: false; }' 2>"$err")
-        rc=$?
-        grab=0; [ "$err" != /dev/null ] && grep -qi grab "$err" && grab=1
-        [ "$err" != /dev/null ] && { cat "$err" >&2; rm -f "$err"; }
-        [ "$rc" -ne 0 ] && [ "$grab" = 1 ] && { sleep 0.05; continue; }
-        break
-    done
+    answer=$(printf '%s\n%s\n' "$(_t 'Keep changes')" "$(_t 'Revert')" | CONFIRMING=1 SOS_ROFI_TIMEOUT=$TIMEOUT sos_rofi \
+        -dmenu -i -no-custom -format i -p "$SOS_TITLE" \
+        -mesg "<b>$(_t 'Keep these display settings?')</b>   $(printf "$(_t 'Reverting in %s seconds…')" "$TIMEOUT")" -markup \
+        -theme-str 'window { width: 420px; location: center; anchor: center; } mainbox { children: [ message, listview ]; }
+                    listview { lines: 2; } element-icon { enabled: false; }')
     [ "$answer" = 0 ]          # row 0 = "Keep changes"
 }
 # apply "xrandr arguments": apply, let the user confirm, otherwise revert; confirmed -> save
