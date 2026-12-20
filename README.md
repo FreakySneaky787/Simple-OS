@@ -22,9 +22,11 @@
 >   "is a component installed" and what Simple OS offers (#207); one firmware/taskbar reader (#262); less work in the clipboard,
 >   task manager, progress window and search; GTK windows as modules of their own (#217).
 > - Tests: checks that could never fail now can (#251); `88-security.sh` (#252); the Control Center checks look at
->   what its pages show and run, not at its code; the Setup Wizard has a self-test (#259 parts 1–3).
+>   what its pages show and run, not at its code; the Setup Wizard has a self-test; the other tools' checks run them
+>   with dummies, self-tests or Broadway – text checks stay only for root helpers, config files and "never" rules (#259).
 >
-> **Still in progress**: the other tools' checks (#259).
+> **Next**: an ISO build and the VM click-through in [TESTING.md](TESTING.md) – nothing of the 1.2.4 cleanup is left
+> to code.
 
 <p align="center"><img src="docs/sos-banner.png" alt="SOS – Simple Operating System. Keep it Simple." width="100%"></p>
 
