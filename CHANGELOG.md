@@ -110,6 +110,12 @@ The second part of the cleanup before Simple OS 2.0, and fixes for what the code
   named the screens, grouped the refresh rates and built the Duplicate/Extend layouts itself – a second copy of
   what `simpleos-display` (Super+P) does, and the two had already drifted apart once (#210). The page now asks
   `simpleos-display --status`, `--layout`, `--snapshot` and `--save` and keeps only its own dialog.
+- Tests (issue #259, rest): the other tools' checks run them instead of grepping their code – the task manager,
+  progress window, Software Center and camera (self-tests, Broadway), the shortcut overview in three languages,
+  picom's start options, migration 160, network info → Wi-Fi menu, the "Rofi already running" retries, the welcome
+  viewer's page and title (`--probe`). The Setup Wizard's "pipe or file" dummy could never fail (it tested stdout
+  inside its own redirection) – fixed. Text checks stay for root helpers, configuration files and "must never
+  contain" rules (see the top of `tests/verify/00-head.sh`).
 - Cleanup (issue #211, rest): the display question after a change ("Keep these display settings?") goes through
   the shared `sos_rofi` like every other menu: a grab error right after the mode change asks again, the 15 s time
   limit stays (`SOS_ROFI_TIMEOUT`), and a Rofi that cannot open reverts the change instead of opening the advanced

@@ -1,6 +1,11 @@
 #!/bin/sh
 set -e
 fail=0
+# A check runs the program – with the dummies of 01-sandbox, a self-test, under Broadway – and looks at what it shows
+# or calls, not at lines of its code: those break when the code moves while nothing changes for the person (#259).
+# Text checks stay on purpose for: the root helpers and installer scripts (simpleos-system-setup, -post-install, …:
+# they write /etc and run apt, not in this image), configuration files (.desktop, rc.xml, tint2rc, units, polkit) and
+# "must never contain" rules (nmtui, sudo, fixed colors).
 # (the name kept in _cn: a check that runs "set -- …" replaces $1, and its failure was reported as "0")
 check() { _cn=$1; if ! eval "$2"; then echo "SIMPLEOS VERIFY FAILED: $_cn" >&2; fail=1; fi; }
 # Load a Python tool as a module (#197): python3 -c "$PYLOAD; c = load('c', '/usr/local/bin/simpleos-control-center')".

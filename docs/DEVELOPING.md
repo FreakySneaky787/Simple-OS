@@ -140,8 +140,11 @@ simple-os/
 │   └── gen_branding.py   generates wallpapers, logos, Calamares and Plymouth graphics, the ISO boot menu image
 ├── tests/verify/         the verify hook in parts (NN-topic.sh, joined in name order into hook 99; aborts the build
 │                         on errors) – every fix gets a check here. 00-head: check(), one temp folder; 01-sandbox:
-│                         new_sandbox + the shared dummies and runners (hcase, row, waitfor) – every part from 20 on
-│                         starts with its own sandbox and runs on its own (#222)
+│                         new_sandbox + the shared dummies and runners (hcase, row, waitfor, help_rows) – every part
+│                         from 20 on starts with its own sandbox and runs on its own (#222). A check runs the program
+│                         (dummies, self-tests, Broadway) and looks at what it shows or calls, not at its code (#259);
+│                         text checks stay only for root helpers/installer scripts (they write /etc and run apt – not
+│                         in the image), configuration files and "must never contain" rules
 ├── config/               source of the live-build configuration (own files only)
 │   ├── package-lists/    10-base, 12-userdirs, 15-system, 20-desktop, 30-apps, 40-hardware, 45-printing, 50-installer, 55-bootloader
 │   ├── hooks/live/       chroot hooks (00–17), 98_update_channel, binary hook 90_boot_menu (GRUB entries "Simple OS Live");
