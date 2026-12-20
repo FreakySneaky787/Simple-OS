@@ -149,10 +149,7 @@ check "post-install: Simple OS's installer translations and settings stay after 
       "cp $PR/post-install.sh $PR/post-install && env PATH=$PR/bin:\$PATH PURGE_OK=1 sh $PR/post-install 2>/dev/null && [ ! -e $PR/etc/calamares ] && [ ! -e $PR/usr/share/calamares ]"
 rm -rf "$PR"
 check "Calamares: sources-final not before the Simple OS cleanup" "awk '/^  - sources-final\$/{s=NR} /^  - shellprocess@simpleos-cleanup\$/{c=NR} END{exit !(s && c && s < c)}' /etc/calamares/settings.conf"
-check "browser choice still uses sudo in a terminal" "! grep -q 'sudo apt-get' /usr/local/bin/simpleos-browser-select"
-check "browser choice does not use pkexec" "grep -q 'pkexec /usr/local/sbin/simpleos-system-setup' /usr/local/bin/simpleos-browser-select"
-check "browser choice installs in a terminal window again (closing it stops apt/dpkg halfway, #83)" \
-      "! grep -qE '^[^#]*kitty' /usr/local/bin/simpleos-browser-select && grep -q 'simpleos-progress' /usr/local/bin/simpleos-browser-select"
+# (browser choice: pkexec and the progress window, no terminal – run with dummies in part 20, #83)
 
 # Window rules (Openbox) and VM resolution
 for home in /etc/skel /home/simple; do
@@ -194,7 +191,7 @@ check "simpleos-netinfo: shell syntax error" "sh -n /usr/local/bin/simpleos-neti
 check "simpleos-netinfo --panel prints nothing" "[ -n \"\$(/usr/local/bin/simpleos-netinfo --panel 2>/dev/null)\" ]"
 check "network info launcher missing" "[ -f /usr/share/applications/simpleos-netinfo.desktop ]"
 check "Appearance launcher missing" "grep -qx 'Exec=simpleos-theme --pick' /usr/share/applications/simpleos-appearance.desktop"
-check "simpleos-theme: --pick missing" "grep -q -- '--pick)' /usr/local/bin/simpleos-theme"
+# (simpleos-theme --pick: its menu opens – part 25 runs it with the Rofi dummy)
 for home in /etc/skel /home/simple; do
     tint2rc=$home/.config/tint2/tint2rc
     check "tint2: network widget missing in $home" "grep -qx 'execp_command = simpleos-netinfo --panel' '$tint2rc'"

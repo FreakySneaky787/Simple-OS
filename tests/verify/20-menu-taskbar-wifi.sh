@@ -34,7 +34,7 @@ for home in /etc/skel /home/simple; do
 done
 check "taskbar launcher missing" "grep -qx 'Exec=simpleos-taskbar-select' /usr/share/applications/simpleos-taskbar.desktop"
 check "simpleos-taskbar-select: shell syntax error" "sh -n /usr/local/bin/simpleos-taskbar-select"
-check "simpleos-theme does not pull the taskbar along (Match theme)" "grep -q 'simpleos-taskbar-select --apply' /usr/local/bin/simpleos-theme"
+# (simpleos-theme pulls the taskbar along with "Match theme": part 80 runs it, taskbar dummy)
 # Since 1.0.5 there is no "System" menu or Control Center page (Tools, System & Updates, Storage & Backups …)
 check "help/docs: old paths 'Menu → System' / 'Control Center → System →' / 'Settings → Software Updates' (#80)" \
       "! grep -rqsE 'Menu → System|Control Center → System( →|\\)|,)|Settings → Software Updates|Tools → Updates ' /usr/local/bin /usr/local/sbin /usr/local/lib/simpleos"

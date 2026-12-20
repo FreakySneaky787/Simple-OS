@@ -137,8 +137,13 @@ check "gtk-accent: blue (Arc's own) still writes a block / removes your own line
       "env -i HOME=$gah PATH=/usr/bin:/bin $GA --accent blue --mode dark && c=$gah/.config/gtk-3.0/gtk.css &&
        ! grep -q simpleos-accent \$c && grep -q 'label { font-weight: bold; }' \$c"
 rm -rf "$gah"
+# #158: migration 160 runs simpleos-theme once with the account's choice (light, pink) – it gives the accent to GTK
+# apps (gtk-accent's block in gtk.css) and the light Arc theme
+theme_home; printf 'mode=light\naccent=pink\n' > "$th/.config/simpleos/theme"; rm -rf "${S:?}"; mkdir -p "$S"
+$ENV -i HOME="$th" WT="$S" PATH="$wt/mock:$wt/py:$wt/sys" sh /usr/share/simpleos/edition/migrations/user/160-gtk-accent   # $wt/py: python3 for gtk-accent
 check "simpleos-theme / migration 160 do not apply the accent to GTK apps (#158)" \
-      "grep -q 'gtk-accent --accent \"\$accent\" --mode \"\$mode\"' /usr/local/bin/simpleos-theme && [ -x /usr/share/simpleos/edition/migrations/user/160-gtk-accent ] && grep -qF 'simpleos-theme --mode \"\$mode\" --accent \"\$accent\" --no-wallpaper' /usr/share/simpleos/edition/migrations/user/160-gtk-accent"
+      "grep -q 'simpleos-accent begin' $th/.config/gtk-3.0/gtk.css && grep -q 'gtk-accent/pink-light/' $th/.config/gtk-3.0/gtk.css &&
+       grep -qx 'gtk-theme-name=Arc-Lighter' $th/.config/gtk-3.0/settings.ini"
 check "Setup Wizard: buttons look clickable while it installs (#196)" \
       "env SIMPLEOS_WIZARD_DRYRUN=1 python3 -c \"$WZ; import re; assert re.search(r'button:disabled *\\{ *opacity', w.CSS)\""
 check "Setup Wizard always dark / mode not live (#158)" \

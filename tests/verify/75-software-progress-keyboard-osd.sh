@@ -427,8 +427,27 @@ for home in /etc/skel /home/simple; do
           "grep -qx 'fade-delta = 5;' '$pc' && awk '/^fade-exclude/,/\\];/' '$pc' | grep -q \"class_g = 'Rofi'\" &&
            awk '/^fade-exclude/,/\\];/' '$pc' | grep -q \"window_type = 'popup_menu'\" && awk '/^fade-exclude/,/\\];/' '$pc' | grep -q \"window_type = 'tooltip'\""
 done
+# simpleos-picom --start with dummies: GPU renderer from glxinfo, VM or not (systemd-detect-virt), picom notes its
+# arguments – full-screen games/videos bypass the compositor on real hardware only (in VMs it flickered)
+pm=$wt/picom; rm -rf "$pm"; mkdir -p "$pm" "$pm.out"
+printf '#!/bin/sh
+exit 1
+' > "$pm/pgrep"
+printf '#!/bin/sh
+echo "OpenGL renderer string: $RENDERER"
+' > "$pm/glxinfo"
+printf '#!/bin/sh
+[ "$VM" = 1 ]
+' > "$pm/systemd-detect-virt"
+printf '#!/bin/sh
+echo "$*" >> "$WT/picom"
+' > "$pm/picom"
+chmod 0755 "$pm/"*
+picom_start() { rm -f "$pm.out/picom"; $ENV -i WT="$pm.out" PATH="$pm:$wt/sys" "$@" sh /usr/local/bin/simpleos-picom --start; cat "$pm.out/picom" 2>/dev/null; }
 check "simpleos-picom: fullscreen unredirect missing on real hardware (or on in VMs)" \
-      "grep -q '^                opts=--unredir-if-possible' /usr/local/bin/simpleos-picom && grep -q '^                is_vm && opts=$' /usr/local/bin/simpleos-picom"
+      "[ \"\$(picom_start RENDERER='Mesa Intel(R) UHD Graphics 620' VM=0)\" = '-b --unredir-if-possible' ] &&
+       [ \"\$(picom_start RENDERER='SVGA3D; build: RELEASE' VM=1)\" = '-b' ] &&
+       [ \"\$(picom_start RENDERER='llvmpipe (LLVM 15.0.6, 256 bits)' VM=1)\" = '-b --config /usr/share/simpleos/picom-software.conf' ]"
 # Software rendering (llvmpipe): picom without shadows/fades/rounded corners, otherwise ~55 % CPU
 SWC=/usr/share/simpleos/picom-software.conf
 for kv in 'backend = "xrender";' 'use-damage = true;' 'shadow = false;' 'fading = false;' 'corner-radius = 0;'; do
