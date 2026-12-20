@@ -33,6 +33,7 @@ from simpleos.desktop import app_dirs  # noqa: E402  .desktop files: folders (Fl
 from simpleos.live import is_live  # noqa: E402  same rule as simpleos-live --check, no process
 from simpleos import failure  # noqa: E402  why an installation failed: one keyword list (#204)
 from simpleos import palette  # noqa: E402  the accent colors (#207)
+from simpleos import components  # noqa: E402  installed? one rule with the Software Center (#207)
 from simpleos.progress import follow, parse_progress, time_left  # noqa: E402  output through a file (#250), PROGRESS lines (#202)
 from simpleos.progress import remaining as remaining_text  # noqa: E402,F401  the hook calls it by this name
 
@@ -199,19 +200,9 @@ def current_office():
     return "none"
 
 
-def gaming_installed():
-    return is_installed("steam.desktop") or Path("/usr/games/steam").exists()
-
-
-def component_installed(key):
-    if key == "gaming":
-        return gaming_installed()
-    if key == "bridge":
-        # Flatpak's own file: SOS Bridge's renamed copy in ~/.local/share (#156) stays while Bottles is removed
-        return Path("/var/lib/flatpak/exports/share/applications/com.usebottles.bottles.desktop").is_file()
-    if key == "devtools":
-        return bool(shutil.which("gcc")) and is_installed("com.vscodium.codium.desktop")
-    return False
+def component_installed(key, flatpaks=None):
+    """the Software Center's rule (#207): its packages and Flatpak apps (simpleos.components)"""
+    return components.installed(key, flatpaks)
 
 
 def accent_rules(accent, mode):
@@ -690,10 +681,11 @@ class Wizard(Gtk.Window):
                             _("Add extras now or later in the Software Center. Nothing is installed unless you turn it on."))
         card = self.card()
         self.component_switches = {}
+        have = components.state()   # one Flatpak list for all of them
         for key, name, desc, size, _arg in COMPONENTS:
             row = Gtk.Box(spacing=16)
             text = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
-            done = component_installed(key)
+            done = have[key]
             n = Gtk.Label(label=f"{name}   ·   {_('installed') if done else size}", xalign=0)
             n.get_style_context().add_class("option-name")
             text.pack_start(n, False, False, 0)
@@ -740,8 +732,9 @@ class Wizard(Gtk.Window):
     def components_checked(self, state):
         """Online? Without internet the switches wait for later (a download would only fail)."""
         self.online = bool(state.get("kind")) or DRYRUN
+        have = components.state()
         for key, switch in self.component_switches.items():
-            if not component_installed(key):
+            if not have[key]:
                 switch.set_sensitive(self.online)
                 if not self.online:
                     switch.set_active(False)
@@ -887,8 +880,9 @@ class Wizard(Gtk.Window):
         office_id = dict((k, d) for k, _n, _s, d in OFFICE)[self.office]
         if office_id and not is_installed(office_id):
             args += ["--office", self.office]
+        have = components.state() if any(self.components.values()) else {}
         for key, _name, _desc, _size, arg in COMPONENTS:
-            if self.components.get(key) and not component_installed(key):
+            if self.components.get(key) and not have[key]:
                 args.append(arg)
         return args
 

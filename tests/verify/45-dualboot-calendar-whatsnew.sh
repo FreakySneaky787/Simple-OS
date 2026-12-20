@@ -235,6 +235,24 @@ assert 'internet' not in s.explain(1, perm), s.explain(1, perm)
 assert 'space' in s.explain(1, 'error: min-free-space-size 500MB would be exceeded')
 assert s.remaining(1, 0) == '' and 'min left' in s.remaining(10, __import__('time').monotonic() - 120)
 assert len({a[0] for a in s.CATALOG}) == len(s.CATALOG)\""
+# #207: one rule for "installed" – the wizard and the Software Center agree: packages and Flatpak apps, not files (a gcc
+# from elsewhere, a Steam launcher left behind); Developer Tools only with VSCodium too
+m207=$wt/m207; mkdir -p "$m207"
+printf '#!/bin/sh\n[ "$1 $2" = "list --app" ] && printf "com.usebottles.bottles\\tuser\\n$FP207"\nexit 0\n' > "$m207/flatpak"
+printf '#!/bin/sh\ncase " $DEB207 " in *" $3 "*) echo "install ok installed" ;; esac\n' > "$m207/dpkg-query"
+printf '#!/bin/sh\nexit 0\n' > "$m207/gcc"
+chmod 0755 "$m207/flatpak" "$m207/dpkg-query" "$m207/gcc"
+check "Setup Wizard and Software Center disagree whether a component is installed (#207)" \
+      "env PATH=$m207:\$PATH SIMPLEOS_WIZARD_DRYRUN=1 DEB207='build-essential' FP207='' python3 -c \"$WZ
+s = load('s', '$SC'); by = {a[0]: a for a in s.CATALOG}
+want = {'gaming': False, 'devtools': False, 'bridge': True}
+for key, row in (('gaming', 'steam'), ('devtools', 'devtools'), ('bridge', 'bottles')):
+    assert w.component_installed(key) == want[key] == (s.status(by[row]) == 'installed'), key
+from simpleos import components; assert components.state() == want, components.state()\" &&
+       env PATH=$m207:\$PATH SIMPLEOS_WIZARD_DRYRUN=1 DEB207='steam-installer build-essential' FP207='com.vscodium.codium\tsystem\n' python3 -c \"$WZ
+s = load('s', '$SC'); by = {a[0]: a for a in s.CATALOG}
+assert w.component_installed('gaming') and w.component_installed('devtools') and s.status(by['devtools']) == 'installed'\""
+rm -rf "$m207"
 # The helper must know every system action (otherwise it rejects it)
 sc_actions=$(python3 -c "$PYLOAD; s = load('s', '$SC'); print(' '.join(a[6].split('|')[0].split()[0] for a in s.CATALOG if a[5] == 'system'))")
 check "Software Center: its system actions could not be read (#251: the loop below would check nothing)" "[ -n \"\$sc_actions\" ]"

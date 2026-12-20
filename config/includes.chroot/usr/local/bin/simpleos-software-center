@@ -31,8 +31,10 @@ sys.dont_write_bytecode = True  # the shared module (#198): no __pycache__ in /u
 sys.path.insert(0, "/usr/local/lib/simpleos/python")
 from simpleos.i18n import _, N_  # noqa: E402  translations (#43): the system language, else English
 from simpleos.notify import notify as send  # noqa: E402  category x-simpleos (dunst battery filter)
-from simpleos.run import c_env, run  # noqa: E402  a command, never an exception; English output (#260)
+from simpleos.run import c_env  # noqa: E402  English output (#260)
 from simpleos import failure  # noqa: E402  why an installation failed: one keyword list (#204)
+from simpleos import components  # noqa: E402  installed? one rule with the Setup Wizard (#207)
+from simpleos.components import flatpak_installed  # noqa: E402  which Flatpak apps, and for whom
 from simpleos.progress import follow, parse_progress, time_left  # noqa: E402  output through a file (#250), PROGRESS lines (#202)
 from simpleos.progress import remaining  # noqa: E402,F401  the hook calls it by this name
 
@@ -49,7 +51,7 @@ CATALOG = [
     # The optional components of the Setup Wizard (#126) under the same names: Gaming Support, SOS Bridge (#85),
     # Developer Tools
     ("steam", _("Gaming Support"), _("Steam, Lutris, MangoHud and game controllers – thousands of games"), N_("Games"), "steam",
-     "system", "--gaming|steam-installer|steam"),
+     "system", f"--gaming|{components.NEEDS['gaming']}|steam"),
     ("libreoffice", "LibreOffice", _("Documents, spreadsheets and presentations"), N_("Office"), "libreoffice-startcenter",
      "system", "--office libreoffice|libreoffice-writer|libreoffice"),
     ("discord", "Discord", _("Voice, video and text chat"), N_("Internet"), "com.discordapp.Discord", "flatpak",
@@ -89,7 +91,7 @@ CATALOG = [
     ("bottles", "SOS Bridge", _("Run many Windows programs (Bottles and Wine) – double-click a .exe"), "Utilities",
      "com.usebottles.bottles", "flatpak", "com.usebottles.bottles"),
     ("devtools", _("Developer Tools"), _("Git, compilers, Python tools and the VSCodium code editor"), "Development",
-     "com.vscodium.codium", "system", "--devtools|build-essential+flatpak:com.vscodium.codium|flatpak run com.vscodium.codium"),
+     "com.vscodium.codium", "system", f"--devtools|{components.NEEDS['devtools']}|flatpak run com.vscodium.codium"),
     ("vscode", "Visual Studio Code", _("Code editor"), N_("Development"), "com.visualstudio.code", "flatpak",
      "com.visualstudio.code"),
     ("bitwarden", "Bitwarden", _("Password manager"), N_("Utilities"), "com.bitwarden.desktop", "flatpak",
@@ -101,39 +103,12 @@ CATEGORIES = [N_("All"), N_("Internet"), N_("Office"), N_("Media"), N_("Graphics
               N_("Utilities")]
 
 
-def flatpak_installed():
-    """{app ID: "system" | "user"} – where the app comes from decides how it is removed (an app installed
-    only for the user could not be removed with "--system")"""
-    if not shutil.which("flatpak"):
-        return {}
-    apps = {}
-    for line in run("flatpak", "list", "--app", "--columns=application,installation", timeout=30).stdout.splitlines():
-        ident, _, where = line.partition("\t")
-        if ident.strip() and apps.get(ident.strip()) != "system":
-            apps[ident.strip()] = "user" if where.strip() == "user" else "system"
-    return apps
-
-
-def deb_installed(pkg):
-    return "install ok installed" in run("dpkg-query", "-W", "-f=${Status}", pkg, timeout=30).stdout
-
-
 def status(app, flatpaks=None):
     """'installed' | 'available'"""
     _k, _n, _d, _c, _i, source, ident = app
-    if source == "flatpak":
-        flatpaks = flatpak_installed() if flatpaks is None else flatpaks
-        return "installed" if ident in flatpaks else "available"
-    # "pkg+pkg2+flatpak:ID": all of them must be there – Developer Tools are only installed with VSCodium too (its
-    # download can fail while build-essential is already in place: then "Open" would do nothing, #153 review)
-    for need in ident.split("|")[1].split("+"):
-        if need.startswith("flatpak:"):
-            flatpaks = flatpak_installed() if flatpaks is None else flatpaks
-            if need[len("flatpak:"):] not in flatpaks:
-                return "available"
-        elif not deb_installed(need):
-            return "available"
-    return "installed"
+    needs = "flatpak:" + ident if source == "flatpak" else ident.split("|")[1]
+    # the one rule, shared with the Setup Wizard (#207): every package and Flatpak app of NEEDS there
+    return "installed" if components.needs_installed(needs, flatpaks) else "available"
 
 
 def install_cmd(app):
