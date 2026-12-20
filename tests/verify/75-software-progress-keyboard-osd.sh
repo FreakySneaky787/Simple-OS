@@ -248,6 +248,16 @@ st = State('Installing'); assert st.feed('PROGRESS: 42 3m 10s') == 'progress' an
 assert st.feed('PROGRESS: 150') == 'progress' and st.pct == 100 and st.feed('PROGRESS: abc') is None and st.pct == 100
 assert st.feed('STEP: Installing Steam') == 'step' and st.title == 'Installing Steam' and st.pct is None
 assert st.feed('STAGE: Downloading') == 'stage' and st.message == 'Downloading' and st.feed('FREE: 500') is None\""
+# #217: the windows are modules of their own (simpleos/*_window.py), imported only when a window opens – loading a
+# program and its text modes (the Software Center's --list) need no GTK
+check "Software Center --list / loading a GTK tool imports GTK (#217)" \
+      "env -i PATH=/usr/bin:/bin HOME=$wt/home python3 -c \"$PYLOAD; import io, contextlib
+for name, path in (('s', '$SC'), ('t', '/usr/local/bin/simpleos-taskmanager'), ('c', '/usr/local/bin/simpleos-camera'),
+                   ('p', '/usr/local/bin/simpleos-progress'), ('cc', '/usr/local/bin/simpleos-control-center')):
+    load(name, path)
+with contextlib.redirect_stdout(io.StringIO()) as out:
+    assert sys.modules['s'].main(['simpleos-software-center', '--list']) == 0
+assert 'steam' in out.getvalue() and 'gi' not in sys.modules and 'gi.repository.Gtk' not in sys.modules, sorted(m for m in sys.modules if m.startswith('gi'))\""
 check "simpleos.progress: PROGRESS line or time-left text read wrong (#202)" \
       "python3 -B -c \"import sys, time; sys.path.insert(0, '/usr/local/lib/simpleos/python'); from simpleos import progress as p
 assert p.time_left(50, time.monotonic(), '3m 10s') == ' · about 3m 10s left' and p.time_left(100, 0, '1m') == ''

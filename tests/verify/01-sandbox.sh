@@ -21,6 +21,7 @@ CC=/usr/local/bin/simpleos-control-center
 # its window (GTK), moved out of main() (#200): every module of simpleos/cc – a list of files, used unquoted
 CCUI="$(echo /usr/local/lib/simpleos/python/simpleos/cc/*.py /usr/local/lib/simpleos/python/simpleos/cc/pages/*.py)"
 SC=/usr/local/bin/simpleos-software-center
+SCW=/usr/local/lib/simpleos/python/simpleos/sc_window.py   # its window (GTK, #217)
 CCL="$PYLOAD; c = load('c', '$CC')"
 SSU=/usr/local/sbin/simpleos-system-setup
 XFPM=/etc/xdg/xfce4/xfconf/xfce-perchannel-xml/xfce4-power-manager.xml

@@ -439,7 +439,7 @@ assert len(set(keys)) == len(keys) and all(v in keys for v in c.ALIASES.values()
 \""
 rm -rf "$ap"
 check "Software Center: '--search' of a second start does not reach the open window (#175)" \
-      "grep -q 'HANDLES_COMMAND_LINE' /usr/local/bin/simpleos-software-center && grep -q 'def do_command_line' /usr/local/bin/simpleos-software-center"
+      "grep -q 'HANDLES_COMMAND_LINE' $SCW && grep -q 'def do_command_line' $SCW"
 # #175: our own login helpers are not "startup apps" – switching one off broke it (SOS Bridge menu sync)
 check "Control Center → Startup apps lists an internal Simple OS login helper (AUTOSTART_OWN, #175)" \
       "env XDG_CONFIG_HOME=$wt/home/.config-none XDG_CONFIG_DIRS=/etc/xdg python3 -c \"$CCL; import glob, os

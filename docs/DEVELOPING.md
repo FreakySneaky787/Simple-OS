@@ -220,7 +220,10 @@ the lb default files, the generated graphics and the fastfetch package.
   the quick `--first-run` exit before any import and re-exports both as `w.NAME` for the verify hook.
   `gtkui.widget_texts()` reads what a window shows – the self-tests of the Control Center
   (`SIMPLEOS_CC_SELFTEST_DUMP`) and the Setup Wizard (`SIMPLEOS_WIZARD_SELFTEST=1`, `SIMPLEOS_WIZARD_SELFTEST_DUMP`)
-  write it down for the verify hook. Each tool starts with
+  write it down for the verify hook. `sc_window`, `camera_window`, `taskmanager_window`, `progress_window`: the
+  windows of the Software Center, the camera, the Task Manager and the progress window (#217) – classes at module
+  level, imported only when the window opens (text modes and loading the program need no GTK); each lists the
+  program's names it uses in `PROGRAM_NAMES`, which `run()` sets from the program. Each tool starts with
   `sys.dont_write_bytecode = True` (no `__pycache__` in /usr/local, #99) and
   `sys.path.insert(0, "/usr/local/lib/simpleos/python")` – a fixed path, never one from the environment (root helpers
   import it).

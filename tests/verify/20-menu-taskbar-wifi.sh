@@ -103,7 +103,7 @@ check "migration 110: a hideDelay chosen by the user is overwritten" \
       "env -i HOME=$mt XDG_CONFIG_HOME=$mt/c PATH=/usr/bin:/bin sh $MIG11 && grep -q '<hideDelay>700</hideDelay>' $mt/c/openbox/rc.xml"
 rm -rf "${mt:?}"
 # #116: no empty photo file; Language & Region hands the helper Debian's own spelling of LANG
-check "camera: an empty photo would be saved (#116)" "grep -q 'if not data:' /usr/local/bin/simpleos-camera"
+check "camera: an empty photo would be saved (#116)" "grep -q 'if not data:' /usr/local/lib/simpleos/python/simpleos/camera_window.py"
 check "Language & Region: LANG not mapped to its SUPPORTED name before the helper (#116)" "python3 -c \"$CCL
 names = ['de_DE.UTF-8', 'en_US.UTF-8', 'fr_FR.UTF-8']
 assert c.locale_args('de_DE.utf8', 'de_DE.utf8', names) == ['--locale', 'de_DE.UTF-8'], c.locale_args('de_DE.utf8', 'de_DE.utf8', names)

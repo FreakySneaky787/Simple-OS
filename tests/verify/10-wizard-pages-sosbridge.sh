@@ -100,7 +100,7 @@ rc = follow([\"sh\", \"-c\", \"echo STEP: one; sleep 0.3; printf half; sleep 0.2
 assert rc == 3 and got == [\"STEP: one\", \"half line\", \"err\", \"tail\"], (rc, got)
 assert follow([\"/nonexistent\"], got.append) == 127'"
 check "Software Center: Gaming Support without the Steam license question (#250)" \
-      "grep -q 'if app\[0\] == \"steam\" and ask:' /usr/local/bin/simpleos-software-center && grep -q 'win.install(steam, ask=False)' /usr/local/bin/simpleos-software-center"
+      "grep -q 'if app\[0\] == \"steam\" and ask:' $SCW && grep -q 'win.install(steam, ask=False)' $SCW"
 check "helper: Firefox removal still purges what autoremove finds (#250)" \
       "! grep -v '^ *#' /usr/local/sbin/simpleos-system-setup | grep -q 'autoremove --purge'"
 check "helper: optional components not reported or not exit 3" \
@@ -203,7 +203,7 @@ check "Progress: a tool whose output progress-filter reads runs in the system la
       "[ \$(grep -c 'c_run \\(apt-get\\|\\\$APT_GET\\|flatpak\\|timeout 1800 fwupdmgr\\)' /usr/local/sbin/simpleos-system-setup) -eq 4 ] &&
        grep -q 'c_run \$unbuf timeshift' /usr/local/sbin/simpleos-backup-helper &&
        grep -q 'c_run flatpak install' /usr/local/lib/simpleos/flathub-install &&
-       grep -q 'env = c_env() if cmdline\[0\] == \"flatpak\"' /usr/local/bin/simpleos-software-center &&
+       grep -q 'env = c_env() if cmdline\[0\] == \"flatpak\"' $SCW &&
        python3 -B -c \"import sys; sys.path.insert(0, '/usr/local/lib/simpleos/python'); from simpleos.progress_protocol import State, DONE_WORDS
 assert 'Done' in DONE_WORDS and 'Fertig' in DONE_WORDS, DONE_WORDS
 st = State('T'); st.feed('STEP: Installieren'); st.feed('STEP: Fertig'); assert st.title == 'Installieren', st.title\""

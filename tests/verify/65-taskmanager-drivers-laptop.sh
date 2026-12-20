@@ -4,7 +4,7 @@ new_sandbox; helper_mocks   # this part's own $wt and dummies (01-sandbox.sh, #2
 TM=/usr/local/bin/simpleos-taskmanager
 TMH=/usr/local/sbin/simpleos-taskmanager-helper
 check "simpleos-taskmanager: Python syntax error" "$PYSYNTAX $TM"
-check "simpleos-taskmanager: start time in a 32-bit column (overflow after ~248 days of uptime)" "grep -q 'GObject.TYPE_INT64, int)' $TM"
+check "simpleos-taskmanager: start time in a 32-bit column (overflow after ~248 days of uptime)" "grep -q 'GObject.TYPE_INT64, int)' /usr/local/lib/simpleos/python/simpleos/taskmanager_window.py"
 cat > "$wt/tmtest.py" <<'TMTEST'
 import importlib.machinery, importlib.util, signal, subprocess, sys, time
 ld = importlib.machinery.SourceFileLoader("tm", sys.argv[1])

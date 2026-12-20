@@ -156,6 +156,10 @@ The second part of the cleanup before Simple OS 2.0, and fixes for what the code
   (`simpleos.progress_protocol.State`) in the progress window, the Setup Wizard and the Software Center; a time
   left like "???" is no longer shown. The Setup Wizard has a self-test (every page, Next, an extra on, Finish
   with a dummy helper, Close) whose page list the verify hook checks instead of lines of its code (#259).
+- Cleanup (issue #217, rest): the windows of the Software Center, the camera, the Task Manager and the progress
+  window were classes defined inside a function; they are modules of their own now (`simpleos/*_window.py`),
+  loaded only when a window opens. A check makes sure loading the tools and the Software Center's `--list` need
+  no GTK.
 - Fixed (issue #257): six switches of the Control Center (Wi-Fi radio, Bluetooth, dynamic wallpaper and theme, Do
   Not Disturb, keyboard layout) read their state in the background thread – GTK is not thread-safe; they read it
   before the job starts now.

@@ -125,7 +125,7 @@ check "simpleos-progress: waits forever although the caller is gone (--pid)" \
       "$ENV -i HOME=$wt/home WT=$S PATH=$wt/mock:$wt/sys timeout 10 $PG --follow $pf --pid 999999 >/dev/null 2>&1"
 rm -f "$pf"
 check "simpleos-progress: window timing tied to the frame clock (stops when the window is hidden)" \
-      "! grep -q 'add_tick_callback(' $PG && grep -q 'GLib.timeout_add(33, self.tick)' $PG"
+      "! grep -q 'add_tick_callback(' $PG /usr/local/lib/simpleos/python/simpleos/progress_window.py && grep -q 'GLib.timeout_add(33, self.tick)' /usr/local/lib/simpleos/python/simpleos/progress_window.py"
 # Plain rendering: paint() without a window into an image – 3 px arc on a ring, pill solid in the accent color,
 # swinging block, colors exactly from simpleos-theme (Mocha/Latte); no gradients/particles/shine
 check "simpleos-progress: effects (gradients, particles, shine, pulse) not removed" \

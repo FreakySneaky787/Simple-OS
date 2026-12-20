@@ -440,10 +440,10 @@ MOCK
     check "wizard: a failed optional component ends in the error screen (helper exit 3)" \
           "wzhas done status 'Everything is set up – except Gaming Support'"
     check "wizard / Software Center: the root helper's output through a pipe – it dies with the window (#250)" \
-          "[ \"\$(cat $S/wz-stdout 2>/dev/null)\" = file ] && grep -q 'rc = follow(cmdline, line_in, env=env)' /usr/local/bin/simpleos-software-center &&
-           ! grep -q 'stdout=subprocess.PIPE' /usr/local/bin/simpleos-software-center"
+          "[ \"\$(cat $S/wz-stdout 2>/dev/null)\" = file ] && grep -q 'rc = follow(cmdline, line_in, env=env)' $SCW &&
+           ! grep -q 'stdout=subprocess.PIPE' /usr/local/bin/simpleos-software-center $SCW"
     check "office menu: Setup Wizard/Software Center do not update the menu" \
-          "wzhas run cmd /usr/local/lib/simpleos/office-menu && grep -q 'OFFICE_MENU, \"--reconfigure\"' /usr/local/bin/simpleos-software-center"
+          "wzhas run cmd /usr/local/lib/simpleos/office-menu && grep -q 'OFFICE_MENU, \"--reconfigure\"' $SCW"
     rm -rf "$wt/wzmock"
     # simpleos.gtkui (#200): a slider dragged over three values applies once, the last value; bg() hands an
     # exception of the work to done() instead of losing it (the Software Center's windows hung on one before)
