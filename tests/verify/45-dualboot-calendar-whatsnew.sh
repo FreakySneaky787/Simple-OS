@@ -393,21 +393,50 @@ MOCK
           "ccshows storage text 'Backups can only be created on an installed system.' '' '$CCLIVE' &&
            ! ccshows storage text 'Backups can only be created on an installed system.' && ! ccstarts storage simpleos-backup '$CCLIVE'"
     check "Control Center: Wi-Fi band selector missing" "ccshows wifi choice '2.4 GHz only' '' '$wt/ccpages-NET=wifi.tsv' && ccshows wifi choice '5 GHz only' '' '$wt/ccpages-NET=wifi.tsv'"
+    check "Control Center → Wi-Fi: connected to Home, the other networks are not shown (the Setup Wizard's view, #76)" \
+          "awk -F'\t' '\$1 == \"wifi\" && index(\$3, \"Home\") { h = 1 } \$1 == \"wifi\" && index(\$3, \"Office\") { o = 1 }
+                      \$1 == \"wifi\" && index(\$3, \"Cafe\") { c = 1 } END { exit !(h && o && c) }' '$wt/ccpages-NET=wifi.tsv'"
     # #83: Software Center installs Steam, the window is closed at once -> the installation runs to its end (up to
     # 1.0.5 the helper died at its next output line: SIGPIPE), a notification, then the program ends by itself
     rm -rf "${S:?}" "$wt/scmock"; mkdir -p "$S" "$wt/scmock"
-    printf '#!/bin/sh\necho "$*" >> "$WT/pkexec"\necho "STEP: Enabling 32-bit support"\n/bin/sleep 2\necho "STEP: Installing Steam"\ntouch "$WT/sc-finished"\n' > "$wt/scmock/pkexec"
-    chmod 0755 "$wt/scmock/pkexec"
+    printf '#!/bin/sh\necho "$*" >> "$WT/pkexec"\no=file; [ -p /dev/stdout ] && o=pipe; echo $o > "$WT/sc-stdout"\necho "STEP: Enabling 32-bit support"\n/bin/sleep 2\necho "STEP: Installing Steam"\ntouch "$WT/sc-finished"\n' > "$wt/scmock/pkexec"
+    printf '#!/bin/sh\necho "$*" >> "$WT/office-menu"\n' > "$wt/scmock/office-menu"
+    chmod 0755 "$wt/scmock/pkexec" "$wt/scmock/office-menu"
     bw_start
     rc=0
     $ENV -i HOME="$wt/home" WT="$S" XDG_RUNTIME_DIR="$wt/bw" PATH="$wt/scmock:$wt/mock:$wt/py:$wt/sys:/usr/bin:/bin" \
-        GDK_BACKEND=broadway BROADWAY_DISPLAY=:17 DISPLAY=:17 SIMPLEOS_SC_SELFTEST=close \
+        GDK_BACKEND=broadway BROADWAY_DISPLAY=:17 DISPLAY=:17 SIMPLEOS_SC_SELFTEST=close SIMPLEOS_OFFICE_MENU="$wt/scmock/office-menu" \
         timeout 60 "$DRS" -- python3 "$SC" >"$S/gui" 2>&1 || rc=$?
     kill "$bwpid" 2>/dev/null || true
     wait "$bwpid" 2>/dev/null || true
     check "Software Center: closed during an installation -> installation stopped halfway or program never ends (#83, exit $rc)" \
           "[ $rc -eq 0 ] && [ -e $S/sc-finished ] && grep -q -- '--gaming' $S/pkexec &&
            grep -q 'Installing Gaming Support continues in the background' $S/notify && grep -q 'Gaming Support is installed' $S/notify"
+    sc_stdout=$(cat "$S/sc-stdout" 2>/dev/null); sc_office=$(cat "$S/office-menu" 2>/dev/null)
+    # #175: "--search X" of a second start reaches the open window (HANDLES_COMMAND_LINE + do_command_line)
+    bw_start
+    sc_search=$($ENV -i HOME="$wt/home" WT="$S" XDG_RUNTIME_DIR="$wt/bw" PATH="$wt/mock:$wt/py:$wt/sys:/usr/bin:/bin" \
+        GDK_BACKEND=broadway BROADWAY_DISPLAY=:17 DISPLAY=:17 PYTHONPATH=/usr/local/lib/simpleos/python timeout 30 python3 -c "
+$PYLOAD
+from gi.repository import Gio
+s = load('s', '$SC')
+from simpleos import sc_window as w
+vars(w).update({n: getattr(s, n) for n in w.PROGRAM_NAMES})
+app = w.App()
+app.register(None)
+class Line:
+    def get_arguments(self):
+        return ['simpleos-software-center', '--search', 'gimp']
+remote = bool(app.get_flags() & Gio.ApplicationFlags.HANDLES_COMMAND_LINE)
+app.do_command_line(Line())
+print(remote, app.win.search.get_text())" 2>"$wt/scsearch.err") || sc_search="$sc_search $(tail -2 "$wt/scsearch.err")"
+    kill "$bwpid" 2>/dev/null || true
+    wait "$bwpid" 2>/dev/null || true
+    check "Software Center: the root helper's output through a pipe – it dies with the window (#250: $sc_stdout)" \
+          "[ '$sc_stdout' = file ]"
+    check "Software Center: an installation does not update the office menu ($sc_office)" "[ '$sc_office' = '--reconfigure' ]"
+    check "Software Center: '--search' of a second start does not reach the open window (#175: $sc_search)" \
+          "[ '$sc_search' = 'True gimp' ]"
     rm -rf "$wt/scmock"
     # The Setup Wizard's self-test (#202, #259): every page, Next on the welcome page (online by cable: the Internet
     # step is skipped), Gaming Support on, Finish – pkexec is a dummy that notes its arguments and whether its output
@@ -416,7 +445,7 @@ MOCK
     cat > "$wt/wzmock/pkexec" <<'MOCK'
 #!/bin/sh
 echo "$*" > "$WT/wz-pkexec"
-if [ -p /dev/stdout ]; then echo pipe; else echo file; fi > "$WT/wz-stdout"
+o=file; [ -p /dev/stdout ] && o=pipe; echo $o > "$WT/wz-stdout"   # tested before redirecting: inside "> FILE" it is FILE
 printf 'STEP: Installing Gaming Support\nSTAGE: Downloading\nPROGRESS: 40 1m 10s\nOPTIONAL-FAILED: Gaming Support\n'
 exit 3
 MOCK
@@ -439,11 +468,9 @@ MOCK
     check "wizard does not use the helper via pkexec" "[ \"\$(cat $S/wz-pkexec 2>/dev/null)\" = '/usr/local/sbin/simpleos-system-setup --gaming' ]"
     check "wizard: a failed optional component ends in the error screen (helper exit 3)" \
           "wzhas done status 'Everything is set up – except Gaming Support'"
-    check "wizard / Software Center: the root helper's output through a pipe – it dies with the window (#250)" \
-          "[ \"\$(cat $S/wz-stdout 2>/dev/null)\" = file ] && grep -q 'rc = follow(cmdline, line_in, env=env)' $SCW &&
-           ! grep -q 'stdout=subprocess.PIPE' /usr/local/bin/simpleos-software-center $SCW"
-    check "office menu: Setup Wizard/Software Center do not update the menu" \
-          "wzhas run cmd /usr/local/lib/simpleos/office-menu && grep -q 'OFFICE_MENU, \"--reconfigure\"' $SCW"
+    check "Setup Wizard: the root helper's output through a pipe – it dies with the window (#250)" \
+          "[ \"\$(cat $S/wz-stdout 2>/dev/null)\" = file ]"
+    check "office menu: the Setup Wizard does not update the menu" "wzhas run cmd /usr/local/lib/simpleos/office-menu"
     rm -rf "$wt/wzmock"
     # simpleos.gtkui (#200): a slider dragged over three values applies once, the last value; bg() hands an
     # exception of the work to done() instead of losing it (the Software Center's windows hung on one before)
@@ -487,6 +514,36 @@ print(*seen, sep='\n')" 2>"$wt/wadlg.err") || out="$out $(tail -3 "$wt/wadlg.err
           "grep -qx 'DRYRUN: software center gimp' $wt/wadlg.out && grep -qx '0 0' $wt/wadlg.out &&
            grep -q '^GIMP has its own version for Simple OS | gimp-2.10-setup.exe is the Windows installer of GIMP' $wt/wadlg.out &&
            grep -q '^MediaCreationTool.exe is made for Windows itself | Windows installation media' $wt/wadlg.out"
+    # simpleos-progress (#217): the window's own 30 fps timer, not GTK's frame clock – that stops when no frames come
+    # (a hidden window, a compositor that delivers none) and the bar stood still; the timer keeps going while hidden
+    printf 'STEP: Downloading\n' > "$wt/pgfollow"
+    bw_start
+    out=$($ENV -i HOME="$wt/home" XDG_RUNTIME_DIR="$wt/bw" PATH="$wt/py:$wt/sys:/usr/bin:/bin" \
+        GDK_BACKEND=broadway BROADWAY_DISPLAY=:17 DISPLAY=:17 PYTHONPATH=/usr/local/lib/simpleos/python timeout 30 python3 -c "
+$PYLOAD
+import sys
+from gi.repository import Gtk
+sp = load('sp', '/usr/local/bin/simpleos-progress')
+from simpleos import progress_window as pw
+seen = {True: 0, False: 0}
+tick = pw.Win.tick
+def counted(self):
+    seen[self.get_visible()] += 1
+    if seen[True] == 5 and self.get_visible():
+        self.on_hide()
+    if seen[False] >= 5:
+        Gtk.main_quit()
+    return tick(self)
+pw.Win.tick = counted
+clock = []
+Gtk.Widget.add_tick_callback = lambda self, *a: clock.append(a)   # GTK's frame clock: not used
+sys.argv = ['simpleos-progress', '--follow', '$wt/pgfollow']
+sp.main()
+print(seen[True], seen[False], len(clock))" 2>"$wt/pgwin.err") || out="$out $(tail -3 "$wt/pgwin.err")"
+    kill "$bwpid" 2>/dev/null || true
+    wait "$bwpid" 2>/dev/null || true
+    check "simpleos-progress: the window's animation stops when it is hidden / not tied to its own timer (#217: $out)" \
+          "[ \"\$out\" = '5 5 0' ]"
 else
     check "broadwayd/dbus-run-session missing (libgtk-3-bin) – GUI self-test not possible" "false"
 fi

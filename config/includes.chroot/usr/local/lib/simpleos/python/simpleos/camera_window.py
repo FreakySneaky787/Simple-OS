@@ -251,7 +251,27 @@ def run(program):
         def snap():
             if win.pipeline:
                 win.take_photo()
+                empty_photo()
             return False
+
+        def empty_photo():
+            """#116: a picture that converts to no bytes is no photo – no file, no "Saved" """
+            global GstVideo
+            real, saved = GstVideo, list(win.saved)
+
+            class Empty:
+                @staticmethod
+                def video_convert_sample(*_a):
+                    return Gst.Sample.new(Gst.Buffer.new(), None, None, None)
+            GstVideo = Empty
+            try:
+                ok = win.take_photo()
+            finally:
+                GstVideo = real
+            if ok or win.saved != saved or not win.status.get_text().startswith(
+                    _('The photo could not be saved: {error}').split("{")[0]):
+                errors.append(RuntimeError("an empty picture was saved as a photo"))
+                print("simpleos-camera: self-test: an empty picture was saved (#116)", file=sys.stderr)
 
         def end():
             if win.pipeline and not any(p.is_file() and p.stat().st_size > 1000 for p in win.saved):

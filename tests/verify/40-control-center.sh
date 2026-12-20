@@ -353,8 +353,7 @@ assert calls == ['-g 802-11-wireless.band connection show id id', 'connection mo
                  '--wait 30 connection up id id', 'connection modify id id 802-11-wireless.band bg', '--wait 30 connection up id id'], calls
 n, calls = fake([True])
 assert c.change_band(n, 'Home', 'auto') == 'ok' and calls[1] == 'connection modify id Home 802-11-wireless.band ' and len(calls) == 3, calls\""
-check "Control Center → Wi-Fi: still uses the Setup Wizard's network_view/disconnect_wifi (#76)" \
-      "! grep -qE 'w\.network_view|w\.disconnect_wifi' $CC"
+# (#76: the Wi-Fi page keeps the other networks while connected – part 45 looks at the page, NET=wifi)
 # ---- Control Center → Apps (1.0.5): default apps (mimeapps.list + defaults.list) and startup apps (XDG autostart)
 ap=$wt/apps
 rm -rf "$ap"; mkdir -p "$ap/share/applications" "$ap/xdg/autostart" "$wt/home/.config/autostart"
@@ -438,8 +437,7 @@ keys = [k for k, _t, _i in c.PAGES]
 assert len(set(keys)) == len(keys) and all(v in keys for v in c.ALIASES.values()) and c.GROUP_STARTS <= set(keys)
 \""
 rm -rf "$ap"
-check "Software Center: '--search' of a second start does not reach the open window (#175)" \
-      "grep -q 'HANDLES_COMMAND_LINE' $SCW && grep -q 'def do_command_line' $SCW"
+# (#175: '--search' of a second start reaches the open window – a Broadway check in part 45)
 # #175: our own login helpers are not "startup apps" – switching one off broke it (SOS Bridge menu sync)
 check "Control Center → Startup apps lists an internal Simple OS login helper (AUTOSTART_OWN, #175)" \
       "env XDG_CONFIG_HOME=$wt/home/.config-none XDG_CONFIG_DIRS=/etc/xdg python3 -c \"$CCL; import glob, os

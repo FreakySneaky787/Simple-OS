@@ -277,6 +277,13 @@ def run(program, test=False):
 def selftest_run(win):
     """End two test processes – one reacts to SIGTERM, one ignores it (SIGKILL after 1.5 s)."""
     # absolute paths: in the verify hook a sleep dummy that ends immediately is first in PATH
+    # a process started after ~248 days of uptime: its start (ticks since boot) is past 2^31 – a 32-bit column
+    # overflowed (OverflowError: the list stayed empty)
+    it = win.store.append([1, "x", "", 0.0, 0.0, "", "", 2**31 + 5, 0])
+    if win.store[it][7] != 2**31 + 5:
+        print("selftest: start time not stored in 64 bits", file=sys.stderr)
+        return 1
+    win.store.remove(it)
     soft = subprocess.Popen(["/bin/sleep", "300"])
     hard = subprocess.Popen(["/bin/sh", "-c", "trap '' TERM; while :; do /bin/sleep 0.2; done"])
     time.sleep(0.3)
