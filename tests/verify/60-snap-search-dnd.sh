@@ -524,8 +524,7 @@ check "Translations: the translated page or What's New not picked, or picked in 
        grep -q '^NOTES = localized(NOTES)' /usr/local/bin/simpleos-whats-new"
 rm -rf "$loc"
 check "Translations: polkit asks in English only" "[ \$(grep -l 'message xml:lang=\"de\"' /usr/share/polkit-1/actions/org.simpleos.*.policy | wc -l) -eq \$(ls /usr/share/polkit-1/actions/org.simpleos.*.policy | wc -l) ]"
-check "Translations: Rofi's \"Search\" placeholder stays English in German/French menus" \
-      "grep -q \"_t 'Search'\" /usr/local/bin/rofi && grep -q 'fr\\*) cat' /usr/local/bin/simpleos-help"
+# (Rofi's "Search" placeholder: the wrapper check below; the shortcut overview in French: part 20)
 # #216: the wrapper reads the placeholder and the scale without tr/sed/head – the same arguments as before
 rw=$(mktemp -d); printf '#!/bin/sh\nprintf "%%s\\n" "$@"\n' > "$rw/real"; chmod 0755 "$rw/real"
 printf 'x=1\npercent=abc\npercent=150\npercent=200\n' > "$rw/scale"

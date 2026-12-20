@@ -226,9 +226,12 @@ u, t = c.disk_usage('/'); assert 0 < u <= t, (u, t)\""
 for id in simpleos-backup simpleos-cleaner simpleos-dnd; do
     check "launcher $id.desktop missing" "grep -q '^Exec=/usr/local/bin/$id' /usr/share/applications/$id.desktop"
 done
+help_rows en_US.UTF-8 "$wt/help"
 for k in "Super+Left / Super+Right" "Super+Up / Super+Down" "Super+Alt+Arrows" "Super (tap) / Super+Space"; do
-    check "keyboard shortcut overview: '$k' missing" "grep -qF '$k' /usr/local/bin/simpleos-help"
+    check "keyboard shortcut overview: '$k' missing" "grep -qF '$k' $wt/help"
 done
+for hl in de_DE fr_FR; do help_rows $hl.UTF-8 "$wt/help-$hl"; done
+check "keyboard shortcut overview: unescaped & (markup)" "! cat $wt/help $wt/help-de_DE $wt/help-fr_FR | grep -q '&[^a-z#]' && [ -s $wt/help-fr_FR ]"
 check "Launcher: original Timeshift not hidden (duplicates Backups)" \
       "[ ! -f /usr/share/applications/timeshift-gtk.desktop ] || grep -qx 'NoDisplay=true' /usr/local/share/applications/timeshift-gtk.desktop"
 
@@ -284,7 +287,6 @@ rm -rf "${wt:?}"
 check "Wi-Fi launcher missing (absolute path)" "grep -qx 'Exec=/usr/local/bin/simpleos-wifi' /usr/share/applications/simpleos-wifi.desktop"
 check "Network info does not point to the Wi-Fi menu" "grep -q 'exec /usr/local/bin/simpleos-wifi' /usr/local/bin/simpleos-netinfo"
 check "simpleos-setup does not start the setup wizard" "grep -q 'exec /usr/local/bin/simpleos-welcome-wizard' /usr/local/bin/simpleos-setup"
-check "keyboard shortcut overview: unescaped & (markup)" "! awk '/<<.LIST./{f=1;next} /^LIST\$/{f=0} f' /usr/local/bin/simpleos-help | grep -q '&[^a-z#]'"
 
 # Welcome page: sections and core content
 WEL=/usr/share/simpleos/welcome.html

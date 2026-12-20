@@ -180,6 +180,14 @@ hcase() {
     check "${1%% *} [$2]: exit code $rc instead of 0" "[ $rc -eq 0 ]"
     check "${1%% *} [$2]" "$6"
 }
+# The keyboard shortcut overview as it shows (#259): help_rows LANG FILE [PROGRAM] writes its Rofi rows to FILE and
+# the Rofi arguments to FILE.args – PROGRAM: simpleos-help (default) or its old name simpleos-keybindings
+help_rows() {
+    rm -rf "${S:?}"; mkdir -p "$S"
+    $ENV -i HOME="$wt/home" WT="$S" PATH="$wt/mock:$wt/sys" LANG="$1" PICKS=- \
+        "$wt/sys/sh" "${3:-/usr/local/bin/simpleos-help}" >/dev/null 2>&1
+    cat "$S/rofi.0" > "$2" 2>/dev/null || :; cat "$S/rofi.args" > "$2.args" 2>/dev/null || :
+}
 # wait up to 2 s for file $1 (a dummy a script started in the background writes it)
 waitfor() { for _ in 1 2 3 4 5 6 7 8 9 10; do [ -e "$1" ] && return 0; sleep 0.2; done; return 1; }
 clip_mocks() {

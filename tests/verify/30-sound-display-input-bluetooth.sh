@@ -323,8 +323,9 @@ for home in /etc/skel /home/simple; do
     check "menu.xml: Settings → Display does not open the Control Center's Display page in $home" \
           "grep -A1 '<item label=\"Display\"' '$home/.config/openbox/menu.xml' | grep -qF '<command>/usr/local/bin/simpleos-control-center display</command>'"
 done
+help_rows en_US.UTF-8 "$wt/help"
 for k in "Super+V" "Super+A" "Super+P" "Print" "Shift+Print"; do
-    check "keyboard shortcut overview: $k missing" "grep -q '^$k ' /usr/local/bin/simpleos-help"
+    check "keyboard shortcut overview: $k missing" "grep -q '^$k ' $wt/help"
 done
 for id in simpleos-display simpleos-volume simpleos-clipboard simpleos-screenshot; do
     check "launcher $id.desktop missing" "grep -q '^Exec=/usr/local/bin/$id' /usr/share/applications/$id.desktop"

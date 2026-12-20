@@ -35,17 +35,9 @@ done
 check "taskbar launcher missing" "grep -qx 'Exec=simpleos-taskbar-select' /usr/share/applications/simpleos-taskbar.desktop"
 check "simpleos-taskbar-select: shell syntax error" "sh -n /usr/local/bin/simpleos-taskbar-select"
 check "simpleos-theme does not pull the taskbar along (Match theme)" "grep -q 'simpleos-taskbar-select --apply' /usr/local/bin/simpleos-theme"
-check "keyboard shortcut overview without groups" "grep -q -- '-markup-rows' /usr/local/bin/simpleos-help"
-# Monospace list: every description starts in column 29 (#80: "Software Updates" / "Files: right-click" were off)
-check "keyboard shortcut overview: a row is out of line" "python3 -c 'import sys; t = open(sys.argv[1]).read()
-rows = [l for part in t.split(\"<<\\x27LIST\\x27\\n\")[1:] for l in part.split(\"\\nLIST\\n\", 1)[0].splitlines() if not l.startswith(\"<b>\")]
-bad = [l for l in rows if not (len(l) > 28 and l[27] == \" \" and l[28] != \" \")]
-print(bad) if bad else None; sys.exit(1 if bad or len(rows) < 20 else 0)' /usr/local/bin/simpleos-help"
 # Since 1.0.5 there is no "System" menu or Control Center page (Tools, System & Updates, Storage & Backups …)
 check "help/docs: old paths 'Menu → System' / 'Control Center → System →' / 'Settings → Software Updates' (#80)" \
       "! grep -rqsE 'Menu → System|Control Center → System( →|\\)|,)|Settings → Software Updates|Tools → Updates ' /usr/local/bin /usr/local/sbin /usr/local/lib/simpleos"
-check "keyboard shortcut overview: Super+N missing" "grep -q '^Super+N ' /usr/local/bin/simpleos-help"
-check "simpleos-keybindings does not forward to simpleos-help" "grep -q 'exec /usr/local/bin/simpleos-help' /usr/local/bin/simpleos-keybindings"
 # Designer on a copy of the skel configuration: changes end up in tint2rc, the defaults restore the
 # original exactly, invalid values are rejected
 tb=$(mktemp -d)
@@ -136,6 +128,22 @@ check "nmtui launcher in the app launcher" "! grep -lqs '^Exec=.*nmtui' /usr/sha
 # Simulate all click paths of simpleos-wifi – each must end with exit 0, and menus/notifications must not show
 # interface names (wlan0, eth0, enp…). The sandbox and its dummies (NET, ROFI, PICKS): 01-sandbox.sh
 new_sandbox
+# The keyboard shortcut overview as it shows (#259: its rows, not its source)
+for hl in en_US de_DE fr_FR; do help_rows $hl.UTF-8 "$wt/help-$hl"; done
+check "keyboard shortcut overview without groups (headings as markup)" \
+      "grep -q '^<b>── Apps ' $wt/help-en_US && grep -q -- '-markup-rows' $wt/help-en_US.args"
+# Monospace list: every description starts in column 29 (#80: "Software Updates" / "Files: right-click" were off)
+check "keyboard shortcut overview: a row is out of line" "python3 -c 'import sys
+for f in sys.argv[1:]:
+    rows = [l for l in open(f).read().split(\"\\n\") if l and not l.startswith(\"<b>\")]
+    bad = [l for l in rows if not (len(l) > 28 and l[27] == \" \" and l[28] != \" \")]
+    print(f, bad) if bad else None
+    assert not bad and len(rows) >= 20, (f, len(rows))' $wt/help-en_US $wt/help-de_DE $wt/help-fr_FR"
+check "keyboard shortcut overview: Super+N missing" "grep -q '^Super+N ' $wt/help-en_US"
+help_rows en_US.UTF-8 "$wt/help-old" /usr/local/bin/simpleos-keybindings
+check "simpleos-keybindings (old name) does not show the overview" "cmp -s $wt/help-old $wt/help-en_US && [ -s $wt/help-old ]"
+check "keyboard shortcut overview: not in German / French" \
+      "grep -q '^Super+B  *Webbrowser\$' $wt/help-de_DE && grep -q '^Super+B  *Navigateur web\$' $wt/help-fr_FR"
 # wcase description "missing dummies" "variables" "PICKS" "condition (in $S)"
 wcase() {
     rm -rf "${wt:?}/run" "${S:?}"

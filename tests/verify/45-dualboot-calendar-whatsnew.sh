@@ -562,8 +562,9 @@ for home in /etc/skel /home/simple; do
     check "autostart: night light missing in $home" "grep -qx 'simpleos-nightlight --daemon &' '$auto'"
     check "autostart: power setting missing in $home" "grep -qx 'simpleos-power --apply' '$auto'"
 done
+help_rows en_US.UTF-8 "$wt/help"
 for k in "Super+I" "Ctrl+Shift+Esc"; do
-    check "keyboard shortcut overview: $k missing" "grep -q '^$k ' /usr/local/bin/simpleos-help"
+    check "keyboard shortcut overview: $k missing" "grep -q '^$k ' $wt/help"
 done
 for id in simpleos-control-center simpleos-software-center simpleos-bluetooth simpleos-nightlight; do
     check "launcher $id.desktop missing" "grep -q '^Exec=/usr/local/bin/$id' /usr/share/applications/$id.desktop"
