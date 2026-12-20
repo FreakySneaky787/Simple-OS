@@ -200,7 +200,8 @@ the lb default files, the generated graphics and the fastfetch package.
 - **Python:** the stdlib-only package `usr/local/lib/simpleos/python/simpleos/` – `i18n` (`_`, `N_`), `run`, `notify`
   (category `x-simpleos`), `log` (`~/.cache/<tool>.log`, `XDG_CACHE_HOME` honoured), `live`, `os_release`, `desktop`,
   `network`, `paths`, `syslocale` (`/etc/default/locale`), `palette` (the accent colors of
-  `/usr/share/simpleos/palette`, which `simpleos-theme` reads too, #207), `cc_pages` (the Control Center's pages, also
+  `/usr/share/simpleos/palette`, which `simpleos-theme` reads too, and `theme_state()`, #207), `defaults` (the one
+  writer of default apps; shell tools call `lib/simpleos/set-default APP_ID TYPE…`, #207), `cc_pages` (the Control Center's pages, also
   the search's settings entries, #217), and `ccui` – the Control Center's window (pages,
   dialogs, GTK; #200): the program `bin/simpleos-control-center` keeps the logic without GTK (the verify hook loads
   it and replaces functions), its `main()` imports `ccui` and passes itself as `c`. Each tool starts with

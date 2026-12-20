@@ -120,6 +120,9 @@ The second part of the cleanup before Simple OS 2.0, and fixes for what the code
 - Cleanup (issue #207, part 2): one reader of the chosen mode and accent (`simpleos.palette.theme_state`) – the
   Control Center and the Setup Wizard started `simpleos-theme --show` for it, the progress window read the file its own
   way; an unknown value now gives the default everywhere.
+- Cleanup (issue #207, part 3): one writer of default apps (`simpleos.defaults`, for shell tools
+  `lib/simpleos/set-default`) – the Browser Selector wrote with `xdg-mime` and its own awk, the Control Center with
+  its own Python; both write the same lines now. The Browser Selector keeps its three types (http, https, HTML).
 - Cleanup (issue #217, part 1): the clipboard service keeps the history in memory and reads the file again only when
   the Super+V window or `--clear` changed it, instead of parsing it on every copy.
 - Cleanup (issue #217): "the translated file next to it" – the welcome pages and What's New – is one function,

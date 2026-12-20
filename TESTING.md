@@ -407,6 +407,10 @@ Not built yet. To test in the VM once there is an ISO from `next`:
       Control Center → Display; "clavier" → the keyboard page.
 - [ ] **Wizard accent clicks** (#202): Setup Wizard → Appearance, click through all accents and light/dark quickly –
       the window reacts at once, the check boxes and switches follow within a second, and end in the last choice.
+- [ ] **Default browser, three ways** (#207): set Chromium in the Setup Wizard, Firefox in Control Center → Default
+      Apps, Chromium again with the Browser Selector (Super menu) – after each, a link from Thunderbird/a PDF opens in
+      the chosen browser, and Control Center → Default Apps shows it. Each accent in light and dark: taskbar, menus,
+      wizard, progress window, Rofi.
 - [ ] **Progress window** (#217): Software Updates → Install now (or a Flatpak app): the circle turns smoothly, the
       bar glides, texts and "noch 3 min" (German) update; `top` shows simpleos-progress well below its CPU use in 1.2.3
       (compare with the same update on 1.2.3, or by its CPU time in `ps -o time`). Hover over × and move away: drawn
