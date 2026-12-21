@@ -75,10 +75,13 @@ def follow(cmd, on_line, env=None, prefix="simpleos-helper.", poll=0.15):
     """Run cmd with its output (stdout + stderr) going to a file, call on_line(line) for each line as it comes, and
     return its exit code (127 if it cannot start). #250: a pipe tied the root helper to the window – if the reader
     ended (sign-out, a crash), the helper died of SIGPIPE at its next line, half-way through an install. A file never
-    breaks, and the command runs in its own session, so it finishes even if the window does not."""
+    breaks, and the command runs in its own session, so it finishes even if the window does not. Append mode (#269):
+    flathub-install opens the output again (tee -a /dev/fd/N) – without O_APPEND the helper went on writing at its own
+    old position, over Flatpak's lines and behind the reader. OSError if the file cannot be made (disk full)."""
     fd, path = tempfile.mkstemp(prefix=prefix)
+    os.close(fd)
     try:
-        with os.fdopen(fd, "w") as out:
+        with open(path, "a") as out:
             try:
                 proc = subprocess.Popen(cmd, stdout=out, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL, env=env,
                                         start_new_session=True)

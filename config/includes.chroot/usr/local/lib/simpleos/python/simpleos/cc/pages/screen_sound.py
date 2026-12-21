@@ -49,9 +49,9 @@ class SoundPage(Page):
             if active:
                 combo.set_active_id(str(i))
 
-        def changed(c):
-            if c.get_active_id() is not None:
-                sink, port, _l, _a = outs[int(c.get_active_id())]
+        def changed(chooser):
+            if chooser.get_active_id() is not None:
+                sink, port, _l, _a = outs[int(chooser.get_active_id())]
                 c.switch_output(sink, port)
         combo.connect("changed", changed)
         mic = Gtk.Scale.new_with_range(Gtk.Orientation.HORIZONTAL, 0, 100, 5)

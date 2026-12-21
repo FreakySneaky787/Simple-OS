@@ -305,18 +305,43 @@ eDP-1 connected primary 1920x1080+0+0 (normal left inverted right x axis y axis)
 HDMI-1 disconnected (normal left inverted right x axis y axis)
 XR
 MOCK
-    # SIMPLEOS_CC_SELFTEST_ACT: after writing the pages down, every switch is flipped once – these dummies write down
+    # SIMPLEOS_CC_SELFTEST_ACT: after writing the pages down, every switch is flipped once, another sound output is
+    # chosen and Connect/Disconnect are clicked – these dummies write down
     # what that runs ($wt/cchw/calls); Windows in GRUB's menu (the clock row), two office suites and no choice yet
     printf '#!/bin/sh\necho "pkexec $*" >> %s/calls\n' "$wt/cchw" > "$wt/cchw/pkexec"
     printf '#!/bin/sh\necho "timedatectl $*" >> %s/calls\n[ "$1" = show ] && printf "Timezone=Europe/Zurich\\nNTP=yes\\nCanNTP=yes\\nNTPSynchronized=yes\\nLocalRTC=no\\n"\nexit 0\n' "$wt/cchw" > "$wt/cchw/timedatectl"
     printf '#!/bin/sh\necho "simpleos-dnd $*" >> %s/calls\n[ "$1" = --status ] && echo on\nexit 0\n' "$wt/cchw" > "$wt/cchw/simpleos-dnd"
+    # two sound outputs and two paired headphones, one connected (#268: the Output chooser and Connect/Disconnect)
+    cat > "$wt/cchw/pactl" <<MOCK
+#!/bin/sh
+case "\$*" in
+    get-default-sink) echo speakers ;;
+    "list sinks") printf 'Sink #1\n\tName: speakers\n\tDescription: Speakers\nSink #2\n\tName: hdmi\n\tDescription: TV\n' ;;
+    get-*-volume*) echo "Volume: front-left: 26214 /  40% / -23.88 dB" ;;
+    get-*-mute*) echo "Mute: no" ;;
+    set-*) echo "pactl \$*" >> $wt/cchw/calls ;;
+esac
+exit 0
+MOCK
+    cat > "$wt/cchw/bluetoothctl" <<MOCK
+#!/bin/sh
+case "\$*" in
+    list) echo "Controller 00:00:00:00:00:01 laptop [default]" ;;
+    show) echo "	Powered: yes" ;;
+    devices*) printf 'Device 11:22:33:44:55:66 Headset\nDevice 66:55:44:33:22:11 Speaker\n' ;;
+    "info 11:"*) printf '\tPaired: yes\n\tConnected: no\n\tIcon: audio-headset\n' ;;
+    "info 66:"*) printf '\tPaired: yes\n\tConnected: yes\n\tIcon: audio-card\n' ;;
+    *) echo "bluetoothctl \$*" >> $wt/cchw/calls ;;
+esac
+exit 0
+MOCK
     printf 'menuentry "Windows Boot Manager" --class windows --class os {\n}\n' > "$wt/cchw/grub.cfg"
     mkdir -p "$wt/cchw/data/applications"
     for o in lowriter:LibreOffice oowriter:ONLYOFFICE; do
         printf '[Desktop Entry]\nType=Application\nName=%s\nExec=%s %%f\nMimeType=application/vnd.openxmlformats-officedocument.wordprocessingml.document;\n' \
             "${o#*:}" "${o%%:*}" > "$wt/cchw/data/applications/${o%%:*}.desktop"
     done
-    chmod 0755 "$wt/cchw/"simpleos-* "$wt/cchw/xrandr" "$wt/cchw/pkexec" "$wt/cchw/timedatectl"
+    chmod 0755 "$wt/cchw/"simpleos-* "$wt/cchw/xrandr" "$wt/cchw/pkexec" "$wt/cchw/timedatectl" "$wt/cchw/pactl" "$wt/cchw/bluetoothctl"
     for app in "$CC|SIMPLEOS_CC_SELFTEST" "$CC|SIMPLEOS_CC_SELFTEST|NET=wifi" "$CC|SIMPLEOS_CC_SELFTEST|NET=wifi-down" \
                "$CC|SIMPLEOS_CC_SELFTEST|HW=1" "$CC|SIMPLEOS_CC_SELFTEST|SIMPLEOS_LIVE=1" \
                "$SC|SIMPLEOS_SC_SELFTEST" "/usr/local/bin/simpleos-taskmanager|SIMPLEOS_TM_SELFTEST" \
@@ -381,6 +406,10 @@ MOCK
     # what flipping the switches ran (SIMPLEOS_CC_SELFTEST_ACT, $wt/cchw/calls)
     check "Control Center: the firewall switch does not use the helper" \
           "grep -qE '^pkexec /usr/local/sbin/simpleos-system-setup --firewall (on|off)\$' $wt/cchw/calls"
+    check "Control Center → Sound: choosing another output does not switch to it (#268)" \
+          "ccshows sound choice TV '' '$CCHW' && grep -qx 'pactl set-default-sink hdmi' $wt/cchw/calls"
+    check "Control Center → Bluetooth: Connect / Disconnect of a paired device do nothing (#268)" \
+          "grep -qx 'bluetoothctl connect 11:22:33:44:55:66' $wt/cchw/calls && grep -qx 'bluetoothctl disconnect 66:55:44:33:22:11' $wt/cchw/calls"
     check "Control Center: dual-boot clock switch / fast-startup hint missing" \
           "ccshows datetime text 'Keep the clock like Windows does' switch:off '$CCHW' && cchas datetime 'Turn on fast startup' '$CCHW' &&
            ! cchas datetime 'Turn on fast startup' && grep -qx 'timedatectl set-local-rtc true' $wt/cchw/calls"

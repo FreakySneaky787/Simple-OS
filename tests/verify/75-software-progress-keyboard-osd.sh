@@ -327,7 +327,8 @@ cases = {'error: min-free-space': 'space', 'No space left on device': 'space', '
          'E: You don\\\\'t have enough free space in /var/cache/apt/archives/.': 'space', 'not enough disk space': 'space',
          'Could not resolve host: dl.flathub.org': 'network', 'Temporary failure resolving deb.debian.org': 'network',
          'E: Failed to fetch http://deb.debian.org/x': 'network', 'Unable to connect to x': 'network',
-         'Failed to connect to y': 'network', 'Timeout was reached': 'network', 'Network is unreachable': 'network',
+         'Failed to connect to y': 'network', 'Couldn\\\\'t resolve host name': 'network',
+         'Error resolving dl.flathub.org: Temporary failure in name resolution': 'network', 'Timeout was reached': 'network', 'Network is unreachable': 'network',
          'Error executing command as another user: Request dismissed': 'auth', 'Not authorized': 'auth',
          'E: Could not get lock /var/lib/dpkg/lock-frontend': 'lock', 'error: No remote refs found for flathub': 'flathub',
          'Permissions: ipc, network, wayland\nerror: something else': None, '': None}

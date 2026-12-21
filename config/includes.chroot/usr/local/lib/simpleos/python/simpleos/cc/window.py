@@ -29,18 +29,25 @@ errors = []   # the self-test's exceptions
 
 
 def act_pages(win):
-    """SIMPLEOS_CC_SELFTEST_ACT=1: flip every switch of every page once, the way a click does – the verify hook's
-    dummies write down which tools that runs (#259). Dialogs answer "Cancel" by themselves (no one is there to click)."""
+    """SIMPLEOS_CC_SELFTEST_ACT=1: flip every switch of every page once, the way a click does, choose another sound
+    output and click Connect/Disconnect (#268) – the verify hook's dummies write down which tools that runs (#259).
+    Dialogs answer "Cancel" by themselves (no one is there to click)."""
     Gtk.Dialog.run = lambda self: Gtk.ResponseType.CANCEL
 
-    def switches(widget):
-        if isinstance(widget, Gtk.Switch):
+    def widgets(widget, kind):
+        if isinstance(widget, kind):
             yield widget
         elif isinstance(widget, Gtk.Container):
             for child in widget.get_children():
-                yield from switches(child)
+                yield from widgets(child, kind)
+    # before the switches: Bluetooth off/on builds its page anew
+    for combo in list(widgets(win.pages["sound"], Gtk.ComboBoxText)):
+        combo.set_active((combo.get_active() + 1) % max(1, len(combo.get_model())))
+    for b in list(widgets(win.pages["bluetooth"], Gtk.Button)):
+        if b.get_label() in (_("Connect"), _("Disconnect")):
+            b.clicked()
     for page in win.pages.values():
-        for sw in list(switches(page)):
+        for sw in list(widgets(page, Gtk.Switch)):
             if sw.get_sensitive():
                 sw.set_active(not sw.get_active())
 
@@ -202,6 +209,11 @@ def run(program, argv):
             errors.append(value)
             sys.__excepthook__(etype, value, tb)
         sys.excepthook = hook
+
+        def job_failed(err):   # an exception in a background job becomes its result, no excepthook sees it (#268)
+            errors.append(err)
+            sys.__excepthook__(type(err), err, err.__traceback__)
+        gtkui.job_failed = job_failed
     rc = App().run(argv)
     if errors:
         print(f"simpleos-control-center: {len(errors)} error(s) in self-test", file=sys.stderr)

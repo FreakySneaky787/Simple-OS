@@ -210,6 +210,14 @@ The second part of the cleanup before Simple OS 2.0, and fixes for what the code
 - `build_iso.sh` only accepts an ISO whose build log ends the verify hook with "Simple OS verify: OK";
   `tools/release.sh` stops when it cannot read the latest release instead of skipping two checks;
   `tools/calamares-l10n.sh` uses Debian's image by its full name and mounts the project read-only (#265).
+- What the cleanup itself had broken (never released, found in the code review of 20 December):
+  - Control Center → Sound did not switch to another output, and Connect/Disconnect of a paired Bluetooth device did
+    nothing: a combo box and a flag were called `c`, like the logic module they then used (issue #268). A new check
+    finds such names in every page, the Control Center's self-test now chooses an output and clicks
+    Connect/Disconnect, and an error in a background job fails it.
+  - The Setup Wizard and the Software Center lost the lines after a Flatpak app, also "could not be installed", and
+    the wizard could wait for the password forever on a full disk; "Temporary failure in name resolution" counts as
+    "no internet" again (issue #269).
 
 ## 1.2.3 – 19 December 2026
 

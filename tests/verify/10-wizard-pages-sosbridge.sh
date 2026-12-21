@@ -99,6 +99,29 @@ got = []
 rc = follow([\"sh\", \"-c\", \"echo STEP: one; sleep 0.3; printf half; sleep 0.2; echo \\\" line\\\"; echo err >&2; printf tail; exit 3\"], got.append)
 assert rc == 3 and got == [\"STEP: one\", \"half line\", \"err\", \"tail\"], (rc, got)
 assert follow([\"/nonexistent\"], got.append) == 127'"
+# #269: flathub-install writes Flatpak's lines with "tee -a /dev/fd/N" (the file opened again) – what the helper itself
+# prints after that must still arrive, and in order
+check "simpleos.progress.follow: lines after a part that opened the output again (tee -a, Flatpak apps) are lost (#269)" \
+      "python3 -B -c 'import sys; sys.path.insert(0, \"/usr/local/lib/simpleos/python\"); from simpleos.progress import follow
+got = []
+rc = follow([\"sh\", \"-c\", \"echo STEP: one; exec 4>&1; (echo PROGRESS: 10; echo PROGRESS: 100) | tee -a /dev/fd/4 >/dev/null; echo OPTIONAL-FAILED: Gaming Support; echo STEP: Done\"], got.append)
+assert rc == 0 and got == [\"STEP: one\", \"PROGRESS: 10\", \"PROGRESS: 100\", \"OPTIONAL-FAILED: Gaming Support\", \"STEP: Done\"], (rc, got)'"
+cat > "$wt/wizrun.py" <<'WIZRUN'
+# run_helper when the output file cannot be made (disk full): the wizard ends with an error, not "Waiting for …" (#269)
+import types
+from simpleos.wizard import window
+done, lines = [], []
+def broken(*_a, **_k):
+    raise OSError(28, "No space left on device")
+window.follow, window.DRYRUN = broken, False
+window.GLib = types.SimpleNamespace(idle_add=lambda f, *a: f(*a))
+s = types.SimpleNamespace(append_log=lines.append, helper_done=done.append)
+w.Wizard.run_helper(s, ["true"])
+assert done == [1] and any("No space left" in x for x in lines), (done, lines)
+WIZRUN
+check "wizard: stays on 'Waiting for your password' when the helper's output file cannot be made (#269)" \
+      "python3 -B -c \"$WZ; exec(open('$wt/wizrun.py').read())\" 2>/dev/null"
+rm -f "$wt/wizrun.py"
 check "Software Center: Gaming Support without the Steam license question (#250)" \
       "grep -q 'if app\[0\] == \"steam\" and ask:' $SCW && grep -q 'win.install(steam, ask=False)' $SCW"
 check "helper: Firefox removal still purges what autoremove finds (#250)" \

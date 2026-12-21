@@ -37,6 +37,7 @@ paint() draws without a window (a Cairo context is enough) – the verify hook c
 """
 import argparse
 import math
+import html
 import os
 import select
 import stat
@@ -299,7 +300,7 @@ def run_notify(args, st, src):
         if st.pct is not None or st.exit == 0:
             body += f" · {pct}%" + (_(' · {remaining} left').format(remaining=st.remaining) if st.remaining and st.exit is None else "")
         cmd = ["notify-send", "-u", "low", "-c", "x-simpleos", "-a", args.app, "-i", args.icon_name, "-t", expire,
-               "-h", f"string:x-dunst-stack-tag:{TAG}", "-h", f"int:value:{pct}", args.app, body]
+               "-h", f"string:x-dunst-stack-tag:{TAG}", "-h", f"int:value:{pct}", args.app, html.escape(body, quote=False)]   # dunst: markup (#246)
         try:
             subprocess.run(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=5)
         except (OSError, subprocess.SubprocessError):

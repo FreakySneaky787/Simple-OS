@@ -133,8 +133,8 @@ class BluetoothPage(Page):
             rows = []
             for mac, name, conn, kind, _p, battery in devs:
                 acts = Gtk.Box(spacing=6)
-                acts.pack_start(button(_("Disconnect") if conn else _("Connect"), lambda m=mac, c=conn: bg(
-                    lambda: c.bt("disconnect" if c else "connect", m, timeout=30), lambda _r: self.refresh())),
+                acts.pack_start(button(_("Disconnect") if conn else _("Connect"), lambda m=mac, on=conn: bg(
+                    lambda: c.bt("disconnect" if on else "connect", m, timeout=30), lambda _r: self.refresh())),
                     False, False, 0)
                 acts.pack_start(button(_("Remove"), lambda m=mac: bg(lambda: c.bt("remove", m), lambda _r: self.refresh()),
                                        "destructive-action"), False, False, 0)

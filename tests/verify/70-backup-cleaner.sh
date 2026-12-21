@@ -117,6 +117,11 @@ check "simpleos-progress: dunst bar missing (stack tag, int:value 47, stage, tit
 check "simpleos-progress: failure creates its own/critical message or gets stuck" \
       "! grep -q -- '-u critical' $S/notify && grep 'stack-tag:simpleos-progress' $S/notify | tail -n 1 | grep -q -- '-t 1 '"
 rm -rf "${S:?}"; mkdir -p "$S"
+printf 'STEP: Installing R&D <tools>\nSTAGE: a < b\nPROGRESS: 47.3\nEXIT: 0\n' > "$pf"
+check "simpleos-progress: '&' and '<' in the notification not escaped (dunst reads markup, #269)" \
+      "$ENV -i HOME=$wt/home WT=$S PATH=$wt/mock:$wt/sys timeout 10 $PG --follow $pf >/dev/null 2>&1 &&
+       grep -q 'Installing R&amp;D &lt;tools&gt;' $S/notify && ! grep -q 'R&D' $S/notify"
+rm -rf "${S:?}"; mkdir -p "$S"
 printf 'FREE: 1\nEXIT: 6\n' > "$pf"
 check "simpleos-progress: message although the operation never started (e.g. password cancelled)" \
       "$ENV -i HOME=$wt/home WT=$S PATH=$wt/mock:$wt/sys timeout 10 $PG --follow $pf >/dev/null 2>&1 && [ ! -s $S/notify ]"

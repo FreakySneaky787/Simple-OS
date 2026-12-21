@@ -487,6 +487,36 @@ check "Control Center: the password entries are read inside the background job (
       "[ -s /usr/local/lib/simpleos/python/simpleos/cc/pages/apps_system.py ] && ! grep -v 'after destroy' $wt/gtklint.out | grep ."
 check "Control Center → Users: password read after the dialog is destroyed (new accounts get no password, #150)" \
       "! grep -q 'Traceback\|after destroy' $wt/gtklint.out"
+# #268: the logic module is "c" in every page – a function that uses the name for something else (a combo box, a bool)
+# and then calls c.LOGIC gets an AttributeError that a background job swallows. The same for "_" (the translation).
+cat > "$wt/shadow.py" <<'SHADOW'
+import ast, sys
+F = (ast.FunctionDef, ast.AsyncFunctionDef, ast.Lambda)
+def own(f):      # the nodes of a function without the functions inside it
+    todo = list(f.body) if isinstance(f.body, list) else [f.body]
+    while todo:
+        n = todo.pop()
+        yield n
+        if not isinstance(n, F):
+            todo.extend(ast.iter_child_nodes(n))
+def shadowed(tree, logic):
+    for f in (n for n in ast.walk(tree) if isinstance(n, F)):
+        a = f.args
+        names = {x.arg for x in a.posonlyargs + a.args + a.kwonlyargs + [v for v in (a.vararg, a.kwarg) if v]}
+        names |= {n.id for n in own(f) if isinstance(n, ast.Name) and isinstance(n.ctx, ast.Store)}
+        names -= {g for n in own(f) if isinstance(n, ast.Global) for g in n.names}
+        body = f.body if isinstance(f.body, list) else [f.body]
+        for n in (x for b in body for x in ast.walk(b)):
+            if "c" in names and isinstance(n, ast.Attribute) and isinstance(n.value, ast.Name) and n.value.id == "c" and n.attr in logic:
+                yield n.lineno, "c." + n.attr
+            if "_" in names and isinstance(n, ast.Call) and isinstance(n.func, ast.Name) and n.func.id == "_":
+                yield n.lineno, "_()"
+SHADOW
+check "Control Center: a page uses the name of the logic module (c) or of the translation (_) for something else and then calls it (#268)" \
+      "python3 -B -c \"$CCL; exec(open('$wt/shadow.py').read())
+assert list(shadowed(ast.parse('def f(c):\n    return lambda: c.volume()'), {'volume'})), 'the rule itself finds nothing'
+bad = {(p, *hit) for p in sys.argv[1:] for hit in shadowed(ast.parse(open(p).read()), set(vars(c)))}
+assert len(sys.argv) > 5 and not bad, bad\" $CCUI"
 # #234: passwd's questions answered by their text – an account without a password gets no "Current password:"
 # (PWD_MODE=empty); PWD_MODE=weak: PAM refuses the new password and asks again
 pwm=$(mktemp -d)

@@ -11,6 +11,9 @@ gi.require_version("Gtk", "3.0")
 from gi.repository import GLib, Gtk  # noqa: E402
 
 
+job_failed = None   # the self-tests: called with the exception of a background job (#268)
+
+
 def bg(work, done):
     """work() in a background thread, then done(result) in GTK's thread; an exception becomes the result (the window
     never crashes from it). work must not read widgets (GTK is not thread-safe, #175/#257): read them before and
@@ -20,6 +23,8 @@ def bg(work, done):
             res = work()
         except Exception as err:
             res = err
+            if job_failed:
+                job_failed(err)
         GLib.idle_add(lambda: (done(res), False)[1])
     threading.Thread(target=run, daemon=True).start()
 

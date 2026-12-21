@@ -733,7 +733,11 @@ class Wizard(Gtk.Window):
             GLib.idle_add(self.helper_done, 0)
             return
         # through a file, not a pipe (#250): the helper finishes its install even if this window ends
-        rc = follow(cmd, lambda line: GLib.idle_add(self.append_log, line))
+        try:
+            rc = follow(cmd, lambda line: GLib.idle_add(self.append_log, line))
+        except OSError as err:     # no file for the output (disk full, #269): an error, not "Waiting for …" forever
+            GLib.idle_add(self.append_log, str(err))
+            rc = 1
         GLib.idle_add(self.helper_done, rc)
 
     def append_log(self, line):
