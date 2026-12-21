@@ -63,8 +63,8 @@ merge_file() {  # FILE BASE NEW
     # both sides and calls it a conflict – the menu then never got a new edition. Merge without it on all three sides.
     if ! grep -q simpleos-installer-begin "$1" 2>/dev/null && grep -qs simpleos-installer-begin "$2" "$3"; then
         _strip=$1.simpleos-base.$$
-        sed '/simpleos-installer-begin/,/simpleos-installer-end/d' "$2" > "$_strip" 2>/dev/null &&
-            sed '/simpleos-installer-begin/,/simpleos-installer-end/d' "$3" > "$_strip.new" 2>/dev/null &&
+        sed -f /usr/local/lib/simpleos/no-installer-entry.sed "$2" > "$_strip" 2>/dev/null &&
+            sed -f /usr/local/lib/simpleos/no-installer-entry.sed "$3" > "$_strip.new" 2>/dev/null &&
             _b=$_strip _n=$_strip.new
     fi
     if cp "$1" "$_tmp" 2>/dev/null && diff3 -m "$1" "$_b" "$_n" > "$_tmp" 2>/dev/null && mv -f "$_tmp" "$1" 2>/dev/null; then

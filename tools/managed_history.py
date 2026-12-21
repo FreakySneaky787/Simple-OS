@@ -20,7 +20,7 @@ import sys
 from pathlib import Path, PurePosixPath
 
 REPO_PREFIX = "config/includes.chroot"
-STRIP_SED = "/simpleos-installer-begin/,/simpleos-installer-end/d"
+STRIP_SED = str(Path(__file__).resolve().parent.parent / REPO_PREFIX / "usr/local/lib/simpleos/no-installer-entry.sed")
 
 
 def sha(data):
@@ -28,7 +28,7 @@ def sha(data):
 
 
 def strip_installer(data):
-    return subprocess.run(["sed", STRIP_SED], input=data, capture_output=True, check=True).stdout
+    return subprocess.run(["sed", "-f", STRIP_SED], input=data, capture_output=True, check=True).stdout
 
 
 def git(repo, *args):

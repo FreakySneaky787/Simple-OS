@@ -88,7 +88,7 @@ Installed systems follow the newest Simple OS on their own – through **Softwar
     for everyday settings – a changed conffile is kept by dpkg and the edition tool forever. Per-account changes go
     into the home copies (merged by the edition tool), see `office-menu` below.
 - `/usr/lib/os-release` belongs to base-files: the package diverts Debian's copy (`dpkg-divert --package simpleos`,
-  Debian's goes to `os-release.debian`); hook 13 only checks it.
+  Debian's goes to `os-release.debian`); the verify hook checks it.
 - Releasing an edition: `./tools/release.sh version X.Y.Z`, commit **and push**, `./build_iso.sh`, test
   (`TESTING.md`), `./tools/release.sh sign`, `./tools/release.sh publish` (draft first, checks that all repository
   files are attached and the signature matches the key in the image, only then "latest"; never an older or equal

@@ -25,6 +25,7 @@
 # Back it up: without it no further update can be signed, and installed systems only trust this key.
 set -euo pipefail
 cd "$(dirname "$0")/.."
+. tools/lib.sh   # BUILT_FROM, osr_value, valid_version, version_newer
 
 GNUPGHOME=${SIMPLEOS_GNUPGHOME:-$HOME/.local/share/simpleos-release/gnupg}
 export GNUPGHOME
@@ -37,12 +38,10 @@ BRANDING=config/includes.chroot/etc/calamares/branding/simpleos/branding.desc
 SOURCES=config/includes.chroot/etc/apt/sources.list.d/simpleos.sources
 REPO=output/repo
 ISO=output/Simple-OS.iso
-# What the ISO and the update package are built from – the same list as in build_iso.sh (po/: the translations, #229; tests/: its checks, #273)
-BUILT_FROM=(config tools po tests Containerfile build_iso.sh)
 REPO_FILES=(Packages Packages.gz Release InRelease Release.gpg)
 
 die() { echo "release: $*" >&2; exit 1; }
-version() { sed -n 's/^VERSION_ID="\{0,1\}\([^"]*\)"\{0,1\}$/\1/p' "$OSR"; }
+version() { osr_value VERSION_ID "$OSR"; }
 # owner/repo from the APT source (the URL installed systems really use)
 gh_repo() { sed -n 's|^URIs: *https://github.com/\([^/]*/[^/]*\)/releases/latest/download/$|\1|p' "$SOURCES"; }
 
@@ -92,9 +91,9 @@ check_repo() {
 
 cmd_version() {
     local v=${1:-} cur
-    [[ $v =~ ^[0-9]+(\.[0-9]+)*$ ]] || die "usage: ./tools/release.sh version X.Y.Z (digits and dots, e.g. 1.0.1)"
+    valid_version "$v" || die "usage: ./tools/release.sh version X.Y.Z (digits and dots, e.g. 1.0.1)"
     cur=$(version)
-    if [ -n "$cur" ] && [ "$(printf '%s\n%s\n' "$cur" "$v" | sort -V | tail -n 1)" != "$v" ]; then
+    if [ -n "$cur" ] && version_newer "$cur" "$v"; then
         die "$v is older than the current version $cur – installed systems never go back to an older edition"
     fi
     sed -i -e "s/^VERSION_ID=.*/VERSION_ID=\"$v\"/" -e "s/^VERSION=.*/VERSION=\"$v\"/" \
@@ -241,7 +240,7 @@ cmd_publish() {
     fi
     latest=${latest#v}
     if [ -n "$latest" ]; then
-        if [ "$latest" = "$v" ] || [ "$(printf '%s\n%s\n' "$latest" "$v" | sort -V | tail -n 1)" != "$v" ]; then
+        if ! version_newer "$v" "$latest"; then
             die "version $v is not newer than the latest release $latest"
         fi
         # The latest release must be part of this commit (#254): a hotfix made on main (1.2.2.1) and not merged into

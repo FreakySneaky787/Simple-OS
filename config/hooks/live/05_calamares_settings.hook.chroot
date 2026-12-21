@@ -1,6 +1,9 @@
 #!/bin/sh
 set -e
 CONF=/etc/calamares/settings.conf
+# Our branding in the package's settings.conf (own hook 02 until 1.2.3, #223)
+sed -i 's/^branding:.*/branding: simpleos/' "$CONF"
+grep -q '^branding: simpleos$' "$CONF"
 # In the exec block: removeuser before users, cleanup right before umount
 awk '
 /^- exec:/ { inexec = 1 }

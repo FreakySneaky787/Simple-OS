@@ -15,7 +15,7 @@ Today one person does everything; this page is there so that no step lives only 
 So if nothing happens here for a while, installed systems stay safe until Debian 12 support ends (Debian LTS, June
 2028). Only new Simple OS features and fixes stop.
 
-One exception: kernel, firmware and microcode come from `bookworm-backports` (pinned, `config/archives/backports.pref.chroot`).
+One exception: kernel, firmware and microcode come from `bookworm-backports` (pinned, `config/includes.chroot/etc/apt/preferences.d/simpleos-backports.pref`).
 When Debian removes that suite from its mirrors (as it did with `buster-backports`), they stay at their last version.
 Since 1.2.3 the removed source no longer stops the other updates. Software Updates names it in the log and skips it
 (#226). Before 1.2.3 it stopped every update, also the Simple OS edition that could repair it. Moving these systems back

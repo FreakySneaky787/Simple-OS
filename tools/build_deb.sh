@@ -20,19 +20,20 @@
 set -euo pipefail
 TOOLS=$(cd "$(dirname "$0")" && pwd)
 PROJECT=$(dirname "$TOOLS")
+. "$TOOLS/lib.sh"   # osr_value, valid_version, NO_INSTALLER_SED
 INC=config/includes.chroot
 REPO_OUT=../output/repo
 
-VERSION=$(sed -n 's/^VERSION_ID="\{0,1\}\([^"]*\)"\{0,1\}$/\1/p' "$INC/usr/lib/os-release")
-[[ $VERSION =~ ^[0-9]+(\.[0-9]+)*$ ]] || { echo "build_deb: VERSION_ID in usr/lib/os-release missing or invalid: '$VERSION'" >&2; exit 1; }
+OSRELEASE=$INC/usr/lib/os-release
+VERSION=$(osr_value VERSION_ID "$OSRELEASE")
+valid_version "$VERSION" || { echo "build_deb: VERSION_ID in usr/lib/os-release missing or invalid: '$VERSION'" >&2; exit 1; }
 # Everything else that shows the version must show the same one: the installer's branding had "1.0" written in by
 # hand and would have kept showing it after a new VERSION_ID. ./tools/release.sh version X.Y.Z sets them all.
 BRANDING=$INC/etc/calamares/branding/simpleos/branding.desc
-osr_value() { sed -n "s/^$1=\"\{0,1\}\([^\"]*\)\"\{0,1\}\$/\1/p" "$INC/usr/lib/os-release"; }
 brand_value() { sed -n "s/^ *$1: *\"\(.*\)\"\$/\1/p" "$BRANDING"; }
 bad=
-[ "$(osr_value VERSION)" = "$VERSION" ] || bad="$bad VERSION"
-[ "$(osr_value PRETTY_NAME)" = "Simple OS v$VERSION" ] || bad="$bad PRETTY_NAME"
+[ "$(osr_value VERSION "$OSRELEASE")" = "$VERSION" ] || bad="$bad VERSION"
+[ "$(osr_value PRETTY_NAME "$OSRELEASE")" = "Simple OS v$VERSION" ] || bad="$bad PRETTY_NAME"
 for k in version shortVersion; do [ "$(brand_value $k)" = "$VERSION" ] || bad="$bad $k(branding.desc)"; done
 for k in versionedName shortVersionedName; do [ "$(brand_value $k)" = "Simple OS $VERSION" ] || bad="$bad $k(branding.desc)"; done
 if [ -n "$bad" ]; then
@@ -108,7 +109,7 @@ find "$ROOT" -mindepth 1 -type d -empty -delete
 mkdir -p "$ROOT/DEBIAN"
 # The installed system has no "Install Simple OS" entry (simpleos-post-install removes it from the image's copy);
 # the live image gets the full menu from includes.chroot, which live-build copies over the package's files.
-sed -i '/simpleos-installer-begin/,/simpleos-installer-end/d' "$ROOT/$MENU"
+sed -i -f "$INC/$NO_INSTALLER_SED" "$ROOT/$MENU"
 
 ED=$ROOT/usr/share/simpleos/edition
 mkdir -p "$ED/system" "$ED/hooks"
@@ -205,7 +206,7 @@ chmod 0755 "$ROOT/DEBIAN/preinst" "$ROOT/DEBIAN/postinst" "$ROOT/DEBIAN/postrm"
 find "$ROOT" -path "$ROOT/DEBIAN" -prune -o ! -type l -exec chmod go-w {} +
 # Every regular file under /etc is a conffile: changed by the user/admin -> kept on updates (helper: --force-confold)
 (cd "$ROOT" && find etc -type f | sed 's|^|/|' | sort) > "$ROOT/DEBIAN/conffiles"
-HOME_URL=$(sed -n 's/^HOME_URL="\(.*\)"/\1/p' "$INC/usr/lib/os-release")
+HOME_URL=$(osr_value HOME_URL "$OSRELEASE")
 # Package version = edition + build time (#102). The test builds before a release carry the release's version too: with
 # plain "X.Y.Z", a system installed from such a build has "X.Y.Z" already and is never offered the published package
 # (the fixes made after that build never arrive). The published build is always the newest one, so it is always the

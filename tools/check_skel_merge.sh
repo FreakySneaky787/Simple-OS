@@ -22,18 +22,19 @@ set -uo pipefail
 PROJECT=${1:?project folder}
 INC=${2:?includes.chroot of the build}
 SKEL=etc/skel
+. "$(dirname "$0")/lib.sh"
 command -v git >/dev/null && command -v diff3 >/dev/null || { echo "check_skel_merge: git/diff3 missing – skipped"; exit 0; }
 g() { git -c safe.directory='*' -C "$PROJECT" "$@"; }
 [ -e "$PROJECT/.git" ] || { echo "check_skel_merge: no git repository (source tarball?) – skipped"; exit 0; }
 tags=$(g tag --list 'v*' --sort=-v:refname) || {
     echo "check_skel_merge: git cannot read $PROJECT – the update to existing accounts cannot be checked" >&2; exit 1; }
-cur=$(sed -n 's/^VERSION_ID="\{0,1\}\([^"]*\)"\{0,1\}$/\1/p' "$INC/usr/lib/os-release" 2>/dev/null)
+cur=$(osr_value VERSION_ID "$INC/usr/lib/os-release" 2>/dev/null)
 prev=
 while IFS= read -r t; do
     v=${t#v}
-    [[ $v =~ ^[0-9]+(\.[0-9]+)*$ ]] || continue
+    valid_version "$v" || continue
     # older than the version being built (without one: the newest tag)
-    if [ -z "$cur" ] || { [ "$v" != "$cur" ] && [ "$(printf '%s\n%s\n' "$v" "$cur" | sort -V | head -n 1)" = "$v" ]; }; then
+    if [ -z "$cur" ] || version_newer "$cur" "$v"; then
         prev=$t
         break
     fi
@@ -52,14 +53,14 @@ fi
 last=${cur##*.}
 if [ -n "$cur" ] && [[ $last =~ ^[1-9][0-9]*$ ]]; then
     before=${cur%"$last"}$((last - 1))
-    if [ "${prev#v}" != "$before" ] && [ "$(printf '%s\n%s\n' "${prev#v}" "$before" | sort -V | head -n 1)" = "${prev#v}" ]; then
+    if version_newer "$before" "${prev#v}"; then
         echo "check_skel_merge: warning – the newest release tag here is $prev, but $cur is being built: is a release in between" >&2
         echo "  missing in this clone? Run 'git fetch --tags origin' and build again (the check compares with $prev)." >&2
     fi
 fi
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
-strip() { sed '/simpleos-installer-begin/,/simpleos-installer-end/d' "$1"; }
+strip() { sed -f "$INC/$NO_INSTALLER_SED" "$1"; }
 errors=0
 
 old() {  # PATH below etc/skel -> file of the last release (1 = did not exist)

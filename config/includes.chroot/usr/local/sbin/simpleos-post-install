@@ -12,7 +12,7 @@ rm -f /etc/lightdm/lightdm.conf.d/01_autologin.conf /etc/sudoers.d/simple-nopass
 # a failed purge skipped all of it – no Simple OS updates for an ISO built offline, no GRUB install device on BIOS
 # Remove the menu entry "Install Simple OS" from skel and all user homes
 for f in /etc/skel/.config/openbox/menu.xml /home/*/.config/openbox/menu.xml; do
-    [ -f "$f" ] && sed -i '/simpleos-installer-begin/,/simpleos-installer-end/d' "$f"
+    [ -f "$f" ] && sed -i -f /usr/local/lib/simpleos/no-installer-entry.sed "$f"
     # the translated copy (menu-lang, loaded first by rc.xml) still has the entry: rebuilt at the next sign-in
     rm -f "${f%/menu.xml}/menu-simpleos.xml"
 done

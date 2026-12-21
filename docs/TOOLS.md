@@ -89,8 +89,8 @@ What each of Simple OS's own tools does and how (the developer overview: [DEVELO
   history).
 - Audio: newly connected devices (Bluetooth, HDMI, USB) are used automatically (`module-switch-on-connect`,
   `/etc/pipewire/pipewire-pulse.conf.d/`), `rtkit` for real-time priority; advanced settings: pavucontrol.
-- Kernel, firmware and microcode from `bookworm-backports` (pinning: `config/archives/backports.pref.chroot`, in the
-  system `/etc/apt/preferences.d/simpleos-backports.pref`): kernel 6.12 knows newer graphics (e.g. Intel Raptor
+- Kernel, firmware and microcode from `bookworm-backports` (pinning:
+  `/etc/apt/preferences.d/simpleos-backports.pref`, also used by the build): kernel 6.12 knows newer graphics (e.g. Intel Raptor
   Lake 0xA7AA in the Core 5 210H – with 6.1 the screen stayed at 800x600), firmware 2025 (Intel graphics in
   `firmware-intel-graphics`, MediaTek, SOF audio …). NVIDIA 535 stays with Bookworm (newer via bookworm-security).
   A fixed firmware list instead of live-build's automatic selection (`--firmware-chroot false`).

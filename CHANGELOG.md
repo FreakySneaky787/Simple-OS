@@ -237,6 +237,11 @@ The second part of the cleanup before Simple OS 2.0, and fixes for what the code
   older than the last build. The boot test (`tools/qemu-test.sh`) also fails on a failed service of the user's
   session, a desktop program that crashes and restarts, or a screen of one color. An ISO built with uncommitted
   changes in `tests/` can't be published.
+- Build side tidied up (issue #223): the version's reading and comparing, the list of what an ISO is built from and the
+  "Install Simple OS" block of the menu are defined once (`tools/lib.sh`, `no-installer-entry.sed`). The backports
+  pinning of the build is the installed system's file. `/usr/share/applications/defaults.list` is a link to
+  `/etc/xdg/mimeapps.list`. Hooks 02 and 05 are one, hook 13 is a check, hook 01 stops the build at the first error.
+  The build also looks at apt's package lists in the image itself.
 - Older faults the same review found (issue #274; all of them are in 1.2.3 too):
   - Docks with two monitors: when only one of the two saved monitors is plugged in, it is switched on (it stayed dark).
   - "Switch user": the second account gets its window effects, and a new look or taskbar setting no longer reaches into

@@ -1,4 +1,4 @@
-# ==== Release: os-release (hook 13), bug reports (simpleos-report), installer links ====
+# ==== Release: os-release (package simpleos), bug reports (simpleos-report), installer links ====
 # os-release: Simple OS version, protected from base-files updates via dpkg-divert, /etc/os-release as a link
 check "os-release: /etc/os-release is not Simple OS" "grep -qx 'ID=simpleos' /etc/os-release && grep -qx 'NAME=\"Simple OS\"' /etc/os-release"
 check "os-release: /etc/os-release is not a link to /usr/lib/os-release" "[ \"\$(readlink /etc/os-release)\" = ../usr/lib/os-release ]"
