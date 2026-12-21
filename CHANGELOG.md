@@ -218,6 +218,11 @@ The second part of the cleanup before Simple OS 2.0, and fixes for what the code
   - The Setup Wizard and the Software Center lost the lines after a Flatpak app, also "could not be installed", and
     the wizard could wait for the password forever on a full disk; "Temporary failure in name resolution" counts as
     "no internet" again (issue #269).
+  - SOS Bridge read a shortcut's program by searching for the first text that looks like a path: programs in folders
+    like `jdk-17.0.12+7` or `MyApp-1.10-x64` got no menu entry, two programs that both have a `Launcher.exe` shared
+    one, and uninstallers with unusual file names were back in the menu (issue #270). It now reads the full path from
+    the shortcut's own structure. If SOS Bridge lost its settings file, it says so and names the folder instead of
+    blaming the internet connection, and its log stays small while one program runs for hours.
 
 ## 1.2.3 – 19 December 2026
 

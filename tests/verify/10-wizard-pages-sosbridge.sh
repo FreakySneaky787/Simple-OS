@@ -157,13 +157,23 @@ cat > "$wal/keep.py" <<'KEEP'
 import os, struct, sys
 a = load("a", "/usr/local/bin/simpleos-windows-app")
 d = sys.argv[1]
-def lnk(file, target, args="", icon=""):
-    # [MS-SHLLINK]: header (flags HasLinkInfo, IsUnicode, HasArguments/HasIconLocation), LinkInfo with the ANSI path,
-    # string data (UTF-16, count + text)
+def lnk(file, target, args="", icon="", wide=False):
+    # [MS-SHLLINK]: header (flags HasLinkInfo, IsUnicode, HasArguments/HasIconLocation), LinkInfo as Wine writes it
+    # (header 0x1C, VolumeID, the ANSI path, an empty suffix; wide: also the Unicode path, header 0x24), string data
+    # (UTF-16, count + text)
     flags = 0x02 | 0x80 | (0x20 if args else 0) | (0x40 if icon else 0)
     head = struct.pack("<I16sI", 0x4C, b"\0" * 16, flags) + b"\0" * 52
-    path = target.encode("latin-1") + b"\0"
-    info = struct.pack("<I", 4 + len(path)) + path
+    path = target.encode("cp1252", "replace") + b"\0"
+    volume = struct.pack("<IIII", 17, 3, 0, 16) + b"\0"
+    header = 0x24 if wide else 0x1C
+    local = header + len(volume)
+    suffix = local + len(path)
+    upath = target.encode("utf-16-le") + b"\0\0" if wide else b""
+    body = volume + path + b"\0" + upath
+    info = struct.pack("<IIIIII", header, 1, header, local, 0, suffix)
+    if wide:
+        info += struct.pack("<II", suffix + 1, 0)
+    info = struct.pack("<I", 4 + len(info) + len(body)) + info + body
     strings = b"".join(struct.pack("<H", len(t)) + t.encode("utf-16-le") for t in (args, icon) if t)
     p = os.path.join(d, file + ".lnk"); open(p, "wb").write(head + info + strings); return p
 cases = {"ShareX": lnk("a", r"C:\Program Files\ShareX\ShareX.exe"),
@@ -177,15 +187,60 @@ cases = {"ShareX": lnk("a", r"C:\Program Files\ShareX\ShareX.exe"),
          "Support Tool": lnk("i", r"C:\Program Files\Foo\support.exe"),
          "Suite Writer": lnk("j", r"C:\Program Files\Suite\suite.exe", "--writer"),
          "Suite Calc": lnk("k", r"C:\Program Files\Suite\suite.exe", "--calc"),
-         "Readme": os.path.join(d, "r.lnk")}
-open(cases["Readme"], "wb").write(b"L\0\0\0unreadable")
-assert a.lnk_target(cases["Foo"]) == "foo.exe" and a.lnk_target(cases["Foo Handbuch"]) == "manual.chm"
-assert a.lnk_arguments(cases["Suite Calc"]) == "--calc" and a.lnk_arguments(cases["Foo"]) == ""
+         # #270: a version number in the folder, the same file name in two folders, uninstallers with other names
+         "Java": lnk("l", r"C:\Program Files\Java\jdk-17.0.12+7\bin\javaw.exe"),
+         "MyApp": lnk("m", r"C:\Program Files\MyApp-1.10-x64\MyApp.exe"),
+         "My Game": lnk("n", r"C:\Program Files\My.Game_v2\game.exe"),
+         "Game One": lnk("o", r"C:\Games\One\Launcher.exe"),
+         "Game Two": lnk("p", r"C:\Games\Two\Launcher.exe"),
+         "Bar": lnk("q", r"C:\Program Files\Bar\uninstall bar.exe"),
+         "Baz": lnk("s", r"C:\Program Files\Baz\baz-uninstall.exe"),
+         "Qt Maintenance Tool": lnk("t", r"C:\Qt\MaintenanceTool.exe"),
+         "Remove it (Uninstall)": lnk("u", r"C:\Program Files\Bar\cleanup.exe"),
+         "Браузер": lnk("v", r"C:\Program Files\Браузер\браузер.exe", icon=r"C:\Program Files\B\browser.ico"),
+         "Калькулятор": lnk("w", r"C:\Program Files\Калькулятор\calc.exe", wide=True),
+         "Readme": os.path.join(d, "r.lnk"), "Editor": os.path.join(d, "x.lnk"), "Viewer": os.path.join(d, "y.lnk")}
+for name in ("Readme", "Editor", "Viewer"):
+    open(cases[name], "wb").write(b"L\0\0\0unreadable")
+assert a.lnk_parts(cases["Foo"]) == (r"c:\program files\foo.bar baz\foo.exe", ""), a.lnk_parts(cases["Foo"])
+assert a.lnk_parts(cases["Java"])[0].endswith(r"\jdk-17.0.12+7\bin\javaw.exe"), a.lnk_parts(cases["Java"])
+assert a.lnk_parts(cases["Suite Calc"])[1] == "--calc" and a.lnk_parts(cases["Foo Handbuch"])[0].endswith("manual.chm")
+assert a.lnk_parts(cases["Браузер"]) == ("", ""), "not in the code page: unknown, not the icon"
+assert a.lnk_parts(cases["Калькулятор"])[0] == r"c:\program files\калькулятор\calc.exe", a.lnk_parts(cases["Калькулятор"])
+assert a.lnk_parts("/nonexistent.lnk") == a.lnk_parts("/dev/null") == ("", "")
 kept = sorted(n for n, _p in a.keep_programs({f"e{i}": c for i, c in enumerate(cases.items())}).values())
-assert kept == ["Foo", "ShareX", "Suite Calc", "Suite Writer", "Support Tool"], kept
+want = sorted(["Foo", "ShareX", "Suite Calc", "Suite Writer", "Support Tool", "Java", "MyApp", "My Game", "Game One",
+               "Game Two", "Браузер", "Калькулятор", "Editor", "Viewer"])
+assert kept == want, sorted(set(kept) ^ set(want))
 KEEP
 check "SOS Bridge: a shortcut that is no program (uninstaller, help, web link, a second way into the same .exe) in the menu, or a program left out (#261)" \
       "python3 -c \"$PYLOAD; exec(open('$wal/keep.py').read())\" $wal"
+# #270: names with a line break only Python knows (U+2028) are skipped, a bottle that lost its bottle.yml gets its own
+# text (not "check your connection"), and the log is cut down while a program still runs
+cat > "$wal/more.py" <<'MORE'
+import sys
+from pathlib import Path
+a = load("a", "/usr/local/bin/simpleos-windows-app")
+d = Path(sys.argv[1])
+a.BOTTLES_DATA, a.LOG = d / "bottles-data", d / "wa.log"
+a.log = lambda _t: None
+folder = a.BOTTLES_DATA / "bottles" / a.BOTTLE
+menu = folder / "drive_c/ProgramData/Microsoft/Windows/Start Menu/Programs"
+assert "internet" in a.setup_failed_text()[1] and not a.bottle_damaged()
+menu.mkdir(parents=True)
+(menu / "Good.lnk").write_bytes(b"x"); (menu / "a\u2028Exec=x.lnk").write_bytes(b"x"); (menu / "b\u0085c.lnk").write_bytes(b"x")
+assert [n for n, _p in a.start_menu_shortcuts().values()] == ["Good"], a.start_menu_shortcuts()
+title, text = a.setup_failed_text()
+assert a.bottle_damaged() and str(folder) in text and "internet" not in text, text
+(folder / "bottle.yml").write_text("x")
+assert not a.bottle_damaged()
+a.TRIM_EVERY = 0.2
+with a.log_file() as out:
+    assert a.run_logged(["sh", "-c", "head -c 3000000 /dev/zero | tr '\\0' 'x' | fold -w 100; sleep 1; echo end; exit 5"], out) == 5
+assert a.LOG.stat().st_size < 1000000 and a.LOG.read_text().endswith("end\n"), a.LOG.stat().st_size
+MORE
+check "SOS Bridge: a name with U+2028 in the menu, no own text for a damaged bottle, or the log grows without limit while a program runs (#270)" \
+      "python3 -c \"$PYLOAD; exec(open('$wal/more.py').read())\" $wal"
 rm -rf "$wal"
 wexe=$(mktemp --suffix=.exe)
 check "Windows programs: tool missing or Python error" "[ -x $WA ] && $PYSYNTAX $WA"

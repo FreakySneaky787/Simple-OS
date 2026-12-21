@@ -93,10 +93,13 @@ WINE_SERVICES = {"wineserver", "services.exe", "winedevice.exe", "plugplay.exe",
 # uninstaller, not Windows' own viewer opening one (help, a text file, a web page), not a copy of another shortcut (the
 # same .exe and arguments). The names below decide only what the target can't: an unreadable shortcut, or the same .exe
 # with other arguments ("Safe mode", "Reset settings" – or a second program of a suite).
-NOT_A_PROGRAM = re.compile(r"^(unins\w*|uninst\w*|uninstall\w*|setup-uninstall)\.exe$|"
+NOT_A_PROGRAM = re.compile(r"^(unins\w*|uninst\w*|uninstall\w*|setup-uninstall|maintenancetool)\.exe$|"
                            r"^(hh|notepad|wordpad|write|explorer|iexplore|msedge|winhlp32|msiexec|rundll32|cmd)\.exe$")
+# An uninstaller by its name, whatever its file is called ("uninstall foo.exe", "foo-uninstall.exe", #270): always
+UNINSTALL_WORDS = r"uninstall|deinstall|désinstall"
+UNINSTALLER = re.compile(UNINSTALL_WORDS, re.I)
 # Fallback (target unknown): names of shortcuts that are no programs, in the languages Simple OS ships
-SKIP_SHORTCUT = re.compile(r"uninstall|deinstall|entfern|désinstall|help|hilfe|aide|readme|read me|liesmich|lisez|"
+SKIP_SHORTCUT = re.compile(UNINSTALL_WORDS + r"|entfern|help|hilfe|aide|readme|read me|liesmich|lisez|"
                            r"website|web site|homepage|site web|manual|handbuch|manuel|documentation|dokumentation|"
                            r"module docs|licen[cs]e|lizenz|faq|support|release notes|changelog|what's new|"
                            r"reset|zurücksetzen|réinitialis|troubleshoot|safe mode|abgesichert|fehlerbehebung|"
@@ -222,6 +225,13 @@ def bottle_has_programs(folder):
     return any(p.suffix.lower() == ".lnk" for p in drive.glob("**/Start Menu/**/*"))
 
 
+def bottle_damaged():
+    """The bottle holds programs but its bottle.yml is gone (#244): Bottles does not see it, a new one can't take its
+    place – trying again never helps, so the person is told that instead of "check your connection" (#270)"""
+    folder = BOTTLES_DATA / "bottles" / BOTTLE
+    return folder.is_dir() and not bottle_ready() and bottle_has_programs(folder)
+
+
 def remove_half_made_bottle():
     """A failed bottles-cli new leaves the folder without bottle.yml; then the name is taken and the next try
     creates "Windows__123" instead – the bottle "Windows" never becomes ready (#151). Remove it first – but never one
@@ -229,7 +239,7 @@ def remove_half_made_bottle():
     saves on the next double-click). False = such a bottle is in the way; it stays for the person to look at."""
     folder = BOTTLES_DATA / "bottles" / BOTTLE
     if folder.is_dir() and not bottle_ready():
-        if bottle_has_programs(folder):
+        if bottle_damaged():
             log(f"bottle {folder} has no bottle.yml but programs in it – not removed")
             return False
         log(f"removing the half-made bottle {folder}")
@@ -429,7 +439,7 @@ def open_in_bottles(path):
     if DRYRUN:
         print(f"DRYRUN: run {path} in bottle {BOTTLE} of {APP}", flush=True)
         return True
-    if not bottle_ready() and not create_bottle():
+    if not bottle_ready() and (bottle_damaged() or not create_bottle()):
         # not Bottles' bottle picker (#151): it confused people and never fixed anything
         log("the bottle could not be created – the window 'could not be set up' opens")
         try:
@@ -480,6 +490,20 @@ def not_opened(program):
     threading.Thread(target=wait).start()
 
 
+TRIM_EVERY = 60   # seconds between two looks at the log's size while a program runs
+
+
+def run_logged(command, out, cwd=None):
+    """command with its output in the log; its exit code. The log is cut down also while the program runs: a chatty one
+    wrote for hours before the next start trimmed it (#270). Safe because the log is open in append mode."""
+    proc = subprocess.Popen(command, stdin=subprocess.DEVNULL, stdout=out, stderr=subprocess.STDOUT, cwd=cwd)
+    while True:
+        try:
+            return proc.wait(timeout=TRIM_EVERY)
+        except subprocess.TimeoutExpired:
+            _log.trim(LOG)
+
+
 def run_and_watch(command, cwd=None, retry=None, retry_note=None):
     """Run bottles-cli (output in the log), wait until Wine has ended (an installer may start a second process and
     end early: wineserver stays until the last Wine program is closed), then update the menu entries.
@@ -488,8 +512,7 @@ def run_and_watch(command, cwd=None, retry=None, retry_note=None):
     for attempt in (1, 2):
         try:
             with log_file() as out:
-                rc = subprocess.run(command, stdin=subprocess.DEVNULL, stdout=out, stderr=subprocess.STDOUT,
-                                    cwd=cwd).returncode
+                rc = run_logged(command, out, cwd)
             log(f"bottles-cli: rc={rc} (start {attempt})")
         except OSError as err:
             log(f"bottles-cli: {err}")
@@ -506,6 +529,7 @@ def run_and_watch(command, cwd=None, retry=None, retry_note=None):
         if subprocess.run(["pgrep", "-u", str(os.getuid()), "-x", "wineserver"],
                           stdout=subprocess.DEVNULL).returncode != 0:
             return True
+        _log.trim(LOG)      # a program started by an installer still writes into it
         stamp = menu_stamp()
         if stamp != seen[0]:
             seen[0] = stamp
@@ -552,8 +576,9 @@ def start_menu_shortcuts():
             if lnk.suffix.lower() != ".lnk" or not lnk.is_file():
                 continue
             # a control character (a line break) in the name or path would add its own lines – an Exec= running
-            # outside the sandbox – to the menu entry (#244)
-            if any(ord(ch) < 32 or ord(ch) == 127 for ch in str(lnk)):
+            # outside the sandbox – to the menu entry (#244); also the ones only Python's splitlines() knows (U+0085,
+            # U+2028 …, #270): the search and the app lists read the entry with it
+            if any(ord(ch) < 32 or ord(ch) == 127 for ch in str(lnk)) or len(str(lnk).splitlines()) > 1:
                 log(f"shortcut with a control character skipped: {str(lnk)!r}")
                 continue
             # "Programs\StartUp" is Windows' autostart folder, not a menu: ShareX put its shortcut there too and the
@@ -567,21 +592,26 @@ def start_menu_shortcuts():
 
 
 def keep_programs(found):
-    """The entries of start_menu_shortcuts() that are programs (#261): by the shortcut's target (lnk_target) – one
-    entry per .exe and arguments, the shortest name –, by its name (SKIP_SHORTCUT) when the target can't be read or
-    another shortcut starts the same .exe with other arguments"""
+    """The entries of start_menu_shortcuts() that are programs (#261): by the shortcut's target (lnk_parts) – one
+    entry per .exe (its full path: two programs may both have a "Launcher.exe", #270) and arguments, the shortest
+    name –, by its name (SKIP_SHORTCUT) when the target can't be read or another shortcut starts the same .exe with
+    other arguments; never an uninstaller"""
     keep, seen, exes = set(), set(), {}
-    starts = {entry: (lnk_target(path), lnk_arguments(path)) for entry, (_name, path) in found.items()}
+    starts = {entry: lnk_parts(path) for entry, (_name, path) in found.items()}
     for target, args in starts.values():
         exes.setdefault(target, set()).add(args)
     for entry, (name, _path) in sorted(found.items(), key=lambda e: (len(e[1][0]), e[0])):
         target, args = starts[entry]
-        if target and (not target.endswith(".exe") or NOT_A_PROGRAM.search(target) or (target, args) in seen):
+        exe = target.rpartition("\\")[2]
+        if UNINSTALLER.search(name) or UNINSTALLER.search(exe):
+            continue
+        if target and (not exe.endswith(".exe") or NOT_A_PROGRAM.search(exe) or (target, args) in seen):
             continue
         if not target or len(exes[target]) > 1:            # the target doesn't tell: the name does
             if SKIP_SHORTCUT.search(name):
                 continue
-        seen.add((target, args))
+        if target:       # two shortcuts that can't be read are not copies of each other
+            seen.add((target, args))
         keep.add(entry)
     return {e: found[e] for e in found if e in keep}
 
@@ -671,43 +701,52 @@ def remove_empty_games():
         log(f"{games}: {err}")
 
 
-def lnk_target(lnk):
-    """File name of what a Windows shortcut (.lnk) opens, lower case ("notepad++.exe", "manual.chm", "unins000.exe");
-    "" if it can't be read. The first full path in it is its target (LinkInfo, ANSI); the icon or working folder come
-    later (string data, UTF-16) – those are searched only when there is no ANSI path"""
+def lnk_parts(lnk):
+    """(target, arguments) of a Windows shortcut (.lnk), read from its structure ([MS-SHLLINK]): the full path in its
+    LinkInfo (LocalBasePath + CommonPathSuffix; the Unicode one when the file has it) and the COMMAND_LINE_ARGUMENTS of
+    its string data. "" for what is missing or unreadable. Not a search for the first text that looks like a path
+    (#270): that stopped at "jdk-17.0.12" in "…\\jdk-17.0.12+7\\bin\\javaw.exe", and took the icon's path when the
+    target has characters outside the ANSI code page."""
     try:
         data = Path(lnk).read_bytes()[:65536]
     except OSError:
-        return ""
-    for text in (data.decode("latin-1"), data.decode("utf-16-le", errors="ignore"), data[1:].decode("utf-16-le", errors="ignore")):
-        found = re.search(r"[A-Za-z]:\\[^\x00-\x1f\"*?<>|]{0,250}?([^\\/\x00-\x1f\"*?<>|]+\.[A-Za-z0-9]{2,4})(?![A-Za-z0-9.\\/ ])", text)
-        if found:
-            return found.group(1).lower()
-    return ""
+        return "", ""
+    if len(data) < 76 or data[:4] != b"L\0\0\0":
+        return "", ""
 
+    def num(pos, size=4):
+        return int.from_bytes(data[pos:pos + size], "little")
 
-def lnk_arguments(lnk):
-    """The command-line arguments a Windows shortcut (.lnk) passes ("" if none or unreadable): the
-    COMMAND_LINE_ARGUMENTS string of its string data ([MS-SHLLINK] 2.4), after the item list and LinkInfo"""
-    try:
-        data = Path(lnk).read_bytes()[:65536]
-        flags = int.from_bytes(data[20:24], "little")
-        pos = 76
-        if flags & 0x01:                                   # HasLinkTargetIDList: size (2 bytes) + list
-            pos += 2 + int.from_bytes(data[pos:pos + 2], "little")
-        if flags & 0x02:                                   # HasLinkInfo: its size includes its size field
-            pos += int.from_bytes(data[pos:pos + 4], "little")
-        width = 2 if flags & 0x80 else 1                    # IsUnicode
-        for bit in (0x04, 0x08, 0x10, 0x20):               # name, relative path, working folder, arguments
-            if flags & bit:
-                count = int.from_bytes(data[pos:pos + 2], "little")
-                text = data[pos + 2:pos + 2 + count * width]
-                pos += 2 + count * width
-                if bit == 0x20:
-                    return text.decode("utf-16-le" if width == 2 else "latin-1", errors="replace").strip()
-    except (OSError, ValueError):
-        pass
-    return ""
+    def ansi(pos):
+        return data[pos:].split(b"\0", 1)[0].decode("latin-1")
+
+    def wide(pos):
+        end = pos
+        while data[end:end + 2] not in (b"\0\0", b"", b"\0"):
+            end += 2
+        return data[pos:end].decode("utf-16-le", errors="replace")
+    flags, pos, target, args = num(20), 76, "", ""
+    if flags & 0x01:                                       # HasLinkTargetIDList: size (2 bytes) + list
+        pos += 2 + num(pos, 2)
+    if flags & 0x02:                                       # HasLinkInfo: its size includes its size field
+        size, header = num(pos), num(pos + 4)
+        if num(pos + 8) & 0x01 and size >= 28:             # VolumeIDAndLocalBasePath
+            if header >= 0x24 and num(pos + 28):           # the optional Unicode offsets
+                target = wide(pos + num(pos + 28)) + (wide(pos + num(pos + 32)) if num(pos + 32) else "")
+            else:
+                target = ansi(pos + num(pos + 16)) + (ansi(pos + num(pos + 24)) if num(pos + 24) else "")
+        pos += size
+    width = 2 if flags & 0x80 else 1                        # IsUnicode
+    for bit in (0x04, 0x08, 0x10, 0x20):                   # name, relative path, working folder, arguments
+        if flags & bit:
+            count = num(pos, 2) * width
+            if bit == 0x20:
+                args = data[pos + 2:pos + 2 + count].decode("utf-16-le" if width == 2 else "latin-1", errors="replace")
+            pos += 2 + count
+    # a "?" stands for a character the ANSI code page does not have; without a drive it is no full path
+    if not re.match(r"[A-Za-z]:\\", target) or "?" in target:
+        target = ""
+    return target.lower(), args.strip()
 
 
 def lnk_exe(lnk):
@@ -764,6 +803,8 @@ def start_shortcut(lnk):
     if DRYRUN:
         print(f"DRYRUN: start {lnk} in bottle {BOTTLE} of {APP}", flush=True)
         return 0
+    if bottle_damaged():
+        return setup_failed(lnk)
     if not bottle_ready() and not create_bottle():
         notify(_("Windows program"), _("SOS Bridge could not be set up. Check your internet connection and try again."),
                "SOS Bridge", "dialog-warning")
@@ -941,16 +982,28 @@ def ask(path, start=False):
     return 0 if result["opened"] else 1
 
 
+def setup_failed_text():
+    """(title, text) of the window below: the download failed, or the bottle lost its settings file (#270)"""
+    if bottle_damaged():
+        return (_("SOS Bridge can't find its settings"),
+                _("Your Windows programs and their files are still there, but the settings file SOS Bridge needs to "
+                  "start them is missing. To start over with an empty SOS Bridge, rename this folder and try again – "
+                  "nothing is deleted:\n\n{folder}\n\nDetails: {LOG}").format(
+                      folder=BOTTLES_DATA / "bottles" / BOTTLE, LOG=LOG))
+    return (_("SOS Bridge could not be set up"),
+            _("The first time, SOS Bridge downloads its Windows support (Wine, about a minute). "
+              "That did not work – usually the internet connection dropped. Check your "
+              "connection and try again."))
+
+
 def setup_failed(path):
     """SOS Bridge's bottle could not be created (#151): say so plainly; "Try again" opens the file again"""
     import gi
     gi.require_version("Gtk", "3.0")
     from gi.repository import Gtk
-    dialog = Gtk.MessageDialog(message_type=Gtk.MessageType.WARNING, buttons=Gtk.ButtonsType.NONE,
-                               text=_("SOS Bridge could not be set up"))
-    dialog.format_secondary_text(_("The first time, SOS Bridge downloads its Windows support (Wine, about a minute). "
-                                   "That did not work – usually the internet connection dropped. Check your "
-                                   "connection and try again."))
+    title, text = setup_failed_text()
+    dialog = Gtk.MessageDialog(message_type=Gtk.MessageType.WARNING, buttons=Gtk.ButtonsType.NONE, text=title)
+    dialog.format_secondary_text(text)
     dialog.set_title(_("Windows program"))
     dialog.set_icon_name(APP)
     dialog.set_position(Gtk.WindowPosition.CENTER)
