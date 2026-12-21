@@ -427,7 +427,7 @@ Not built yet. To test in the VM once there is an ISO from `next`:
       another color; with an encrypted disk the password prompt has readable text. `plymouth-set-default-theme` says
       `simpleos`; `lsinitramfs /initrd.img | grep themes/simpleos` lists the pictures; `dpkg -V plymouth-themes` is empty.
       `apt-get install --reinstall plymouth-themes` → still our colors.
-- [ ] **Update 1.2.3 → 1.2.4** on an installed 1.2.3: `dpkg --audit` empty, no failed unit, `plymouth-set-default-theme`
+- [x] (2026-12-22 VM, UEFI, German; package built from `5b6bbcf`, installed through Software Updates) **Update 1.2.3 → 1.2.4** on an installed 1.2.3: `dpkg --audit` empty, no failed unit, `plymouth-set-default-theme`
       says `simpleos` and the next start shows it; the menu has no "Install Simple OS"; a theme you had chosen yourself
       (`plymouth-set-default-theme solar` before the update) stays.
 - [ ] **Sound output and Bluetooth in Control Center** (#268): choose another output (it changes and stays), Connect a
