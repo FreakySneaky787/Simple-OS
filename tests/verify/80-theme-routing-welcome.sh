@@ -41,16 +41,16 @@ tcase "light, running session" "DISPLAY=:0 XSD_RUNNING=1" "--mode light" \
      grep -qx "gsettings set org.gnome.desktop.interface color-scheme prefer-light" $S/gsettings &&
      grep -qx "gsettings set org.gnome.desktop.interface gtk-theme Arc-Lighter" $S/gsettings &&
      grep -qx "Net/ThemeName \"Arc-Lighter\"" '"$XSD"' && grep -qx "Net/IconThemeName \"Papirus-Light\"" '"$XSD"' && grep -qx "Gtk/FontName \"Inter 10\"" '"$XSD"' &&
-     grep -qx "pkill -HUP -x xsettingsd" $S/pkill && [ ! -e $S/xsd ] &&
+     grep -qx "pkill -HUP -u $(id -u) -x xsettingsd" $S/pkill && [ ! -e $S/xsd ] &&
      grep -qx "openbox --reconfigure" $S/power &&
      grep -qx "/usr/share/backgrounds/simpleos/wallpaper-day.png" $S/wallpaper &&
      grep -qE "^ *bg: *#eff1f5;" '"$RASI"' && grep -qE "^ *fg: *#4c4f69;" '"$RASI"' && grep -qE "^ *accent: *#1e66f5;" '"$RASI"' &&
      grep -qE "^ *sel: *#1e66f540;" '"$RASI"' &&
-     grep -qx "taskbar --apply DISPLAY=" $S/taskbar && grep -qx "pkill -USR1 -x tint2" $S/pkill'
+     grep -qx "taskbar --apply DISPLAY=" $S/taskbar && grep -qx "pkill -USR1 -u $(id -u) -x tint2" $S/pkill'
 tcase "dark again" "DISPLAY=:0 XSD_RUNNING=1" "--mode dark" \
     'grep -qx "gtk-theme-name=Arc-Dark" '"$G3"' && grep -qx "gtk-application-prefer-dark-theme=0" '"$G3"' &&
      grep -qx "gsettings set org.gnome.desktop.interface color-scheme prefer-dark" $S/gsettings &&
-     grep -qx "Net/ThemeName \"Arc-Dark\"" '"$XSD"' && grep -qx "pkill -HUP -x xsettingsd" $S/pkill &&
+     grep -qx "Net/ThemeName \"Arc-Dark\"" '"$XSD"' && grep -qx "pkill -HUP -u $(id -u) -x xsettingsd" $S/pkill &&
      grep -qx "openbox --reconfigure" $S/power && grep -qx "/usr/share/backgrounds/simpleos/wallpaper.png" $S/wallpaper &&
      grep -qE "^ *bg: *#1e1e2e;" '"$RASI"' && grep -qE "^ *fg: *#cdd6f4;" '"$RASI"' && grep -qE "^ *accent: *#89b4fa;" '"$RASI"' &&
      cmp -s /etc/skel/.config/rofi/config.rasi '"$RASI"

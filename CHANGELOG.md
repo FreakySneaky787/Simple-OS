@@ -237,6 +237,26 @@ The second part of the cleanup before Simple OS 2.0, and fixes for what the code
   older than the last build. The boot test (`tools/qemu-test.sh`) also fails on a failed service of the user's
   session, a desktop program that crashes and restarts, or a screen of one color. An ISO built with uncommitted
   changes in `tests/` can't be published.
+- Older faults the same review found (issue #274; all of them are in 1.2.3 too):
+  - Docks with two monitors: when only one of the two saved monitors is plugged in, it is switched on (it stayed dark).
+  - "Switch user": the second account gets its window effects, and a new look or taskbar setting no longer reaches into
+    the other account's session.
+  - Computers without Bluetooth: the Bluetooth menu and the Control Center page say so at once, not after 15 seconds.
+  - A USB stick that can't be opened now says so. udiskie, the program that opens drives, stopped with an error of its
+    own instead.
+  - Restore points keep umlauts and accents in their names; one without a name is named in the system language.
+  - Search: more than 60 files found are counted right, with a note that only the best 60 are shown; a file with a line
+    break in its name can be opened.
+  - Setup Wizard: another default browser (Brave, Chrome) is shown as chosen, not Firefox ESR.
+  - Report a Problem: the browser and the file manager it opens are in your language.
+  - German and French: volume, brightness, night light, the taskbar button of Live Mode, the current look in the
+    Appearance menu; "Working" as a driver's status. The heading "Network & clock" in the taskbar settings shows again.
+  - System Cleaner in French: unused Flatpak runtimes are shown with their real size.
+  - Updates and installations wait only for a running installation of the system, not for any program named "apt".
+  - The Openbox menu is translated again at the next sign-in if it could not be written.
+  - Build and release: an ISO is refused when the package lists could not be downloaded because of a server error;
+    `tools/release.sh publish` looks at the committed texts, wants the commit on `main`, and goes on with the draft of
+    an interrupted run.
 
 ## 1.2.3 – 19 December 2026
 

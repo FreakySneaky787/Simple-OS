@@ -29,7 +29,7 @@ SSU=/usr/local/sbin/simpleos-system-setup
 XFPM=/etc/xdg/xfce4/xfconf/xfce-perchannel-xml/xfce4-power-manager.xml
 DW=/usr/local/bin/simpleos-wallpaper-schedule
 # A Control Center / Software Center function with the dummies (results in $S, errors in $S/err)
-ccpy() { rm -rf "${S:?}"; mkdir -p "$S"; $ENV -i HOME="$wt/home" WT="$S" PATH="$wt/mock:$wt/py:$wt/sys" "$@" 2>"$S/err"; }
+ccpy() { rm -rf "${S:?}"; mkdir -p "$S"; $ENV -i HOME="$wt/home" WT="$S" SIMPLEOS_BT_SYS="$wt/bt" PATH="$wt/mock:$wt/py:$wt/sys" "$@" 2>"$S/err"; }
 ENV=$(command -v env)
 new_sandbox() {
     wt=$(mktemp -d)
@@ -179,7 +179,7 @@ hcase() {
     done
     rc=0
     # shellcheck disable=SC2086
-    $ENV -i HOME="$wt/home" WT="$S" PATH="$wt/run:$wt/sys${HPY:+:$wt/py}" $4 PICKS="$5" "$wt/sys/sh" $1 >"$S/out" 2>&1 || rc=$?
+    $ENV -i HOME="$wt/home" WT="$S" SIMPLEOS_BT_SYS="$wt/bt" PATH="$wt/run:$wt/sys${HPY:+:$wt/py}" $4 PICKS="$5" "$wt/sys/sh" $1 >"$S/out" 2>&1 || rc=$?
     check "${1%% *} [$2]: exit code $rc instead of 0" "[ $rc -eq 0 ]"
     check "${1%% *} [$2]" "$6"
 }
@@ -191,6 +191,10 @@ help_rows() {
         "$wt/sys/sh" "${3:-/usr/local/bin/simpleos-help}" >/dev/null 2>&1
     cat "$S/rofi.0" > "$2" 2>/dev/null || :; cat "$S/rofi.args" > "$2.args" 2>/dev/null || :
 }
+# de_mock: a gettext that marks the texts that go through it ("de:Volume") – for cases with $DE as variable: a fixed
+# English text shows up without the mark, whether or not the image has its translation. rm $wt/mock/gettext ends it
+DE="LANG=de_DE.UTF-8"
+de_mock() { printf '#!/bin/sh\nfor a; do t=$a; done\nprintf "de:%%s" "$t"\n' > "$wt/mock/gettext"; chmod 0755 "$wt/mock/gettext"; }
 # wait up to 2 s for file $1 (a dummy a script started in the background writes it)
 waitfor() { for _ in 1 2 3 4 5 6 7 8 9 10; do [ -e "$1" ] && return 0; sleep 0.2; done; return 1; }
 clip_mocks() {
@@ -273,6 +277,7 @@ MOCK
     chmod 0755 "$wt/mock/xrandr" "$wt/mock/arandr"
 }
 bt_mocks() {
+    mkdir -p "$wt/bt/hci0"   # /sys/class/bluetooth (SIMPLEOS_BT_SYS, set by hcase and ccpy)
     cat > "$wt/mock/bluetoothctl" <<'MOCK'
 #!/bin/sh
 [ "$1" = --timeout ] && shift 2

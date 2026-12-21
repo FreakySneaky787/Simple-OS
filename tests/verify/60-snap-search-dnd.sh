@@ -260,6 +260,15 @@ i=0; while [ $i -lt 200 ]; do : > "$st/home/Bulk/many-$i"; i=$((i + 1)); done
 SARG=many- srch ROFI_RETV=2
 check "Search: the hit limit ends the search without saying so (#245)" \
       "grep -q 'message~.*files and folders matching “many-” · Enter opens · Search stopped early – not every folder was searched\$' $S/out"
+i=0; while [ $i -lt 70 ]; do : > "$st/home/Bulk/some-$i"; i=$((i + 1)); done
+SARG=some- srch ROFI_RETV=2
+check "Search: 70 files found, 60 shown – the header says 60 and nothing about the rest (#274)" \
+      "grep -q 'message~70 files and folders matching “some-” · Enter opens · Showing the best 60\$' $S/out && [ \$(grep -c 'info~file:' $S/out) -eq 60 ]"
+nl=$(printf 'line\nbreak.txt'); : > "$st/home/Downloads/$nl"
+nlhex=$(printf '%s' "$st/home/Downloads/$nl" | od -An -tx1 | tr -d ' \n')
+SARG=break srch ROFI_RETV=2
+check "Search: a file with a line break in its name cannot be opened (#274)" \
+      "grep -q '^line break.txt   —   ~/Downloads|info~filehex:$nlhex~icon' $S/out"
 rm -rf "$st/home/Bulk" "$st/home/Downloads"
 SARG="Shut down" srch ROFI_RETV=1 ROFI_INFO=sys:shutdown
 check "Search: 'Shut down' without asking" "grep -q '^Shut down now|info~do:shutdown' $S/out && grep -q '^Cancel|info~back:' $S/out && [ ! -e $S/power ]"
@@ -508,7 +517,10 @@ rm -f "$mlh/.config/openbox/.menu-simpleos.lang"; mkdir "$mlh/.config/openbox/.m
 check "Sign-in: a failed write of the menu stamp ends Xsession (set -e, #235)" \
       "[ \"\$(env -i HOME=$mlh LANGUAGE=de PATH=/usr/bin:/bin sh -ec '. $ML83; echo survived' 2>/dev/null)\" = survived ]"
 rm -rf "${mlh:?}"
-rm -rf "${mlt:?}"
+mlf=$(mktemp -d); cp "$mlt/menu.xml" "$mlf/"; mkdir "$mlf/menu-simpleos.xml"
+check "Translations: menu-lang reports success although it could not write the menu (#274: the sign-in then never tries again)" \
+      "! env -i LANGUAGE=de PATH=/usr/bin:/bin /usr/local/lib/simpleos/menu-lang $mlf/menu.xml 2>/dev/null"
+rm -rf "${mlf:?}" "${mlt:?}"
 for home in /etc/skel /home/simple; do
     check "Translations: rc.xml does not load the translated menu first in $home" \
           "awk '/<file>menu-simpleos.xml<\\/file>/{a=NR} /<file>menu.xml<\\/file>/{b=NR} END{exit !(a && b && a < b)}' '$home/.config/openbox/rc.xml'"

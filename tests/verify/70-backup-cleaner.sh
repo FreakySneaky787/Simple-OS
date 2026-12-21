@@ -262,6 +262,15 @@ hcase "$BU" "restore a point (with a question)" "" "$BV" "2 0 0 -" \
 hcase "$BU" "restore cancelled" "" "$BV" "2 0 1 -" '! grep -q -- "--restore" '"$bt"'/ts.log'
 hcase "$BU" "new point with a name" "" "$BV" "0 Pre-drivers -" \
     'grep -q "timeshift --create --comments Pre-drivers --scripted" '"$bt"'/ts.log && grep -q "Restore point created" $S/notify'
+cp "$bt/ts.list" "$bt/ts.keep"
+hcase "$BU" "new point: umlauts stay in the name (#274)" "" "$BV" "0 Treiber-Änderung;(Größe) -" \
+    'grep -q "timeshift --create --comments Treiber-Änderung(Größe) --scripted" '"$bt"'/ts.log'
+de_mock
+hcase "$BU --create" "new point without a name: named in the system language (#274)" "" "$BV $DE" "" \
+    'grep -q "timeshift --create --comments de:Restore point --scripted" '"$bt"'/ts.log'
+rm -f "$wt/mock/gettext"
+check "Backup: a description with a line break accepted" "! $BHX --create \"\$(printf 'good\nx; rm')\" >/dev/null 2>&1"
+mv "$bt/ts.keep" "$bt/ts.list"   # the cases below count the rows
 hcase "$BU" "turn on automatic" "" "$BV" "1 -" '[ -f '"$bt"'/etc/simpleos/backup-before-updates ] && [ "$(row 1 2)" = "Restore point before updates  On" ]'
 hcase "$BU" "check a point: damage detected" "" "$BV" "3 1 -" 'grep -q "damaged or incomplete" $S/notify'
 hcase "$BU" "password cancelled" "" "$BV PKEXEC_RC=126" "" 'grep -q "No password entered" $S/notify && [ ! -e $S/rofi.0 ]'
@@ -383,6 +392,8 @@ printf '#!/bin/sh\ncase "$*" in *libold1*) printf "100\\n50\\n" ;; esac\n' > "$w
 NB=$(printf '\302\240')
 cat > "$wt/mock/flatpak" <<MOCK
 #!/bin/sh
+# (sizes only in English, #274: in French "1.2 Go" counted as 1 byte)
+[ "\$LC_ALL" = C.UTF-8 ] || { printf 'org.gnome.Platform\t43\t900.0${NB}Mo\n'; exit 0; }
 case "\$*" in
     "list --app --system --columns=runtime") echo "org.gnome.Platform/x86_64/45" ;;
     "list --app --system --columns=application") echo "org.example.App" ;;

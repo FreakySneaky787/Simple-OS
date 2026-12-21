@@ -29,7 +29,11 @@ LIB=/usr/local/lib/simpleos/common.sh
 [ -r "$LIB" ] || { notify-send "Report a Problem" "Simple OS is incomplete (missing $LIB)." 2>/dev/null; exit 0; }
 . "$LIB"
 sos_log_init "$@"
+session_lc=${LC_ALL-}
 export LC_ALL=C
+# in_session CMD …: a program the user keeps using (browser, file manager) in the language of the session, not in ours
+# (#274: they came up in English)
+in_session() { (if [ -n "$session_lc" ]; then LC_ALL=$session_lc; else unset LC_ALL; fi; exec setsid "$@" >/dev/null 2>&1) & }
 # iw, rfkill, swapon … live in /usr/sbin, which a normal user's PATH on Debian does not contain: without this the report
 # said "(iw not installed)" and had no Wi-Fi data at all
 PATH=$PATH:${SIMPLEOS_SBIN:-/usr/sbin:/sbin}
@@ -278,7 +282,7 @@ desktop_dir() {
     echo "$HOME"
 }
 
-open_url() { command -v simpleos-browser >/dev/null && setsid simpleos-browser "$1" >/dev/null 2>&1 & }
+open_url() { command -v simpleos-browser >/dev/null && in_session simpleos-browser "$1"; }
 
 case "${1:-}" in
     --collect)
@@ -332,7 +336,7 @@ if [ -n "$url" ]; then
     sos_notify "$saved
 $(_t 'Drag this file into the issue page that just opened.')"
 else
-    command -v thunar >/dev/null && { setsid thunar "$dir" >/dev/null 2>&1 & }
+    command -v thunar >/dev/null && in_session thunar "$dir"
     sos_notify "$saved"
 fi
 exit 0

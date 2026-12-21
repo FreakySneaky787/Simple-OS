@@ -45,7 +45,7 @@ APT_NOISE = re.compile(r"^(\(Reading database|Reading database|Unpacking |Prepar
 
 
 class State:
-    def __init__(self, title=_("Working"), message="", percent=None, fixed_title=False):
+    def __init__(self, title=_("Working…"), message="", percent=None, fixed_title=False):
         self.title, self.message, self.pct, self.remaining = title, message, percent, ""
         self.fixed = fixed_title  # --title given: the helpers' STEP texts (raw point names) do not replace it
         self.exit, self.started = None, False

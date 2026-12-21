@@ -126,7 +126,7 @@ TBD="env DISPLAY=:9 HOME=$tb PATH=$tb/bin:/usr/local/bin:/usr/bin:/bin SIMPLEOS_
 check "designer: the taskbar reloads although nothing changed, or not after a change (#211)" \
       "rm -f $tb/tint2-signals; $TBD /usr/local/bin/simpleos-taskbar-select --apply >/dev/null 2>&1 && [ ! -e $tb/tint2-signals ] &&
        sed -i 's/^panel_items = .*/panel_items = T/' $tb/.config/tint2/tint2rc && $TBD /usr/local/bin/simpleos-taskbar-select --apply >/dev/null 2>&1 &&
-       grep -qx 'pkill -USR1 -x tint2' $tb/tint2-signals && grep -qx 'panel_items = PTEEESCP' $tb/.config/tint2/tint2rc"
+       grep -qx \"pkill -USR1 -u \$(id -u) -x tint2\" $tb/tint2-signals && grep -qx 'panel_items = PTEEESCP' $tb/.config/tint2/tint2rc"
 rm -rf "${tb:?}"
 # xfce4-power-manager / UPower: no own battery notifications, power manager only with a real battery, UPower not
 # in VMs (phantom power device with 0 % -> otherwise "low power" or CriticalPowerAction)

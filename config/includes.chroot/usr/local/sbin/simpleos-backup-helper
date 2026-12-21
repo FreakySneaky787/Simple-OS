@@ -79,7 +79,9 @@ usage() { die "$(_t 'Usage: --list | --create TEXT | --restore NAME | --delete N
 live() { [ -x /usr/local/bin/simpleos-live ] && /usr/local/bin/simpleos-live --check; }
 need_ts() { command -v timeshift >/dev/null || die "$(_t 'timeshift missing')" 3; }
 valid_name() { printf '%s' "$1" | grep -qxE '[0-9]{4}-[0-9]{2}-[0-9]{2}_[0-9]{2}-[0-9]{2}-[0-9]{2}'; }
-valid_text() { [ ${#1} -le 60 ] && printf '%s' "$1" | grep -qxE "[[:alnum:] .,:()_-]*"; }
+# At most 60 characters (UTF-8, whatever the caller's locale is: pkexec passes it on) in one line (-z: a line break is
+# no line of its own that could match alone)
+valid_text() { printf '%s' "$1" | LC_ALL=C.UTF-8 grep -qzxE "[[:alnum:] .,:()_-]{1,60}"; }
 
 # timeshift --list -> TSV (newest first). Lines: "0    >  2026-10-01_14-30-00  O     Before update"
 list() {

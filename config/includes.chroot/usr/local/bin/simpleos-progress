@@ -359,7 +359,7 @@ def parse(argv=None):
 
 def main():
     args = parse()
-    st = State(args.title or _("Working"), args.message, args.percent, fixed_title=bool(args.title))
+    st = State(args.title or _("Working…"), args.message, args.percent, fixed_title=bool(args.title))
     src = Source(args.follow)
     if not src.active:
         st.started = True  # nothing to read: show immediately

@@ -21,9 +21,9 @@ from simpleos.progress import follow, time_left  # noqa: E402
 from simpleos.progress_protocol import State  # noqa: E402
 # In the shared module, also used by the Control Center's Wi-Fi page (#199)
 from simpleos.network import connect_wifi, network_state, network_view, nmcli, saved_networks, wifi_networks  # noqa: E402
-from simpleos.wizard.state import (ACCENTS, BROWSERS, COMPONENTS, DRYRUN, EXTRAS_PAGE, HELPER,  # noqa: E402
+from simpleos.wizard.state import (ACCENTS, COMPONENTS, DRYRUN, EXTRAS_PAGE, HELPER,  # noqa: E402
                                    NETWORK_PAGE, OFFICE, OFFICE_MENU, STEPS, accent_rules, component_installed,
-                                   current_browser,
+                                   browser_options, current_browser,
                                    current_office, current_theme, failure_text, is_installed, removes_firefox, run,
                                    system_changes, system_info)
 
@@ -420,7 +420,7 @@ class Wizard(Gtk.Window):
         box = self.page_box(_("Choose your web browser"),
                             _("Links and Super+B open this browser. Missing browsers are installed for you."))
         self.firefox_note = self.dim("")  # before the radios: their "toggled" updates the hint
-        box.pack_start(self.option_card(BROWSERS, self.browser, self.on_browser, install_status), False, False, 0)
+        box.pack_start(self.option_card(browser_options(self.browser), self.browser, self.on_browser, install_status), False, False, 0)
         box.pack_start(self.firefox_note, False, False, 0)
         box.pack_start(self.dim(_("You can change this later in Control Center → Apps.")), False, False, 0)
         return box

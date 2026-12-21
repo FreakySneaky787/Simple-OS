@@ -561,8 +561,10 @@ hcase "$U --watch" "watch: a second one runs next to the first" "" "UPDATES=1 SI
 rm -f "$wt/home/.cache/simpleos-update-watch.pid" "$wt/mock/flatpak"
 hcase "$USB device_mounted /media/simple/STICK STICK Kingston" "stick plugged in, Open clicked" "" "NOTIFY_ACTION=yes USER=simple" "" \
     'grep -q "“STICK” is ready" $S/notify && grep -q "yes=Open" $S/notify && grep -qx "thunar /media/simple/STICK" $S/opened'
-hcase "$USB device_mounted /media/simple/AB A&B<i> Kingston" "a name with & and < is not shown as plain text (#246)" "" "USER=simple" "" \
-    'grep -q "“A&amp;B&lt;i&gt;” is ready" $S/notify'
+hcase "$USB device_mounted /media/simple/AB A&B<i> Kingston" "a name with & and < in the title (dunst escapes titles itself)" "" "USER=simple" "" \
+    'grep -qF "“A&B<i>” is ready" $S/notify'
+hcase "$USB device_unmounted None A&B<i> Kingston" "a name with & and < is not shown as plain text (#246)" "" "USER=simple" "" \
+    'grep -q "“A&amp;B&lt;i&gt;” can now be removed safely" $S/notify'
 hcase "$USB device_mounted /media/simple/STICK STICK Kingston" "click on the notification itself" "" "NOTIFY_ACTION=default USER=simple" "" \
     'grep -qx "thunar /media/simple/STICK" $S/opened'
 hcase "$USB device_mounted /media/simple/STICK STICK Kingston" "notification dismissed" "" "USER=simple" "" '[ ! -e $S/opened ]'
@@ -611,6 +613,24 @@ hcase "$USB device_mounted /media/simple/Data Data None" "partition of an intern
     '[ ! -s $S/notify ] && [ ! -s $S/umount ]'
 hcase "$USB device_mounted /media/simple/STICK STICK Kingston" "USB stick (HOTPLUG 1)" "" "USER=simple NOTIFY_ACTION=yes" "" \
     'grep -q "“STICK” is ready" $S/notify && grep -qx "thunar /media/simple/STICK" $S/opened'
+# #274: udiskie 2.4.2 calls the notify command of a failed mount with two values more than it takes – a traceback
+# instead of "could not be opened". Our launcher (before /usr/bin in PATH) passes a failed mount or unlock on
+check "udiskie: a stick that cannot be opened shows no notification (job_failed, #274)" \
+      "[ \"\$(command -v udiskie)\" = /usr/local/bin/udiskie ] && cd / && python3 -c \"$PYLOAD
+import udiskie.prompt as p, types
+u = load('u', '/usr/local/bin/udiskie')
+ran = []
+async def fake(argv, capture): ran.append(argv)
+p.exec_subprocess = fake
+p.DeviceCommand.__call__ = u.call
+def event(name, dev, *failure):
+    try: p.DeviceCommand('notify {event} {id_label}', event=name)(types.SimpleNamespace(id_label='STICK', device_presentation=dev), *failure).send(None)
+    except StopIteration: pass
+event('device_mounted', '/dev/sdb1'); event('job_failed', '/dev/sdb1', 'mount', 'wrong fs type'); event('job_failed', '/dev/sdb1', 'unmount', 'busy')
+event('job_failed', '/dev/fd0', 'mount', 'no medium')
+assert ran == [['notify', 'device_mounted', 'STICK'], ['notify', 'job_failed', 'STICK']], ran\""
+hcase "$USB job_failed None STICK Kingston" "a stick that cannot be opened" "" "USER=simple" "" \
+    'grep -q "“STICK” could not be opened" $S/notify'
 rm -f "$wt/mock/findmnt" "$wt/mock/lsblk"
 
 # Rofi errors and missing tools: never end silently. Grab error -> new attempt, rofi missing/does not start
@@ -619,6 +639,18 @@ clip_mocks
 N=/usr/local/bin/simpleos-netinfo
 hcase "$N" "rofi missing -> info as a notification" "rofi" "NET=eth DISPLAY=:0" "" 'grep -q "LAN IP  *10.0.2.15" $S/notify'
 hcase "$N" "rofi does not start -> info as a notification" "" "NET=eth DISPLAY=:0 ROFI=broken" "" 'grep -q "LAN IP  *10.0.2.15" $S/notify'
+mv "$wt/mock/nmcli" "$wt/nmcli-plain"
+printf '#!/bin/sh\ncase "$*" in *GENERAL.CONNECTION*) echo "AT&T <1>" ;; *) exec "%s" "$@" ;; esac\n' "$wt/nmcli-plain" > "$wt/mock/nmcli"
+chmod 0755 "$wt/mock/nmcli"
+hcase "$N" "a connection name with & or < in the notification (Pango markup, #274)" "rofi" "NET=eth DISPLAY=:0" "" \
+    'grep -q "AT&amp;T &lt;1&gt;" $S/notify && ! grep -q "AT&T" $S/notify'
+mv "$wt/nmcli-plain" "$wt/mock/nmcli"
+hcase /usr/local/bin/simpleos-taskbar-select "the heading 'Network & clock' in Rofi's message (Pango markup, #274)" "" "DISPLAY=" "3 - -" \
+    'grep -q "<b>Network &amp; clock (select to switch on/off)</b>" $S/rofi.args'
+de_mock
+hcase "/usr/local/bin/simpleos-theme --pick" "the current look translated (#274)" "" "$DE" "-" \
+    'grep -q "de:Current: de:Dark mode · de:Accent: blue" $S/rofi.args'
+rm -f "$wt/mock/gettext"
 hcase "$N" "rofi grab error -> new attempt" "" "NET=eth DISPLAY=:0 ROFI=grab" "-" \
     'grep -q "^LAN IP  *10.0.2.15" $S/rofi.0 && grep -q "^Public IP  *not reachable" $S/rofi.0 && [ ! -s $S/notify ]'
 hcase "$N" "'Wi-Fi & network settings' -> the Wi-Fi menu" "" "NET=wifi DISPLAY=:0 ROFI_AT=information</b>:last" "-" \

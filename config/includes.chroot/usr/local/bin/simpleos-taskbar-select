@@ -10,7 +10,7 @@
 # Display scale (simpleos-scale, #41): scale_relative_to_dpi from simpleos-scale --tint2-ref – tint2 then scales sizes
 # and fonts itself; the line is added to an older tint2rc that does not have it yet.
 # Translations (#43): _t "text" in the system language (i18n.sh); English if that file is missing
-if [ -r /usr/local/lib/simpleos/i18n.sh ]; then . /usr/local/lib/simpleos/i18n.sh; else _t() { printf '%s' "$1"; }; fi
+if [ -r /usr/local/lib/simpleos/i18n.sh ]; then . /usr/local/lib/simpleos/i18n.sh; else _t() { printf '%s' "$1"; }; sos_esc() { printf '%s' "$1"; }; fi
 set -e
 
 STATE="$HOME/.config/simpleos/taskbar"
@@ -128,19 +128,22 @@ build_kv() {
 rewrite() {
     tt_dnd=$(_t 'Do Not Disturb is on – click to turn it off')
     tt_sound=$(_t 'Sound – click: volume and outputs · scroll: louder/quieter · middle click: mute')
+    tt_badge=$(_t 'Install Simple OS on this computer') tx_badge=$(_t 'Install Simple OS')
     tt_apps=$(_t 'Apps (Super)') tt_power=$(_t 'Shut down / Restart (Super+X)')
     awk -v bg="$bg" -v kv="$kv" -v live="$live" -v tt_dnd="$tt_dnd" -v tt_sound="$tt_sound" -v tt_apps="$tt_apps" \
-        -v tt_power="$tt_power" -v blocks="$BLOCKS" '
+        -v tt_power="$tt_power" -v tt_badge="$tt_badge" -v tx_badge="$tx_badge" -v blocks="$BLOCKS" '
     BEGIN {
         n = split(bg, a, ";"); for (i = 1; i <= n; i++) { split(a[i], f, "|"); B[f[1] SUBSEP f[2]] = f[3] }
         n = split(kv, a, ";"); for (i = 1; i <= n; i++) { split(a[i], f, "|"); K[f[1]] = f[2] }
     }
-    # one block file, its font color and tooltip set (tip "" = keep the file'"'"'s), then the empty line between sections
-    function block(name, tip,    line, file) {
+    # one block file, its font color, tooltip and – a button'"'"'s – text set, then the empty line between sections
+    function block(name, tip, text,    line, file) {
         file = blocks "/" name ".block"
         while ((getline line < file) > 0) {
             if (line ~ /^execp_font_color = /) line = "execp_font_color = " K["execp_font_color"]
-            else if (tip != "" && line ~ /^execp_tooltip = /) line = "execp_tooltip = " tip
+            else if (line ~ /^execp_tooltip = /) line = "execp_tooltip = " tip
+            else if (line ~ /^button_tooltip = /) line = "button_tooltip = " tip
+            else if (line ~ /^button_text = /) line = "button_text = " text
             print line
         }
         close(file)
@@ -160,7 +163,7 @@ rewrite() {
     # The app button and the power button (in this order in the file; after the
     # rules above, which drop the old live badge with its own tooltip) – their tooltips in the system language
     /^button_tooltip = / { nbtn++; if (nbtn == 1) { print "button_tooltip = " tt_apps; next } if (nbtn == 2) { print "button_tooltip = " tt_power; next } }
-    /^#---- Power[- ][Bb]utton/ && live == 1 { block("live-badge", "") }
+    /^#---- Power[- ][Bb]utton/ && live == 1 { block("live-badge", tt_badge, tx_badge) }
     # scale_relative_to_dpi missing (tint2rc from before 1.1): at the end of the Panel section
     /^#---- / && in_panel && !have_scale { print "scale_relative_to_dpi = " K["scale_relative_to_dpi"]; have_scale = 1 }
     /^#---- / { in_panel = 0 }
@@ -200,9 +203,9 @@ apply() {
 
     if [ -n "$DISPLAY" ]; then
         if [ "$changed" = 1 ]; then
-            pkill -USR1 -x tint2 2>/dev/null || { setsid tint2 >/dev/null 2>&1 & }
+            pkill -USR1 -u "$(id -u)" -x tint2 2>/dev/null || { setsid tint2 >/dev/null 2>&1 & }
         else
-            pgrep -x tint2 >/dev/null 2>&1 || { setsid tint2 >/dev/null 2>&1 & }
+            pgrep -u "$(id -u)" -x tint2 >/dev/null 2>&1 || { setsid tint2 >/dev/null 2>&1 & }
         fi
     fi
 }
@@ -231,7 +234,7 @@ export SOS_NAME=simpleos-taskbar-select SOS_TITLE=Taskbar
 pick() {  # $1 = title, rest = entries -> the number of the chosen entry (0, 1 …), nothing on Esc. Numbers, not the
     # texts: those are translated (#43)
     title=$1; shift
-    printf '%s\n' "$@" | "$rofi_cmd" -dmenu -i -no-custom -format i -p "$(_t 'Taskbar')" -mesg "<b>$title</b>" -markup \
+    printf '%s\n' "$@" | "$rofi_cmd" -dmenu -i -no-custom -format i -p "$(_t 'Taskbar')" -mesg "<b>$(sos_esc "$title")</b>" -markup \
         -theme-str 'window { width: 460px; } listview { lines: 7; } element-icon { enabled: false; }' || true
 }
 mark() { if [ "$1" = "$2" ]; then echo "●  $3"; else echo "○  $3"; fi; }

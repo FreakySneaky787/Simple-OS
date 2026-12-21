@@ -139,6 +139,24 @@ pretty() {
 # to the right of an active screen (the same as "Extend right" in the menu), several new ones next to each other.
 # Gone: release the output. Nothing active afterwards (e.g. only the external screen was on and was unplugged): all on.
 # The hint only for an output not seen before in this session.
+# The saved layout for the monitors that are connected (query first): one that is missing makes xrandr refuse the whole
+# line – with two saved monitors and only one plugged in, that one stayed dark (#274). Nothing if no screen would be on.
+# Without the saved main screen the first one that is on becomes it; xrandr moves the rest to the top left itself.
+saved_layout() {
+    [ -s "$SAVED" ] || return 0
+    head -n 1 "$SAVED" | awk -v now=" $(connected | tr '\n' ' ') " '
+        { for (i = 1; i <= NF; i++) {
+              if ($i == "--output") { use = index(now, " " $(i + 1) " ") > 0; if (use) n++; else gone = 1 }
+              if (!use) continue
+              out[n] = out[n] (out[n] == "" ? "" : " ") $i
+              if ($i == "--mode" && !first) first = n
+              if ($i == "--primary") primary = 1
+          } }
+        END { if (!first) exit
+              if (gone && !primary) out[first] = out[first] " --primary"
+              for (i = 1; i <= n; i++) printf "%s%s", (i > 1 ? " " : ""), out[i]
+              print "" }'
+}
 hotplug() {
     query
     now=$(connected | tr '\n' ' ')
@@ -166,7 +184,7 @@ hotplug() {
         case " $prev " in *" $o "*) continue ;; esac
         added="$added $o"
         if [ -s "$SAVED" ] && head -n 1 "$SAVED" | grep -q -- "--output $o " && ! head -n 1 "$SAVED" | grep -q -- "--output $o --off"; then
-            known=1
+            known="$known $o"
             continue
         fi
         if [ -n "$anchor" ]; then args="$args --output $o --auto --right-of $anchor"
@@ -176,8 +194,18 @@ hotplug() {
     # shellcheck disable=SC2086
     [ -n "$args" ] && { xrandr $args >&2 2>&1 || sos_log "hotplug: xrandr rejected: $args"; }
     if [ -n "$known" ]; then
-        # shellcheck disable=SC2046
-        xrandr $(head -n 1 "$SAVED") >&2 2>&1 || sos_log "hotplug: saved layout rejected"
+        # shellcheck disable=SC2086
+        if layout=$(saved_layout) && [ -n "$layout" ] && xrandr $layout >&2 2>&1; then :
+        else   # e.g. another monitor on this port, without the saved resolution: like a new one
+            sos_log "hotplug: saved layout rejected: $layout"
+            args=
+            for o in $known; do
+                if [ -n "$anchor" ]; then args="$args --output $o --auto --right-of $anchor"
+                else args="$args --output $o --auto --pos 0x0"; fi
+                anchor=$o
+            done
+            xrandr $args >&2 2>&1 || sos_log "hotplug: xrandr rejected: $args"
+        fi
     fi
     query
     on=0
@@ -223,10 +251,12 @@ watch_displays() {
 case "${1:-}" in
     --restore)
         if [ -s "$SAVED" ]; then
-            # Saved outputs that no longer exist (monitor unplugged) -> xrandr fails, everything stays;
-            # then at least the highest refresh rate as without a saved setting (otherwise often 60 Hz)
-            # shellcheck disable=SC2046
-            if ! xrandr $(head -n 1 "$SAVED") >&2 2>&1; then
+            # Only for the monitors that are connected (saved_layout). None of them, or xrandr refuses it: everything
+            # stays, but at least the highest refresh rate as without a saved setting (otherwise often 60 Hz)
+            query
+            layout=$(saved_layout)
+            # shellcheck disable=SC2086
+            if [ -z "$layout" ] || ! xrandr $layout >&2 2>&1; then
                 sos_log "restore failed: $(head -n 1 "$SAVED")"
                 best
             fi

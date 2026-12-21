@@ -48,14 +48,14 @@ volume() {
     esac
     sos_is_num "$vol" || vol=0
     if [ "$muted" = yes ]; then
-        osd Volume "Muted" 0 notification-audio-volume-muted
+        osd "$(_t 'Volume')" "$(_t 'Muted')" 0 notification-audio-volume-muted
     else
         # notification-*: Papirus has these in notification size (48 px); audio-volume-* only as 16–24 px panel icons
         if [ "$vol" -eq 0 ]; then icon=notification-audio-volume-muted
         elif [ "$vol" -lt 34 ]; then icon=notification-audio-volume-low
         elif [ "$vol" -lt 67 ]; then icon=notification-audio-volume-medium
         else icon=notification-audio-volume-high; fi
-        osd Volume "$vol%" "$vol" "$icon"
+        osd "$(_t 'Volume')" "$vol%" "$vol" "$icon"
     fi
 }
 
@@ -77,7 +77,7 @@ brightness() {
     if [ -z "$dev" ]; then
         [ "$1" = get ] && { echo unsupported; exit 0; }
         [ "$1" = set ] && exit 1
-        osd Brightness "This screen's brightness can't be changed here – use the buttons on the monitor." 0 notification-display-brightness
+        osd "$(_t 'Brightness')" "$(_t "This screen's brightness can't be changed here – use the buttons on the monitor.")" 0 notification-display-brightness
         exit 0
     fi
     max=$(cat "$dev/max_brightness" 2>/dev/null) cur=$(cat "$dev/brightness" 2>/dev/null)
@@ -103,7 +103,7 @@ brightness() {
     fi
     [ "$1" = set ] && exit 0
     pct=$(( (new * 100 + max / 2) / max ))
-    osd Brightness "$pct%" "$pct" notification-display-brightness
+    osd "$(_t 'Brightness')" "$pct%" "$pct" notification-display-brightness
 }
 
 case "${1:-}" in

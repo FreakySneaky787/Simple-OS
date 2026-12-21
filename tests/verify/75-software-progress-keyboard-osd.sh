@@ -495,6 +495,12 @@ check "simpleos-osd: 'louder' lowers a volume above 100 % to 100 %" \
       "rm -rf $S; mkdir -p $S; echo 120 > $S/vol; $ENV -i HOME=$wt/home WT=$S PATH=$wt/mock:$wt/sys $wt/sys/sh $OSD volume up >/dev/null 2>&1; [ \"\$(cat $S/vol)\" = 120 ]"
 check "simpleos-osd: mute shows no 'Muted' hint" \
       "rm -rf $S; mkdir -p $S; $ENV -i HOME=$wt/home WT=$S PATH=$wt/mock:$wt/sys $wt/sys/sh $OSD volume mute >/dev/null 2>&1; grep -q 'Volume Muted' $S/notify && grep -q 'notification-audio-volume-muted' $S/notify"
+de_mock
+hcase "$OSD volume up" "volume in the system language (#274)" "" "$DE" "" 'grep -q "de:Volume 55%" $S/notify'
+hcase "$OSD volume mute" "mute in the system language (#274)" "" "$DE" "" 'grep -q "de:Volume de:Muted" $S/notify'
+hcase "$OSD brightness up" "no backlight: the hint in the system language (#274)" "" "$DE SIMPLEOS_BACKLIGHT=$wt/none" "" \
+    'grep -q "de:Brightness de:This screen" $S/notify'
+rm -f "$wt/mock/gettext"
 bl=$wt/backlight; mkdir -p "$bl/acpi_video0" "$bl/intel_backlight"
 echo firmware > "$bl/acpi_video0/type"; echo 10 > "$bl/acpi_video0/max_brightness"; echo 5 > "$bl/acpi_video0/brightness"
 echo raw > "$bl/intel_backlight/type"; echo 1000 > "$bl/intel_backlight/max_brightness"; echo 500 > "$bl/intel_backlight/brightness"

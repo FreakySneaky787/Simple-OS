@@ -65,6 +65,21 @@ missing += [n for n in ('page_network', 'refresh_network', 'page_office', 'page_
 assert not missing, missing\""
 check "wizard: optional components not SOS Bridge, Gaming Support, Developer Tools with their helper arguments" \
       "env SIMPLEOS_WIZARD_DRYRUN=1 python3 -c \"$WZ; assert [(k, n, a) for k, n, _d, _s, a in w.COMPONENTS] == [('bridge', 'SOS Bridge', '--bridge'), ('gaming', 'Gaming Support', '--gaming'), ('devtools', 'Developer Tools', '--devtools')]; assert w.STEPS[w.EXTRAS_PAGE] == 'Extras' and len(w.STEPS) == 7\" 2>/dev/null"
+# #274: a default browser that is not one of the three (Brave, Chrome) – the page showed Firefox ESR as chosen
+mkdir -p "$wt/brave/applications"
+printf '[Desktop Entry]\nType=Application\nName=Brave\nExec=brave %%U\n' > "$wt/brave/applications/brave-browser.desktop"
+check "wizard: the Browser page shows Firefox as chosen although another browser is the default (#274)" \
+      "env SIMPLEOS_WIZARD_DRYRUN=1 XDG_DATA_DIRS=$wt/brave python3 -c \"$WZ
+from unittest.mock import MagicMock
+def shown(browser):
+    s = MagicMock(); s.browser = browser; w.Wizard.page_browser(s)
+    options, current = s.option_card.call_args[0][:2]
+    assert current == browser
+    return [row[:2] for row in options]
+three = [row[:2] for row in w.state.BROWSERS]
+assert shown('brave-browser.desktop') == [('brave-browser.desktop', 'Brave')] + three, shown('brave-browser.desktop')
+assert shown('gone.desktop')[0] == ('gone.desktop', 'gone') and shown('chromium.desktop') == three
+assert w.system_changes('brave-browser.desktop', 'brave-browser.desktop', 'none', {}) == []\" 2>/dev/null"
 # #250: Firefox is removed only when the browser was changed in this run; Next after a failed Wi-Fi password goes on
 check "wizard: running it again with Chromium already the default removes Firefox (#250)" \
       "env SIMPLEOS_WIZARD_DRYRUN=1 python3 -c \"$WZ

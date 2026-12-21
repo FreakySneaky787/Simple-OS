@@ -6,7 +6,7 @@
 # Only the info window/--text asks for the public IP (api.ipify.org, 3 s timeout).
 # Translations (#43): _t "text" in the system language (i18n.sh); English if that file is missing
 if [ -r /usr/local/lib/simpleos/i18n.sh ]; then . /usr/local/lib/simpleos/i18n.sh; else
-    _t() { printf '%s' "$1"; }; c_run() { (unset LANGUAGE; LC_ALL=C.UTF-8; export LC_ALL; "$@"); }; fi
+    _t() { printf '%s' "$1"; }; sos_esc() { printf '%s' "$1"; }; c_run() { (unset LANGUAGE; LC_ALL=C.UTF-8; export LC_ALL; "$@"); }; fi
 
 # LAN = interface of the default route of the main table. OpenVPN (0/1 + 128/1) and WireGuard via
 # NetworkManager (own table) leave it unchanged, so the LAN IP stays visible with a VPN too.
@@ -93,7 +93,7 @@ fi
 # sos_rofi in common.sh (which cannot be used here: it reads the whole menu first, and Rofi shows these rows streamed –
 # the public IP follows)
 show_as_notification() {
-    command -v notify-send >/dev/null && notify-send -a "$(_t Network)" -i network-workgroup "$(_t Network)" "$(info)" 2>/dev/null
+    command -v notify-send >/dev/null && notify-send -a "$(_t Network)" -i network-workgroup "$(_t Network)" "$(sos_esc "$(info)")" 2>/dev/null
     exit 0
 }
 command -v rofi >/dev/null || show_as_notification

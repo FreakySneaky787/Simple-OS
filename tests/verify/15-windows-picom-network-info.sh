@@ -189,6 +189,8 @@ done
 # Orientation: LAN IP in tint2 (tooltip + click), network info (Super+N), fastfetch
 check "simpleos-netinfo: shell syntax error" "sh -n /usr/local/bin/simpleos-netinfo"
 check "simpleos-netinfo --panel prints nothing" "[ -n \"\$(/usr/local/bin/simpleos-netinfo --panel 2>/dev/null)\" ]"
+check "a tool finds, reloads or ends another signed-in account's picom, tint2, xsettingsd or blueman (pgrep/pkill without -u, #274)" \
+      "! grep -rnE '(pgrep|pkill) .*-x (picom|tint2|xsettingsd|blueman-applet)' /usr/local/bin /usr/local/lib/simpleos | grep -v -- ' -u '"
 check "network info launcher missing" "[ -f /usr/share/applications/simpleos-netinfo.desktop ]"
 check "Appearance launcher missing" "grep -qx 'Exec=simpleos-theme --pick' /usr/share/applications/simpleos-appearance.desktop"
 # (simpleos-theme --pick: its menu opens – part 25 runs it with the Rofi dummy)

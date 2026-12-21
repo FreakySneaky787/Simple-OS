@@ -77,7 +77,7 @@ announce() {
     case "$mode" in
         on)   sos_notify "$(printf "$(_t 'Night light is on – warmer colors (%s K).')" "$temp")" low ;;
         off)  sos_notify "$(_t 'Night light is off.')" low ;;
-        auto) if wanted; then now="on now"; else now="off right now"; fi
+        auto) if wanted; then now=$(_t 'on now'); else now=$(_t 'off right now'); fi
               sos_notify "$(printf "$(_t 'Night light is automatic – warmer colors from 20:00 to 07:00 (%s).')" "$now")" low ;;
     esac
 }

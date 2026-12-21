@@ -43,7 +43,12 @@ case "${1:-}" in
 esac
 
 bt() { timeout "${BT_TIMEOUT:-15}" bluetoothctl "$@" 2>&1; }
-has_adapter() { bt list | grep -q '^Controller '; }
+# The kernel's list first: without an adapter bluetoothd does not run and bluetoothctl waits for it, 15 s (#274).
+# Test: SIMPLEOS_BT_SYS
+has_adapter() {
+    for _h in "${SIMPLEOS_BT_SYS:-/sys/class/bluetooth}"/hci*; do [ -e "$_h" ] && break; done
+    [ -e "$_h" ] && bt list | grep -q '^Controller '
+}
 powered() { bt show | grep -q 'Powered: yes'; }
 # "MAC<TAB>name" per device; $1 = Paired (paired) or empty (all known)
 devices() {
@@ -109,7 +114,7 @@ agent_pair() {
 }
 # Pair (BlueZ agent if blueman-applet runs, otherwise bluetoothctl) and trust; 0 = paired
 pair_trust() {
-    if command -v busctl >/dev/null && pgrep -x blueman-applet >/dev/null 2>&1; then
+    if command -v busctl >/dev/null && pgrep -u "$(id -u)" -x blueman-applet >/dev/null 2>&1; then
         agent_pair "$1" || return 1
     elif ! BT_TIMEOUT=40 bt pair "$1" | grep -qiE 'successful|AlreadyExists'; then
         return 1
@@ -118,7 +123,7 @@ pair_trust() {
 }
 pair_new() {
     sos_notify "$(printf "$(_t 'Pairing with %s…')" "$2")" low
-    if command -v busctl >/dev/null && pgrep -x blueman-applet >/dev/null 2>&1; then
+    if command -v busctl >/dev/null && pgrep -u "$(id -u)" -x blueman-applet >/dev/null 2>&1; then
         sos_notify "$(printf "$(_t 'If %s asks for a code, a window with the code or a field for it opens.')" "$2")" low
     fi
     if ! pair_trust "$1"; then

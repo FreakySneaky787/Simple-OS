@@ -1,5 +1,7 @@
 """Control Center logic, no GTK (#200): Wi-Fi (nmcli through the Setup Wizard's functions) and Bluetooth (simpleos-bluetooth).
 The program re-exports every name; the window reaches them as `c.NAME`."""
+import glob
+import os
 import re
 
 from simpleos.i18n import _
@@ -71,8 +73,9 @@ def bt(*args, timeout=15):
 
 
 def bt_state():
-    """(adapter present, switched on)"""
-    if not re.search(r"^Controller ", bt("list").stdout, re.M):
+    """(adapter present, switched on) – the kernel's list first: without an adapter bluetoothctl waits 15 s for a
+    service that does not run (#274; test: SIMPLEOS_BT_SYS)"""
+    if not glob.glob(os.environ.get("SIMPLEOS_BT_SYS", "/sys/class/bluetooth") + "/hci*") or not re.search(r"^Controller ", bt("list").stdout, re.M):
         return False, False
     return True, "Powered: yes" in bt("show").stdout
 

@@ -322,9 +322,9 @@ def launch_app(path):
 
 # ------------------------------------------------------------------ Files
 def find_files(query):
-    """(hits, cut): files/folders in the home folder whose name contains the text (without hidden folders), best
-    first; cut = the time or hit limit ended the walk before every folder was searched (#245: the search then must
-    not claim there is nothing)."""
+    """(hits, cut, found): files/folders in the home folder whose name contains the text (without hidden folders), the
+    best MAX_FILES first; cut = the time or hit limit ended the walk before every folder was searched (#245: the search
+    then must not claim there is nothing); found = how many there were (#274: 61 to 179 were shown as 60)."""
     q = query.lower()
     hits, start, cut = [], time.monotonic(), False
     for root, dirs, files in os.walk(HOME):
@@ -341,7 +341,7 @@ def find_files(query):
     def rank(p):
         name = p.name.lower()
         return (name != q, not name.startswith(q), not p.is_dir(), len(p.parts), name)
-    return sorted(hits, key=rank)[:MAX_FILES], cut
+    return sorted(hits, key=rank)[:MAX_FILES], cut, len(hits)
 
 
 def display_name(name):
@@ -351,13 +351,16 @@ def display_name(name):
 
 
 def file_info(p):
-    """Row info for a file: the path, or – not valid UTF-8 – its bytes in hex, so Rofi hands back the exact name."""
+    """Row info for a file: the path, or – not valid UTF-8, or with a character clean() changes (line break, #274) – its
+    bytes in hex, so Rofi hands back the exact name."""
     s = str(p)
     try:
         s.encode("utf-8")
-        return f"file:{s}"
+        if clean(s) == s:
+            return f"file:{s}"
     except UnicodeEncodeError:
-        return "filehex:" + os.fsencode(s).hex()
+        pass
+    return "filehex:" + os.fsencode(s).hex()
 
 
 def file_icon(p):
@@ -440,14 +443,16 @@ def search_page(text):
         row(shown, f"calc:{value}" if value is not None else "back:", "accessories-calculator")
         row(_("Back"), "back:", "go-previous")
         return
-    hits, cut = find_files(text)
+    hits, cut, found = find_files(text)
     more = " · " + _("Search stopped early – not every folder was searched") if cut else ""
     if not hits:
         header(_('Nothing found for “{text}” in your files').format(text=text) + more)
         row(_("Back"), "back:", "go-previous")
         return
-    header((_("1 file or folder matching “{text}” · Enter opens") if len(hits) == 1 else
-            _("{count} files and folders matching “{text}” · Enter opens")).format(count=len(hits), text=text) + more)
+    if found > len(hits) and not cut:
+        more = " · " + _("Showing the best {count}").format(count=len(hits))
+    header((_("1 file or folder matching “{text}” · Enter opens") if found == 1 else
+            _("{count} files and folders matching “{text}” · Enter opens")).format(count=found, text=text) + more)
     for p in hits:
         try:
             where = str(p.parent.relative_to(HOME))

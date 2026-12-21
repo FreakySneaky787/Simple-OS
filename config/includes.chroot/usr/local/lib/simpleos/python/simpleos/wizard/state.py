@@ -10,7 +10,7 @@ import sys
 from pathlib import Path
 
 from simpleos.i18n import _, N_
-from simpleos.desktop import app_dirs
+from simpleos.desktop import app_dirs, read_desktop
 from simpleos import failure
 from simpleos import palette
 from simpleos import components
@@ -116,6 +116,16 @@ def current_browser():
     except (OSError, subprocess.TimeoutExpired):
         out = ""
     return out or "firefox-esr.desktop"
+
+
+def browser_options(current):
+    """The browsers of the page; a default browser that is not one of them (Brave, Chrome …) comes first and stays
+    chosen – the page showed Firefox ESR as chosen instead (#274)"""
+    if any(row[0] == current for row in BROWSERS):
+        return BROWSERS
+    entry = next((e for e in (read_desktop(d / current, localized=True) for d in app_dirs()) if e.get("Name")), {})
+    return [(current, entry.get("Name") or current.removesuffix(".desktop"),
+             _("Your default browser now. It stays as it is."))] + BROWSERS
 
 
 def current_theme():

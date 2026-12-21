@@ -1,0 +1,31 @@
+#!/usr/bin/python3
+"""Simple OS – udiskie whose "job_failed" event reaches --notify-command. Comes before /usr/bin/udiskie in PATH (like
+our rofi), so the autostart of every account uses it.
+
+udiskie 2.4.2 calls the notify command with (device) for every event, but with (device, action, message) for
+job_failed: DeviceCommand.__call__ takes one value only, so a stick that could not be opened ended in a traceback in
+~/.xsession-errors instead of the notification of simpleos-usb-notify (#274).
+Passed on: a mount or unlock that failed. Not: a failed unmount ("Safely remove" says that itself) and an empty floppy
+drive, which udiskie tries at every sign-in (virtual machines have one)."""
+import sys
+
+import udiskie.prompt
+from udiskie.cli import Daemon
+
+run_command = udiskie.prompt.DeviceCommand.__call__
+
+
+def wanted(device, failure):
+    """True: this event goes to the notify command (failure = () or (action, message) of job_failed)"""
+    if not failure:
+        return True
+    return failure[0] in ("mount", "unlock") and not str(device.device_presentation).startswith("/dev/fd")
+
+
+async def call(self, device, *failure):
+    return await run_command(self, device) if wanted(device, failure) else None
+
+
+if __name__ == "__main__":
+    udiskie.prompt.DeviceCommand.__call__ = call
+    sys.exit(Daemon.main())
