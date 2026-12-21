@@ -304,6 +304,10 @@ for txt in 'Menu → Help → Setup Wizard' 'Menu → Software Center' 'Settings
     check "welcome.html: '$txt' missing" "grep -qF '$txt' $WEL"
 done
 # #162: beginners were told to type commands (simpleos-wifi, simpleos-setup) for things that work with clicks
+# #223: each help page is one self-contained file, so the style is in all six of them – a change must reach every one
+page_styles() { for w in "$1"/welcome*.html "$1"/windows-programs*.html; do
+    sed -n '/<style>/,/<\/style>/p' "$w" | grep . | md5sum; done | sort | uniq -c | sed 's/^ *//; s/ .*//' | tr '\n' ' '; }
+check "help pages: the six pages do not have the same style" "[ \"\$(page_styles /usr/share/simpleos)\" = '6 ' ] && grep -q '<style>' $WEL"
 for w in $WEL /usr/share/simpleos/welcome.de.html /usr/share/simpleos/welcome.fr.html; do
     check "$w: terminal commands for beginners (#162)" \
           "! grep -qE '<code>(simpleos-wifi|simpleos-setup|simpleos-taskbar-select|obconf)</code>' $w && [ \$(grep -o '<code>' $w | wc -l) -le 3 ] && [ \$(grep -c '</ol>' $w) = 1 ]"

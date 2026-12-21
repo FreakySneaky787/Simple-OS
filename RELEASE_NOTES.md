@@ -1,4 +1,4 @@
-# Simple OS 1.2.3
+# Simple OS 1.2.4
 
 **SOS – Simple Operating System. Keep it Simple.**
 
@@ -6,85 +6,57 @@ Simple OS is a fast, quiet desktop built on Debian 12 "bookworm". It boots strai
 (Openbox, Catppuccin colors), sets itself up with a short wizard and keeps itself up to date. You don't
 need a terminal.
 
-## What's new in 1.2.3
+## What's new in 1.2.4
 
-A cleanup release before Simple OS 2.0. We went through Simple OS's own code three times, made it simpler, and fixed
-what two code reviews found. Your desktop works as before, and a few things are fixed or faster. If you run Simple OS
-1.0 to 1.2.2.1, you get 1.2.3 through **Software Updates** – no need to reinstall. It includes the security fixes of
-1.2.2.1.
-
-> **Known issue: shutting down can take up to 1½ minutes** (issue #266). If a program doesn't close when the
-> computer shuts down – we saw it with Windows programs run through SOS Bridge – Simple OS waits up to 90 seconds
-> before it ends that program and switches off. Nothing is lost, and the computer does switch off. To skip the wait,
-> close your programs (especially SOS Bridge) before you shut down. This has been so since Simple OS 1.0 and will be
-> fixed in 1.2.4.
+The second and last part of the cleanup before Simple OS 2.0, and fixes for what our code reviews found. Your desktop
+works as before. If you run Simple OS 1.0 to 1.2.3, you get 1.2.4 through **Software Updates** – no need to reinstall.
 
 ### Fixed
 
-- **Updates no longer get stuck on one broken source** (issues #226, #227). Software Updates now checks each package
-  source on its own. A source that is gone for good, such as a Debian suite that was removed (one day
-  `bookworm-backports`), is named in the log and skipped. Before, it stopped every update, including the Simple OS
-  update that could fix it. A third-party source that can't be reached no longer marks every check as "could not be
-  checked". Without a connection, the window says the updates could not be checked instead of "Your system is up to
-  date", and it checks again the next time you open it.
-- **A wrong Wi-Fi password no longer deletes the saved network** (issue #228). When a new password failed, the saved
-  network was removed with its password, fixed IP and DNS settings. Now the new password replaces the old one only
-  when it works. Network names with ":" and a VPN with the same name as a Wi-Fi network work too. An open network
-  that doesn't connect shows its message again, so the Setup Wizard no longer stays on "Connecting …".
-- **The computer always wakes up locked** (issue #247). If the screen could not be locked before sleep (the login
-  screen refused or was too slow), Simple OS tries again at once and, if the desktop is still showing, right after
-  waking up.
-- **The Apps launcher finds "Files"** (issue #192). "files", "Dateien" and "fichiers" find the file manager. Pressing
-  Enter on text that matches no app opens the search with it instead of showing the error "Failed to execute".
-- **The installer in German and French** (issue #193) shows "Europe/Berlin" instead of "EuropeBerlin", translates the
-  summary's erase line, spells "Größe" correctly, and suggests your first name plus "-pc" as the
-  computer name instead of a name made from the model number.
-- **"Run with SOS Bridge" only for Windows programs** (issue #190). It is no longer offered for the Linux kernel, EFI
-  files and other files that aren't Windows programs.
-- **Control Center → Users → "Change…"** (issue #242). "Save" for the full name works again.
-- **Restarting from the search or the Control Center** (issue #220) now uses the power menu's checks. There is no
-  screen lock in the live session, and Simple OS asks before restarting while the installer runs or someone else is
-  signed in.
-- **Smaller things** (issues #195, #196, #210, #233, #234):
-  - GTK apps no longer print a CSS error.
-  - The Setup Wizard's buttons are greyed out while it installs.
-  - Control Center → Display names screens the same way in German and French as in English.
-  - A failed screen lock says so.
-  - The clipboard history no longer collides with itself.
-  - USB sticks whose name starts with "-" work.
-  - You can change your own password on an account that has none yet.
-  - The problem report removes the names of all accounts.
+- **Shutting down is quick again** (issue #266). A program that doesn't close, for example a Windows program run with
+  SOS Bridge, gets 10 seconds instead of 1½ minutes. Takes effect after the next sign-in.
+- **Shut down no longer cuts off updates** (issue #249). While Simple OS installs updates, drivers or software, or works
+  on a restore point, Shut down, Restart, Sleep and closing the lid wait. The power menu tells you what is going on
+  and lets you go ahead anyway.
+- **LibreOffice is easy to read in dark mode** (issue #194). Bold, italic, the alignment and many other buttons were
+  dark on dark. The icons now follow light and dark mode, unless you picked an icon set yourself. After switching the
+  mode, restart LibreOffice once.
+- **The Setup Wizard keeps Firefox unless you pick a new browser** (issue #250), and asks before it removes it. "Next"
+  after a wrong Wi-Fi password goes on. An install finishes even if the window ends.
+- **No NVIDIA driver while Secure Boot is on** (issue #248). The computer would refuse to load it. Hardware & Drivers
+  explains how to turn Secure Boot off first.
+- **Names with "&" or "<" show up correctly** in notifications (issue #246), and a name can no longer change how a
+  message looks.
+- **The search copes with unusual file names** (issues #245, #274), says when it stopped early, and counts more than 60
+  hits correctly.
+- **Choosing a Wi-Fi band can't leave you offline** (issue #243). If the network doesn't connect with the new band, the
+  previous setting comes back.
+- **SOS Bridge is more careful** (issues #244, #261). Windows programs in a folder with ":" in its name start, a damaged
+  setup with programs in it is never deleted, and the menu gets each program once – no uninstallers or help files.
+- **Docks with two monitors** (issue #274). If only one of your two saved monitors is plugged in, it turns on instead of
+  staying dark.
+- **Two accounts at the same time** (issue #274). After "Switch user" the second account gets its window effects, and a
+  new look no longer reaches into the other account's session.
+- **A Debian update no longer undoes Simple OS's changes** (issue #224): hidden launchers, menu icons and the colors of
+  the boot splash stay.
+- **Smaller things** (issues #265, #274): a USB stick that can't be opened says so, restore points keep umlauts and
+  accents in their names, computers without Bluetooth say so at once, the Sound menu shows every output by its name, a
+  new display scale keeps Do Not Disturb on, and more messages are translated into German and French.
 
-### Faster and tidier inside
+### Tidier inside
 
-Three code sweeps (issues #197–#225) prepared Simple OS for the move to Debian 13 in 2.0. Most of it doesn't show, but
-on older computers you may notice:
-
-- **The Control Center opens its window at once** and loads the slow pages in the background (issue #201).
-- **Signing in does less work.** It skips the menu translation and the folder setup when nothing changed (issue #209),
-  and the taskbar no longer reloads after sleep, closing the lid or docking when nothing changed (issue #211).
-- **Software Updates simulates the update once per check** instead of up to six times, which saves seconds on old
-  hardware (issue #205).
-- **The Wi-Fi menu shows the networks at once.** "Search again" scans for new ones, also while you are connected
-  (issues #216, #264).
-- **Fewer wake-ups in the background** (issue #215). The dynamic wallpaper has no loop of its own, the update check
-  looks at the clock every 5 minutes, and a plugged-in device is set up once.
-- **Menus and the search** build their rows without extra processes, and English texts in Simple OS's shell tools load
-  without starting a translation program each time: 300 texts now take 24 ms instead of 355 ms (issues #206, #216).
-- **One copy instead of several.** 16 Python tools share one module, and there is now one progress window, one
-  Flathub installer, one list of reasons why an installation failed, and one helper each for sound, Bluetooth and
-  power actions (issues #198, #199, #203, #204, #208, #212, #213, #214, #218). Two things you can see: SOS Bridge's
-  notifications are no longer hidden by the battery filter, and the search finds Flatpak apps in every session.
+- The Control Center and the Setup Wizard are split into modules, and settings that existed several times – accent
+  colors, default apps, the list of programs, display settings – exist once (issues #200, #202, #207, #211, #217,
+  #260, #261, #262).
+- The progress window and the Task Manager use less CPU time (issue #217).
+- Accent colors in the Setup Wizard react at once, also on old computers (issue #202).
 
 ### For testers and developers
 
-- The verify hook is split into `tests/verify/NN-topic.sh` parts. Each part has its own sandbox and runs on its own
-  with `tools/verify-local.sh --part NN`, without an ISO build (issues #197, #222).
-- `tools/release.sh` checks again where four checks could pass without checking (issue #229). It also refuses a
-  release that doesn't contain the last published one, such as a hotfix made on `main` (issue #254).
-- `./build_iso.sh` asks for the password only once, at the start.
-- The larger refactors (Control Center, Setup Wizard, GTK tools, build) and the other findings of the code review
-  come in 1.2.4.
+- `tools/verify-local.sh` runs all checks of the build in about three minutes, without an ISO build (issue #273).
+- Stricter checks: they run the tools instead of reading their code, look at what each page shows, and fail when
+  something is left behind in the image (issues #251, #252, #259, #272, #273).
+- The build side is tidied up (issue #223), and `tools/release.sh publish` can go on after an interruption (issue #274).
 
 The notes of earlier versions are in the [changelog](CHANGELOG.md).
 
@@ -112,7 +84,7 @@ The live system needs no password – not for the installer either. Only if some
 `simple` and the password is `live`.
 To install, use **Install Simple OS** on the desktop.
 
-The other files attached here (`simpleos_1.2.3_all.deb`, `rofi_…deb`, `Packages`, `InRelease` …) are the signed update
+The other files attached here (`simpleos_1.2.4_all.deb`, `rofi_…deb`, `Packages`, `InRelease` …) are the signed update
 repository that installed systems use. You don't need to download them yourself.
 
 ## System requirements
@@ -148,9 +120,6 @@ repository that installed systems use. You don't need to download them yourself.
 
 ## Known issues
 
-- **Shutting down can take up to 1½ minutes** (issue #266) when a program doesn't close by itself, for example a
-  Windows program run with SOS Bridge. Simple OS waits 90 seconds for it, then ends it and switches off – nothing is
-  lost. Close your programs before you shut down to skip the wait. Will be fixed in 1.2.4.
 - **Installer:** the "Toggle log" button on the install page stays in English in every language. Calamares has
   this text built in, so it can't be translated.
 - **Languages:** Simple OS's own tools are translated into German and French; in other languages they stay English while your
@@ -172,7 +141,7 @@ repository that installed systems use. You don't need to download them yourself.
   Lenovo's firmware restoring its backup on the new disk layout and is harmless. It does not come back.
 - **NVIDIA with Secure Boot:** the NVIDIA driver (Control Center → System & Updates → Hardware & Drivers) only works
   with Secure Boot turned off in the firmware settings, because the firmware doesn't know the key it is signed with.
-  Simple OS itself starts with Secure Boot on. Install the NVIDIA driver only after turning Secure Boot off.
+  Simple OS itself starts with Secure Boot on. Hardware & Drivers only installs the driver once Secure Boot is off.
 - **BIOS/firmware updates** only install while the laptop is plugged in. Whether your model gets them depends on
   the manufacturer (LVFS).
 - **Battery care** is only shown if the laptop supports a charge limit (most Lenovo, ASUS, Dell, HP and
