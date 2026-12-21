@@ -374,7 +374,7 @@ hcase "$DSP --restore" "own setting takes precedence over the automatic" "" "" "
     'grep -qx "xrandr --output DP-1 --mode 1920x1080 --rate 60.00" $S/xrandr && ! grep -q "143.97" $S/xrandr'
 echo "--output GONE-1 --mode 1920x1080 --rate 60.00" > "$wt/home/.config/simpleos/display"
 hcase "$DSP --restore" "saved monitor unplugged: no highest rate as a replacement" "" "" "" \
-    'grep -q "GONE-1" $S/xrandr && grep -qx "xrandr --output DP-1 --mode 2560x1440 --rate 143.97" $S/xrandr'
+    '! grep -q "GONE-1" $S/xrandr && grep -qx "xrandr --output DP-1 --mode 2560x1440 --rate 143.97" $S/xrandr'
 rm -f "$wt/home/.config/simpleos/display"
 hcase "$DSP --best" "--best without rofi (autostart)" "rofi" "" "" 'grep -q -- "--rate 143.97" $S/xrandr && [ ! -s $S/notify ]'
 rm -f "$wt/mock/xrandr"

@@ -499,7 +499,7 @@ hcase "$PC --start" "software configuration fails -> xrender without VSync" "" "
 hcase "$PC --mode" "llvmpipe detected as software" "" "GL_RENDERER=llvmpipe" "" 'grep -qx "software llvmpipe" $S/out'
 hcase "$PC --start" "without VSync support -> fallback" "" "PICOM_FAIL=1 GL_RENDERER=AMD_Radeon" "" 'sed -n 2p $S/picomcalls | grep -qx "picom -b --unredir-if-possible --no-vsync"'
 hcase "$PC --start" "already running -> no second one" "" "PGREP_RC=0" "" '[ ! -e $S/picomcalls ]'
-hcase "$PC --stop" "stop" "" "PGREP_RC=0" "" 'grep -qx "pkill -x picom" $S/pkill'
+hcase "$PC --stop" "stop (only this account'"'"'s picom, #274)" "" "PGREP_RC=0" "" 'grep -qx "pkill -u $(id -u) -x picom" $S/pkill'
 rm -f "$wt/mock/pgrep" "$wt/mock/pkill" "$wt/mock/glxinfo"
 for home in /etc/skel /home/simple; do
     check "autostart: picom not via simpleos-picom in $home" \
