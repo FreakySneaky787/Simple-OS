@@ -75,7 +75,8 @@ fi
 # The network went away during the build (2026-11-22: DNS failed after the verify hook): apt's last "update" in the
 # image fails with only a warning, and the ISO ships without package lists (/var/lib/apt/lists, 166 MB, and the
 # AppStream catalog) – language packs in the installer and Gaming Support would fail. Never hand out such an ISO.
-NET_FAIL="Temporary failure resolving|Could not resolve|Could not connect to|Network is unreachable|Connection timed out"
+# The last two: a server that answers with an error (503, a mirror in the middle of its update; #274).
+NET_FAIL="Temporary failure resolving|Could not resolve|Could not connect to|Network is unreachable|Connection timed out|Failed to fetch|Some index files failed to download"
 if grep -qE "$NET_FAIL" build/build.log; then
     echo "Error: downloads failed during the build (network?) – the ISO would lack apt's package lists." >&2
     grep -E "$NET_FAIL" build/build.log | sort | uniq -c | head -n 5 >&2

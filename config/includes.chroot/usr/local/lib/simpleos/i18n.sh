@@ -3,7 +3,8 @@
 # _t "English text" prints the text in the system language (gettext, domain "simpleos",
 # /usr/share/locale/<lang>/LC_MESSAGES/simpleos.mo); a text with values goes through printf:
 #   printf "$(_t 'Connected to %s')" "$name"
-# Always the language of the session or – root via pkexec has no LANG – of the system (/etc/default/locale): many
+# Always the language of the session (pkexec passes LANG, LANGUAGE and LC_* on to root helpers) or – where there is no
+# LANG: a systemd unit, the installer's chroot – of the system (/etc/default/locale): many
 # tools set LC_ALL=C to read command output, which would otherwise turn every message English. tools/i18n.py finds
 # the texts by "_t".
 TEXTDOMAIN=simpleos
@@ -19,7 +20,7 @@ SOS_LANG=${LANG:-}
 case "$SOS_LANG" in
     ""|C|C.*|POSIX) SOS_LANG=$(sos_locale_var LANG) || SOS_LANG= ;;   # || : a script with set -e must not end here (#265)
 esac
-# Root helpers (no LANG): our Python filters (progress-filter) get the language as SIMPLEOS_LANG (simpleos/i18n.py
+# No LANG (a root helper in a unit or the installer): our Python filters (progress-filter) get the language as SIMPLEOS_LANG (simpleos/i18n.py
 # reads it when the environment names no language). Not LANGUAGE (until 1.2.3): every program reads that one, so
 # each call whose output is parsed had to clear it again (#260) – and one that forgot it read German apt lines.
 if [ -z "${LANG:-}" ] && [ -z "${SIMPLEOS_LANG:-}" ] && [ -n "$SOS_LANG" ]; then

@@ -100,10 +100,12 @@ aptget() {
 # In a chroot (simpleos-post-install during the installation) systemctl answers every "is-active" with success
 # ("Running in chroot, ignoring command") – asking it there waited until the installer's time limit and the language
 # packs were never installed
+# Only root's (-u 0): "apt list" in a terminal, or anybody's program with that name, holds no lock – and every update,
+# driver and wizard installation waited the 10 minutes for it (#274)
 apt_busy() {
     { ! systemd-detect-virt -q --chroot 2>/dev/null &&
       systemctl is-active --quiet apt-daily.service apt-daily-upgrade.service 2>/dev/null; } ||
-        pgrep -x 'apt-get|apt|dpkg' >/dev/null 2>&1
+        pgrep -u 0 -x 'apt-get|apt|dpkg' >/dev/null 2>&1
 }
 apt_wait() {
     _w=0

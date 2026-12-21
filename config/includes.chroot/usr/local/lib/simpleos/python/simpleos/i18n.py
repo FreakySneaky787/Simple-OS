@@ -9,7 +9,7 @@ import os
 
 def _languages():
     """None: gettext's own order (LANGUAGE, LC_ALL, LC_MESSAGES, LANG). When those name no language – a root helper
-    started by pkexec has none of them – the system language that lib/simpleos/i18n.sh passes as SIMPLEOS_LANG (#260;
+    in a systemd unit or the installer has none of them – the system language that lib/simpleos/i18n.sh passes as SIMPLEOS_LANG (#260;
     until 1.2.3 it exported LANGUAGE, which apt and every other program read too)."""
     for var in ("LANGUAGE", "LC_ALL", "LC_MESSAGES", "LANG"):
         val = os.environ.get(var)

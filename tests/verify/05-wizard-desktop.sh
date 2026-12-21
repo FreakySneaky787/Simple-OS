@@ -128,6 +128,11 @@ check "simpleos-system-setup: apt_wait waits for apt-daily inside a chroot (lang
       "! LT_CHROOT=1 PATH=\"$LT/bin:\$PATH\" sh -c '. $LT/busy.sh; apt_busy'"
 check "simpleos-system-setup: apt_wait no longer waits for a running apt-daily" \
       "LT_CHROOT=0 PATH=\"$LT/bin:\$PATH\" sh -c '. $LT/busy.sh; apt_busy'"
+# #274: only root's apt counts – "apt list | less" in a terminal held up every installation for 10 minutes
+printf '#!/bin/sh\nexit 1\n' > "$LT/bin/systemctl"; rm -f "$LT/bin/pgrep"; cp "$(command -v sleep)" "$LT/apt"; chmod 0755 "$LT" "$LT/apt"
+check "simpleos-system-setup: another user's 'apt' counts as a running installation, or root's does not (#274)" \
+      "setpriv --reuid 65534 --clear-groups $LT/apt 20 & p=\$!; sleep 0.5; kill -0 \$p && ! LT_CHROOT=1 PATH=\"$LT/bin:\$PATH\" sh -c '. $LT/busy.sh; apt_busy'; a=\$?; kill \$p
+       $LT/apt 20 & p=\$!; sleep 0.5; LT_CHROOT=1 PATH=\"$LT/bin:\$PATH\" sh -c '. $LT/busy.sh; apt_busy'; b=\$?; kill \$p; [ \$a -eq 0 ] && [ \$b -eq 0 ]"
 rm -rf "$LT"
 # Locales: the installer (Calamares localecfg) can only switch on a locale listed in /etc/locale.gen – up to 1.0.3 it held
 # only en_US, every other language stayed "# Missing" and was never generated. Migration 040 repairs those systems.
