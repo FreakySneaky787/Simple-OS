@@ -245,6 +245,10 @@ The second part of the cleanup before Simple OS 2.0, and fixes for what the code
 - The boot splash is a theme of its own (`simpleos`) instead of changed files in Debian's "spinner" (issue #224): an
   update of Debian's `plymouth-themes` no longer brings back Debian's colors. Existing systems change over with the
   update, unless you chose another theme yourself.
+- LibreOffice in dark mode: bold, italic, the alignment and many other buttons were dark on dark (LibreOffice 7.4 always
+  takes the icons for light windows). They now follow the look, unless you chose an icon set yourself (issue #194).
+- Opening the Epic Games Launcher's installer: the window says what Heroic is, instead of calling it Epic's own launcher
+  for Simple OS (issue #185).
 - Older faults the same review found (issue #274; all of them are in 1.2.3 too):
   - Docks with two monitors: when only one of the two saved monitors is plugged in, it is switched on (it stayed dark).
   - "Switch user": the second account gets its window effects, and a new look or taskbar setting no longer reaches into

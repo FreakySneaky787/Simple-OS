@@ -1035,10 +1035,15 @@ def native_window(path, what):
     else:
         key = what.split(" ", 1)[1]
         name = next(n for _p, n, k in NATIVE if k == key)
-        dialog, _box = windows_dialog(
-            _("<b><big>{name} has its own version for Simple OS</big></b>").format(name=GLib.markup_escape_text(name)),
-            _("{program} is the Windows installer of {name}. The version for Simple OS works much better "
-              "and updates itself – install it from the Software Center with one click.").format(program=file, name=name))
+        if "epic" in file.lower():   # Heroic is not Epic's launcher, but another program for the same games (#185)
+            title = _("<b><big>On Simple OS, Epic games run with {name}</big></b>")
+            text = _("{program} installs the Epic Games Launcher for Windows, which crashes with SOS Bridge. {name} "
+                     "starts the same games – install it from the Software Center with one click.")
+        else:
+            title = _("<b><big>{name} has its own version for Simple OS</big></b>")
+            text = _("{program} is the Windows installer of {name}. The version for Simple OS works much better "
+                     "and updates itself – install it from the Software Center with one click.")
+        dialog, _box = windows_dialog(title.format(name=GLib.markup_escape_text(name)), text.format(program=file, name=name))
         dialog.add_button(_("Run the Windows version anyway"), 2)
         dialog.add_button(_("Cancel"), Gtk.ResponseType.CANCEL)
         ok = dialog.add_button(_("Open in the Software Center"), Gtk.ResponseType.OK)

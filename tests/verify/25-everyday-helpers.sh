@@ -678,3 +678,33 @@ hcase "$SHOT" "maim missing -> notification" "maim" "" "" 'grep -q "maim is miss
 rm -rf "${wt:?}/home/Pictures"
 hcase /usr/local/bin/simpleos-software "flatpak missing -> notification" "" "" "" 'grep -q "Flatpak is missing" $S/notify'
 
+
+# #194: LibreOffice 7.4 takes the icons for light windows in dark mode too – our "libreoffice" (before /usr/bin in PATH)
+# writes the fitting icon set into the account's settings first
+LO=/usr/local/bin/libreoffice
+lo=$(mktemp -d); mkdir -p "$lo/icons" "$lo/bin" "$lo/home/.config/simpleos"; : > "$lo/icons/images_colibre.zip"; : > "$lo/icons/images_colibre_dark.zip"
+printf '#!/bin/sh\necho "$*" >> %s/started\n' "$lo" > "$lo/real"
+printf '#!/bin/sh\n[ -e %s/running ]\n' "$lo" > "$lo/bin/pgrep"; chmod 0755 "$lo/real" "$lo/bin/pgrep"
+loreg=$lo/home/.config/libreoffice/4/user/registrymodifications.xcu
+lorun() {  # MODE [arguments]
+    printf 'mode=%s\naccent=blue\n' "$1" > "$lo/home/.config/simpleos/theme"; shift
+    env -u XDG_STATE_HOME HOME="$lo/home" PATH="$lo/bin:$PATH" SIMPLEOS_LIBREOFFICE="$lo/real" SIMPLEOS_LIBREOFFICE_ICONS="$lo/icons" "$LO" "$@"
+}
+lostyle() { grep -c 'SymbolStyle' "$loreg"; sed -n 's|.*"SymbolStyle"[^>]*><value>\([^<]*\)<.*|\1|p' "$loreg"; }
+loset() { sed -i "s|\(\"SymbolStyle\"[^>]*><value>\)[^<]*|\1$1|" "$loreg"; }
+check "LibreOffice: our starter is not the one in PATH, or does not pass on the arguments (#194)" \
+      "[ \"\$(command -v libreoffice)\" = $LO ] && lorun light --writer '/a b.odt' && grep -qx -- '--writer /a b.odt' $lo/started && [ ! -e $loreg ]"
+check "LibreOffice: a new account in dark mode does not get the light icons (#194)" \
+      "lorun dark && [ \"\$(lostyle | tr '\n' ' ')\" = '1 colibre_dark ' ] && python3 -c \"import sys, xml.dom.minidom as m; m.parse(sys.argv[1])\" $loreg &&
+       [ \"\$(stat -c %a $loreg ${loreg%/*} | tr '\n' ' ')\" = '600 700 ' ]"
+check "LibreOffice: the icons do not follow the change to light mode, or other settings are lost (#194)" \
+      "sed -i 's|</oor:items>|<item oor:path=\"/x\"><prop oor:name=\"Keep\" oor:op=\"fuse\"><value>1</value></prop></item></oor:items>|' $loreg &&
+       lorun light && [ \"\$(lostyle | tr '\n' ' ')\" = '1 colibre ' ] && grep -q Keep $loreg &&
+       python3 -c \"import sys, xml.dom.minidom as m; m.parse(sys.argv[1])\" $loreg"
+check "LibreOffice: settings written while it runs, or an icon set the person chose is replaced (#194)" \
+      "touch $lo/running && lorun dark && [ \"\$(lostyle | tail -n 1)\" = colibre ] && rm $lo/running &&
+       loset breeze && lorun dark && [ \"\$(lostyle | tail -n 1)\" = breeze ] &&
+       loset auto && lorun dark && [ \"\$(lostyle | tail -n 1)\" = colibre_dark ]"
+check "LibreOffice not installed: no clear message or exit code 127 (#194)" \
+      "SIMPLEOS_LIBREOFFICE=$lo/none $LO 2>$lo/err; [ \$? = 127 ] && grep -q 'not installed' $lo/err"
+rm -rf "${lo:?}"

@@ -121,7 +121,7 @@ msgstr "Retour"
 msgid "Yes, restore and restart"
 msgstr "Oui, restaurer et redémarrer"
 
-#: usr/local/bin/simpleos-backup:115 usr/local/bin/simpleos-cleaner:203 usr/local/bin/simpleos-powermenu:153 usr/local/bin/simpleos-report:305 usr/local/bin/simpleos-search:504 usr/local/bin/simpleos-windows-app:922 usr/local/bin/simpleos-windows-app:1043 usr/local/lib/simpleos/python/simpleos/cc/pages/apps_system.py:98 usr/local/lib/simpleos/python/simpleos/cc/pages/apps_system.py:184 usr/local/lib/simpleos/python/simpleos/cc/pages/apps_system.py:267 usr/local/lib/simpleos/python/simpleos/cc/pages/apps_system.py:422 usr/local/lib/simpleos/python/simpleos/cc/pages/apps_system.py:563 usr/local/lib/simpleos/python/simpleos/cc/pages/apps_system.py:678 usr/local/lib/simpleos/python/simpleos/cc/pages/apps_system.py:713 usr/local/lib/simpleos/python/simpleos/cc/pages/apps_system.py:737 usr/local/lib/simpleos/python/simpleos/cc/window.py:143
+#: usr/local/bin/simpleos-backup:115 usr/local/bin/simpleos-cleaner:203 usr/local/bin/simpleos-powermenu:153 usr/local/bin/simpleos-report:305 usr/local/bin/simpleos-search:504 usr/local/bin/simpleos-windows-app:922 usr/local/bin/simpleos-windows-app:1048 usr/local/lib/simpleos/python/simpleos/cc/pages/apps_system.py:98 usr/local/lib/simpleos/python/simpleos/cc/pages/apps_system.py:184 usr/local/lib/simpleos/python/simpleos/cc/pages/apps_system.py:267 usr/local/lib/simpleos/python/simpleos/cc/pages/apps_system.py:422 usr/local/lib/simpleos/python/simpleos/cc/pages/apps_system.py:563 usr/local/lib/simpleos/python/simpleos/cc/pages/apps_system.py:678 usr/local/lib/simpleos/python/simpleos/cc/pages/apps_system.py:713 usr/local/lib/simpleos/python/simpleos/cc/pages/apps_system.py:737 usr/local/lib/simpleos/python/simpleos/cc/window.py:143
 msgid "Cancel"
 msgstr "Annuler"
 
@@ -2273,7 +2273,7 @@ msgstr "Les programmes Windows mettent quelques secondes à s’ouvrir."
 msgid "{program} can't run with SOS Bridge. Simple OS has its own version of {name} – install it from the Software Center with one click."
 msgstr "{program} ne peut pas fonctionner avec SOS Bridge. Simple OS a sa propre version de {name} – installez-la en un clic depuis le Centre de logiciels."
 
-#: usr/local/bin/simpleos-windows-app:474 usr/local/bin/simpleos-windows-app:1044
+#: usr/local/bin/simpleos-windows-app:474 usr/local/bin/simpleos-windows-app:1049
 msgid "Open in the Software Center"
 msgstr "Ouvrir dans le Centre de logiciels"
 
@@ -2285,7 +2285,7 @@ msgstr "{program} ne s’est pas ouvert. Certains programmes Windows ne fonction
 msgid "What works?"
 msgstr "Qu’est-ce qui fonctionne ?"
 
-#: usr/local/bin/simpleos-windows-app:482 usr/local/bin/simpleos-windows-app:801 usr/local/bin/simpleos-windows-app:809 usr/local/bin/simpleos-windows-app:878 usr/local/bin/simpleos-windows-app:1007 usr/local/bin/simpleos-windows-app:1104 usr/local/bin/simpleos-windows-app:1107
+#: usr/local/bin/simpleos-windows-app:482 usr/local/bin/simpleos-windows-app:801 usr/local/bin/simpleos-windows-app:809 usr/local/bin/simpleos-windows-app:878 usr/local/bin/simpleos-windows-app:1007 usr/local/bin/simpleos-windows-app:1109 usr/local/bin/simpleos-windows-app:1112
 msgid "Windows program"
 msgstr "Programme Windows"
 
@@ -2396,22 +2396,30 @@ msgid "Windows installation media and setup tools only work on a Windows compute
 msgstr "Les supports et outils d’installation de Windows ne fonctionnent que sur un ordinateur Windows – SOS Bridge ne peut pas les exécuter, et Simple OS n’en a pas besoin."
 
 #: usr/local/bin/simpleos-windows-app:1039
+msgid "<b><big>On Simple OS, Epic games run with {name}</big></b>"
+msgstr "<b><big>Sur Simple OS, les jeux Epic fonctionnent avec {name}</big></b>"
+
+#: usr/local/bin/simpleos-windows-app:1040
+msgid "{program} installs the Epic Games Launcher for Windows, which crashes with SOS Bridge. {name} starts the same games – install it from the Software Center with one click."
+msgstr "{program} installe l’Epic Games Launcher pour Windows, qui plante avec SOS Bridge. {name} lance les mêmes jeux – installez-le depuis le Centre de logiciels en un clic."
+
+#: usr/local/bin/simpleos-windows-app:1043
 msgid "<b><big>{name} has its own version for Simple OS</big></b>"
 msgstr "<b><big>{name} a sa propre version pour Simple OS</big></b>"
 
-#: usr/local/bin/simpleos-windows-app:1040
+#: usr/local/bin/simpleos-windows-app:1044
 msgid "{program} is the Windows installer of {name}. The version for Simple OS works much better and updates itself – install it from the Software Center with one click."
 msgstr "{program} est l’installateur Windows de {name}. La version pour Simple OS fonctionne bien mieux et se met à jour toute seule – installez-la depuis le Centre de logiciels en un clic."
 
-#: usr/local/bin/simpleos-windows-app:1042
+#: usr/local/bin/simpleos-windows-app:1047
 msgid "Run the Windows version anyway"
 msgstr "Exécuter quand même la version Windows"
 
-#: usr/local/bin/simpleos-windows-app:1104
+#: usr/local/bin/simpleos-windows-app:1109
 msgid "The file does not exist."
 msgstr "Le fichier n’existe pas."
 
-#: usr/local/bin/simpleos-windows-app:1107
+#: usr/local/bin/simpleos-windows-app:1112
 msgid "{file} is not a Windows program – SOS Bridge starts programs that end in .exe or .msi."
 msgstr "{file} n’est pas un programme Windows – SOS Bridge lance les programmes qui se terminent par .exe ou .msi."
 
@@ -2443,7 +2451,7 @@ msgstr "description invalide"
 msgid "Creating a restore point (the first one can take 10–20 minutes)"
 msgstr "Création d’un point de restauration (le premier peut prendre 10 à 20 minutes)"
 
-#: usr/local/sbin/simpleos-backup-helper:304 usr/local/sbin/simpleos-backup-helper:318 usr/local/sbin/simpleos-backup-helper:325 usr/local/sbin/simpleos-system-setup:328 usr/local/sbin/simpleos-system-setup:761 usr/local/sbin/simpleos-system-setup:825 usr/local/sbin/simpleos-system-setup:968 usr/local/lib/simpleos/python/simpleos/progress_protocol.py:21
+#: usr/local/sbin/simpleos-backup-helper:304 usr/local/sbin/simpleos-backup-helper:318 usr/local/sbin/simpleos-backup-helper:325 usr/local/sbin/simpleos-system-setup:330 usr/local/sbin/simpleos-system-setup:763 usr/local/sbin/simpleos-system-setup:827 usr/local/sbin/simpleos-system-setup:970 usr/local/lib/simpleos/python/simpleos/progress_protocol.py:21
 msgid "Done"
 msgstr "Terminé"
 
@@ -2513,215 +2521,215 @@ msgstr ""
 "\n"
 "Cliquez ensuite sur « Redémarrer maintenant » – l’ordinateur démarre votre nouveau Simple OS."
 
-#: usr/local/sbin/simpleos-system-setup:111
+#: usr/local/sbin/simpleos-system-setup:113
 msgid "Waiting for a background update to finish"
 msgstr "En attente de la fin d’une mise à jour en arrière-plan"
 
-#: usr/local/sbin/simpleos-system-setup:246
+#: usr/local/sbin/simpleos-system-setup:248
 msgid "Not enough free space: %s MB free, about %s MB needed"
 msgstr "Pas assez d’espace libre : %s Mo libres, environ %s Mo nécessaires"
 
-#: usr/local/sbin/simpleos-system-setup:314
+#: usr/local/sbin/simpleos-system-setup:316
 msgid "Downloading drivers"
 msgstr "Téléchargement des pilotes"
 
-#: usr/local/sbin/simpleos-system-setup:456
+#: usr/local/sbin/simpleos-system-setup:458
 msgid "Installing new Simple OS components"
 msgstr "Installation des nouveaux composants de Simple OS"
 
-#: usr/local/sbin/simpleos-system-setup:462
+#: usr/local/sbin/simpleos-system-setup:464
 msgid "new Simple OS components could not be installed"
 msgstr "les nouveaux composants de Simple OS n’ont pas pu être installés"
 
-#: usr/local/sbin/simpleos-system-setup:509
+#: usr/local/sbin/simpleos-system-setup:511
 msgid "Installing language packs"
 msgstr "Installation des paquets de langue"
 
-#: usr/local/sbin/simpleos-system-setup:519
+#: usr/local/sbin/simpleos-system-setup:521
 msgid "Updating package lists"
 msgstr "Mise à jour des listes de paquets"
 
-#: usr/local/sbin/simpleos-system-setup:560
+#: usr/local/sbin/simpleos-system-setup:562
 msgid "Installing software"
 msgstr "Installation de logiciels"
 
-#: usr/local/sbin/simpleos-system-setup:627
+#: usr/local/sbin/simpleos-system-setup:629
 msgid "Checking package sources"
 msgstr "Vérification des sources de paquets"
 
-#: usr/local/sbin/simpleos-system-setup:639
+#: usr/local/sbin/simpleos-system-setup:641
 msgid "Turning on the firewall"
 msgstr "Activation du pare-feu"
 
-#: usr/local/sbin/simpleos-system-setup:642
+#: usr/local/sbin/simpleos-system-setup:644
 msgid "Turning off the firewall"
 msgstr "Désactivation du pare-feu"
 
-#: usr/local/sbin/simpleos-system-setup:650 usr/local/sbin/simpleos-system-setup:714
+#: usr/local/sbin/simpleos-system-setup:652 usr/local/sbin/simpleos-system-setup:716
 msgid "Checking for updates"
 msgstr "Recherche de mises à jour"
 
-#: usr/local/sbin/simpleos-system-setup:651 usr/local/sbin/simpleos-system-setup:723
+#: usr/local/sbin/simpleos-system-setup:653 usr/local/sbin/simpleos-system-setup:725
 msgid "package lists could not be downloaded"
 msgstr "les listes de paquets n’ont pas pu être téléchargées"
 
-#: usr/local/sbin/simpleos-system-setup:685
+#: usr/local/sbin/simpleos-system-setup:687
 msgid "Setting the language"
 msgstr "Réglage de la langue"
 
-#: usr/local/sbin/simpleos-system-setup:686
+#: usr/local/sbin/simpleos-system-setup:688
 msgid "Preparing the language"
 msgstr "Préparation de la langue"
 
-#: usr/local/sbin/simpleos-system-setup:722
+#: usr/local/sbin/simpleos-system-setup:724
 msgid "an interrupted installation could not be repaired"
 msgstr "une installation interrompue n’a pas pu être réparée"
 
-#: usr/local/sbin/simpleos-system-setup:733
+#: usr/local/sbin/simpleos-system-setup:735
 msgid "Repairing the software installation"
 msgstr "Réparation de l’installation des logiciels"
 
-#: usr/local/sbin/simpleos-system-setup:738
+#: usr/local/sbin/simpleos-system-setup:740
 msgid "the software installation is damaged and could not be repaired"
 msgstr "l’installation des logiciels est endommagée et n’a pas pu être réparée"
 
-#: usr/local/sbin/simpleos-system-setup:760
+#: usr/local/sbin/simpleos-system-setup:762
 msgid "Already up to date"
 msgstr "Déjà à jour"
 
-#: usr/local/sbin/simpleos-system-setup:768 usr/local/sbin/simpleos-system-setup:779
+#: usr/local/sbin/simpleos-system-setup:770 usr/local/sbin/simpleos-system-setup:781
 msgid "Not enough free disk space"
 msgstr "Pas assez d’espace disque"
 
-#: usr/local/sbin/simpleos-system-setup:769
+#: usr/local/sbin/simpleos-system-setup:771
 msgid "not enough free disk space for the updates – nothing was changed"
 msgstr "pas assez d’espace disque pour les mises à jour – rien n’a été modifié"
 
-#: usr/local/sbin/simpleos-system-setup:780
+#: usr/local/sbin/simpleos-system-setup:782
 msgid "not enough free disk space for the updates after the restore point – the updates were not installed"
 msgstr "pas assez d’espace disque pour les mises à jour après le point de restauration – les mises à jour n’ont pas été installées"
 
-#: usr/local/sbin/simpleos-system-setup:785
+#: usr/local/sbin/simpleos-system-setup:787
 msgid "Installing updates"
 msgstr "Installation des mises à jour"
 
-#: usr/local/sbin/simpleos-system-setup:802
+#: usr/local/sbin/simpleos-system-setup:804
 msgid "updates could not be installed"
 msgstr "les mises à jour n’ont pas pu être installées"
 
-#: usr/local/sbin/simpleos-system-setup:808
+#: usr/local/sbin/simpleos-system-setup:810
 msgid "Updating apps from the Software Store"
 msgstr "Mise à jour des applications de la Boutique de logiciels"
 
-#: usr/local/sbin/simpleos-system-setup:815
+#: usr/local/sbin/simpleos-system-setup:817
 msgid "Flatpak apps could not be updated"
 msgstr "les applications Flatpak n’ont pas pu être mises à jour"
 
-#: usr/local/sbin/simpleos-system-setup:821
+#: usr/local/sbin/simpleos-system-setup:823
 msgid "Updating firmware (BIOS and devices)"
 msgstr "Mise à jour du micrologiciel (BIOS et appareils)"
 
-#: usr/local/sbin/simpleos-system-setup:822
+#: usr/local/sbin/simpleos-system-setup:824
 msgid "Don't turn off the computer"
 msgstr "N’éteignez pas l’ordinateur"
 
-#: usr/local/sbin/simpleos-system-setup:835
+#: usr/local/sbin/simpleos-system-setup:837
 msgid "Installing Firefox ESR"
 msgstr "Installation de Firefox ESR"
 
-#: usr/local/sbin/simpleos-system-setup:836
+#: usr/local/sbin/simpleos-system-setup:838
 msgid "Firefox ESR could not be installed"
 msgstr "Firefox ESR n’a pas pu être installé"
 
-#: usr/local/sbin/simpleos-system-setup:841
+#: usr/local/sbin/simpleos-system-setup:843
 msgid "Installing Chromium"
 msgstr "Installation de Chromium"
 
-#: usr/local/sbin/simpleos-system-setup:842
+#: usr/local/sbin/simpleos-system-setup:844
 msgid "Chromium could not be installed"
 msgstr "Chromium n’a pas pu être installé"
 
-#: usr/local/sbin/simpleos-system-setup:846
+#: usr/local/sbin/simpleos-system-setup:848
 msgid "Installing Mullvad Browser"
 msgstr "Installation de Mullvad Browser"
 
-#: usr/local/sbin/simpleos-system-setup:847
+#: usr/local/sbin/simpleos-system-setup:849
 msgid "Mullvad Browser could not be installed"
 msgstr "Mullvad Browser n’a pas pu être installé"
 
-#: usr/local/sbin/simpleos-system-setup:859
+#: usr/local/sbin/simpleos-system-setup:861
 msgid "Removing Firefox ESR"
 msgstr "Suppression de Firefox ESR"
 
-#: usr/local/sbin/simpleos-system-setup:869
+#: usr/local/sbin/simpleos-system-setup:871
 msgid "Firefox ESR could not be removed"
 msgstr "Firefox ESR n’a pas pu être supprimé"
 
-#: usr/local/sbin/simpleos-system-setup:884
+#: usr/local/sbin/simpleos-system-setup:886
 msgid "Installing LibreOffice (this can take a while)"
 msgstr "Installation de LibreOffice (cela peut prendre un moment)"
 
-#: usr/local/sbin/simpleos-system-setup:887
+#: usr/local/sbin/simpleos-system-setup:889
 msgid "LibreOffice could not be installed"
 msgstr "LibreOffice n’a pas pu être installé"
 
-#: usr/local/sbin/simpleos-system-setup:892
+#: usr/local/sbin/simpleos-system-setup:894
 msgid "Installing ONLYOFFICE (about 1 GB download – this takes several minutes)"
 msgstr "Installation d’ONLYOFFICE (environ 1 Go à télécharger – cela prend plusieurs minutes)"
 
-#: usr/local/sbin/simpleos-system-setup:893
+#: usr/local/sbin/simpleos-system-setup:895
 msgid "ONLYOFFICE could not be installed"
 msgstr "ONLYOFFICE n’a pas pu être installé"
 
-#: usr/local/sbin/simpleos-system-setup:901
+#: usr/local/sbin/simpleos-system-setup:903
 msgid "Enabling contrib and non-free repositories"
 msgstr "Activation des dépôts contrib et non-free"
 
-#: usr/local/sbin/simpleos-system-setup:905
+#: usr/local/sbin/simpleos-system-setup:907
 msgid "Enabling 32-bit support"
 msgstr "Activation du support 32 bits"
 
-#: usr/local/sbin/simpleos-system-setup:910
+#: usr/local/sbin/simpleos-system-setup:912
 msgid "Gaming package: package lists (32-bit) could not be downloaded – check the internet connection"
 msgstr "Paquet jeux : les listes de paquets (32 bits) n’ont pas pu être téléchargées – vérifiez la connexion Internet"
 
-#: usr/local/sbin/simpleos-system-setup:929
+#: usr/local/sbin/simpleos-system-setup:931
 msgid "Installing Steam, Lutris and MangoHud (this can take a while)"
 msgstr "Installation de Steam, Lutris et MangoHud (cela peut prendre un moment)"
 
-#: usr/local/sbin/simpleos-system-setup:934
+#: usr/local/sbin/simpleos-system-setup:936
 msgid "Gaming package could not be installed completely"
 msgstr "Le paquet jeux n’a pas pu être installé entièrement"
 
-#: usr/local/sbin/simpleos-system-setup:943
+#: usr/local/sbin/simpleos-system-setup:945
 msgid "Installing SOS Bridge (Bottles – about 700 MB download)"
 msgstr "Installation de SOS Bridge (Bottles – environ 700 Mo à télécharger)"
 
-#: usr/local/sbin/simpleos-system-setup:944
+#: usr/local/sbin/simpleos-system-setup:946
 msgid "SOS Bridge (Bottles) could not be installed"
 msgstr "SOS Bridge (Bottles) n’a pas pu être installé"
 
-#: usr/local/sbin/simpleos-system-setup:954
+#: usr/local/sbin/simpleos-system-setup:956
 msgid "Installing developer tools (Git, compilers, Python)"
 msgstr "Installation des outils de développement (Git, compilateurs, Python)"
 
-#: usr/local/sbin/simpleos-system-setup:956
+#: usr/local/sbin/simpleos-system-setup:958
 msgid "developer packages could not be installed:%s"
 msgstr "les paquets de développement n’ont pas pu être installés :%s"
 
-#: usr/local/sbin/simpleos-system-setup:959
+#: usr/local/sbin/simpleos-system-setup:961
 msgid "Installing the code editor VSCodium"
 msgstr "Installation de l’éditeur de code VSCodium"
 
-#: usr/local/sbin/simpleos-system-setup:960
+#: usr/local/sbin/simpleos-system-setup:962
 msgid "the code editor VSCodium could not be installed"
 msgstr "l’éditeur de code VSCodium n’a pas pu être installé"
 
-#: usr/local/sbin/simpleos-system-setup:970
+#: usr/local/sbin/simpleos-system-setup:972
 msgid "Done – not installed: %s"
 msgstr "Terminé – non installé : %s"
 
-#: usr/local/sbin/simpleos-system-setup:973
+#: usr/local/sbin/simpleos-system-setup:975
 msgid "Finished with errors"
 msgstr "Terminé avec des erreurs"
 
