@@ -89,11 +89,20 @@ check "security: an APT source is trusted without a signature (trusted=yes / Tru
       "! grep -rsiE '^[[:space:]]*Trusted:[[:space:]]*yes|\\[[^]]*trusted=yes' /etc/apt/sources.list /etc/apt/sources.list.d/ |
          grep -qvx '/etc/apt/sources.list.d/packages.list:deb \\[ trusted=yes \\] file:/root/packages \\./' &&
        (for s in /etc/apt/sources.list.d/*.sources; do grep -q '^Signed-By: /usr/share/keyrings/' \"\$s\" || exit 1; done)"
+# #273: a "deb" line of a .list file needs signed-by= too, or it must be Debian's own archive (its keys are the only ones
+# in trusted.gpg.d, next check) or live-build's local one from above
+check "security: a line in sources.list(.d) is neither Debian's nor signed-by= a key of its own (#273)" \
+      "! cat /etc/apt/sources.list /etc/apt/sources.list.d/*.list 2>/dev/null | grep -E '^[[:space:]]*deb(-src)?[[:space:]]' |
+         grep -vxF 'deb [ trusted=yes ] file:/root/packages ./' | grep -vE '^[^]]*signed-by=/usr/share/keyrings/' |
+         grep -vE '^deb(-src)? +https?://(deb|security|ftp|archive)\\.debian\\.org/' | grep ."
+check "security: a key that every APT source may use is not from Debian's keyring package (trusted.gpg, trusted.gpg.d, #273)" \
+      "[ ! -s /etc/apt/trusted.gpg ] && ls /etc/apt/trusted.gpg.d/*.asc >/dev/null &&
+       ! find /etc/apt/trusted.gpg.d -type f | while read -r f; do dpkg -S \"\$f\" 2>/dev/null | grep -q '^debian-archive-keyring: ' || echo \"\$f\"; done | grep ."
 check "security: an apt option allows unsigned or insecure repositories" \
       "! grep -rqsiE '(AllowUnauthenticated|AllowInsecureRepositories|AllowDowngradeToInsecureRepositories)[\\\" ]*(true|yes|1)|allow-insecure=yes' /etc/apt/apt.conf /etc/apt/apt.conf.d/ /etc/apt/sources.list /etc/apt/sources.list.d/"
-check "security: Simple OS's archive key is not the one published in docs/MAINTAINING.md" \
+check "security: Simple OS's archive key is not the one published in docs/MAINTAINING.md, or not the only one" \
       "gh=\$(mktemp -d) && GNUPGHOME=\$gh gpg --batch --quiet --with-colons --show-keys /usr/share/keyrings/simpleos-archive-keyring.asc 2>/dev/null |
-       awk -F: '\$1 == \"fpr\" { print \$10; exit }' | grep -qx F5F717EBB8B4F37249E6902281DBEC50266B69EB; r=\$?; rm -rf \"\$gh\"; [ \$r -eq 0 ]"
+       awk -F: '\$1 == \"fpr\" { print \$10 }' > \$gh/fpr; [ \"\$(cat \$gh/fpr)\" = F5F717EBB8B4F37249E6902281DBEC50266B69EB ]; r=\$?; rm -rf \"\$gh\"; [ \$r -eq 0 ]"
 
 # What runs as root, or decides what runs as root, belongs to root and is not writable by group or others
 # (dpkg --verify compares content, not modes)

@@ -17,6 +17,12 @@ PYLOAD="import sys, importlib.util as _u, importlib.machinery as _m; load = lamb
 # Every temporary file and folder of the hook lies under one folder, removed at the end (#222: before, ~55 were
 # left behind in /tmp)
 VERIFY_TMP=$(mktemp -d /tmp/simpleos-verify.XXXXXX)
+# … also the ones of Python's tempfile, and what a program started here writes into its home folder (#272: logs, caches
+# and pictures were in every ISO, /comp-words in its root folder). 99-end.sh compares the two lists
+leftovers() { { find / -xdev -mindepth 1 -maxdepth 1; find /tmp /root /var/lib/NetworkManager -xdev -mindepth 1 ! -path "$VERIFY_TMP*"; } 2>/dev/null | LC_ALL=C sort; }
+leftovers > "$VERIFY_TMP/before"
+mkdir "$VERIFY_TMP/home"
+export TMPDIR="$VERIFY_TMP" HOME="$VERIFY_TMP/home"
 # Python syntax of one file, without writing bytecode next to it (py_compile left __pycache__ in /usr/local, #99, #251)
 PYSYNTAX="python3 -c 'import ast, sys; ast.parse(open(sys.argv[1]).read())'"
 MKTEMP_BIN=$(command -v mktemp)   # the program: "command -v mktemp" names the function below from here on
@@ -66,6 +72,8 @@ check "a program in /usr/local/bin, /usr/local/sbin or /usr/local/lib/simpleos i
       "! find /usr/local/bin /usr/local/sbin /usr/local/lib/simpleos -type f | while read -r f; do
            if head -c 2 \"\$f\" | grep -q '#!'; then [ -x \"\$f\" ] || echo \"\$f\"; elif [ -x \"\$f\" ] && [ \"\${f#/usr/local/lib/}\" != \"\$f\" ]; then echo \"\$f\"; fi
        done | grep ."
+check "/usr/local/bin or /usr/local/sbin holds something that is no program (a pyflakes wheel was in the ISO, #272)" \
+      "! find /usr/local/bin /usr/local/sbin -type f | while read -r f; do head -c 2 \"\$f\" | grep -q '#!' || echo \"\$f\"; done | grep ."
 for c in maim pactl rofi dm-tool notify-send flatpak gnome-software xdg-mime fastfetch pcmanfm kitty \
          pkexec lxpolkit debconf-set-selections ip nmcli nm-connection-editor lxrandr pavucontrol python3 \
          pkill setsid udiskie thunar systemctl loginctl apt xclip xrandr arandr timeout systemd-detect-virt dunst \

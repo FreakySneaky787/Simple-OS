@@ -15,12 +15,16 @@
 #
 # The hooks an update runs again ("Re-run on Simple OS updates": 00 07 09 10 11 14 17 18) run first, from the tree.
 # Limits: the image is the last build's, not the new one – a check of something only another hook or a new package
-# would put there fails here, and these always fail because the edition package is not rebuilt and the container has
-# no EFI: "edition: …" (3 checks) and "Secure Boot: …" (2). Do not run two at once: once, under load, the hook died
-# with a shell syntax error that never came back without load.
+# would put there fails here ("edition: …" when a file of the update package is new). The checks named in EXPECTED
+# fail here and are only counted: the .deb files of the boot loader are not in the chroot any more, and the package
+# simpleos in the image is the last build's. It says so when build/chroot is newer than the image. Do not run two at
+# once: once, under load, the hook died with a shell syntax error that never came back without load.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 IMAGE=localhost/simpleos-verify
+EXPECTED='^SIMPLEOS VERIFY FAILED: (Secure Boot: (shim/signed GRUB missing|simpleos-grub-install does not set )|edition: files in the image differ from the package simpleos)'
+# which build an image is from: the chroot's package database, written once per build
+chroot_id() { stat -c %Y build/chroot/var/lib/dpkg/status 2>/dev/null || echo none; }
 baseline='' rebuild=0 parts=()
 while [[ $# -gt 0 ]]; do
     case "$1" in
@@ -36,7 +40,11 @@ done
 if [[ $rebuild == 1 ]] || ! podman image exists "$IMAGE"; then
     [[ -d build/chroot/usr/local ]] || { echo "verify-local: build/chroot missing – build an ISO once (./build_iso.sh)" >&2; exit 1; }
     echo "verify-local: making $IMAGE from build/chroot (once, a few minutes)…" >&2
-    tar -c --ignore-failed-read -C build/chroot . 2>/dev/null | podman import -q - "$IMAGE" >/dev/null
+    # root's files are yours in build/chroot (build_iso.sh): root's again (#273: four security checks failed here)
+    tar -c --ignore-failed-read --owner=0 --group=0 --numeric-owner -C build/chroot . 2>/dev/null |
+        podman import -q --change "LABEL simpleos.chroot=$(chroot_id)" - "$IMAGE" >/dev/null
+elif [[ -d build/chroot/usr/local && $(podman image inspect -f '{{index .Labels "simpleos.chroot"}}' "$IMAGE") != "$(chroot_id)" ]]; then
+    echo "verify-local: $IMAGE is not from the ISO build in build/chroot – run once with --rebuild" >&2
 fi
 
 out=build/verify-local
@@ -61,23 +69,42 @@ run() {
     else  # up to 1.2.3's split (#222) the hook was one file
         cp "$tree/config/hooks/live/99_verify_simpleos.hook.chroot" "$tree/hook"
     fi
-    sed -i 's/^set -e$/set +e/' "$tree/hook"   # go on after a failed command, report every check
     # name the checks that pass too: a check that no longer runs at all shows up in the comparison (#222)
     # (two forms of check(): up to 1.2.3's review it printed $1, since then the name kept in _cn)
     sed -i -e 's/^\(check() { if ! eval "\$2"; then echo "SIMPLEOS VERIFY FAILED: \$1" >&2; fail=1;\) fi; }$/\1 else echo "SIMPLEOS VERIFY PASSED: $1" >\&2; fi; }/' \
            -e 's/^\(check() { _cn=\$1; if ! eval "\$2"; then echo "SIMPLEOS VERIFY FAILED: \$_cn" >&2; fail=1;\) fi; }$/\1 else echo "SIMPLEOS VERIFY PASSED: $_cn" >\&2; fi; }/' "$tree/hook"
-    podman run --rm --network=none -v "$tree:/src:ro,Z" "$IMAGE" /bin/sh -c '
+    # First as in the build, with "set -e": a command outside check() that fails ends the build there. Then (or for an old
+    # hook that would not say so) without it, to go on and report every check
+    local early=''
+    if grep -q '^verify_done=1$' "$tree/hook"; then
+        container "$1" "$tree"
+        early=$(grep -a 'VERIFY FAILED: the hook stopped early' "$out/$1.log" || true)
+    fi
+    if [[ -n $early ]] || ! grep -q '^verify_done=1$' "$tree/hook"; then
+        [[ -z $early ]] || cp "$out/$1.log" "$out/$1.early.log"
+        sed -i 's/^set -e$/set +e/' "$tree/hook"
+        container "$1" "$tree"
+    fi
+    {   [[ -z $early ]] || echo "$early"
+        grep -a '^SIMPLEOS VERIFY FAILED' "$out/$1.log" | grep -vE "$EXPECTED" || true
+        grep -qaE '^verify-local: hook exit [01]$' "$out/$1.log" || echo "SIMPLEOS VERIFY FAILED: the hook of $1 did not reach its end"
+    } | sort > "$work/$1.fail"
+    grep -a '^SIMPLEOS VERIFY PASSED' "$out/$1.log" | sed 's/ PASSED: / /' | norm | sort > "$out/$1.passed" || true
+}
+# container NAME TREE: TREE/hook in the image -> $out/NAME.log
+container() {
+    podman run --rm --network=none -v "$2:/src:ro,Z" "$IMAGE" /bin/sh -c '
         # the modes hook 01 gives the sudoers files (git keeps no 0440; the hook is not run again here)
         sudo_modes=$(stat -c "%a %n" /etc/sudoers.d/* 2>/dev/null)
+        chown -R 1000:1000 /home/simple; chown polkitd /etc/polkit-1/rules.d
+        rm -rf /usr/local/bin /usr/local/sbin /usr/local/lib/simpleos   # only our own files: a deleted one is gone
         cp -a /src/config/includes.chroot/. / 2>/dev/null
         printf "%s\n" "$sudo_modes" | while read -r m f; do [ -e "$f" ] && chmod "$m" "$f"; done
         for h in /src/config/hooks/live/*.hook.chroot; do   # the hooks an update runs again (idempotent, HOOK_MARK)
             grep -q "Re-run on Simple OS updates" "$h" && sh "$h" >/dev/null 2>&1
         done
         find /usr/local -name __pycache__ -prune -exec rm -rf {} + 2>/dev/null
-        cd /tmp && timeout 1200 sh /src/hook' > "$out/$1.log" 2>&1 || true
-    grep -a '^SIMPLEOS VERIFY FAILED' "$out/$1.log" | sort > "$work/$1.fail" || true
-    grep -a '^SIMPLEOS VERIFY PASSED' "$out/$1.log" | sed 's/ PASSED: / /' | norm | sort > "$out/$1.passed" || true
+        cd /tmp || exit; timeout 1200 sh /src/hook; echo "verify-local: hook exit $?"' > "$out/$1.log" 2>&1 || true
 }
 
 mkdir "$work/current"
@@ -85,7 +112,7 @@ git ls-files -co --exclude-standard -z | tar -c --null -T - | tar -x -C "$work/c
 run current
 if [[ -z $baseline ]]; then
     cat "$work/current.fail"
-    echo "verify-local: $(wc -l < "$work/current.fail") failed (5 are expected here, see the top of this script); log $out/current.log" >&2
+    echo "verify-local: $(wc -l < "$work/current.fail") failed, $(grep -caE "$EXPECTED" "$out/current.log") more as expected here (EXPECTED in this script); log $out/current.log" >&2
     [[ ! -s $work/current.fail ]]
     exit
 fi

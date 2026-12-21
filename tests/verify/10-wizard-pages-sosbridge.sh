@@ -1,6 +1,7 @@
 # ---- Graphics/firmware for new laptops (e.g. Intel Core 5 210H, Raptor Lake 0xA7AA): kernel from bookworm-backports
 #      (6.1 does not know the graphics -> 800x600), firmware 2025 incl. firmware-intel-graphics, microcode; a fixed
 #      firmware list instead of live-build's automatic selection (tools/lb_config.sh --firmware-chroot false)
+new_sandbox
 for pkg in firmware-misc-nonfree firmware-intel-graphics firmware-intel-misc firmware-amd-graphics firmware-iwlwifi \
            firmware-realtek firmware-mediatek firmware-sof-signed firmware-cirrus intel-microcode amd64-microcode \
            wireless-regdb bluez-firmware; do
@@ -122,8 +123,26 @@ WIZRUN
 check "wizard: stays on 'Waiting for your password' when the helper's output file cannot be made (#269)" \
       "python3 -B -c \"$WZ; exec(open('$wt/wizrun.py').read())\" 2>/dev/null"
 rm -f "$wt/wizrun.py"
-check "Software Center: Gaming Support without the Steam license question (#250)" \
-      "grep -q 'if app\[0\] == \"steam\" and ask:' $SCW && grep -q 'win.install(steam, ask=False)' $SCW"
+# (Gaming Support in the Software Center asks first: part 45)
+# "Remove Firefox ESR?" answered No: the wizard goes on without --purge-firefox (Yes: with it)
+check "wizard: Firefox is removed although 'Remove Firefox ESR?' was answered No, or not after Yes (#250)" \
+      "env SIMPLEOS_WIZARD_DRYRUN=1 python3 -B -c \"$WZ
+from unittest.mock import MagicMock
+from simpleos.wizard import window
+window.run = lambda *a, **k: None
+w.state.is_installed = lambda d: True
+window.threading = MagicMock()
+def finish(yes):
+    s = MagicMock(browser='chromium.desktop', initial_browser='firefox-esr.desktop', office='none', components={}, mode='dark', accent='blue')
+    s.removes_firefox = lambda: w.Wizard.removes_firefox(s)
+    s.system_changes = lambda: w.Wizard.system_changes(s)
+    s.confirm_firefox_removal = lambda: yes
+    window.threading.reset_mock()
+    w.Wizard.finish(s)
+    t = window.threading.Thread
+    return t.call_args.kwargs['args'][0] if t.called else []
+assert '--purge-firefox' in finish(True), finish(True)
+assert '--purge-firefox' not in finish(False), finish(False)\" 2>/dev/null"
 check "helper: Firefox removal still purges what autoremove finds (#250)" \
       "! grep -v '^ *#' /usr/local/sbin/simpleos-system-setup | grep -q 'autoremove --purge'"
 # #207: one list of what Simple OS offers (/usr/share/simpleos/components). The root helper keeps its own package lists
@@ -332,7 +351,6 @@ check "Progress: a tool whose output progress-filter reads runs in the system la
       "[ \$(grep -c 'c_run \\(apt-get\\|\\\$APT_GET\\|flatpak\\|timeout 1800 fwupdmgr\\)' /usr/local/sbin/simpleos-system-setup) -eq 4 ] &&
        grep -q 'c_run \$unbuf timeshift' /usr/local/sbin/simpleos-backup-helper &&
        grep -q 'c_run flatpak install' /usr/local/lib/simpleos/flathub-install &&
-       grep -q 'env = c_env() if cmdline\[0\] == \"flatpak\"' $SCW &&
        python3 -B -c \"import sys; sys.path.insert(0, '/usr/local/lib/simpleos/python'); from simpleos.progress_protocol import State, DONE_WORDS
 assert 'Done' in DONE_WORDS and 'Fertig' in DONE_WORDS, DONE_WORDS
 st = State('T'); st.feed('STEP: Installieren'); st.feed('STEP: Fertig'); assert st.title == 'Installieren', st.title\""

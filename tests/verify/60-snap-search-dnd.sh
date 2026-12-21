@@ -269,7 +269,8 @@ check "Search: confirmed shutdown not carried out" "waitfor $S/power && sleep 0.
 SARG=x srch ROFI_RETV=1 ROFI_INFO=sys:lock SIMPLEOS_LIVE=0
 check "Search: Lock not immediate" "waitfor $S/power && sleep 0.3 && grep -qx 'dm-tool lock' $S/power"
 check "Search: own copy of the power checks instead of simpleos-powermenu --run (#220)" \
-      "grep -q 'spawn(\[POWERMENU, \"--run\", key\])' $SR && ! grep -qE 'def signed_in_others|\"loginctl\"|\"systemctl\"' $SR"
+      "python3 -B -c \"$PYLOAD; s = load('s', '$SR'); ran = []; s.spawn = lambda cmd, *a, **k: ran.append(cmd) or True; s.run_system('restart')
+assert ran == [['/usr/local/bin/simpleos-powermenu', '--run', 'restart']], ran\" && ! grep -qE 'def signed_in_others|\"loginctl\"|\"systemctl\"' $SR"
 rm -rf "${S:?}"; mkdir -p "$S"
 $ENV -i HOME="$st/home" WT="$S" PATH="$wt/mock:$wt/py:$wt/sys" python3 $SR </dev/null >/dev/null 2>&1
 check "Search: Rofi not started in script mode" \

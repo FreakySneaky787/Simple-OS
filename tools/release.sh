@@ -37,8 +37,8 @@ BRANDING=config/includes.chroot/etc/calamares/branding/simpleos/branding.desc
 SOURCES=config/includes.chroot/etc/apt/sources.list.d/simpleos.sources
 REPO=output/repo
 ISO=output/Simple-OS.iso
-# What the ISO and the update package are built from – the same list as in build_iso.sh (po/: the translations, #229)
-BUILT_FROM=(config tools po Containerfile build_iso.sh)
+# What the ISO and the update package are built from – the same list as in build_iso.sh (po/: the translations, #229; tests/: its checks, #273)
+BUILT_FROM=(config tools po tests Containerfile build_iso.sh)
 REPO_FILES=(Packages Packages.gz Release InRelease Release.gpg)
 
 die() { echo "release: $*" >&2; exit 1; }
@@ -158,7 +158,7 @@ cmd_publish() {
         die "README.md still has the notice of the branch next at the top – remove it, commit, push, then publish"
     # The next edition recognizes unchanged files by their versions in git – an edition from uncommitted files
     # would not be in it (its files would count as "changed by the user" forever)
-    [ -z "$(git status --porcelain -- "${BUILT_FROM[@]}")" ] || die "uncommitted changes in config/, tools/, po/, Containerfile or build_iso.sh – commit, rebuild, then publish"
+    [ -z "$(git status --porcelain -- "${BUILT_FROM[@]}")" ] || die "uncommitted changes in config/, tools/, po/, tests/, Containerfile or build_iso.sh – commit, rebuild, then publish"
     # The tag must point to the commit that was built: without --target, "gh release create" tags the newest commit of
     # GitHub's default branch – another one as soon as something is not pushed yet (the release's source code would
     # then not be the ISO's). So: this commit, and it must be on GitHub already.
@@ -175,7 +175,7 @@ cmd_publish() {
     bcommit=$(sed -n 's/^commit=//p' "$REPO/.build-state" 2>/dev/null)
     bdirty=$(sed -n 's/^dirty=//p' "$REPO/.build-state" 2>/dev/null)
     [ -n "$bcommit" ] || die "output/repo/.build-state missing – run ./build_iso.sh again (it records the commit the build is made from)"
-    [ "$bdirty" = 0 ] || die "the build was made from uncommitted changes in config/, tools/, po/, Containerfile or build_iso.sh – commit, run ./build_iso.sh again, then sign and publish"
+    [ "$bdirty" = 0 ] || die "the build was made from uncommitted changes in config/, tools/, po/, tests/, Containerfile or build_iso.sh – commit, run ./build_iso.sh again, then sign and publish"
     git cat-file -e "$bcommit^{commit}" 2>/dev/null || die "the build commit ${bcommit:0:7} is unknown here – run ./build_iso.sh again"
     git diff --quiet "$bcommit" "$head" -- "${BUILT_FROM[@]}" ||
         die "config/, tools/, po/, Containerfile or build_iso.sh changed since the build (${bcommit:0:7} → ${head:0:7}): the ISO and the update package do not contain it – run ./build_iso.sh again, then sign and publish"

@@ -14,8 +14,9 @@ IMAGE="simple-os-builder"
 # was built from uncommitted files or from another commit than the one it tags (recorded now, checked again after the
 # build). Only config/ and tools/ count: a commit of README/ROADMAP during the build moved HEAD and marked the 1.0.5
 # build dirty (#72). --no-optional-locks: as root (sudo ./build_iso.sh) git must not rewrite the user's .git/index.
-# Everything that ends up in the ISO or the update package (po/: the translations are compiled in, #229)
-BUILT_FROM=(config tools po Containerfile build_iso.sh)
+# Everything that ends up in the ISO or the update package (po/: the translations are compiled in, #229), and tests/:
+# the checks the build must pass – an ISO built with weakened ones counted as clean (#273)
+BUILT_FROM=(config tools po tests Containerfile build_iso.sh)
 uncommitted() { [[ -n "$(git --no-optional-locks status --porcelain -- "${BUILT_FROM[@]}" 2>/dev/null)" ]]; }
 START_COMMIT=$(git rev-parse HEAD 2>/dev/null || echo unknown)
 START_DIRTY=0

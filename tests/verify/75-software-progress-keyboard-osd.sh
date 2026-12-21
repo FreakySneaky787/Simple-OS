@@ -29,8 +29,20 @@ printf '#!/bin/sh\nexit 0\n' > "$bt_bin/pgrep"
 printf '#!/bin/sh\ncase "$*" in *is-system-running*) echo running ;; *list-units*) exit 1 ;; esac\n' > "$bt_bin/systemctl"
 chmod 0755 "$bt_bin/pgrep" "$bt_bin/systemctl"; : > "$bt_out"
 check "Boot test: a failed 'systemctl list-units' reported as failed=0 (#229)" \
-      "env PATH=$bt_bin:\$PATH SIMPLEOS_BOOT_TEST_TTY=$bt_out SIMPLEOS_BOOT_TEST_SETTLE=0 $BTR && grep -q '^SIMPLEOS-BOOT-TEST: state running' $bt_out &&
+      "env PATH=$bt_bin:\$PATH SIMPLEOS_BOOT_TEST_TTY=$bt_out SIMPLEOS_BOOT_TEST_SETTLE=0 SIMPLEOS_BOOT_TEST_USERCTL=true $BTR && grep -q '^SIMPLEOS-BOOT-TEST: state running' $bt_out &&
        grep -q '^SIMPLEOS-BOOT-TEST: done failed=1' $bt_out"
+# #273: a session in which everything holds passes; a failed unit of the live user's session and a taskbar that
+# crashes and is started again (another process id) do not
+printf '#!/bin/sh\ncase "$*" in *is-system-running*) echo running ;; esac\n' > "$bt_bin/systemctl"
+printf '#!/bin/sh\n[ -n "$USERFAIL" ] && echo "$USERFAIL loaded failed failed A test"\nexit 0\n' > "$bt_bin/userctl"
+printf '#!/bin/sh\nfor p do :; done\n[ "$p" = "$CRASH" ] && echo x >> %s/n\necho "10$(cat %s/n 2>/dev/null | wc -l)"\n' "$bt_bin" "$bt_bin" > "$bt_bin/pgrep"
+chmod 0755 "$bt_bin/userctl"
+btrun() { : > "$bt_out"; rm -f "$bt_bin/n"; env PATH="$bt_bin:$PATH" SIMPLEOS_BOOT_TEST_TTY="$bt_out" SIMPLEOS_BOOT_TEST_SETTLE=0 SIMPLEOS_BOOT_TEST_USERCTL="$bt_bin/userctl" "$@" $BTR; }
+check "Boot test: a good session is not failed=0" "btrun && grep -q '^SIMPLEOS-BOOT-TEST: done failed=0' $bt_out"
+check "Boot test: a failed unit of the user's session passes (#273)" \
+      "btrun USERFAIL=foo.service && grep -q '^SIMPLEOS-BOOT-TEST: failed user:foo.service' $bt_out && grep -q 'done failed=1' $bt_out"
+check "Boot test: a taskbar that crashes and starts again passes (#273)" \
+      "btrun CRASH=tint2 && grep -q '^SIMPLEOS-BOOT-TEST: failed tint2 restarted' $bt_out"
 rm -rf "$bt_bin"
 rm -f "$bt_out"; bt_out=/nonexistent/tty
 check "Boot test: fails without a serial port" "env SIMPLEOS_BOOT_TEST_TTY=$bt_out $BTR"

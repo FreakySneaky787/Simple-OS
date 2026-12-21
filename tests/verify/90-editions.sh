@@ -37,6 +37,8 @@ check "edition: sign-in step missing" "grep -q '/usr/local/lib/simpleos/edition 
 skelfiles=$(mktemp)
 dpkg -L simpleos 2>/dev/null | grep '^/etc/skel/' > "$skelfiles"
 check "edition: dpkg -L simpleos lists no /etc/skel files" "[ -s $skelfiles ]"
+check "edition: the 10-second limit for the session's programs is not in the update package (#266)" \
+      "dpkg -L simpleos | grep -qx /etc/systemd/user.conf.d/10-simpleos-timeout.conf"
 while IFS= read -r f; do
     [ -f "$f" ] && [ ! -L "$f" ] || continue
     check "edition: $f not in skel.history" "grep -qxF \"\$(sha256sum < \"\$f\" | cut -c1-64)  \${f#/etc/skel/}\" $ED/skel.history"

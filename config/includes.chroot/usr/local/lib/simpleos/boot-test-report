@@ -4,18 +4,26 @@
 #   SIMPLEOS-BOOT-TEST: desktop <version> <seconds since boot>   the live user's Openbox, taskbar (tint2) and desktop
 #                                                                (pcmanfm) run
 #   SIMPLEOS-BOOT-TEST: state <state>                            systemctl is-system-running once start-up is over
-#   SIMPLEOS-BOOT-TEST: failed <unit>                            one line per failed unit
+#   SIMPLEOS-BOOT-TEST: failed <unit>                            one line per failed unit; "user:<unit>" = one of the
+#                                                                live user's session; "<program> restarted" = it ended
+#                                                                (a crash) after the desktop was there (#273)
 #   SIMPLEOS-BOOT-TEST: done failed=<n>                          the end; n = 0 is a pass
 #   SIMPLEOS-BOOT-TEST: timeout <what is missing>                no desktop within 5 minutes
 # Tests: SIMPLEOS_BOOT_TEST_TTY (output instead of /dev/ttyS0), SIMPLEOS_BOOT_TEST_WAIT (seconds to wait for the
-# desktop), SIMPLEOS_BOOT_TEST_SETTLE (seconds after it), SIMPLEOS_BOOT_TEST_USER (the live user). Never fails.
+# desktop), SIMPLEOS_BOOT_TEST_SETTLE (seconds after it), SIMPLEOS_BOOT_TEST_USER (the live user),
+# SIMPLEOS_BOOT_TEST_USERCTL (instead of "systemctl --user" as the live user). Never fails.
 TTY=${SIMPLEOS_BOOT_TEST_TTY:-/dev/ttyS0}
 WAIT=${SIMPLEOS_BOOT_TEST_WAIT:-300}
 SETTLE=${SIMPLEOS_BOOT_TEST_SETTLE:-20}
 USER_NAME=${SIMPLEOS_BOOT_TEST_USER:-simple}
+USERCTL=${SIMPLEOS_BOOT_TEST_USERCTL:-user_systemctl}
 [ -w "$TTY" ] || exit 0
 say() { printf 'SIMPLEOS-BOOT-TEST: %s\r\n' "$*" >> "$TTY" 2>/dev/null; }
 running() { pgrep -x -u "$USER_NAME" "$1" >/dev/null 2>&1; }
+pids() { for p in openbox tint2 pcmanfm; do echo "$p $(pgrep -o -x -u "$USER_NAME" "$p" 2>/dev/null)"; done; }
+user_systemctl() {
+    runuser -u "$USER_NAME" -- env XDG_RUNTIME_DIR="/run/user/$(id -u "$USER_NAME")" timeout 60 systemctl --user "$@"
+}
 
 t=0
 while :; do
@@ -31,6 +39,7 @@ fi
 version=$(. /usr/lib/os-release 2>/dev/null; echo "${VERSION_ID:-unknown}")
 up=$(cut -d. -f1 /proc/uptime 2>/dev/null)
 say "desktop $version ${up:-?}"
+before=$(pids)
 # Units that fail a little later (after the sign-in) count too
 sleep "$SETTLE"
 state=$(timeout 120 systemctl is-system-running --wait 2>/dev/null)
@@ -44,5 +53,18 @@ else
     # the list itself could not be read: that is no pass (#229)
     say "failed (systemctl list-units did not answer)"; n=1
 fi
+if units=$($USERCTL list-units --state=failed --plain --no-legend 2>/dev/null); then
+    for u in $(printf '%s\n' "$units" | awk '{print $1}'); do
+        say "failed user:$u"; n=$((n + 1))
+    done
+else
+    say "failed (the live user's systemctl list-units did not answer)"; n=$((n + 1))
+fi
+# the same Openbox, taskbar and desktop as at the start – not one that crashes and is started again
+after=$(pids)
+for p in openbox tint2 pcmanfm; do
+    [ "$(printf '%s\n' "$before" | grep "^$p ")" = "$(printf '%s\n' "$after" | grep "^$p ")" ] ||
+        { say "failed $p restarted"; n=$((n + 1)); }
+done
 say "done failed=$n"
 exit 0

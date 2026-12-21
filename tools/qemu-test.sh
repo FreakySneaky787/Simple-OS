@@ -3,14 +3,15 @@
 #   ./tools/qemu-test.sh [ISO] [--bios | --uefi]     default: output/Simple-OS.iso, BIOS and UEFI one after the other
 # Each run starts the ISO headless (no window), presses Enter in the boot menu like a person would (the menus wait
 # without a countdown) and waits for the live session's report on the serial port (simpleos-boot-test.service, only
-# active in QEMU/KVM): the desktop runs (Openbox, taskbar, desktop icons) and no system service failed.
-# Pass = "desktop" within the time limit and "done failed=0". A screenshot of the desktop is kept either way.
+# active in QEMU/KVM): the desktop runs (Openbox, taskbar, desktop icons) and keeps running, no system or session
+# service failed. Pass = "desktop" within the time limit, "done failed=0" and a screen that is not one flat color. A
+# screenshot of the desktop is kept either way.
 # Output: output/qemu-test/<mode>.{serial,png,log} and output/.qemu-test (ISO checksum, commit, result per mode);
 # tools/release.sh publish refuses an ISO without a passed test of both modes.
 # Not a replacement for TESTING.md: real hardware, installing, dual boot, languages and sleep stay manual.
 # Needs: qemu-system-x86_64 (KVM if /dev/kvm can be used), python3; for UEFI the OVMF firmware (edk2-ovmf / ovmf);
 # python3-pil (Pillow) only for PNG screenshots (otherwise PPM).
-# Environment: QEMU_TEST_TIMEOUT (seconds per mode, default 420), QEMU_TEST_MEM (MiB, default 4096).
+# Environment: QEMU_TEST_TIMEOUT (seconds per mode, default 660), QEMU_TEST_MEM (MiB, default 4096).
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -25,7 +26,9 @@ for a in "$@"; do
         *) ISO=$a ;;
     esac
 done
-TIMEOUT=${QEMU_TEST_TIMEOUT:-420}
+# longer than the report itself may take (boot-test-report: 300 s for the desktop + 20 + 120 + 2 x 60) and the boot
+# menu (60 s): with 420 s a slow computer could only fail (#273)
+TIMEOUT=${QEMU_TEST_TIMEOUT:-660}
 MEM=${QEMU_TEST_MEM:-4096}
 OUT=output/qemu-test
 [ -f "$ISO" ] || { echo "qemu-test: $ISO missing – ./build_iso.sh first" >&2; exit 2; }
@@ -74,6 +77,8 @@ shot() {
     for _ in 1 2 3 4 5 6 7 8 9 10; do [ -s "$base.ppm" ] && break; sleep 0.3; done
     [ -s "$base.ppm" ] || return 1
     sleep 0.3
+    # how many different colors the picture has (every 7th pixel): a black or grey screen has one or two
+    python3 -c "d = open('$base.ppm', 'rb').read()[15:]; print(len({d[i:i + 3] for i in range(0, len(d) - 3, 21)}))" > "$base.colors" 2>/dev/null || true
     if python3 -c "from PIL import Image; Image.open('$base.ppm').save('$base.png')" 2>/dev/null; then
         rm -f "$base.ppm"; echo "$base.png"
     else
@@ -130,17 +135,21 @@ run_mode() {
     hmp "$mon" "quit" >/dev/null 2>&1 || true
     sleep 1; kill "$pid" 2>/dev/null || true; wait "$pid" 2>/dev/null || true
     rm -rf "$dir"
+    local colors
+    colors=$(cat "$OUT/$mode.colors" 2>/dev/null || echo 0); rm -f "$OUT/$mode.colors"
 
     local secs=$(( $(date +%s) - start ))
     # failed=0 alone is not enough (#229): a list-units call that failed or timed out also counts 0 – the system's own
     # state must be "running" too (not degraded/starting/unknown)
-    if grep -qa 'SIMPLEOS-BOOT-TEST: done failed=0' "$serial" && grep -qa 'SIMPLEOS-BOOT-TEST: state running' "$serial"; then
+    if grep -qa 'SIMPLEOS-BOOT-TEST: done failed=0' "$serial" && grep -qa 'SIMPLEOS-BOOT-TEST: state running' "$serial" &&
+       [ "${colors:-0}" -ge 50 ]; then
         result=pass
         echo "qemu-test $mode: PASS – $(grep -a 'SIMPLEOS-BOOT-TEST: desktop' "$serial" | tr -d '\r' | sed 's/.*desktop /desktop: Simple OS /;s/ \([0-9]*\)$/ after \1 s/'), $(grep -a 'SIMPLEOS-BOOT-TEST: state' "$serial" | tr -d '\r' | sed 's/.*: //') (${secs} s in total)"
     else
         echo "qemu-test $mode: FAIL after ${secs} s" >&2
         if grep -qa 'SIMPLEOS-BOOT-TEST' "$serial"; then
             grep -a 'SIMPLEOS-BOOT-TEST' "$serial" | tr -d '\r' | sed 's/^/    /' >&2
+            [ "${colors:-0}" -ge 50 ] || echo "    the screen shows only ${colors:-0} colors – no desktop picture" >&2
         else
             echo "    no report from the live session (boot menu, kernel, LightDM or the desktop did not start)" >&2
         fi

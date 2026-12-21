@@ -110,7 +110,7 @@ assert ask('T', 'q', 'Open', 'SOS Bridge', 'x-icon')\" &&
        grep -qx -- '-u normal -c x-simpleos -a SOS Bridge -i x-icon -t 8000 T body' $nm/calls &&
        grep -q -- '-c x-simpleos -a SOS Bridge -i x-icon -A open=Open -A default=Open T q' $nm/calls &&
        ! env PATH=$nm:/usr/bin:/bin ANSWER= python3 -B -c \"import sys; sys.path.insert(0, '/usr/local/lib/simpleos/python')
-from simpleos.notify import ask; assert ask('T', 'q', 'Open', 'A', 'i')\""
+from simpleos.notify import ask; assert ask('T', 'q', 'Open', 'A', 'i')\" 2>/dev/null"
 rm -rf "$nm"
 # #198: the Python tools' logs go through simpleos.log – $XDG_CACHE_HOME, else ~/.cache, a test home wins; a log that
 # cannot be written is skipped without an exception; the tools that had their own copy use it

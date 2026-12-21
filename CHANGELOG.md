@@ -91,11 +91,11 @@ The second part of the cleanup before Simple OS 2.0, and fixes for what the code
   "is this rejected?" checks that ran the real helper. Python syntax is checked without leaving `__pycache__` behind.
 - Cleanup (issue #200, step 1): the Control Center's window – 17 pages, the dialogs, the window and the application,
   about 1600 lines – moved out of `main()` (where it was defined two indent levels deep) into the module
-  `simpleos/ccui.py`. The program keeps the logic without GTK; the window reaches it as `c.`. No behavior change:
+  `simpleos/cc/`. The program keeps the logic without GTK; the window reaches it as `c.`. No behavior change:
   every reference was resolved with Python's scope rules, pyflakes finds no undefined name, all translations stay,
   and the GUI self-tests open every page (they fail when a reference is broken – tried).
 - Cleanup (issue #202, part 1): the Setup Wizard and the Software Center read the helpers' `PROGRESS:` lines and
-  write "about 4 min left" with the same code (`simpleos.progress.parse_progress`, `time_left`, `remaining`) instead
+  write "about 4 min left" with the same code (`simpleos.progress_protocol.State`, `time_left`) instead
   of two copies each.
 - Setup Wizard (issue #202, part 2): clicking an accent color or light/dark no longer freezes the window for a moment.
   The accent of check boxes and switches (Arc's images recolored, up to 1.5 seconds on old computers) is made once per
@@ -227,6 +227,16 @@ The second part of the cleanup before Simple OS 2.0, and fixes for what the code
     installer's own question; "Sleep anyway" locked the screen in front of the password window it needs, so the
     computer stayed awake; and a cancelled password window opened a second time. If the system can't hold Shut down
     back, updates and restore points now run without that instead of failing.
+- The ISO no longer contains what the build's own checks left behind (issue #272): a file `/comp-words` in the root
+  folder, logs, caches and pictures in `/root` and `/tmp`, and a Python package (pyflakes) in `/usr/local/bin`. The
+  checks now work in one temporary folder and fail if anything is left.
+- Stricter checks (issue #273): a background job that reads a window's fields is found in every thread and in the
+  functions it calls; dialogs and the restart from the search are run instead of searched for in the code; `.list`
+  package sources, Debian's key folder and a second key in Simple OS's keyring are looked at.
+  `tools/verify-local.sh` names what it expects to fail, runs with `set -e` like the build, and says when its image is
+  older than the last build. The boot test (`tools/qemu-test.sh`) also fails on a failed service of the user's
+  session, a desktop program that crashes and restarts, or a screen of one color. An ISO built with uncommitted
+  changes in `tests/` can't be published.
 
 ## 1.2.3 – 19 December 2026
 

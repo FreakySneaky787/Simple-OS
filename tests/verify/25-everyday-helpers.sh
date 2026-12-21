@@ -134,7 +134,7 @@ RR=/etc/polkit-1/rules.d/50-simpleos-update-refresh.rules
 # Wi-Fi: power saving off (drops to a few kB/s) – NetworkManager must really take over the file, and every
 # driver option must exist in the image's kernel (otherwise the kernel silently ignores it)
 check "Wi-Fi: power saving not off (NetworkManager does not take over 30-simpleos-wifi-powersave.conf)" \
-      "NetworkManager --print-config 2>/dev/null | grep -A3 '^\\[connection-simpleos-wifi-powersave\\]' | grep -q '^wifi.powersave=2'"
+      "NetworkManager --intern-config=$wt/nm-intern.conf --print-config 2>/dev/null | grep -A3 '^\\[connection-simpleos-wifi-powersave\\]' | grep -q '^wifi.powersave=2'"
 check "Wi-Fi: driver options not effective (modprobe.d)" \
       "modprobe -c 2>/dev/null | grep -qx 'options rtw89_core disable_ps_mode=y' && modprobe -c 2>/dev/null | grep -qx 'options mt7921e disable_aspm=y'"
 KV=$(ls /lib/modules | sort -V | tail -n 1)
@@ -343,6 +343,12 @@ hcase "$P" "Switch user in the live session" "" "SIMPLEOS_OTHER_USERS=1 SIMPLEOS
 hcase "$P" "Restart fails -> notification" "" "POWER_RC=1" "2" 'grep -q "could not restart" $S/notify'
 # --run ACTION (#220): the same action without the menu, with the same checks (search, Control Center, Software Updates)
 hcase "$P --run restart" "--run: no menu" "" "" "" 'grep -qx "systemctl reboot" $S/power && [ ! -e $S/rofi.0 ]'
+# through simpleos-power: with a screen (DISPLAY, xset) it goes dark first and systemctl may not ask (#167)
+printf '#!/bin/sh\necho "xset $*" >> "$WT/power"\n' > "$wt/mock/xset"; chmod 0755 "$wt/mock/xset"
+hcase "$P --run restart" "the screen does not go dark before the restart (#167)" "" "DISPLAY=:9" "" \
+    '[ "$(grep -v "^loginctl" $S/power)" = "xset dpms force off
+systemctl --no-ask-password reboot" ]'
+rm -f "$wt/mock/xset"
 hcase "$P --run lock" "--run lock in the live session: hint instead" "" "SIMPLEOS_LIVE=1" "" \
     '[ ! -s $S/power ] && grep -q "not locked in Live Mode" $S/notify && [ ! -e $S/rofi.0 ]'
 hcase "$P --run switch" "--run switch in the live session: hint instead" "" "SIMPLEOS_LIVE=1" "" \
@@ -555,6 +561,8 @@ hcase "$U --watch" "watch: a second one runs next to the first" "" "UPDATES=1 SI
 rm -f "$wt/home/.cache/simpleos-update-watch.pid" "$wt/mock/flatpak"
 hcase "$USB device_mounted /media/simple/STICK STICK Kingston" "stick plugged in, Open clicked" "" "NOTIFY_ACTION=yes USER=simple" "" \
     'grep -q "“STICK” is ready" $S/notify && grep -q "yes=Open" $S/notify && grep -qx "thunar /media/simple/STICK" $S/opened'
+hcase "$USB device_mounted /media/simple/AB A&B<i> Kingston" "a name with & and < is not shown as plain text (#246)" "" "USER=simple" "" \
+    'grep -q "“A&amp;B&lt;i&gt;” is ready" $S/notify'
 hcase "$USB device_mounted /media/simple/STICK STICK Kingston" "click on the notification itself" "" "NOTIFY_ACTION=default USER=simple" "" \
     'grep -qx "thunar /media/simple/STICK" $S/opened'
 hcase "$USB device_mounted /media/simple/STICK STICK Kingston" "notification dismissed" "" "USER=simple" "" '[ ! -e $S/opened ]'

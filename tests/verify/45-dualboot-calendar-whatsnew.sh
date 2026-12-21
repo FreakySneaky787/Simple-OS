@@ -464,6 +464,43 @@ print(remote, app.win.search.get_text())" 2>"$wt/scsearch.err") || sc_search="$s
     check "Software Center: the root helper's output through a pipe – it dies with the window (#250: $sc_stdout)" \
           "[ '$sc_stdout' = file ]"
     check "Software Center: an installation does not update the office menu ($sc_office)" "[ '$sc_office' = '--reconfigure' ]"
+    # Gaming Support asks first and names the Steam license (#250): Cancel installs nothing. Removing a Flatpak app reads
+    # Flatpak's lines in English (#260), pkexec simpleos-system-setup keeps the language
+    bw_start
+    sc_ask=$($ENV -i HOME="$wt/home" WT="$S" XDG_RUNTIME_DIR="$wt/bw" PATH="$wt/mock:$wt/py:$wt/sys:/usr/bin:/bin" LANGUAGE=de \
+        GDK_BACKEND=broadway BROADWAY_DISPLAY=:17 DISPLAY=:17 PYTHONPATH=/usr/local/lib/simpleos/python timeout 30 python3 -c "
+$PYLOAD
+import time
+from gi.repository import Gtk
+from simpleos import gtkui
+s = load('s', '$SC')
+from simpleos import sc_window as w
+vars(w).update({n: getattr(s, n) for n in w.PROGRAM_NAMES})
+w.free_mb = lambda: None
+app = w.App()
+app.register(None)
+app.activate()
+seen, ran, envs = [], [], []
+answer = Gtk.ResponseType.CANCEL
+Gtk.Dialog.run = lambda d: (seen.append(' '.join(t for k, t, _c in gtkui.widget_texts(d) if t)), answer)[1]
+do, app.win.do = app.win.do, lambda a, cmd, verb: ran.append(cmd)
+steam = next(a for a in s.CATALOG if a[0] == 'steam')
+app.win.install(steam)
+cancelled = len(ran)
+answer = Gtk.ResponseType.OK
+app.win.install(steam)
+w.follow = lambda cmd, line, env=None: (envs.append((cmd[0], (env or {'LANGUAGE': 'same'}).get('LANGUAGE'))), 0)[1]
+for cmd in (['flatpak', 'uninstall', 'x'], ['pkexec', 'x']):
+    do(steam, cmd, 'Removing')
+    time.sleep(0.3)
+print(cancelled, len(ran), '--gaming' in ran[0], 'steampowered.com' in seen[0], envs)" 2>"$wt/scask.err") || sc_ask="$sc_ask $(tail -2 "$wt/scask.err")"
+    kill "$bwpid" 2>/dev/null || true
+    wait "$bwpid" 2>/dev/null || true
+    printf '%s\n' "$sc_ask" > "$wt/scask.out"
+    check "Software Center: Gaming Support without the Steam license question, or installed after Cancel (#250: $(head -c 300 "$wt/scask.out"))" \
+          "grep -q '^0 1 True True ' $wt/scask.out"
+    check "Software Center: Flatpak's lines in the system language, or the root helper's not (#260: $(head -c 300 "$wt/scask.out"))" \
+          "grep -qF \"[('flatpak', None), ('pkexec', 'same')]\" $wt/scask.out"
     check "Software Center: '--search' of a second start does not reach the open window (#175: $sc_search)" \
           "[ '$sc_search' = 'True gimp' ]"
     rm -rf "$wt/scmock"

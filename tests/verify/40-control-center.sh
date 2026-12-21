@@ -190,7 +190,10 @@ check "simpleos-scale --session: Xft.dpi, cursor size or the session cache wrong
       "XR=k25 hsx $SCALE_TOOL --session && grep -qx 'Xft.dpi: 144' $HS/xrdb && grep -qx 'Xcursor.size: 36' $HS/xrdb &&
        grep -qx 'percent=150' $HSC && grep -qx 'tint2_ref=126.00' $HSC && [ \"\$(hsx $SCALE_TOOL --tint2-ref)\" = 126.00 ]"
 check "simpleos-scale --set: the restarted dunst is not paused again with Do Not Disturb on (#265)" \
-      "awk '/setsid simpleos-dunst/ { d = 1 } d && /simpleos-dnd --status/ { s = 1 } s && /dunstctl set-paused true/ { ok = 1 } END { exit !ok }' $SCALE_TOOL"
+      "mkdir -p $HS/dn && for t in simpleos-theme simpleos-taskbar-select openbox pkill simpleos-dunst xsetroot; do printf '#!/bin/sh\\nexit 0\\n' > $HS/dn/\$t; done &&
+       printf '#!/bin/sh\\necho on\\n' > $HS/dn/simpleos-dnd && printf '#!/bin/sh\\necho \"\$*\" >> %s/dunstctl\\n[ \"\$1\" = is-paused ] && echo true\\nexit 0\\n' $HS > $HS/dn/dunstctl &&
+       chmod 0755 $HS/dn/* && DISPLAY=:9 HOME=$HS/home HS_OUT=$HS SIMPLEOS_XRANDR=$HS/bin/xrandr SIMPLEOS_XRDB=$HS/bin/xrdb XR=k25 PATH=$HS/dn:\$PATH $SCALE_TOOL --set 150 >/dev/null 2>&1;
+       for i in 1 2 3 4 5 6; do grep -qsx 'set-paused true' $HS/dunstctl && break; sleep 0.5; done; grep -qx 'set-paused true' $HS/dunstctl"
 check "simpleos-scale --set: an invalid value accepted" \
       "! hsx $SCALE_TOOL --set 175 >/dev/null 2>&1 && ! hsx $SCALE_TOOL --set 'auto;x' >/dev/null 2>&1 && ! hsx $SCALE_TOOL --bogus >/dev/null 2>&1"
 check "simpleos-scale --set 200: setting, cache or X resources wrong" \
@@ -447,46 +450,106 @@ assert own and not own & shown, sorted(own & shown)\""
 # #259: two GTK rules as a check of the code's structure (any module, wherever #200 moves the code) instead of greps
 # for one line each – the background job of bg() reads no widget (#175), nothing reads a widget after destroy() (#150)
 cat > "$wt/gtklint.py" <<'GTKLINT'
-"""gtklint.py FILE…: two GTK rules – (1) no widget read (get_text, get_active …) inside the work function of bg()
-(a background thread; GTK is not thread-safe, #175); (2) no widget read after .destroy() in the same function
-(a destroyed Gtk.Entry returns "", #150/#242)."""
+"""gtklint.py FILE…: two GTK rules – (1) no widget read (get_text, get_active …) in a background job: the work of bg(),
+the target of a Thread, and what they call in the same file (GTK is not thread-safe, #175). A job this cannot find is
+reported too (#273). (2) no widget read after .destroy() in the same function (a destroyed Gtk.Entry returns "",
+#150/#242)."""
 import ast, sys
 READS = {"get_text", "get_active", "get_value", "get_active_id", "get_active_text", "get_buffer"}
-bad = []
-for path in sys.argv[1:]:
-    tree = ast.parse(open(path).read(), path)
-    funcs = {}
+FUNC = (ast.FunctionDef, ast.AsyncFunctionDef)
+NO_GUI = {"wait"}          # Popen.wait: a program, no widget
+trees = {path: ast.parse(open(path).read(), path) for path in sys.argv[1:]}
+defs = {path: {} for path in trees}
+for path, tree in trees.items():
     for node in ast.walk(tree):
-        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
-            funcs.setdefault(node.name, []).append(node)
-    def reads(node):
-        return [n for n in ast.walk(node) if isinstance(n, ast.Call) and isinstance(n.func, ast.Attribute) and n.func.attr in READS]
+        for child in ast.iter_child_nodes(node):
+            child.up = node
+        if isinstance(node, FUNC):
+            defs[path].setdefault(node.name, []).append(node)
+bad, jobs = [], 0
+
+def reads(node):
+    return [n for n in ast.walk(node) if isinstance(n, ast.Call) and isinstance(n.func, ast.Attribute) and n.func.attr in READS]
+
+def name_of(f):
+    return getattr(f, "id", getattr(f, "attr", ""))
+
+def param_of(node, name):      # the function around node that has a parameter of this name (and defines nothing else by it)
+    while node := getattr(node, "up", None):
+        if isinstance(node, (*FUNC, ast.Lambda)) and name in [a.arg for a in node.args.args + node.args.kwonlyargs]:
+            return node
+
+def bodies(work, path):        # the code a job runs; None = not found
+    if isinstance(work, ast.Lambda):
+        return [work.body]     # its default arguments run when it is made (GTK's thread): only the body
+    if isinstance(work, ast.Attribute) and getattr(work.value, "id", "") != "self":
+        found = [f for d in defs.values() for f in d.get(work.attr, [])]       # c.NAME: the logic, any file
+        return found or ([] if work.attr in NO_GUI else None)
+    return defs[path].get(name_of(work)) or None
+
+def scan(work, path, where):
+    todo, seen = bodies(work, path), set()
+    if todo is None:
+        bad.append(f"{path}:{where}: background job not found ({ast.unparse(work)})")
+        return
+    todo = list(todo)
+    while todo:
+        b = todo.pop()
+        if id(b) in seen:
+            continue
+        seen.add(id(b))
+        for r in reads(b):
+            bad.append(f"{path}:{r.lineno}: widget read in a background job ({r.func.attr})")
+        for n in ast.walk(b):   # what it calls itself (not what it hands to GLib.idle_add)
+            if isinstance(n, ast.Call) and (isinstance(n.func, ast.Name) or getattr(getattr(n.func, "value", None), "id", "") == "self"):
+                todo += defs[path].get(name_of(n.func), [])
+
+wrappers = {"bg": 0}           # functions that run an argument of theirs in the background: name -> its position
+calls = [(p, n) for p, t in trees.items() for n in ast.walk(t) if isinstance(n, ast.Call)]
+done = set()
+while todo_names := set(wrappers) - done:
+    for path, node in calls:
+        name = name_of(node.func)
+        if name in todo_names and len(node.args) > wrappers[name]:
+            work = node.args[wrappers[name]]
+        elif name == "Thread" and "Thread" not in done and any(k.arg == "target" for k in node.keywords):
+            work = next(k.value for k in node.keywords if k.arg == "target")
+        else:
+            continue
+        jobs += 1
+        f = param_of(node, work.id) if isinstance(work, ast.Name) and work.id not in defs[path] else None
+        if isinstance(f, FUNC):
+            names = [a.arg for a in f.args.args]
+            wrappers.setdefault(f.name, names.index(work.id) - (names[0] == "self"))
+        else:
+            scan(work, path, node.lineno)
+    done |= todo_names | {"Thread"}
+for path, tree in trees.items():
     for node in ast.walk(tree):
-        if isinstance(node, ast.Call) and getattr(node.func, "id", getattr(node.func, "attr", "")) == "bg" and node.args:
-            work = node.args[0]
-            # a lambda's default arguments run when it is made (GTK's thread): only its body runs in the job
-            body = [work.body] if isinstance(work, ast.Lambda) else funcs.get(getattr(work, "id", ""), [])
-            for b in body:
-                for r in reads(b):
-                    bad.append(f"{path}:{r.lineno}: widget read in a background job ({r.func.attr})")
-        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+        if isinstance(node, FUNC):
             destroyed = [n.lineno for n in ast.walk(node) if isinstance(n, ast.Call) and isinstance(n.func, ast.Attribute)
                          and n.func.attr == "destroy" and isinstance(n.func.value, ast.Name)]
             if destroyed:
                 first = min(destroyed)
-                inner = {id(x) for f in ast.walk(node) if f is not node and isinstance(f, (ast.FunctionDef, ast.Lambda)) for x in ast.walk(f)}
+                inner = {id(x) for f in ast.walk(node) if f is not node and isinstance(f, (*FUNC, ast.Lambda)) for x in ast.walk(f)}
                 for r in reads(node):
                     if r.lineno > first and id(r) not in inner:
                         bad.append(f"{path}:{r.lineno}: widget read after destroy() (line {first})")
-print("\n".join(bad))
+print("\n".join(sorted(set(bad))))
+print(f"jobs: {jobs}, wrappers: {' '.join(sorted(wrappers))}", file=sys.stderr)
 sys.exit(1 if bad else 0)
 GTKLINT
-GTKSRC="/usr/local/bin/simpleos-control-center /usr/local/bin/simpleos-software-center /usr/local/lib/simpleos/python/simpleos/*.py $CCUI /usr/local/lib/simpleos/python/simpleos/wizard/*.py"
-python3 "$wt/gtklint.py" $GTKSRC > "$wt/gtklint.out" 2>&1
-check "Control Center: the password entries are read inside the background job (GTK is not thread-safe, #175)" \
-      "[ -s /usr/local/lib/simpleos/python/simpleos/cc/pages/apps_system.py ] && ! grep -v 'after destroy' $wt/gtklint.out | grep ."
+GTKSRC="/usr/local/bin/simpleos-control-center /usr/local/bin/simpleos-software-center /usr/local/bin/simpleos-windows-app /usr/local/sbin/simpleos-installer-restart $(echo /usr/local/lib/simpleos/python/simpleos/*.py /usr/local/lib/simpleos/python/simpleos/cc/logic/*.py /usr/local/lib/simpleos/python/simpleos/wizard/*.py) $CCUI"
+python3 "$wt/gtklint.py" $GTKSRC > "$wt/gtklint.out" 2>"$wt/gtklint.err"
+check "a background job reads a widget, or a job this check cannot find (GTK is not thread-safe, #175, #273: $(grep -v 'after destroy' "$wt/gtklint.out" | head -n 3 | tr '\n' ' '))" \
+      "grep -qE '^jobs: [4-9][0-9], wrappers: bg load_then$' $wt/gtklint.err && ! grep -v 'after destroy' $wt/gtklint.out | grep ."
 check "Control Center → Users: password read after the dialog is destroyed (new accounts get no password, #150)" \
-      "! grep -q 'Traceback\|after destroy' $wt/gtklint.out"
+      "[ -s $wt/gtklint.err ] && ! grep -q 'after destroy' $wt/gtklint.out"
+# the check itself: a widget read in a Thread, in a function the job calls, and a job from nowhere
+printf 'import threading\ndef bg(work, done): pass\nclass W:\n    def go(self):\n        threading.Thread(target=self.work).start()\n        bg(self.w.elsewhere, None)\n    def work(self):\n        self.more()\n    def more(self):\n        self.e.get_text()\n' > "$wt/lintbad.py"
+check "the check for background jobs misses a Thread, a called function or an unknown job (#273)" \
+      "! python3 $wt/gtklint.py $wt/lintbad.py > $wt/lintbad.out 2>/dev/null && [ \$(grep -c . $wt/lintbad.out) = 2 ] &&
+       grep -q ':10: widget read in a background job' $wt/lintbad.out && grep -q ':6: background job not found (self.w.elsewhere)' $wt/lintbad.out"
 # #268: the logic module is "c" in every page – a function that uses the name for something else (a combo box, a bool)
 # and then calls c.LOGIC gets an AttributeError that a background job swallows. The same for "_" (the translation).
 cat > "$wt/shadow.py" <<'SHADOW'
