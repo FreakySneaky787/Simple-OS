@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 # Simple OS – run the verify hook (tests/verify/, normally the last step of ./build_iso.sh) without building an ISO.
 #
-#   tools/verify-local.sh [--baseline REF] [--rebuild] [--part NN ...]
+#   tools/verify-local.sh [--baseline REF] [--rebuild] [--serial] [--part NN ...]
 #
 # Runs the hook of the working tree (tracked and new files, not ignored ones) in a Podman image made from the chroot
-# of the last ISO build (build/chroot), with config/includes.chroot copied over it – about 3 minutes instead of a
-# build. Prints the failed checks. --baseline REF runs the hook of REF (a commit, e.g. HEAD) the same way and shows only
+# of the last ISO build (build/chroot), with config/includes.chroot copied over it – a few minutes instead of a
+# build. The parts run in four containers at the same time; --serial: one after the other in one, as in the build. Prints the failed checks. --baseline REF runs the hook of REF (a commit, e.g. HEAD) the same way and shows only
 # what differs: "new" failures came with your change, "gone" ones it fixed. Exit 0 = no new failure (with --baseline)
 # or no failure at all. --rebuild makes the image again from build/chroot (after a new ISO build). --part NN (more than
 # once for several) runs only those parts of tests/verify/ with 00-head, 01-sandbox and 99-end – seconds instead of minutes; each
@@ -17,19 +17,20 @@
 # Limits: the image is the last build's, not the new one – a check of something only another hook or a new package
 # would put there fails here ("edition: …" when a file of the update package is new). The checks named in EXPECTED
 # fail here and are only counted: the .deb files of the boot loader are not in the chroot any more, and the package
-# simpleos in the image is the last build's. It says so when build/chroot is newer than the image. Do not run two at
-# once: once, under load, the hook died with a shell syntax error that never came back without load.
+# simpleos in the image is the last build's. It says so when build/chroot is newer than the image. Do not start it
+# twice at once: both write the same logs.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 IMAGE=localhost/simpleos-verify
 EXPECTED='^SIMPLEOS VERIFY FAILED: (Secure Boot: (shim/signed GRUB missing|simpleos-grub-install does not set )|edition: files in the image differ from the package simpleos)'
 # which build an image is from: the chroot's package database, written once per build
 chroot_id() { stat -c %Y build/chroot/var/lib/dpkg/status 2>/dev/null || echo none; }
-baseline='' rebuild=0 parts=()
+baseline='' rebuild=0 parts=() JOBS=4
 while [[ $# -gt 0 ]]; do
     case "$1" in
         --baseline) baseline=${2:?--baseline needs a commit}; shift 2 ;;
         --rebuild) rebuild=1; shift ;;
+        --serial) JOBS=1; shift ;;
         --part) [[ ${2:-} =~ ^[0-9][0-9]$ ]] || { echo "verify-local: --part needs a number like 35" >&2; exit 2; }
                 parts+=("$2"); shift 2 ;;
         *) sed -n '2,10s/^# \{0,1\}//p' "$0" >&2; exit 2 ;;
@@ -54,46 +55,64 @@ trap 'rm -rf "$work"' EXIT
 
 # check names without what changes from run to run: temp paths, the stderr line of a GUI self-test
 norm() { sed -E 's#/tmp/(simpleos-verify\.[^/ ]+/)?tmp\.[A-Za-z0-9]+#/tmp/T#g; s/(GUI self-test \(Broadway\) exit [0-9]+) – .*/\1/'; }
-# run NAME: hook of the tree in $work/NAME -> $out/NAME.log, failed checks sorted in $work/NAME.fail
+# run NAME: the checks of the tree in $work/NAME -> $out/NAME.log, failed ones sorted in $work/NAME.fail, passed ones in
+# $out/NAME.passed. The parts share nothing (#222: each makes its own sandbox), so they run in $JOBS containers at the
+# same time – most checks wait, they do not compute. --serial: one container, one hook, as in the build.
 run() {
-    local tree=$work/$1
-    if [[ -d $tree/tests/verify ]] && [[ ${#parts[@]} -gt 0 ]]; then
-        local f=("$tree"/tests/verify/0[0-4]-*.sh) p
-        for p in "${parts[@]}"; do
-            [[ -e $(echo "$tree"/tests/verify/"$p"-*.sh) ]] || { echo "verify-local: no part $p in $1" >&2; exit 2; }
-            f+=("$tree"/tests/verify/"$p"-*.sh)
+    local tree=$work/$1 n f files=() p
+    if [[ -d $tree/tests/verify ]]; then
+        if [[ ${#parts[@]} -gt 0 ]]; then
+            for p in "${parts[@]}"; do
+                f=$(echo "$tree"/tests/verify/"$p"-*.sh)
+                [[ -e $f ]] || { echo "verify-local: no part $p in $1" >&2; exit 2; }
+                files+=("$f")
+            done
+        else
+            files=("$tree"/tests/verify/0[5-9]-*.sh "$tree"/tests/verify/[1-8][0-9]-*.sh "$tree"/tests/verify/9[0-8]-*.sh)
+            files=($(ls "${files[@]}" 2>/dev/null))
+        fi
+        n=$((${#files[@]} < JOBS ? ${#files[@]} : JOBS))
+        # the longest parts first, each to the job with the fewest lines so far; within a job in name order
+        wc -l "${files[@]}" | grep -v ' total$' | sort -rn | awk -v n="$n" '
+            { j = 1; for (i = 2; i <= n; i++) if (load[i] < load[j]) j = i; load[j] += $1; print j, $2 }' | sort > "$work/$1.jobs"
+        for ((p = 1; p <= n; p++)); do
+            mapfile -t files < <(sed -n "s/^$p //p" "$work/$1.jobs")
+            cat "$tree"/tests/verify/0[0-4]-*.sh "${files[@]}" "$tree"/tests/verify/99-*.sh > "$tree/hook.$p"
         done
-        cat "${f[@]}" "$tree"/tests/verify/99-*.sh > "$tree/hook"
-    elif [[ -d $tree/tests/verify ]]; then
-        cat "$tree"/tests/verify/[0-9][0-9]-*.sh > "$tree/hook"
     else  # up to 1.2.3's split (#222) the hook was one file
-        cp "$tree/config/hooks/live/99_verify_simpleos.hook.chroot" "$tree/hook"
+        n=1
+        cp "$tree/config/hooks/live/99_verify_simpleos.hook.chroot" "$tree/hook.1"
     fi
     # name the checks that pass too: a check that no longer runs at all shows up in the comparison (#222)
     # (two forms of check(): up to 1.2.3's review it printed $1, since then the name kept in _cn)
     sed -i -e 's/^\(check() { if ! eval "\$2"; then echo "SIMPLEOS VERIFY FAILED: \$1" >&2; fail=1;\) fi; }$/\1 else echo "SIMPLEOS VERIFY PASSED: $1" >\&2; fi; }/' \
-           -e 's/^\(check() { _cn=\$1; if ! eval "\$2"; then echo "SIMPLEOS VERIFY FAILED: \$_cn" >&2; fail=1;\) fi; }$/\1 else echo "SIMPLEOS VERIFY PASSED: $_cn" >\&2; fi; }/' "$tree/hook"
+           -e 's/^\(check() { _cn=\$1; if ! eval "\$2"; then echo "SIMPLEOS VERIFY FAILED: \$_cn" >&2; fail=1;\) fi; }$/\1 else echo "SIMPLEOS VERIFY PASSED: $_cn" >\&2; fi; }/' "$tree"/hook.*
+    for ((p = 1; p <= n; p++)); do job "$1" "$p" & done
+    wait
+    cat "$work/$1".[0-9]*.log > "$out/$1.log"
+    grep -ah '^SIMPLEOS VERIFY FAILED' "$work/$1".[0-9]*.log "$work/$1".[0-9]*.end | grep -vE "$EXPECTED" | sort -u > "$work/$1.fail" || true
+    grep -a '^SIMPLEOS VERIFY PASSED' "$out/$1.log" | sed 's/ PASSED: / /' | norm | sort -u > "$out/$1.passed" || true
+}
+# job NAME N: hook N of the tree NAME -> $work/NAME.N.log; how it ended -> $work/NAME.N.end
+job() {
+    local tree=$work/$1 log=$work/$1.$2.log end=$work/$1.$2.end
+    : > "$end"
     # First as in the build, with "set -e": a command outside check() that fails ends the build there. Then (or for an old
     # hook that would not say so) without it, to go on and report every check
-    local early=''
-    if grep -q '^verify_done=1$' "$tree/hook"; then
-        container "$1" "$tree"
-        early=$(grep -a 'VERIFY FAILED: the hook stopped early' "$out/$1.log" || true)
+    if grep -q '^verify_done=1$' "$tree/hook.$2"; then
+        container "$tree" "$2" "$log"
+        grep -a 'VERIFY FAILED: the hook stopped early' "$log" > "$end" || true
     fi
-    if [[ -n $early ]] || ! grep -q '^verify_done=1$' "$tree/hook"; then
-        [[ -z $early ]] || cp "$out/$1.log" "$out/$1.early.log"
-        sed -i 's/^set -e$/set +e/' "$tree/hook"
-        container "$1" "$tree"
+    if [[ -s $end ]] || ! grep -q '^verify_done=1$' "$tree/hook.$2"; then
+        [[ ! -s $end ]] || cp "$log" "$out/$1.$2.early.log"
+        sed -i 's/^set -e$/set +e/' "$tree/hook.$2"
+        container "$tree" "$2" "$log"
     fi
-    {   [[ -z $early ]] || echo "$early"
-        grep -a '^SIMPLEOS VERIFY FAILED' "$out/$1.log" | grep -vE "$EXPECTED" || true
-        grep -qaE '^verify-local: hook exit [01]$' "$out/$1.log" || echo "SIMPLEOS VERIFY FAILED: the hook of $1 did not reach its end"
-    } | sort > "$work/$1.fail"
-    grep -a '^SIMPLEOS VERIFY PASSED' "$out/$1.log" | sed 's/ PASSED: / /' | norm | sort > "$out/$1.passed" || true
+    grep -qaE '^verify-local: hook exit [01]$' "$log" || echo "SIMPLEOS VERIFY FAILED: the hook of $1 (job $2) did not reach its end" >> "$end"
 }
-# container NAME TREE: TREE/hook in the image -> $out/NAME.log
+# container TREE N LOG: TREE/hook.N in the image -> LOG
 container() {
-    podman run --rm --network=none -v "$2:/src:ro,Z" "$IMAGE" /bin/sh -c '
+    podman run --rm --network=none -v "$1:/src:ro,z" "$IMAGE" /bin/sh -c '
         # the modes hook 01 gives the sudoers files (git keeps no 0440; the hook is not run again here)
         sudo_modes=$(stat -c "%a %n" /etc/sudoers.d/* 2>/dev/null)
         chown -R 1000:1000 /home/simple; chown polkitd /etc/polkit-1/rules.d
@@ -104,7 +123,7 @@ container() {
             grep -q "Re-run on Simple OS updates" "$h" && sh "$h" >/dev/null 2>&1
         done
         find /usr/local -name __pycache__ -prune -exec rm -rf {} + 2>/dev/null
-        cd /tmp || exit; timeout 1200 sh /src/hook; echo "verify-local: hook exit $?"' > "$out/$1.log" 2>&1 || true
+        cd /tmp || exit; timeout 1200 sh /src/hook.'"$2"'; echo "verify-local: hook exit $?"' > "$3" 2>&1 || true
 }
 
 mkdir "$work/current"

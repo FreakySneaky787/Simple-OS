@@ -94,17 +94,17 @@ cat > "$RT/rofi.rows"
 [ "$PICK" = - ] && exit 1
 echo "$PICK"
 MOCK
-printf '#!/bin/sh\necho "$*" >> "$RT/browser"\n' > "$rt/mock/simpleos-browser"
+printf '#!/bin/sh\necho "$LC_ALL" > "$RT/lang"\necho "$*" >> "$RT/browser"\n' > "$rt/mock/simpleos-browser"
 printf '#!/bin/sh\necho "$*" >> "$RT/notify"\n' > "$rt/mock/notify-send"
 printf '#!/bin/sh\necho "$*" >> "$RT/pkexec"\n[ -n "$PKEXEC_RC" ] && exit "$PKEXEC_RC"\necho "Errors, this boot: kernel oops at 192.168.0.9"\n' > "$rt/mock/pkexec"
-printf '#!/bin/sh\ntouch "$RT/thunar"\n' > "$rt/mock/thunar"
+printf '#!/bin/sh\necho "$LC_ALL" > "$RT/lang"\ntouch "$RT/thunar"\n' > "$rt/mock/thunar"
 chmod 0755 "$rt/mock/"*
 # rcase description PICK os-release "variables" "condition"
 rcase() {
     rm -rf "${rt:?}/st" "$rt/desk"; mkdir -p "$rt/st" "$rt/desk"
     rc=0
     # shellcheck disable=SC2086
-    env -i HOME="$rt/home" RT="$rt/st" PICK="$2" SIMPLEOS_REPORT_OSRELEASE="$rt/$3" SIMPLEOS_REPORT_DIR="$rt/desk" \
+    env -i HOME="$rt/home" TMPDIR="$rt" RT="$rt/st" PICK="$2" SIMPLEOS_REPORT_OSRELEASE="$rt/$3" SIMPLEOS_REPORT_DIR="$rt/desk" \
         PATH="$rt/mock:/usr/local/bin:/usr/bin:/bin" $4 sh $RP >"$rt/st/out" 2>&1 || rc=$?
     # browser and file manager start in the background (setsid)
     rw=0; while [ $rw -lt 20 ] && [ ! -e "$rt/st/browser" ] && [ ! -e "$rt/st/thunar" ]; do sleep 0.2; rw=$((rw + 1)); done
@@ -125,6 +125,8 @@ rcase "without system logs" 1 osr-gh "" \
       'f=$(ls $rt/desk/simpleos-report-*.txt) && grep -q "==== Computer ====" $f && [ ! -e $rt/st/pkexec ] && [ -s $rt/st/browser ]'
 rcase "without an address: only save, open the folder" 1 osr-none "" \
       '[ -n "$(ls $rt/desk/simpleos-report-*.txt)" ] && [ ! -e $rt/st/browser ] && [ -e $rt/st/thunar ] && grep -q "Saved on your desktop" $rt/st/notify'
+check "simpleos-report: the file manager starts in English (LC_ALL=C, #274)" '[ -z "$(cat $rt/st/lang)" ]'
+rcase "browser in the session's language (#274)" 2 osr-gh "LC_ALL=de_DE.UTF-8" '[ "$(cat $rt/st/lang)" = de_DE.UTF-8 ]'
 rcase "page only" 2 osr-gh "" '[ -z "$(ls $rt/desk)" ] && grep -q "^https://github.com/example/simple-os/issues/new" $rt/st/browser'
 rcase "cancel" 3 osr-gh "" '[ -z "$(ls $rt/desk)" ] && [ ! -e $rt/st/browser ] && [ ! -e $rt/st/pkexec ]'
 rm -rf "${rt:?}"
