@@ -423,3 +423,24 @@ Not built yet. To test in the VM once there is an ISO from `next`:
       Software Center, Control Center → Restore points → Create: the progress window shows percentages and German
       steps ("Pakete werden heruntergeladen" …), and a failure ("no internet") is a German sentence. Control Center →
       Language → Français: the progress window is French.
+- [ ] **Boot splash** (#224, #223): BIOS and UEFI, live and installed: our colors and logo, no Debian swirl, no flash of
+      another color; with an encrypted disk the password prompt has readable text. `plymouth-set-default-theme` says
+      `simpleos`; `lsinitramfs /initrd.img | grep themes/simpleos` lists the pictures; `dpkg -V plymouth-themes` is empty.
+      `apt-get install --reinstall plymouth-themes` → still our colors.
+- [ ] **Update 1.2.3 → 1.2.4** on an installed 1.2.3: `dpkg --audit` empty, no failed unit, `plymouth-set-default-theme`
+      says `simpleos` and the next start shows it; the menu has no "Install Simple OS"; a theme you had chosen yourself
+      (`plymouth-set-default-theme solar` before the update) stays.
+- [ ] **Sound output and Bluetooth in Control Center** (#268): choose another output (it changes and stays), Connect a
+      paired device. Without a Bluetooth adapter the taskbar icon and the page say so at once.
+- [ ] **Setup Wizard with a Flatpak app** (#269): the password is asked, the progress window follows, no traceback in
+      `~/.xsession-errors`; without internet the error names the connection.
+- [ ] **SOS Bridge entries** (#270): install a JDK, VLC and 7-Zip → each program once, no uninstaller; a program in a
+      folder with a version (`jdk-17.0.12+7`) starts.
+- [ ] **Sleep while updating** (#271): power menu → Sleep during an update → "Sleep anyway" → administrator password →
+      the computer sleeps and is **locked** when it wakes up.
+- [ ] **Two screens, one unplugged** (#274): Keep a layout with two screens, unplug one, sign in → the other one shows
+      the desktop with its saved resolution; plug it in again → both as saved.
+- [ ] **LibreOffice in dark mode** (#194): Writer's bold, italic and alignment buttons are visible; switch to light mode,
+      start Writer again → dark icons on light. An icon set chosen in Tools → Options → View stays.
+- [ ] **Two accounts at the lock screen** (#239): Super+L, choose the other account, sign in → its desktop; back the
+      same way.
