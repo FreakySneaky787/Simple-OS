@@ -56,7 +56,7 @@ Installed systems follow the newest Simple OS on their own – through **Softwar
   - **System** (`--system`, from the package's postinst): `/etc` files dpkg kept although they are an unchanged
     older Simple OS version (`system.history`); files of Debian packages that dpkg would refuse in our package
     (`/etc/issue`, `/etc/motd`, `zramswap`, LightDM greeter, xfce4-power-manager – copies in `edition/system`, same rule);
-    the build hooks marked "Re-run on Simple OS updates" (00, 07, 09, 10, 11, 14, 17, 18 – derived settings, must stay
+    the build hooks marked "Re-run on Simple OS updates" (00, 03, 07, 09, 10, 11, 14, 17, 18 – derived settings, must stay
     idempotent; never 12, it would switch a firewall turned off by the user back on); a new boot splash → initramfs.
   - **New packages** in `config/package-lists` (except installer/bootloader): installed once after the upgrade
     (`--todo-packages`, `--mark-packages`); what the user removes later is not installed again, a package that

@@ -11,7 +11,7 @@ Generates in it:
   etc/calamares/branding/simpleos/{logo,icon,welcome,slide1}.png
   usr/share/simpleos/logo.png
   usr/share/backgrounds/simpleos/wallpaper.png (2560x1440)
-  usr/share/plymouth/themes/spinner/watermark.png
+  usr/share/simpleos/plymouth/watermark.png (hook 03 makes the boot splash theme with it)
 and in the second folder the ISO's boot menu image (instead of live-build's Debian helmet with "Debian GNU/Linux"):
   splash.png (640x480, isolinux/BIOS) and splash800x600.png (GRUB/UEFI uses it as long as it has no own image)
 """
@@ -269,7 +269,7 @@ def main():
     # Day variant for simpleos-wallpaper-schedule (dynamic wallpaper: light during the day, dark in the evening/night light)
     make_wallpaper((2560, 1440), day=True).save(bg / "wallpaper-day.png", optimize=True)
 
-    ply = root / "usr/share/plymouth/themes/spinner"
+    ply = root / "usr/share/simpleos/plymouth"
     ply.mkdir(parents=True, exist_ok=True)
     make_watermark().save(ply / "watermark.png")
 

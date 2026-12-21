@@ -172,6 +172,21 @@ run_hooks() {
     done
 }
 
+# New boot splash (theme "simpleos", made by hook 03) -> into the initramfs (only on a change, it takes a while; FRESH=1:
+# not in the image, live-build makes the initramfs itself after the hooks)
+renew_splash() {  # FRESH
+    splash=${SIMPLEOS_PLYMOUTH_THEMES:-/usr/share/plymouth/themes}/simpleos
+    [ -d "$splash" ] || return 0
+    h=$(cat "$splash"/* 2>/dev/null | sha256sum | cut -c1-64)
+    [ "$h" != "$(cat "$SYSSTATE/plymouth" 2>/dev/null)" ] || return 0
+    if [ "$1" = 0 ] && command -v update-initramfs >/dev/null 2>&1; then
+        # not recorded after a failure: tried again next time
+        update-initramfs -u >> "$LOG" 2>&1 || { log "boot splash: update-initramfs failed"; return 0; }
+        log "boot splash: initramfs renewed"
+    fi
+    echo "$h" > "$SYSSTATE/plymouth"
+}
+
 case "${1:-}" in
     --hooks)
         [ "$(id -u)" -eq 0 ] || [ -n "${SIMPLEOS_EDITION_SHARE:-}" ] || { echo "edition --hooks: must run as root" >&2; exit 1; }
@@ -179,6 +194,7 @@ case "${1:-}" in
         LOG=${SIMPLEOS_EDITION_LOG:-/var/log/simpleos-edition.log}
         log "Simple OS $VERSION: hooks again (dpkg trigger: ${2:-})"
         run_hooks
+        renew_splash 0
         exit 0 ;;
     --system)
         [ "$(id -u)" -eq 0 ] || { echo "edition --system: must run as root" >&2; exit 1; }
@@ -207,16 +223,9 @@ case "${1:-}" in
         run_hooks
         run_migrations "$SHARE/migrations/system" "$SYSSTATE/migrations"
         # Fresh system (image): the packages are already there
-        [ -e "$SYSSTATE/packages" ] || cp "$SHARE/packages" "$SYSSTATE/packages" 2>/dev/null
-        # New boot splash -> into the initramfs (only on a change, it takes a while)
-        wm=/usr/share/plymouth/themes/spinner/watermark.png
-        if [ -f "$wm" ]; then
-            h=$(sha "$wm") old=$(cat "$SYSSTATE/plymouth" 2>/dev/null)
-            if [ -n "$old" ] && [ "$h" != "$old" ] && command -v update-initramfs >/dev/null 2>&1; then
-                update-initramfs -u >> "$LOG" 2>&1 || log "update-initramfs failed"
-            fi
-            echo "$h" > "$SYSSTATE/plymouth"
-        fi
+        fresh=0
+        [ -e "$SYSSTATE/packages" ] || { fresh=1; cp "$SHARE/packages" "$SYSSTATE/packages" 2>/dev/null; }
+        renew_splash "$fresh"
         exit 0 ;;
     --user)
         [ "$(id -u)" -ne 0 ] && [ -n "${HOME:-}" ] && [ -d "$HOME" ] && [ -n "$VERSION" ] || exit 0

@@ -174,7 +174,8 @@ case "$1" in
         case " $2 " in *" /usr/lib/shim "*|*" /usr/lib/grub/x86_64-efi-signed "*) /usr/local/sbin/simpleos-efi-refresh || true ;; esac
         # another package changed a launcher, an autostart entry or Papirus: the re-run hooks again (#224 – before, a
         # Debian update undid them until the next Simple OS update: a hidden launcher came back, …)
-        case " $2 " in *" /usr/share/applications "*|*" /etc/xdg/autostart "*|*" /usr/share/icons/Papirus-Dark "*)
+        case " $2 " in *" /usr/share/applications "*|*" /etc/xdg/autostart "*|*" /usr/share/icons/Papirus-Dark "*|\
+            *" /usr/share/plymouth/themes/spinner "*)
             /usr/local/lib/simpleos/edition --hooks "$2" || true ;;
         esac ;;
 esac
@@ -192,13 +193,14 @@ esac
 exit 0
 SH
 # dpkg triggers: the signed boot chain changed -> postinst "triggered" refreshes the EFI partition (simpleos-efi-refresh);
-# the folders the re-run hooks work on (07 launchers, 10/17 autostart, 11 Papirus) -> edition --hooks (#224)
+# the folders the re-run hooks work on (03 boot splash, 07 launchers, 10/17 autostart, 11 Papirus) -> edition --hooks (#224)
 cat > "$ROOT/DEBIAN/triggers" <<'TRG'
 interest-noawait /usr/lib/shim
 interest-noawait /usr/lib/grub/x86_64-efi-signed
 interest-noawait /usr/share/applications
 interest-noawait /etc/xdg/autostart
 interest-noawait /usr/share/icons/Papirus-Dark
+interest-noawait /usr/share/plymouth/themes/spinner
 TRG
 chmod 0755 "$ROOT/DEBIAN/preinst" "$ROOT/DEBIAN/postinst" "$ROOT/DEBIAN/postrm"
 

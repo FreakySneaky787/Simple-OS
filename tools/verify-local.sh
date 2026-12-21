@@ -13,7 +13,7 @@
 # Logs: build/verify-local/{current,baseline}.log, the checks that passed in {current,baseline}.passed; with --baseline
 # also the checks that passed at REF and do not run any more ("not run any more").
 #
-# The hooks an update runs again ("Re-run on Simple OS updates": 00 07 09 10 11 14 17 18) run first, from the tree.
+# The hooks an update runs again ("Re-run on Simple OS updates": 00 03 07 09 10 11 14 17 18) run first, from the tree.
 # Limits: the image is the last build's, not the new one – a check of something only another hook or a new package
 # would put there fails here ("edition: …" when a file of the update package is new). The checks named in EXPECTED
 # fail here and are only counted: the .deb files of the boot loader are not in the chroot any more, and the package
@@ -22,7 +22,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 IMAGE=localhost/simpleos-verify
-EXPECTED='^SIMPLEOS VERIFY FAILED: (Secure Boot: (shim/signed GRUB missing|simpleos-grub-install does not set )|edition: files in the image differ from the package simpleos)'
+EXPECTED='^SIMPLEOS VERIFY FAILED: (Secure Boot: (shim/signed GRUB missing|simpleos-grub-install does not set )|edition: files in the image differ from the package simpleos|package simpleos: )'
 # which build an image is from: the chroot's package database, written once per build
 chroot_id() { stat -c %Y build/chroot/var/lib/dpkg/status 2>/dev/null || echo none; }
 baseline='' rebuild=0 parts=() JOBS=4
@@ -120,7 +120,9 @@ container() {
         cp -a /src/config/includes.chroot/. / 2>/dev/null
         printf "%s\n" "$sudo_modes" | while read -r m f; do [ -e "$f" ] && chmod "$m" "$f"; done
         for h in /src/config/hooks/live/*.hook.chroot; do   # the hooks an update runs again (idempotent, HOOK_MARK)
-            grep -q "Re-run on Simple OS updates" "$h" && sh "$h" >/dev/null 2>&1
+            grep -q "Re-run on Simple OS updates" "$h" || continue
+            install -m 0755 "$h" /usr/share/simpleos/edition/hooks/   # as tools/build_deb.sh puts them into the package
+            sh "$h" >/dev/null 2>&1
         done
         find /usr/local -name __pycache__ -prune -exec rm -rf {} + 2>/dev/null
         cd /tmp || exit; timeout 1200 sh /src/hook.'"$2"'; echo "verify-local: hook exit $?"' > "$3" 2>&1 || true

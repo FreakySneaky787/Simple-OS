@@ -251,3 +251,41 @@ check "edition --hooks does not run the re-run hooks (alone) for a dpkg trigger 
        [ \"\$(cat $eh/hook.out)\" = ran ] && [ ! -e $eh/mig.out ] && grep -q 'hook 07_x.hook.chroot: ok' $eh/log &&
        grep -q 'dpkg trigger: /usr/share/applications' $eh/log"
 rm -rf "${eh:?}"
+
+# #224: the boot splash is a theme of our own – Debian's "spinner" stays as it is, and its updates do not touch our colors
+pt=$(mktemp -d); mkdir -p "$pt/themes/spinner" "$pt/mock" "$pt/share/hooks" "$pt/state"
+h3=/usr/share/simpleos/edition/hooks/03_plymouth.hook.chroot
+cp /usr/share/plymouth/themes/spinner/animation-0001.png "$pt/themes/spinner/"
+sed 's/^\(Background[A-Za-z]*Color\)=.*/\1=0x000000/' /usr/share/plymouth/themes/spinner/spinner.plymouth > "$pt/themes/spinner/spinner.plymouth"
+echo debian > "$pt/themes/spinner/watermark.png"
+printf '#!/bin/sh\necho "$*" >> %s/chosen\nprintf "[Daemon]\\nTheme=%%s\\n" "$1" > %s/conf\n' "$pt" "$pt" > "$pt/mock/plymouth-set-default-theme"
+printf '#!/bin/sh\necho "$*" >> %s/initramfs\n[ ! -e %s/fail ]\n' "$pt" "$pt" > "$pt/mock/update-initramfs"; chmod 0755 "$pt"/mock/*
+splash() { PATH="$pt/mock:$PATH" SIMPLEOS_PLYMOUTH_THEMES="$pt/themes" SIMPLEOS_PLYMOUTH_CONF="$pt/conf" "$@"; }
+before=$(cat "$pt"/themes/spinner/* | sha256sum)
+check "boot splash: no theme of its own with our colors, logo and pictures, or Debian's folder changed (#224)" \
+      "splash sh $h3 && grep -qx 'BackgroundStartColor=0x1e1e2e' $pt/themes/simpleos/simpleos.plymouth &&
+       grep -qx 'BackgroundEndColor=0x1e1e2e' $pt/themes/simpleos/simpleos.plymouth &&
+       grep -qx 'ImageDir=$pt/themes/simpleos' $pt/themes/simpleos/simpleos.plymouth &&
+       cmp -s /usr/share/simpleos/plymouth/watermark.png $pt/themes/simpleos/watermark.png &&
+       [ -s $pt/themes/simpleos/animation-0001.png ] && [ \"\$(cat $pt/themes/spinner/* | sha256sum)\" = '$before' ] &&
+       [ \"\$(cat $pt/chosen)\" = simpleos ]"
+printf '[Daemon]\nTheme=spinner\n' > "$pt/conf"; rm -f "$pt/chosen"
+check "boot splash: a system with 'spinner' (up to 1.2.3) does not change over, or a theme the user chose is replaced (#224)" \
+      "splash sh $h3 && [ \"\$(cat $pt/chosen)\" = simpleos ] && rm $pt/chosen &&
+       splash sh $h3 && [ ! -e $pt/chosen ] &&
+       printf '[Daemon]\nTheme=solar\n' > $pt/conf && splash sh $h3 && [ ! -e $pt/chosen ]"
+printf '1.2.4\n' > "$pt/share/version"; cp "$h3" "$pt/share/hooks/"
+trig() { SIMPLEOS_EDITION_SHARE="$pt/share" SIMPLEOS_EDITION_STATE="$pt/state" SIMPLEOS_EDITION_LOG="$pt/log" \
+    splash /usr/local/lib/simpleos/edition --hooks /usr/share/plymouth/themes/spinner; }
+check "boot splash: initramfs not renewed exactly when the splash changed, or not again after a failure (#224)" \
+      "touch $pt/fail && trig && [ ! -e $pt/state/plymouth ] && rm $pt/fail &&
+       trig && [ \"\$(wc -l < $pt/initramfs)\" = 2 ] && trig && [ \"\$(wc -l < $pt/initramfs)\" = 2 ] &&
+       cp $pt/themes/spinner/animation-0001.png $pt/themes/spinner/animation-0002.png &&
+       trig && [ \"\$(wc -l < $pt/initramfs)\" = 3 ] && [ -e $pt/themes/simpleos/animation-0002.png ]"
+rm -rf "${pt:?}"
+check "boot splash: the chosen theme of the image is not ours, or a picture of it is missing (#224)" \
+      "[ \"\$(plymouth-set-default-theme)\" = simpleos ] && grep -qx 'Name=Simple OS' /usr/share/plymouth/themes/simpleos/simpleos.plymouth &&
+       cmp -s /usr/share/simpleos/plymouth/watermark.png /usr/share/plymouth/themes/simpleos/watermark.png &&
+       [ -s /usr/share/fonts/truetype/dejavu/DejaVuSans.ttf ] && [ -s /usr/share/fonts/truetype/dejavu/DejaVuSerif.ttf ]"
+check "package simpleos: no trigger for an update of Debian's splash pictures (#224)" \
+      "grep -qx 'interest-noawait /usr/share/plymouth/themes/spinner' /var/lib/dpkg/info/simpleos.triggers"

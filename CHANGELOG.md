@@ -242,6 +242,9 @@ The second part of the cleanup before Simple OS 2.0, and fixes for what the code
   pinning of the build is the installed system's file. `/usr/share/applications/defaults.list` is a link to
   `/etc/xdg/mimeapps.list`. Hooks 02 and 05 are one, hook 13 is a check, hook 01 stops the build at the first error.
   The build also looks at apt's package lists in the image itself.
+- The boot splash is a theme of its own (`simpleos`) instead of changed files in Debian's "spinner" (issue #224): an
+  update of Debian's `plymouth-themes` no longer brings back Debian's colors. Existing systems change over with the
+  update, unless you chose another theme yourself.
 - Older faults the same review found (issue #274; all of them are in 1.2.3 too):
   - Docks with two monitors: when only one of the two saved monitors is plugged in, it is switched on (it stayed dark).
   - "Switch user": the second account gets its window effects, and a new look or taskbar setting no longer reaches into

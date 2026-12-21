@@ -1,7 +1,34 @@
 #!/bin/sh
 set -e
-THEME=/usr/share/plymouth/themes/spinner/spinner.plymouth
-sed -i -e 's/^BackgroundStartColor=.*/BackgroundStartColor=0x1e1e2e/' \
-       -e 's/^BackgroundEndColor=.*/BackgroundEndColor=0x1e1e2e/' "$THEME"
-plymouth-set-default-theme spinner
-update-initramfs -u -k all
+# Re-run on Simple OS updates (package simpleos, edition --system): must stay idempotent.
+# Boot splash: the theme "simpleos" = Debian's "spinner" in our colors with our logo at the bottom. A theme of its own
+# since 1.2.4 (#224): the colors were written into Debian's file, and the next update of plymouth-themes brought
+# Debian's back. The pictures are copied (Plymouth looks for all of them in one folder, and the initramfs gets only
+# that one). Font: the initramfs has Cantarell only for a theme called "spinner", DejaVu Sans for every one.
+# No update-initramfs here: live-build makes the initramfs after the hooks, the edition tool after an update.
+THEMES=${SIMPLEOS_PLYMOUTH_THEMES:-/usr/share/plymouth/themes}
+CONF=${SIMPLEOS_PLYMOUTH_CONF:-/etc/plymouth/plymouthd.conf}
+LOGO=/usr/share/simpleos/plymouth/watermark.png
+SRC=$THEMES/spinner DST=$THEMES/simpleos
+[ -f "$SRC/spinner.plymouth" ] && [ -f "$LOGO" ] || exit 0   # plymouth-themes not there (yet)
+
+new=$(mktemp -d)
+trap 'rm -rf "$new"' EXIT
+cp "$SRC"/*.png "$new/"
+cp "$LOGO" "$new/"   # on its own: over a watermark.png of Debian's, if there is one
+sed -e '/^Name\[/d' -e 's/^Name=.*/Name=Simple OS/' -e 's/^Description=.*/Description=Simple OS boot splash/' \
+    -e "s|^ImageDir=.*|ImageDir=$DST|" -e 's/^Font=.*/Font=DejaVu Sans 12/' -e 's/^TitleFont=.*/TitleFont=DejaVu Sans 30/' \
+    -e 's/^BackgroundStartColor=.*/BackgroundStartColor=0x1e1e2e/' \
+    -e 's/^BackgroundEndColor=.*/BackgroundEndColor=0x1e1e2e/' "$SRC/spinner.plymouth" > "$new/simpleos.plymouth"
+grep -qx "ImageDir=$DST" "$new/simpleos.plymouth"
+grep -qx 'BackgroundStartColor=0x1e1e2e' "$new/simpleos.plymouth"
+if ! diff -rq "$new" "$DST" >/dev/null 2>&1; then
+    mkdir -p "$DST"
+    install -m 0644 "$new"/* "$DST/"
+fi
+
+# Chosen: when there is no choice yet (build) or it is ours up to 1.2.3 (spinner). Another theme is the user's
+theme=$(sed -n 's/^[[:space:]]*Theme[[:space:]]*=[[:space:]]*//p' "$CONF" 2>/dev/null | tail -n 1)
+case "$theme" in
+    ""|spinner) plymouth-set-default-theme simpleos ;;
+esac
