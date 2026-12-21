@@ -56,11 +56,12 @@ signed_in_others() {
 }
 # Simple OS is installing or restoring something (#249): its root helpers (simpleos-system-setup, simpleos-backup-helper)
 # hold a block inhibitor "Simple OS" on shutdown while they work – not the power button service's own "Simple OS" one,
-# which blocks only handle-power-key. The same test in simpleos-power-key. (Test: SIMPLEOS_BUSY=0/1)
+# which blocks only handle-power-key, and not the installer's "Simple OS installer" (#271: it has its own question
+# above; the name column ends where the user id starts). The same test in simpleos-power-key.
 simpleos_busy() {
-    case "${SIMPLEOS_BUSY:-}" in 0) return 1 ;; 1) return 0 ;; esac
     command -v systemd-inhibit >/dev/null || return 1
-    systemd-inhibit --list --no-legend --no-pager 2>/dev/null | grep -q '^Simple OS .*shutdown.*[[:space:]]block[[:space:]]*$'
+    systemd-inhibit --list --no-legend --no-pager 2>/dev/null |
+        grep -qE '^Simple OS[[:space:]]+[0-9]+[[:space:]].*shutdown.*[[:space:]]block[[:space:]]*$'
 }
 # $1 = systemctl verb, $2 = notification on error. Restart and shut down through simpleos-power: the screen goes dark
 # first, so no hidden window flashes up while the session ends (#167)
@@ -68,11 +69,12 @@ power() {
     p=
     case "$1" in reboot) p=--restart ;; poweroff) p=--shut-down ;; esac
     if [ -n "$p" ] && [ -x /usr/local/bin/simpleos-power ]; then
-        # it already tried loginctl and asked for a password if needed – no second attempt here
+        # it already asked for a password if needed – no second attempt here
         /usr/local/bin/simpleos-power "$p" >&2 2>&1 || sos_notify "$2" critical
         return 0
     fi
-    systemctl "$1" >&2 2>&1 || loginctl "$1" >&2 2>&1 || sos_notify "$2" critical
+    # once: a second call after a refused one opened the password window again (#271)
+    systemctl "$1" >&2 2>&1 || sos_notify "$2" critical
 }
 
 # Super+L: lock at once, without the menu
@@ -102,6 +104,7 @@ fi
 # The installer is working (#62, #64): switching off while it resizes or formats a partition can leave every system
 # on the disk unable to start. logind's inhibitor (simpleos-install) does not stop us – the live user may override
 # it – so ask once more; Esc or "Keep installing" does nothing.
+forced=    # 1 = "… anyway" was chosen while an inhibitor is held
 case "$action" in restart|shutdown|sleep|logout)
     if pgrep -x calamares >/dev/null 2>&1; then
         sos_log "installer running, asking before $action"
@@ -116,6 +119,7 @@ case "$action" in restart|shutdown|sleep|logout)
         sos_pick "<b>$(_t 'The installer is still working')</b>
 $(_t 'Wait until it is finished. Stopping it now can leave
 the systems on this disk unable to start.')" 420
+        forced=1
     fi ;;
 esac
 # Updates, drivers or a restore point are being installed (#249): logind refuses Shut down/Restart/Sleep while the
@@ -133,6 +137,7 @@ case "$action" in restart|shutdown|sleep)
         sos_pick "<b>$(_t 'Simple OS is installing updates or software')</b>
 $(_t 'Wait until it is finished. Stopping it now can leave
 the system half updated.')" 420
+        forced=1
     fi ;;
 esac
 # Someone else is still signed in (#68 made several accounts common): their unsaved work would be lost without a word
@@ -155,9 +160,13 @@ esac
 case "$action" in
     lock)     lock_screen || sos_notify "$(_t 'The screen could not be locked.')" critical ;;
     # locked when waking up, like on Windows – but not in the live session: nobody knows the password there
-    # (like /usr/lib/systemd/system-sleep/simpleos-lock)
+    # (like /usr/lib/systemd/system-sleep/simpleos-lock). "Sleep anyway" (#271): not locked here – logind first asks for
+    # the administrator password, and behind the lock screen nobody sees that window: the computer stayed awake. The
+    # sleep hook locks right before the computer sleeps.
     sleep)    if sos_is_live; then
                   sos_log "Live session: not locked before sleep"
+              elif [ -n "$forced" ]; then
+                  sos_log "sleep although an inhibitor is held: the sleep hook locks"
               else
                   lock_screen || sos_log "lock before suspend failed"
               fi

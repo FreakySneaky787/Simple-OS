@@ -357,6 +357,7 @@ cat > "$wt/mock/systemd-inhibit" <<'MOCK'
 [ "$*" = "--list --no-legend --no-pager" ] || exit 1
 echo 'Simple OS      0    root  812  systemd-inhibit handle-power-key                   Power button: sleep on the lock screen block'
 [ "$INHIBITS" = upd ] && echo 'Simple OS      0    root  4242 systemd-inhibit shutdown:sleep:handle-lid-switch   Installing software                    block'
+[ "$INHIBITS" = inst ] && echo 'Simple OS installer 1000 simple 900 systemd-inhibit shutdown:sleep:idle:handle-power-key Installing Simple OS – switching off now can leave the disk unable to start block'
 exit 0
 MOCK
 chmod 0755 "$wt/mock/systemd-inhibit"
@@ -366,6 +367,14 @@ hcase "$P --run restart" "--run: restart anyway while Simple OS installs (#249)"
 hcase "$P" "Sleep while Simple OS installs: Keep working does nothing (#249)" "" "INHIBITS=upd SIMPLEOS_LIVE=1" "1 0" '[ ! -s $S/power ]'
 hcase "$P --run shutdown" "the power button service's own inhibitor counts as installing (#249)" "" "INHIBITS=pk" "" \
     'grep -qx "systemctl poweroff" $S/power && [ ! -e $S/rofi.0 ]'
+hcase "$P --run shutdown" "the installer's inhibitor counts as an update – a second question after its own (#271)" "" "INHIBITS=inst" "" \
+    'grep -qx "systemctl poweroff" $S/power && [ ! -e $S/rofi.0 ]'
+hcase "$P --run sleep" "Sleep anyway: locked before the password window of the suspend call could be answered (#271)" "" \
+    "INHIBITS=upd SIMPLEOS_LIVE=0" "1" '[ "$(cat $S/power)" = "systemctl suspend" ]'
+hcase "$P --run sleep" "Sleep no longer locks first when nothing is being installed (#271)" "" "INHIBITS=pk SIMPLEOS_LIVE=0" "" \
+    'grep -q "^dm-tool lock" $S/power && [ "$(tail -n 1 $S/power)" = "systemctl suspend" ]'
+hcase "$P --run sleep" "a refused Sleep asks for the password a second time (loginctl after systemctl, #271)" "" \
+    "INHIBITS=upd SIMPLEOS_LIVE=0 POWER_RC=1" "1" '[ "$(cat $S/power)" = "systemctl suspend" ] && grep -q "Sleep is not available" $S/notify'
 rm -f "$wt/mock/systemd-inhibit"
 check "simpleos-powermenu --run: an unknown action is not refused" \
       "env -i HOME=$wt/home PATH=/usr/bin:/bin $P --run reboot-now >/dev/null 2>&1; [ \$? = 2 ]"

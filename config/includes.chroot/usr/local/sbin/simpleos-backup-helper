@@ -65,7 +65,8 @@ case "${1:-}" in --create|--restore)
     inhibit=${SIMPLEOS_TEST_INHIBIT:-systemd-inhibit}
     if [ -z "${SIMPLEOS_INHIBITED:-}" ] && { [ -n "${SIMPLEOS_TEST_INHIBIT:-}" ] || { [ -d /run/systemd/system ] &&
             [ -z "${SIMPLEOS_BACKUP_ROOT:-}" ]; }; } &&
-       command -v "$inhibit" >/dev/null 2>&1; then
+       command -v "$inhibit" >/dev/null 2>&1 &&
+       "$inhibit" --what=shutdown --who="Simple OS" --mode=block true 2>/dev/null; then    # (#271: only if it works)
         rm -rf "$TSDIR"   # exec skips the EXIT trap; the new run makes its own
         SIMPLEOS_INHIBITED=1 exec "$inhibit" --what=shutdown:sleep:handle-lid-switch --who="Simple OS" \
             --why="$(_t 'Working on a restore point')" --mode=block "$0" "$@"

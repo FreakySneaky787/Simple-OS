@@ -438,7 +438,16 @@ case "$*" in
 esac
 MOCK
 printf '#!/bin/sh\necho "systemctl $*" >> "$PKOUT"\n' > "$pk/systemctl"
-chmod 0755 "$pk/loginctl" "$pk/systemctl"
+# the inhibitors (#249, #271): its own, Simple OS's helpers (PKBUSY=upd), the installer (PKBUSY=inst)
+cat > "$pk/inhibit" <<'MOCK'
+#!/bin/sh
+[ "$*" = "--list --no-legend --no-pager" ] || exit 1
+echo 'Simple OS      0    root  812  systemd-inhibit handle-power-key                   Power button: sleep on the lock screen block'
+[ "$PKBUSY" = upd ] && echo 'Simple OS      0    root  4242 systemd-inhibit shutdown:sleep:handle-lid-switch   Installing software                    block'
+[ "$PKBUSY" = inst ] && echo 'Simple OS installer 1000 simple 900 systemd-inhibit shutdown:sleep:idle:handle-power-key Installing Simple OS – switching off now can leave the disk unable to start block'
+exit 0
+MOCK
+chmod 0755 "$pk/loginctl" "$pk/systemctl" "$pk/inhibit"
 # one struct input_event (64 bit): 16 bytes time, type, code, value
 pkev() { printf '\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0'; printf "\\$(printf %03o "$1")\\000\\$(printf %03o "$2")\\000\\$(printf %03o "$3")\\000\\000\\000"; }
 # power button pressed + released (with SYN), then the press that wakes the computer
@@ -448,17 +457,19 @@ pkev() { printf '\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0'; printf "\\$(printf %03o "$1"
 pkrun() {   # mode events
     : > "$pk/out"
     $ENV -i PKMODE="$1" PKOUT="$pk/out" SIMPLEOS_LOGINCTL="$pk/loginctl" SIMPLEOS_SYSTEMCTL="$pk/systemctl" \
-        SIMPLEOS_POWER_KEY_PAUSE=0 SIMPLEOS_BUSY="${PKBUSY:-0}" timeout 10 sh $PK "$pk/$2" > "$pk/log" 2>&1
+        SIMPLEOS_POWER_KEY_PAUSE=0 SIMPLEOS_INHIBIT="$pk/inhibit" PKBUSY="${PKBUSY:-}" timeout 10 sh $PK "$pk/$2" > "$pk/log" 2>&1
     echo $? > "$pk/rc"
 }
 pkrun locked press
 check "Power button on the lock screen: not sleep (#97), or the wake-up press slept again" \
       "[ \"\$(cat $pk/out)\" = 'systemctl suspend' ] && [ \$(cat $pk/rc) -eq 0 ]"
-PKBUSY=1 pkrun locked press
+PKBUSY=upd pkrun locked press
 check "Power button on the lock screen while Simple OS installs updates: sleeps anyway (#249: root ignores the inhibitor)" \
       "[ ! -s $pk/out ] && grep -q 'installing or restoring' $pk/log"
-PKBUSY=1 pkrun nobody press
+PKBUSY=upd pkrun nobody press
 check "Power button at the login screen while Simple OS installs updates: shuts down anyway (#249)" "[ ! -s $pk/out ]"
+PKBUSY=inst pkrun locked press
+check "Power button: the installer's inhibitor taken for an update (#271)" "[ \"\$(cat $pk/out)\" = 'systemctl suspend' ]"
 pkrun nobody press
 check "Power button at the login screen with nobody signed in (a signed-out session closing): not shut down" \
       "grep -qx 'systemctl poweroff' $pk/out && ! grep -q suspend $pk/out"

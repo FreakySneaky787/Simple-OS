@@ -545,14 +545,17 @@ fi
 # inhibitor, like the installer: Shut down, Restart, Sleep and the laptop lid wait instead of cutting dpkg,
 # update-initramfs or DKMS off half-way (services get 5 s to stop). The power menu sees it and asks
 # (simpleos-powermenu, simpleos_busy). Only with systemd running (not in the build chroot) and never for the test modes
-# (DRYRUN, ARGCHECK); once – SIMPLEOS_INHIBITED reaches the child, pkexec clears it for a new call. Tests:
-# SIMPLEOS_TEST_INHIBIT names the program and replaces both conditions (pkexec clears the environment).
+# (DRYRUN, ARGCHECK), and only if logind gives one (#271: systemd-inhibit ends without starting this helper when logind
+# can't be reached, and the update would fail without a word); once – SIMPLEOS_INHIBITED reaches the child, pkexec
+# clears it for a new call. Tests: SIMPLEOS_TEST_INHIBIT names the program and replaces both conditions (pkexec clears
+# the environment).
 case " $* " in
     *" --refresh "*|*" --repos "*|*" --firewall "*) ;;   # quick, nothing installed
     *)  inhibit=${SIMPLEOS_TEST_INHIBIT:-systemd-inhibit}
         if [ -z "${SIMPLEOS_INHIBITED:-}" ] && { [ -n "${SIMPLEOS_TEST_INHIBIT:-}" ] || { [ -d /run/systemd/system ] &&
                 [ -z "${SIMPLEOS_SETUP_DRYRUN:-}${SIMPLEOS_SETUP_ARGCHECK:-}" ]; }; } &&
-           command -v "$inhibit" >/dev/null 2>&1; then
+           command -v "$inhibit" >/dev/null 2>&1 &&
+           "$inhibit" --what=shutdown --who="Simple OS" --mode=block true 2>/dev/null; then
             SIMPLEOS_INHIBITED=1 exec "$inhibit" --what=shutdown:sleep:handle-lid-switch --who="Simple OS" \
                 --why="$(_t 'Installing software')" --mode=block "$0" "$@"
         fi ;;

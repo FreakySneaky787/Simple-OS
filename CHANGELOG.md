@@ -223,6 +223,10 @@ The second part of the cleanup before Simple OS 2.0, and fixes for what the code
     one, and uninstallers with unusual file names were back in the menu (issue #270). It now reads the full path from
     the shortcut's own structure. If SOS Bridge lost its settings file, it says so and names the folder instead of
     blaming the internet connection, and its log stays small while one program runs for hours.
+  - The new "Simple OS is installing updates" question (issue #271) also came for the installer, right after the
+    installer's own question; "Sleep anyway" locked the screen in front of the password window it needs, so the
+    computer stayed awake; and a cancelled password window opened a second time. If the system can't hold Shut down
+    back, updates and restore points now run without that instead of failing.
 
 ## 1.2.3 – 19 December 2026
 

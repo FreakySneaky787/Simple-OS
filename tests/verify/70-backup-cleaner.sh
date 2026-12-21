@@ -425,7 +425,8 @@ rm -rf "${ct:?}" "$wt/home/.cache/thumbnails"
 # #249: what installs packages or works on a restore point runs again under a block inhibitor (shutdown, sleep, lid);
 # quick actions do not, and a run already under it does not start a second one. The mock records the call.
 ih=$(mktemp -d)
-printf '#!/bin/sh\necho "$*" >> "%s/calls"\n' "$ih" > "$ih/inhibit"; chmod 0755 "$ih/inhibit"
+# "… true" = the helper's question whether logind gives inhibitors at all (#271; IH_RC=1: no)
+printf '#!/bin/sh\ncase "$*" in *" true") exit "${IH_RC:-0}" ;; esac\necho "$*" >> "%s/calls"\n' "$ih" > "$ih/inhibit"; chmod 0755 "$ih/inhibit"
 irun() { rm -f "$ih/calls"; env SIMPLEOS_TEST_INHIBIT="$ih/inhibit" "$@" >/dev/null 2>&1; }
 check "simpleos-system-setup --upgrade: not under a block inhibitor – Shut down can cut dpkg off (#249)" \
       "irun SIMPLEOS_SETUP_DRYRUN=1 /usr/local/sbin/simpleos-system-setup --upgrade &&
@@ -435,11 +436,17 @@ check "simpleos-system-setup: --drivers or the wizard's choices not under the bl
        grep -q -- '--mode=block /usr/local/sbin/simpleos-system-setup --drivers intel-microcode\$' $ih/calls &&
        irun SIMPLEOS_SETUP_DRYRUN=1 /usr/local/sbin/simpleos-system-setup --browser chromium --office none &&
        grep -q -- '--mode=block /usr/local/sbin/simpleos-system-setup --browser chromium --office none\$' $ih/calls"
-check "simpleos-system-setup: --refresh/--firewall under the inhibitor, or a second one inside the first (#249)" \
-      "irun SIMPLEOS_SETUP_DRYRUN=1 SIMPLEOS_SETUP_ARGCHECK=1 /usr/local/sbin/simpleos-system-setup --refresh &&
-       irun SIMPLEOS_SETUP_DRYRUN=1 SIMPLEOS_SETUP_ARGCHECK=1 /usr/local/sbin/simpleos-system-setup --firewall on &&
-       irun SIMPLEOS_SETUP_DRYRUN=1 SIMPLEOS_SETUP_ARGCHECK=1 SIMPLEOS_INHIBITED=1 /usr/local/sbin/simpleos-system-setup --upgrade &&
-       [ ! -e $ih/calls ]"
+# the test after each run (#271: irun starts with an empty $ih/calls – one test at the end saw only the last run)
+for a in --refresh --repos "--firewall on" "--upgrade|SIMPLEOS_INHIBITED=1"; do
+    check "simpleos-system-setup ${a%%|*}: under the inhibitor, or a second one inside the first (#249)" \
+          "irun SIMPLEOS_SETUP_DRYRUN=1 SIMPLEOS_SETUP_ARGCHECK=1 $(case "$a" in *"|"*) echo "${a#*|}" ;; esac) /usr/local/sbin/simpleos-system-setup ${a%%|*} &&
+           [ ! -e $ih/calls ]"
+done
+# #271: logind can't be asked (restarting, D-Bus down) – the helper works without the inhibitor instead of ending
+check "simpleos-system-setup: does nothing when no inhibitor can be taken (#271)" \
+      "irun IH_RC=1 SIMPLEOS_SETUP_DRYRUN=1 SIMPLEOS_SETUP_ARGCHECK=1 /usr/local/sbin/simpleos-system-setup --upgrade && [ ! -e $ih/calls ]"
+check "simpleos-backup-helper: does nothing when no inhibitor can be taken (#271)" \
+      "env IH_RC=1 SIMPLEOS_TEST_INHIBIT=$ih/inhibit $BH --restore not-a-name > $ih/out 2>&1; [ ! -e $ih/calls ] && [ -s $ih/out ]"
 check "simpleos-backup-helper --restore/--create: not under a block inhibitor (#249)" \
       "irun $BH --restore 2026-01-01_10-00-00 && grep -qx -- '--what=shutdown:sleep:handle-lid-switch --who=Simple OS --why=Working on a restore point --mode=block $BH --restore 2026-01-01_10-00-00' $ih/calls &&
        irun $BH --create Test && grep -q -- '--mode=block $BH --create Test\$' $ih/calls"

@@ -14,19 +14,21 @@
 # Messages go to the journal (journalctl -u 'simpleos-power-key@*'). Never exits because of a failed action.
 # While Simple OS installs updates, drivers or restores a point (#249: its helpers hold a block inhibitor on shutdown and
 # sleep), a press does nothing: systemctl as root here would ignore that inhibitor.
-# Tests: SIMPLEOS_LOGINCTL / SIMPLEOS_SYSTEMCTL replace loginctl/systemctl, SIMPLEOS_POWER_KEY_PAUSE the pause after
-# sleeping (seconds, default 5), SIMPLEOS_BUSY=0/1 the inhibitor test; the device may be a file with recorded events.
+# Tests: SIMPLEOS_LOGINCTL / SIMPLEOS_SYSTEMCTL / SIMPLEOS_INHIBIT replace loginctl/systemctl/systemd-inhibit,
+# SIMPLEOS_POWER_KEY_PAUSE the pause after sleeping (seconds, default 5); the device may be a file with recorded events.
 PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
 DEV=${1:-}
 LOGINCTL=${SIMPLEOS_LOGINCTL:-loginctl}
+INHIBIT=${SIMPLEOS_INHIBIT:-systemd-inhibit}
 SYSTEMCTL=${SIMPLEOS_SYSTEMCTL:-systemctl}
 PAUSE=${SIMPLEOS_POWER_KEY_PAUSE:-5}
 [ -r "$DEV" ] || { echo "simpleos-power-key: cannot read '$DEV'" >&2; exit 1; }
 
-# Simple OS is installing or restoring: its "Simple OS" inhibitor on shutdown (not this service's own on the power key)
+# Simple OS is installing or restoring: its "Simple OS" inhibitor on shutdown (not this service's own on the power key,
+# not "Simple OS installer" – the same test as in simpleos-powermenu)
 busy() {
-    case "${SIMPLEOS_BUSY:-}" in 0) return 1 ;; 1) return 0 ;; esac
-    systemd-inhibit --list --no-legend --no-pager 2>/dev/null | grep -q '^Simple OS .*shutdown.*[[:space:]]block[[:space:]]*$'
+    $INHIBIT --list --no-legend --no-pager 2>/dev/null |
+        grep -qE '^Simple OS[[:space:]]+[0-9]+[[:space:]].*shutdown.*[[:space:]]block[[:space:]]*$'
 }
 # A graphical user session is the active one on seat0 (not the greeter, not a text console)
 desktop_in_front() {
