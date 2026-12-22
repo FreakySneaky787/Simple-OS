@@ -14,6 +14,7 @@ logo and short form.
 | Command | Purpose |
 |---|---|
 | `./build_iso.sh` | Build the ISO → `output/Simple-OS.iso` + `.sha256` + `Simple-OS.packages.txt` (needs `sudo`, log in `build/build.log`) |
+| `./build_iso.sh --test` | The same, but failed checks are listed instead of ending the build → `output/Simple-OS-test.iso`; `release.sh` never publishes it |
 | `./build_iso.sh --config-only` | Only generate the live-build configuration in `build/config` (no `sudo`) |
 | `./tools/verify-local.sh [--baseline REF] [--part NN]` | Run the verify hook (`tests/verify/`) in a Podman image of the last build's chroot, without building an ISO (~3 min; first run makes the image from `build/chroot`). `--baseline HEAD` shows only the checks your change makes fail ("new") or pass ("gone"), and the ones that no longer run at all ("not run any more"); `--part 35` runs only that part (seconds). 5 checks always fail there (edition package, Secure Boot) – see the top of the script |
 | `./test_vm.sh [--uefi\|--secureboot]` | Boot the ISO in QEMU and install it: BIOS (`output/disk.qcow2`), UEFI, or UEFI with Secure Boot and Microsoft keys (OVMF, `output/disk-<mode>.qcow2`, NVRAM in `output/ovmf-vars-<mode>.fd`) |

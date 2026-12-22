@@ -41,14 +41,14 @@ Files: `build_iso.sh`, `tests/verify/99-end.sh`, `tools/release.sh`, `tools/veri
 
 - `./build_iso.sh --test` passes `SIMPLEOS_VERIFY=report` into the build: `lb_config.sh` writes `verify_report=1` into the joined
   hook and turns its `set -e` into `set +e` (as `tools/verify-local.sh` does), and `99-end.sh` then prints
-  `Simple OS verify: FAILED (test build)` and exits 0. Without it nothing changes.
+  `Simple OS verify: finished (test build)` and exits 0, never the "OK" of a normal build. Without it nothing changes.
 - The ISO is `output/Simple-OS-test.iso`; `.build-state` gets the line `test=0` or `test=1`.
 - `release.sh publish` wants `test=0`, before it talks to GitHub and also with `--no-iso`: an older `Simple-OS.iso` next to the
   files of a test build would pass every other check.
 
-- [ ] Test: `99-end.sh` with `fail=1` exits 1 without the switch and 0 with it, and never prints `Simple OS verify: OK` then.
-- [ ] Test (in a throwaway copy with a fake `gh`): `release.sh publish` with `test=1` or without the line stops, `gh` is not called.
-- [ ] Implement, `./build_iso.sh --config-only` runs, commit.
+- [x] Test: `99-end.sh` with `fail=1` exits 1 without the switch and 0 with it, and never prints `Simple OS verify: OK` then.
+- [x] Test (in a throwaway copy with a fake `gh`): `release.sh publish` with `test=1` or without the line stops, `gh` is not called.
+- [x] Implement, `./build_iso.sh --config-only` runs, commit.
 
 ## Task 3 – switch the base
 

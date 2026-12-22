@@ -6,6 +6,8 @@
 # verify hook joined from tests/verify/.
 set -euo pipefail
 TOOLS=$(cd "$(dirname "$0")" && pwd)
+# shellcheck source=tools/lib.sh
+. "$TOOLS/lib.sh"
 
 # contrib, non-free and non-free-firmware stay enabled (image + sources of the live system): the Setup Wizard
 # installs steam-installer ("Ultimate Gaming", contrib) or NVIDIA libraries (non-free) from them at runtime.
@@ -75,8 +77,7 @@ cp "$FASTFETCH_DEB" config/packages.chroot/
 
 # The verify hook (99) is kept in parts, tests/verify/NN-topic.sh (#222): live-build runs every hook file on its own, so
 # the parts are joined here into the one hook it runs last, in name order. Not in includes.chroot: no test ships.
-cat "$TOOLS"/../tests/verify/[0-9][0-9]-*.sh > config/hooks/live/99_verify_simpleos.hook.chroot
-chmod 0755 config/hooks/live/99_verify_simpleos.hook.chroot
+join_verify_hook "$TOOLS/../tests/verify" config/hooks/live/99_verify_simpleos.hook.chroot
 
 # Edition package "simpleos" (installed into the image, updates installed systems) + repository files in output/repo
 "$TOOLS/build_deb.sh"

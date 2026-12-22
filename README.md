@@ -15,7 +15,7 @@
 >
 > **What's left until the first test ISO:**
 >
-> - [ ] A test build that lists failed checks instead of stopping
+> - [x] A test build that lists failed checks instead of stopping (`./build_iso.sh --test`)
 > - [ ] The base: Debian 13, its own kernel and firmware, no backports
 > - [ ] Our own packages: Rofi with our patches; fastfetch now comes from Debian
 > - [ ] The update channel is off until 1.x and 2.x have one each (#106)

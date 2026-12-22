@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # Simple OS – build the ISO.
 #   ./build_iso.sh                 build the ISO -> output/Simple-OS.iso (privileged container: sudo asks once, at the start)
+#   ./build_iso.sh --test          the same, but failed checks of the verify hook are listed instead of ending the build
+#                                  -> output/Simple-OS-test.iso; tools/release.sh never publishes it
 #   ./build_iso.sh --config-only   only generate the live-build configuration in build/config (without sudo, for checking)
 #                                  – also builds the edition package "simpleos" and output/repo (tools/build_deb.sh)
 #
@@ -23,10 +25,12 @@ uncommitted && START_DIRTY=1
 # – also with "sudo ./build_iso.sh" (id -u is 0 then; up to 1.0.5 output/repo stayed root's and
 # "./tools/release.sh sign" failed, #71)
 OWNER="${SUDO_UID:-$(id -u)}:${SUDO_GID:-$(id -g)}"
+TEST=0
 case "${1:-}" in
     "")            CONFIG_ONLY=0; CONTAINER_CMD="${CONTAINER_CMD:-sudo podman}"; RUN_OPTS=(--privileged) ;;
+    --test)        CONFIG_ONLY=0; CONTAINER_CMD="${CONTAINER_CMD:-sudo podman}"; RUN_OPTS=(--privileged -e SIMPLEOS_VERIFY=report); TEST=1 ;;
     --config-only) CONFIG_ONLY=1; CONTAINER_CMD="${CONTAINER_CMD:-podman}";      RUN_OPTS=() ;;
-    *) echo "Usage: $0 [--config-only]" >&2; exit 2 ;;
+    *) echo "Usage: $0 [--test|--config-only]" >&2; exit 2 ;;
 esac
 
 $CONTAINER_CMD build -t "$IMAGE" -f Containerfile .
@@ -89,18 +93,20 @@ for l in deb.debian.org_debian_dists_bookworm_main security.debian.org_dists_boo
     fi
 done
 # The verify hook (tests/verify/, the last chroot hook) ends with this line; its exit code alone was trusted – a hook
-# file cut short before 99-end.sh passed without a check (#265)
-if ! grep -qx 'Simple OS verify: OK' build/build.log; then
-    echo "Error: the verify hook did not finish ('Simple OS verify: OK' missing in build/build.log)." >&2
+# file cut short before 99-end.sh passed without a check (#265). A test build has a line of its own
+NAME=Simple-OS verified='Simple OS verify: OK'
+if [[ $TEST == 1 ]]; then NAME=Simple-OS-test verified='Simple OS verify: finished (test build)'; fi
+if ! grep -qxF "$verified" build/build.log; then
+    echo "Error: the verify hook did not finish ('$verified' missing in build/build.log)." >&2
     echo "The ISO stays in $ISO (not moved to output/)." >&2
     exit 1
 fi
-mv "$ISO" output/Simple-OS.iso
+mv "$ISO" "output/$NAME.iso"
 
 # For the download: checksum (only the file name in it, so "sha256sum -c" works in the download folder) and the
 # package list with exact versions – it leads to the source code of every package (snapshot.debian.org, GPL).
-(cd output && sha256sum Simple-OS.iso) > output/Simple-OS.iso.sha256
-cp build/live-image-amd64.packages output/Simple-OS.packages.txt
+(cd output && sha256sum "$NAME.iso") > "output/$NAME.iso.sha256"
+cp build/live-image-amd64.packages "output/$NAME.packages.txt"
 # Marker for tools/release.sh: this repository's simpleos package is the one in this ISO (a later --config-only
 # rebuilds output/repo without the marker). Dot file: not uploaded as a release asset.
 (cd output/repo && sha256sum simpleos_*_all.deb) > output/repo/.in-iso
@@ -113,9 +119,15 @@ if [[ $START_COMMIT == unknown ]] || ! git diff --quiet "$START_COMMIT" HEAD -- 
 # ISO, but a live session of a released ISO would never see Simple OS updates; release.sh refuses it
 channel=on
 grep -q 'Simple OS update channel: .* not reachable – switched off' build/build.log && channel=off
-printf 'commit=%s\ndirty=%s\nchannel=%s\n' "$START_COMMIT" "$dirty" "$channel" > output/repo/.build-state
+# test=1: checks may have failed. An older Simple-OS.iso can still be next to this output/repo, so release.sh asks here
+printf 'commit=%s\ndirty=%s\nchannel=%s\ntest=%s\n' "$START_COMMIT" "$dirty" "$channel" "$TEST" > output/repo/.build-state
 
-echo "Done: output/Simple-OS.iso (log: build/build.log)"
-echo "  Checksum:     output/Simple-OS.iso.sha256  ($(cut -d' ' -f1 output/Simple-OS.iso.sha256))"
-echo "  Package list: output/Simple-OS.packages.txt"
+echo "Done: output/$NAME.iso (log: build/build.log)"
+echo "  Checksum:     output/$NAME.iso.sha256  ($(cut -d' ' -f1 "output/$NAME.iso.sha256"))"
+echo "  Package list: output/$NAME.packages.txt"
+if [[ $TEST == 1 ]]; then
+    echo "  Test build – not for a release. $(grep -c '^SIMPLEOS VERIFY FAILED: ' build/build.log || true) failed checks:"
+    grep '^SIMPLEOS VERIFY FAILED: ' build/build.log | sed 's/^/    /' || true
+    exit 0
+fi
 echo "  Updates:      output/repo (edition package + repository; release: ./tools/release.sh sign && ./tools/release.sh publish)"

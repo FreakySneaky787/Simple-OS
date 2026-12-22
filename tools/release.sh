@@ -149,6 +149,13 @@ cmd_publish() {
      SIMPLEOS_ALLOW_NO_ISO=1 ./tools/release.sh publish --no-iso, then point README, website and the release text
      to the ISO of the last release that has one."
     fi
+    # A test build (./build_iso.sh --test) may have failed checks. Asked first and also for --no-iso: with an older
+    # Simple-OS.iso still in output/ nothing below would notice
+    case "$(sed -n 's/^test=//p' "$REPO/.build-state" 2>/dev/null)" in
+        0) ;;
+        1) die "output/repo is from a test build (./build_iso.sh --test) – run ./build_iso.sh, then sign and publish" ;;
+        *) die "output/repo/.build-state does not say how it was built – run ./build_iso.sh again, then sign and publish" ;;
+    esac
     command -v gh >/dev/null || die "GitHub CLI (gh) missing"
     local v repo tag latest
     v=$(version)
