@@ -241,6 +241,11 @@
       <layer>above</layer>
       <focus>yes</focus>
     </application>
+    <!-- Password window (lxpolkit): the progress window of an update stays in front of all others and covered it -->
+    <application class="Lxpolkit">
+      <layer>above</layer>
+      <focus>yes</focus>
+    </application>
     <!-- Browser (Debian: firefox-esr), ONLYOFFICE (Flatpak), Lutris: maximized -->
     <application class="Chromium" type="normal">
       <position force="no"><x>center</x><y>center</y></position>

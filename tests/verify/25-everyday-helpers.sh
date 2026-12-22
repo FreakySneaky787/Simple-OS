@@ -459,8 +459,12 @@ hcase "$U" "new edition installed -> sign-in hint instead of 'up to date'" "" "U
     'grep -q "Simple OS 1.1 is installed. Sign out and back in" $S/notify && ! grep -qs "up to date" $S/notify'
 hcase "$U" "nothing to do -> its own notification" "" "UPDATES=1 PKEXEC_OUT=UPTODATE:_1" "0" 'grep -q "there was nothing to install" $S/notify'
 # #265: nothing pending, but a source was not reached – no "up to date", the check was not complete
-hcase "$U" "a source not reached -> 'up to date' anyway (#265)" "" "UPDATES=1 PKEXEC_OUT=STALE:_1" "0" \
+hcase "$U" "a source not reached -> 'up to date' anyway (#265)" "" "UPDATES=1 PKEXEC_OUT=STALE:_1|UPTODATE:_1" "0" \
       '! grep -q "up to date" $S/notify && grep -q "could not be checked right now" $S/notify'
+hcase "$U" "updates installed, but a source not reached -> 'up to date' anyway (#265)" "" "UPDATES=1 PKEXEC_OUT=STALE:_1" "0" \
+      '! grep -q "up to date" $S/notify && grep -q "are installed, but not every update source could be reached" $S/notify'
+check "helper: --upgrade does not say that a source was not reached after it installed something (#265)" \
+      "awk '/^    fi\$/ { next } /\"STALE: 1\"\$/ { s = NR } /^    .*step .*Done/ && s == NR - 1 { ok = 1 } END { exit !ok }' /usr/local/sbin/simpleos-system-setup"
 check "helper: --upgrade says 'up to date' with a source not reached (#265)" \
       "awk '/STALE: 1/ { s = NR } /echo \"UPTODATE: 1\"/ && s && NR == s + 1 { ok = 1 } END { exit !ok }' /usr/local/sbin/simpleos-system-setup"
 hcase "$U" "password cancelled" "" "UPDATES=1 PKEXEC_RC=126" "0" 'grep -q "No password entered" $S/notify'
@@ -585,6 +589,21 @@ hcase "$USB device_mounted /media/simple/-V -V Kingston" "label starting with '-
     'grep -q "“-V” is ready" $S/notify && grep -qx -e "-V" $wt/home/.cache/simpleos-usb-notify.mounted && ! grep -qi "grep\|GNU" $wt/home/.cache/simpleos-usb-notify.mounted'
 hcase "$USB device_unmounted None -V Kingston" "label starting with '-': not removed from the list on unmount (#234)" "" "" "" \
     'grep -q "“-V” can now be removed safely" $S/notify && ! grep -q . $wt/home/.cache/simpleos-usb-notify.mounted'
+# The password window: an update's progress window stays in front of all others and covered it ("Sleep anyway", Users …)
+check "Openbox: the password window (lxpolkit) is not in front of an update's progress window" \
+      "python3 -c 'import sys, xml.etree.ElementTree as E; n = \"{http://openbox.org/3.4/rc}\"
+r = [a.findtext(n + \"layer\") for a in E.parse(sys.argv[1]).iter(n + \"application\") if a.get(\"class\") == \"Lxpolkit\"]; sys.exit(r != [\"above\"])' /etc/skel/.config/openbox/rc.xml"
+# Pulled out without "Safely remove": "is ready" stayed, with buttons for a drive that is gone. udiskie sends two events:
+# the volume (label, no drive name), then the whole drive (only its name – that is all a drive without a label has)
+hcase "$USB device_mounted /media/simple/WEG WEG Kingston" "pulled stick: first plugged in" "" "USER=simple" "" 'grep -q "“WEG” is ready" $S/notify'
+hcase "$USB device_removed /media/simple/WEG WEG None" "pulled stick: the ready notification stays" "" "" "" \
+    'grep -q -- "-h string:x-dunst-stack-tag:simpleos-usb-WEG .*“WEG” was unplugged" $S/notify && ! grep -qx WEG $wt/home/.cache/simpleos-usb-notify.mounted'
+hcase "$USB device_mounted /media/simple/1A2B None Kingston" "pulled stick without a label: first plugged in" "" "USER=simple" "" 'grep -q "“Kingston” is ready" $S/notify'
+hcase "$USB device_removed /media/simple/1A2B None None" "pulled stick without a label: named wrong by the first event" "" "" "" '[ ! -s $S/notify ]'
+hcase "$USB device_removed None None Kingston" "pulled stick without a label: the ready notification stays" "" "" "" 'grep -q "“Kingston” was unplugged" $S/notify'
+hcase "$USB device_mounted /media/simple/GUT GUT Kingston" "safely removed stick: first plugged in" "" "USER=simple" "" 'grep -q "“GUT” is ready" $S/notify'
+hcase "$USB device_unmounted None GUT Kingston" "safely removed stick: said so" "" "" "" 'grep -q "“GUT” can now be removed safely" $S/notify'
+hcase "$USB device_removed None GUT None" "safely removed stick: told off when it is unplugged" "" "" "" '[ ! -s $S/notify ]'
 hcase "$USB job_failed None STICK Kingston" "error" "" "" "" 'grep -q "could not be opened" $S/notify'
 hcase "$USB device_added None STICK Kingston" "other events silent" "" "" "" '[ ! -s $S/notify ]'
 # The installer's own mounts (Calamares: /tmp/calamares-root-…) are no USB drive – no "ready"/"Safely remove" during the

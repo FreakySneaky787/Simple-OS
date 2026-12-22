@@ -9,7 +9,7 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 
-#: usr/local/bin/rofi:17 usr/local/bin/simpleos-search:399 usr/local/bin/simpleos-search:399 usr/local/bin/simpleos-search:416 usr/local/lib/simpleos/python/simpleos/cc/pages/connections.py:146 usr/local/lib/simpleos/python/simpleos/cc/pages/connections.py:167
+#: usr/local/bin/rofi:19 usr/local/bin/simpleos-search:399 usr/local/bin/simpleos-search:399 usr/local/bin/simpleos-search:416 usr/local/lib/simpleos/python/simpleos/cc/pages/connections.py:146 usr/local/lib/simpleos/python/simpleos/cc/pages/connections.py:167
 msgid "Search"
 msgstr "Suche"
 
@@ -121,7 +121,7 @@ msgstr "Zurück"
 msgid "Yes, restore and restart"
 msgstr "Ja, wiederherstellen und neu starten"
 
-#: usr/local/bin/simpleos-backup:115 usr/local/bin/simpleos-cleaner:203 usr/local/bin/simpleos-powermenu:153 usr/local/bin/simpleos-report:305 usr/local/bin/simpleos-search:504 usr/local/bin/simpleos-windows-app:922 usr/local/bin/simpleos-windows-app:1048 usr/local/lib/simpleos/python/simpleos/cc/pages/apps_system.py:98 usr/local/lib/simpleos/python/simpleos/cc/pages/apps_system.py:184 usr/local/lib/simpleos/python/simpleos/cc/pages/apps_system.py:267 usr/local/lib/simpleos/python/simpleos/cc/pages/apps_system.py:422 usr/local/lib/simpleos/python/simpleos/cc/pages/apps_system.py:563 usr/local/lib/simpleos/python/simpleos/cc/pages/apps_system.py:678 usr/local/lib/simpleos/python/simpleos/cc/pages/apps_system.py:713 usr/local/lib/simpleos/python/simpleos/cc/pages/apps_system.py:737 usr/local/lib/simpleos/python/simpleos/cc/window.py:143
+#: usr/local/bin/simpleos-backup:115 usr/local/bin/simpleos-cleaner:203 usr/local/bin/simpleos-powermenu:151 usr/local/bin/simpleos-report:305 usr/local/bin/simpleos-search:504 usr/local/bin/simpleos-windows-app:922 usr/local/bin/simpleos-windows-app:1048 usr/local/lib/simpleos/python/simpleos/cc/pages/apps_system.py:98 usr/local/lib/simpleos/python/simpleos/cc/pages/apps_system.py:184 usr/local/lib/simpleos/python/simpleos/cc/pages/apps_system.py:267 usr/local/lib/simpleos/python/simpleos/cc/pages/apps_system.py:422 usr/local/lib/simpleos/python/simpleos/cc/pages/apps_system.py:563 usr/local/lib/simpleos/python/simpleos/cc/pages/apps_system.py:678 usr/local/lib/simpleos/python/simpleos/cc/pages/apps_system.py:713 usr/local/lib/simpleos/python/simpleos/cc/pages/apps_system.py:737 usr/local/lib/simpleos/python/simpleos/cc/window.py:143
 msgid "Cancel"
 msgstr "Abbrechen"
 
@@ -1161,7 +1161,7 @@ msgstr "Das Ein/Aus-Menü konnte nicht geöffnet werden. Klicke stattdessen mit 
 msgid "The screen is not locked in Live Mode – there is nothing to protect, and unlocking would ask for the live password."
 msgstr "Im Live-Modus wird der Bildschirm nicht gesperrt – es gibt nichts zu schützen, und zum Entsperren bräuchtest du das Live-Passwort."
 
-#: usr/local/bin/simpleos-powermenu:82 usr/local/bin/simpleos-powermenu:161
+#: usr/local/bin/simpleos-powermenu:82 usr/local/bin/simpleos-powermenu:159
 msgid "The screen could not be locked."
 msgstr "Der Bildschirm konnte nicht gesperrt werden."
 
@@ -1193,15 +1193,15 @@ msgstr "Abmelden"
 msgid "Power options"
 msgstr "Ein/Aus"
 
-#: usr/local/bin/simpleos-powermenu:112 usr/local/bin/simpleos-powermenu:131 usr/local/bin/simpleos-powermenu:149
+#: usr/local/bin/simpleos-powermenu:112 usr/local/bin/simpleos-powermenu:130 usr/local/bin/simpleos-powermenu:147
 msgid "Restart anyway"
 msgstr "Trotzdem neu starten"
 
-#: usr/local/bin/simpleos-powermenu:113 usr/local/bin/simpleos-powermenu:132 usr/local/bin/simpleos-powermenu:151
+#: usr/local/bin/simpleos-powermenu:113 usr/local/bin/simpleos-powermenu:131 usr/local/bin/simpleos-powermenu:149
 msgid "Shut down anyway"
 msgstr "Trotzdem herunterfahren"
 
-#: usr/local/bin/simpleos-powermenu:114 usr/local/bin/simpleos-powermenu:133
+#: usr/local/bin/simpleos-powermenu:114 usr/local/bin/simpleos-powermenu:132
 msgid "Sleep anyway"
 msgstr "Trotzdem Energie sparen"
 
@@ -1218,58 +1218,50 @@ msgid "The installer is still working"
 msgstr "Der Installer arbeitet noch"
 
 #: usr/local/bin/simpleos-powermenu:120
-msgid ""
-"Wait until it is finished. Stopping it now can leave\n"
-"the systems on this disk unable to start."
-msgstr ""
-"Warte, bis er fertig ist. Wenn du ihn jetzt abbrichst, können\n"
-"die Systeme auf dieser Festplatte vielleicht nicht mehr starten."
+msgid "Wait until it is finished. Stopping it now can leave the systems on this disk unable to start."
+msgstr "Warte, bis er fertig ist. Wenn du ihn jetzt abbrichst, können die Systeme auf dieser Festplatte vielleicht nicht mehr starten."
 
-#: usr/local/bin/simpleos-powermenu:135
+#: usr/local/bin/simpleos-powermenu:134
 msgid "Keep working"
 msgstr "Weiterarbeiten lassen"
 
-#: usr/local/bin/simpleos-powermenu:137
+#: usr/local/bin/simpleos-powermenu:136
 msgid "Simple OS is installing updates or software"
 msgstr "Simple OS installiert gerade Updates oder Software"
 
-#: usr/local/bin/simpleos-powermenu:138
-msgid ""
-"Wait until it is finished. Stopping it now can leave\n"
-"the system half updated."
-msgstr ""
-"Warte, bis es fertig ist. Wenn du es jetzt abbrichst, kann das\n"
-"System halb aktualisiert zurückbleiben."
+#: usr/local/bin/simpleos-powermenu:137
+msgid "Wait until it is finished. Stopping it now can leave the system half updated."
+msgstr "Warte, bis es fertig ist. Wenn du es jetzt abbrichst, kann das System halb aktualisiert zurückbleiben."
 
-#: usr/local/bin/simpleos-powermenu:155
+#: usr/local/bin/simpleos-powermenu:153
 msgid "Also signed in: %s"
 msgstr "Ebenfalls angemeldet: %s"
 
-#: usr/local/bin/simpleos-powermenu:156
+#: usr/local/bin/simpleos-powermenu:154
 msgid "Anything they have not saved is lost."
 msgstr "Was dort nicht gespeichert ist, geht verloren."
 
-#: usr/local/bin/simpleos-powermenu:173
+#: usr/local/bin/simpleos-powermenu:171
 msgid "Sleep is not available on this computer."
 msgstr "Energie sparen ist auf diesem Computer nicht verfügbar."
 
-#: usr/local/bin/simpleos-powermenu:174
+#: usr/local/bin/simpleos-powermenu:172
 msgid "The computer could not restart. Please save your work and try again."
 msgstr "Der Computer konnte nicht neu starten. Speichere deine Arbeit und versuche es noch einmal."
 
-#: usr/local/bin/simpleos-powermenu:175
+#: usr/local/bin/simpleos-powermenu:173
 msgid "The computer could not shut down. Please save your work and try again."
 msgstr "Der Computer konnte nicht herunterfahren. Speichere deine Arbeit und versuche es noch einmal."
 
-#: usr/local/bin/simpleos-powermenu:176
+#: usr/local/bin/simpleos-powermenu:174
 msgid "Could not sign out. Please try again."
 msgstr "Konnte nicht abmelden. Bitte versuche es noch einmal."
 
-#: usr/local/bin/simpleos-powermenu:180
+#: usr/local/bin/simpleos-powermenu:178
 msgid "Switching users is not available in Live Mode."
 msgstr "Benutzer wechseln geht im Live-Modus nicht."
 
-#: usr/local/bin/simpleos-powermenu:183 usr/local/lib/simpleos/python/simpleos/cc/pages/apps_system.py:559
+#: usr/local/bin/simpleos-powermenu:181 usr/local/lib/simpleos/python/simpleos/cc/pages/apps_system.py:559
 msgid "Could not switch to the login screen."
 msgstr "Konnte nicht zum Anmeldebildschirm wechseln."
 
@@ -1833,139 +1825,147 @@ msgstr "Dein Computer muss neu starten, um das Update abzuschließen. Die Firmwa
 msgid "Simple OS %s is installed. Sign out and back in to see everything that is new."
 msgstr "Simple OS %s ist installiert. Melde dich ab und wieder an, um alles Neue zu sehen."
 
-#: usr/local/bin/simpleos-update:264 usr/local/bin/simpleos-update:367
+#: usr/local/bin/simpleos-update:266 usr/local/bin/simpleos-update:372
 msgid "Updates could not be checked right now – are you connected to the internet? Details: ~/.cache/simpleos-update.log"
 msgstr "Updates konnten gerade nicht geprüft werden – bist du mit dem Internet verbunden? Details: ~/.cache/simpleos-update.log"
 
-#: usr/local/bin/simpleos-update:266
+#: usr/local/bin/simpleos-update:268
+msgid "The updates are installed, but not every update source could be reached. Look for updates again later."
+msgstr "Die Updates sind installiert, aber nicht jede Update-Quelle war erreichbar. Suche später noch einmal nach Updates."
+
+#: usr/local/bin/simpleos-update:271
 msgid "Your system is up to date – there was nothing to install."
 msgstr "Dein System ist aktuell – es gab nichts zu installieren."
 
-#: usr/local/bin/simpleos-update:268 usr/local/bin/simpleos-update:365
+#: usr/local/bin/simpleos-update:273 usr/local/bin/simpleos-update:370
 msgid "Your system is up to date."
 msgstr "Dein System ist aktuell."
 
-#: usr/local/bin/simpleos-update:284
+#: usr/local/bin/simpleos-update:289
 msgid "Not enough free disk space for the updates on the boot partition: about %s MB are needed, %s MB are free. Nothing was changed. Free up space with the Storage Cleaner, then try again."
 msgstr "Nicht genug freier Speicherplatz für die Updates auf der Boot-Partition: etwa %s MB sind nötig, %s MB sind frei. Nichts wurde geändert. Mach mit der Speicherbereinigung Platz und versuche es dann noch einmal."
 
-#: usr/local/bin/simpleos-update:286
+#: usr/local/bin/simpleos-update:291
 msgid "Not enough free disk space for the updates: about %s MB are needed, %s MB are free. Nothing was changed. Free up space with the Storage Cleaner, then try again."
 msgstr "Nicht genug freier Speicherplatz für die Updates: etwa %s MB sind nötig, %s MB sind frei. Nichts wurde geändert. Mach mit der Speicherbereinigung Platz und versuche es dann noch einmal."
 
-#: usr/local/bin/simpleos-update:288
+#: usr/local/bin/simpleos-update:293
 msgid "Open Storage Cleaner"
 msgstr "Speicherbereinigung öffnen"
 
-#: usr/local/bin/simpleos-update:292
+#: usr/local/bin/simpleos-update:297
 msgid "Some updates could not be installed: not enough free disk space. Free up space with the Storage Cleaner and try again."
 msgstr "Manche Updates konnten nicht installiert werden: nicht genug freier Speicherplatz. Mach mit der Speicherbereinigung Platz und versuche es noch einmal."
 
-#: usr/local/bin/simpleos-update:294
+#: usr/local/bin/simpleos-update:299
 msgid "Some updates could not be installed: no internet connection. Check your network and try again from Menu → Tools → Software Updates."
 msgstr "Manche Updates konnten nicht installiert werden: keine Internetverbindung. Prüfe dein Netzwerk und versuche es noch einmal über Menü → Werkzeuge → Software-Aktualisierung."
 
-#: usr/local/bin/simpleos-update:296
+#: usr/local/bin/simpleos-update:301
 msgid "Some updates could not be installed: another installation was still running. Try again in a few minutes."
 msgstr "Manche Updates konnten nicht installiert werden: Eine andere Installation lief noch. Versuche es in ein paar Minuten noch einmal."
 
-#: usr/local/bin/simpleos-update:301
+#: usr/local/bin/simpleos-update:306
 msgid "Restart your computer first, then try again."
 msgstr "Starte zuerst deinen Computer neu und versuche es dann noch einmal."
 
-#: usr/local/bin/simpleos-update:303
+#: usr/local/bin/simpleos-update:308
 msgid "Some updates could not be installed: %s."
 msgstr "Manche Updates konnten nicht installiert werden: %s."
 
-#: usr/local/bin/simpleos-update:305
+#: usr/local/bin/simpleos-update:310
 msgid "Some updates could not be installed."
 msgstr "Manche Updates konnten nicht installiert werden."
 
-#: usr/local/bin/simpleos-update:307
+#: usr/local/bin/simpleos-update:312
 msgid "Details: ~/.cache/simpleos-update.log"
 msgstr "Details: ~/.cache/simpleos-update.log"
 
-#: usr/local/bin/simpleos-update:318
+#: usr/local/bin/simpleos-update:323
 msgid "Checking for updates…"
 msgstr "Suche nach Updates…"
 
-#: usr/local/bin/simpleos-update:334
+#: usr/local/bin/simpleos-update:339
 msgid "1 update is ready to install."
 msgstr "1 Update ist bereit zur Installation."
 
-#: usr/local/bin/simpleos-update:335
+#: usr/local/bin/simpleos-update:340
 msgid "%s updates are ready to install."
 msgstr "%s Updates sind bereit zur Installation."
 
-#: usr/local/bin/simpleos-update:338
+#: usr/local/bin/simpleos-update:343
 msgid "Updates available"
 msgstr "Updates verfügbar"
 
-#: usr/local/bin/simpleos-update:338
+#: usr/local/bin/simpleos-update:343
 msgid "Click to install."
 msgstr "Zum Installieren klicken."
 
-#: usr/local/bin/simpleos-update:338 usr/local/lib/simpleos/python/simpleos/sc_window.py:150
+#: usr/local/bin/simpleos-update:343 usr/local/lib/simpleos/python/simpleos/sc_window.py:150
 msgid "Install"
 msgstr "Installieren"
 
-#: usr/local/bin/simpleos-update:344
+#: usr/local/bin/simpleos-update:349
 msgid "Updates can be installed after Simple OS is installed on your computer."
 msgstr "Updates lassen sich installieren, sobald Simple OS auf deinem Computer installiert ist."
 
-#: usr/local/bin/simpleos-update:347
+#: usr/local/bin/simpleos-update:352
 msgid "Updates are not available on this system (apt missing)."
 msgstr "Auf diesem System sind keine Updates verfügbar (apt fehlt)."
 
-#: usr/local/bin/simpleos-update:375
+#: usr/local/bin/simpleos-update:380
 msgid "1 update available"
 msgstr "1 Update verfügbar"
 
-#: usr/local/bin/simpleos-update:375
+#: usr/local/bin/simpleos-update:380
 msgid "%s updates available"
 msgstr "%s Updates verfügbar"
 
-#: usr/local/bin/simpleos-update:376
+#: usr/local/bin/simpleos-update:381
 msgid "(could not check online – last known state)"
 msgstr "(konnte nicht online prüfen – letzter bekannter Stand)"
 
-#: usr/local/bin/simpleos-update:377
+#: usr/local/bin/simpleos-update:382
 msgid "Install now"
 msgstr "Jetzt installieren"
 
-#: usr/local/bin/simpleos-update:378
+#: usr/local/bin/simpleos-update:383
 msgid "Not now"
 msgstr "Jetzt nicht"
 
-#: usr/local/bin/simpleos-usb-notify:32
+#: usr/local/bin/simpleos-usb-notify:34
 msgid "Your files are in %s"
 msgstr "Deine Dateien liegen in %s"
 
-#: usr/local/bin/simpleos-usb-notify:45
+#: usr/local/bin/simpleos-usb-notify:47
 msgid "“%s” is still in use. Close all files and windows from it, then try again."
 msgstr "„%s“ wird noch benutzt. Schließ alle Dateien und Fenster davon und versuche es dann noch einmal."
 
-#: usr/local/bin/simpleos-usb-notify:78 usr/local/bin/simpleos-usb-notify:79 usr/local/lib/simpleos/python/simpleos/cc/pages/apps_system.py:255 usr/local/lib/simpleos/python/simpleos/cc/pages/apps_system.py:352 usr/local/lib/simpleos/python/simpleos/cc/pages/apps_system.py:358 usr/local/lib/simpleos/python/simpleos/cc/pages/apps_system.py:372 usr/local/lib/simpleos/python/simpleos/cc/pages/apps_system.py:378 usr/local/lib/simpleos/python/simpleos/cc/pages/apps_system.py:762 usr/local/lib/simpleos/python/simpleos/cc/pages/apps_system.py:771 usr/local/lib/simpleos/python/simpleos/cc/pages/apps_system.py:773 usr/local/lib/simpleos/python/simpleos/cc/pages/connections.py:68 usr/local/lib/simpleos/python/simpleos/cc/pages/connections.py:147 usr/local/lib/simpleos/python/simpleos/cc/pages/devices.py:163 usr/local/lib/simpleos/python/simpleos/cc/pages/screen_sound.py:66 usr/local/lib/simpleos/python/simpleos/cc/pages/screen_sound.py:150 usr/local/lib/simpleos/python/simpleos/cc/pages/screen_sound.py:249 usr/local/lib/simpleos/python/simpleos/sc_window.py:140
+#: usr/local/bin/simpleos-usb-notify:80 usr/local/bin/simpleos-usb-notify:81 usr/local/lib/simpleos/python/simpleos/cc/pages/apps_system.py:255 usr/local/lib/simpleos/python/simpleos/cc/pages/apps_system.py:352 usr/local/lib/simpleos/python/simpleos/cc/pages/apps_system.py:358 usr/local/lib/simpleos/python/simpleos/cc/pages/apps_system.py:372 usr/local/lib/simpleos/python/simpleos/cc/pages/apps_system.py:378 usr/local/lib/simpleos/python/simpleos/cc/pages/apps_system.py:762 usr/local/lib/simpleos/python/simpleos/cc/pages/apps_system.py:771 usr/local/lib/simpleos/python/simpleos/cc/pages/apps_system.py:773 usr/local/lib/simpleos/python/simpleos/cc/pages/connections.py:68 usr/local/lib/simpleos/python/simpleos/cc/pages/connections.py:147 usr/local/lib/simpleos/python/simpleos/cc/pages/devices.py:163 usr/local/lib/simpleos/python/simpleos/cc/pages/screen_sound.py:66 usr/local/lib/simpleos/python/simpleos/cc/pages/screen_sound.py:150 usr/local/lib/simpleos/python/simpleos/cc/pages/screen_sound.py:249 usr/local/lib/simpleos/python/simpleos/sc_window.py:140
 msgid "Open"
 msgstr "Öffnen"
 
-#: usr/local/bin/simpleos-usb-notify:79
+#: usr/local/bin/simpleos-usb-notify:81
 msgid "Safely remove"
 msgstr "Sicher entfernen"
 
-#: usr/local/bin/simpleos-usb-notify:79
+#: usr/local/bin/simpleos-usb-notify:81
 msgid "“%s” is ready"
 msgstr "„%s“ ist bereit"
 
-#: usr/local/bin/simpleos-usb-notify:80
+#: usr/local/bin/simpleos-usb-notify:82
 msgid "Open it in the file manager or remove it safely."
 msgstr "Öffne es im Dateimanager oder entferne es sicher."
 
-#: usr/local/bin/simpleos-usb-notify:92 usr/local/bin/simpleos-usb-notify:93
+#: usr/local/bin/simpleos-usb-notify:94
+msgid "“%s” was unplugged. Next time, click “Safely remove” first, so that no file gets lost."
+msgstr "„%s“ wurde abgezogen. Klicke nächstes Mal vorher auf „Sicher entfernen“, damit keine Datei verloren geht."
+
+#: usr/local/bin/simpleos-usb-notify:96
 msgid "“%s” can now be removed safely."
 msgstr "„%s“ kann jetzt sicher entfernt werden."
 
-#: usr/local/bin/simpleos-usb-notify:96
+#: usr/local/bin/simpleos-usb-notify:104
 msgid "“%s” could not be opened. It may be damaged or use a format Simple OS can't read."
 msgstr "„%s“ konnte nicht geöffnet werden. Vielleicht ist es beschädigt oder hat ein Format, das Simple OS nicht lesen kann."
 
@@ -2451,7 +2451,7 @@ msgstr "ungültige Beschreibung"
 msgid "Creating a restore point (the first one can take 10–20 minutes)"
 msgstr "Wiederherstellungspunkt wird erstellt (der erste kann 10–20 Minuten dauern)"
 
-#: usr/local/sbin/simpleos-backup-helper:304 usr/local/sbin/simpleos-backup-helper:318 usr/local/sbin/simpleos-backup-helper:325 usr/local/sbin/simpleos-system-setup:330 usr/local/sbin/simpleos-system-setup:763 usr/local/sbin/simpleos-system-setup:827 usr/local/sbin/simpleos-system-setup:970 usr/local/lib/simpleos/python/simpleos/progress_protocol.py:21
+#: usr/local/sbin/simpleos-backup-helper:304 usr/local/sbin/simpleos-backup-helper:318 usr/local/sbin/simpleos-backup-helper:325 usr/local/sbin/simpleos-system-setup:330 usr/local/sbin/simpleos-system-setup:763 usr/local/sbin/simpleos-system-setup:829 usr/local/sbin/simpleos-system-setup:972 usr/local/lib/simpleos/python/simpleos/progress_protocol.py:21
 msgid "Done"
 msgstr "Fertig"
 
@@ -2633,103 +2633,103 @@ msgstr "Firmware wird aktualisiert (BIOS und Geräte)"
 msgid "Don't turn off the computer"
 msgstr "Schalte den Computer nicht aus"
 
-#: usr/local/sbin/simpleos-system-setup:837
+#: usr/local/sbin/simpleos-system-setup:839
 msgid "Installing Firefox ESR"
 msgstr "Firefox ESR wird installiert"
 
-#: usr/local/sbin/simpleos-system-setup:838
+#: usr/local/sbin/simpleos-system-setup:840
 msgid "Firefox ESR could not be installed"
 msgstr "Firefox ESR konnte nicht installiert werden"
 
-#: usr/local/sbin/simpleos-system-setup:843
+#: usr/local/sbin/simpleos-system-setup:845
 msgid "Installing Chromium"
 msgstr "Chromium wird installiert"
 
-#: usr/local/sbin/simpleos-system-setup:844
+#: usr/local/sbin/simpleos-system-setup:846
 msgid "Chromium could not be installed"
 msgstr "Chromium konnte nicht installiert werden"
 
-#: usr/local/sbin/simpleos-system-setup:848
+#: usr/local/sbin/simpleos-system-setup:850
 msgid "Installing Mullvad Browser"
 msgstr "Mullvad Browser wird installiert"
 
-#: usr/local/sbin/simpleos-system-setup:849
+#: usr/local/sbin/simpleos-system-setup:851
 msgid "Mullvad Browser could not be installed"
 msgstr "Mullvad Browser konnte nicht installiert werden"
 
-#: usr/local/sbin/simpleos-system-setup:861
+#: usr/local/sbin/simpleos-system-setup:863
 msgid "Removing Firefox ESR"
 msgstr "Firefox ESR wird entfernt"
 
-#: usr/local/sbin/simpleos-system-setup:871
+#: usr/local/sbin/simpleos-system-setup:873
 msgid "Firefox ESR could not be removed"
 msgstr "Firefox ESR konnte nicht entfernt werden"
 
-#: usr/local/sbin/simpleos-system-setup:886
+#: usr/local/sbin/simpleos-system-setup:888
 msgid "Installing LibreOffice (this can take a while)"
 msgstr "LibreOffice wird installiert (das kann eine Weile dauern)"
 
-#: usr/local/sbin/simpleos-system-setup:889
+#: usr/local/sbin/simpleos-system-setup:891
 msgid "LibreOffice could not be installed"
 msgstr "LibreOffice konnte nicht installiert werden"
 
-#: usr/local/sbin/simpleos-system-setup:894
+#: usr/local/sbin/simpleos-system-setup:896
 msgid "Installing ONLYOFFICE (about 1 GB download – this takes several minutes)"
 msgstr "ONLYOFFICE wird installiert (etwa 1 GB Download – das dauert einige Minuten)"
 
-#: usr/local/sbin/simpleos-system-setup:895
+#: usr/local/sbin/simpleos-system-setup:897
 msgid "ONLYOFFICE could not be installed"
 msgstr "ONLYOFFICE konnte nicht installiert werden"
 
-#: usr/local/sbin/simpleos-system-setup:903
+#: usr/local/sbin/simpleos-system-setup:905
 msgid "Enabling contrib and non-free repositories"
 msgstr "Paketquellen contrib und non-free werden eingeschaltet"
 
-#: usr/local/sbin/simpleos-system-setup:907
+#: usr/local/sbin/simpleos-system-setup:909
 msgid "Enabling 32-bit support"
 msgstr "32-Bit-Unterstützung wird eingeschaltet"
 
-#: usr/local/sbin/simpleos-system-setup:912
+#: usr/local/sbin/simpleos-system-setup:914
 msgid "Gaming package: package lists (32-bit) could not be downloaded – check the internet connection"
 msgstr "Gaming-Paket: Paketlisten (32 Bit) konnten nicht heruntergeladen werden – prüfe die Internetverbindung"
 
-#: usr/local/sbin/simpleos-system-setup:931
+#: usr/local/sbin/simpleos-system-setup:933
 msgid "Installing Steam, Lutris and MangoHud (this can take a while)"
 msgstr "Steam, Lutris und MangoHud werden installiert (das kann eine Weile dauern)"
 
-#: usr/local/sbin/simpleos-system-setup:936
+#: usr/local/sbin/simpleos-system-setup:938
 msgid "Gaming package could not be installed completely"
 msgstr "Das Gaming-Paket konnte nicht vollständig installiert werden"
 
-#: usr/local/sbin/simpleos-system-setup:945
+#: usr/local/sbin/simpleos-system-setup:947
 msgid "Installing SOS Bridge (Bottles – about 700 MB download)"
 msgstr "SOS Bridge wird installiert (Bottles – etwa 700 MB Download)"
 
-#: usr/local/sbin/simpleos-system-setup:946
+#: usr/local/sbin/simpleos-system-setup:948
 msgid "SOS Bridge (Bottles) could not be installed"
 msgstr "SOS Bridge (Bottles) konnte nicht installiert werden"
 
-#: usr/local/sbin/simpleos-system-setup:956
+#: usr/local/sbin/simpleos-system-setup:958
 msgid "Installing developer tools (Git, compilers, Python)"
 msgstr "Entwicklerwerkzeuge werden installiert (Git, Compiler, Python)"
 
-#: usr/local/sbin/simpleos-system-setup:958
+#: usr/local/sbin/simpleos-system-setup:960
 msgid "developer packages could not be installed:%s"
 msgstr "Entwicklerpakete konnten nicht installiert werden:%s"
 
-#: usr/local/sbin/simpleos-system-setup:961
+#: usr/local/sbin/simpleos-system-setup:963
 msgid "Installing the code editor VSCodium"
 msgstr "Der Code-Editor VSCodium wird installiert"
 
-#: usr/local/sbin/simpleos-system-setup:962
+#: usr/local/sbin/simpleos-system-setup:964
 msgid "the code editor VSCodium could not be installed"
 msgstr "Der Code-Editor VSCodium konnte nicht installiert werden"
 
-#: usr/local/sbin/simpleos-system-setup:972
+#: usr/local/sbin/simpleos-system-setup:974
 msgid "Done – not installed: %s"
 msgstr "Fertig – nicht installiert: %s"
 
-#: usr/local/sbin/simpleos-system-setup:975
+#: usr/local/sbin/simpleos-system-setup:977
 msgid "Finished with errors"
 msgstr "Mit Fehlern beendet"
 

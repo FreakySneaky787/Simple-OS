@@ -142,7 +142,7 @@ MOCK
     done
     printf '#!/bin/sh\necho "dm-tool $*" >> "$WT/power"\nexit ${DMTOOL_RC:-0}\n' > "$wt/mock/dm-tool"
     printf '#!/bin/sh\necho "openbox $*" >> "$WT/power"\n' > "$wt/mock/openbox"
-    printf '#!/bin/sh\necho "$*" >> "$WT/pkexec"\n[ -n "$PKEXEC_OUT" ] && echo "$PKEXEC_OUT" | tr _ " "\n[ -n "$PKEXEC_ERR" ] && echo "$PKEXEC_ERR" | tr _ " " >&2\nexit ${PKEXEC_RC:-0}\n' > "$wt/mock/pkexec"
+    printf '#!/bin/sh\necho "$*" >> "$WT/pkexec"\n[ -n "$PKEXEC_OUT" ] && echo "$PKEXEC_OUT" | tr "_|" " \\n"\n[ -n "$PKEXEC_ERR" ] && echo "$PKEXEC_ERR" | tr _ " " >&2\nexit ${PKEXEC_RC:-0}\n' > "$wt/mock/pkexec"
     printf '#!/bin/sh\necho "thunar $*" > "$WT/opened"\n' > "$wt/mock/thunar"
     printf '#!/bin/sh\necho "xdg-open $*" > "$WT/opened"\n' > "$wt/mock/xdg-open"
     # apt-get -s: UPDATES packages with a new version (+ a new kernel package that does not count); NEEDREMOVE=1: one

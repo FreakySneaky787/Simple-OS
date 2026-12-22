@@ -117,8 +117,7 @@ case "$action" in restart|shutdown|sleep|logout)
         sos_add "$(sos_fa '\357\200\214')  $(_t 'Keep installing')" "keep"
         sos_add "$(sos_fa '\357\201\261')  $anyway" "$action"
         sos_pick "<b>$(_t 'The installer is still working')</b>
-$(_t 'Wait until it is finished. Stopping it now can leave
-the systems on this disk unable to start.')" 420
+$(_t 'Wait until it is finished. Stopping it now can leave the systems on this disk unable to start.')" 420
         forced=1
     fi ;;
 esac
@@ -135,8 +134,7 @@ case "$action" in restart|shutdown|sleep)
         sos_add "$(sos_fa '\357\200\214')  $(_t 'Keep working')" "keep"
         sos_add "$(sos_fa '\357\201\261')  $anyway" "$action"
         sos_pick "<b>$(_t 'Simple OS is installing updates or software')</b>
-$(_t 'Wait until it is finished. Stopping it now can leave
-the system half updated.')" 420
+$(_t 'Wait until it is finished. Stopping it now can leave the system half updated.')" 420
         forced=1
     fi ;;
 esac

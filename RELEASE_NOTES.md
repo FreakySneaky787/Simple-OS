@@ -39,9 +39,12 @@ works as before. If you run Simple OS 1.0 to 1.2.3, you get 1.2.4 through **Soft
   new look no longer reaches into the other account's session.
 - **A Debian update no longer undoes Simple OS's changes** (issue #224): hidden launchers, menu icons and the colors of
   the boot splash stay.
-- **Smaller things** (issues #265, #274): a USB stick that can't be opened says so, restore points keep umlauts and
-  accents in their names, computers without Bluetooth say so at once, the Sound menu shows every output by its name, a
-  new display scale keeps Do Not Disturb on, and more messages are translated into German and French.
+- **Menus with a longer text show all their rows.** In German and French the text could cover the first row and hide the
+  last one, for example in Report a Problem.
+- **Smaller things** (issues #265, #274): a USB stick that can't be opened or was pulled out says so, restore points
+  keep umlauts and accents in their names, computers without Bluetooth say so at once, the Sound menu shows every
+  output by its name, a new display scale keeps Do Not Disturb on, and more messages are translated into German and
+  French.
 
 ### Tidier inside
 

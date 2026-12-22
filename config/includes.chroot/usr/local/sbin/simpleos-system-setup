@@ -824,6 +824,8 @@ if [ "$upgrade" -eq 1 ]; then
         echo "STAGE: $(_t "Don't turn off the computer")"
         fw_update
     fi
+    # something was installed, but maybe not everything there is (#265): simpleos-update does not say "up to date"
+    [ "$APT_FRESH" = 1 ] || echo "STALE: 1"
     [ "$failed" -eq 0 ] && step "$(_t 'Done')"
     exit "$failed"
 fi

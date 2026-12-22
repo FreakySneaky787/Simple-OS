@@ -74,7 +74,7 @@ The second part of the cleanup before Simple OS 2.0, and fixes for what the code
     many Bluetooth devices).
   - The clipboard history's header line is translated.
   - "Install now" in Software Updates said "up to date" when a package source could not be reached; it now says the
-    check was not complete.
+    check was not complete, also when it installed updates from the other sources.
   - The menu's translation is made again after every Simple OS update (an update that only changed a menu text could
     be missed), and not marked as done when it failed.
   - Shared code: program output that is not UTF-8 no longer stops a tool; "Couldn't resolve host name" counts as "no
@@ -266,6 +266,11 @@ The second part of the cleanup before Simple OS 2.0, and fixes for what the code
   - System Cleaner in French: unused Flatpak runtimes are shown with their real size.
   - Updates and installations wait only for a running installation of the system, not for any program named "apt".
   - The Openbox menu is translated again at the next sign-in if it could not be written.
+  - Menus with a longer text above their rows (most often in German and French): the text covered the first row and the
+    last one was cut off, such as "Shut down anyway" while updates are installed; Report a Problem had it in 1.2.3 too.
+  - The password window opens in front of an update's progress window instead of behind it.
+  - A USB stick pulled out without "Safely remove": the message "is ready" with its buttons stayed. Now it says that the
+    stick was unplugged.
   - Build and release: an ISO is refused when the package lists could not be downloaded because of a server error;
     `tools/release.sh publish` looks at the committed texts, wants the commit on `main`, and goes on with the draft of
     an interrupted run.

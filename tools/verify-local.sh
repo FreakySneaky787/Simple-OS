@@ -22,7 +22,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 IMAGE=localhost/simpleos-verify
-EXPECTED='^SIMPLEOS VERIFY FAILED: (Secure Boot: (shim/signed GRUB missing|simpleos-grub-install does not set )|edition: files in the image differ from the package simpleos|package simpleos: )'
+EXPECTED='^SIMPLEOS VERIFY FAILED: (Secure Boot: (shim/signed GRUB missing|simpleos-grub-install does not set )|edition: files in the image differ from the package simpleos|edition: /etc/skel/[^ ]+ not in skel\.history|package simpleos: )'
 # which build an image is from: the chroot's package database, written once per build
 chroot_id() { stat -c %Y build/chroot/var/lib/dpkg/status 2>/dev/null || echo none; }
 baseline='' rebuild=0 parts=() JOBS=4

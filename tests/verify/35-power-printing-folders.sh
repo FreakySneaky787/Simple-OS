@@ -83,6 +83,9 @@ pwr() {   # lap|pc [ENV=VALUE] -- args
     # shellcheck disable=SC2086
     $ENV -i HOME="$wt/home" WT="$S" DISPLAY=:0 $extra PATH="$pw/$kind:$pw:$wt/mock:$wt/sys" "$wt/sys/sh" "$PW" "$@" >"$S/out" 2>&1
 }
+# the xss-lock dummy runs in the background (setsid … &) and pkill already created $S/xss: wait for its own line,
+# otherwise it lands late in the next test's $S (the live-session check below then failed now and then)
+xss_started() { for _ in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20; do grep -q "^xss-lock" "$S/xss" 2>/dev/null && break; sleep 0.1; done; }
 rm -f "$wt/home/.config/simpleos/power"
 pwr pc -- --screen-off 5
 check "simpleos-power: PC without a battery does not use xset" \
@@ -96,6 +99,7 @@ check "simpleos-power --restart: screen not dark first, or not restarted" \
 check "simpleos-power --restart: xss-lock not stopped before the screen goes dark (Restart ends at the lock screen)" \
       '[ "$(cat $S/xss)" = "pkill -U $(id -u) -x xss-lock" ]'
 pwr pc NOASK_RC=1 SIMPLEOS_LIVE=0 -- --shut-down
+xss_started
 check "simpleos-power --shut-down: password needed -> xss-lock not started again (no lock when the screen turns off)" \
       '[ "$(cat $S/xss)" = "pkill -U $(id -u) -x xss-lock
 pkill -U $(id -u) -x xss-lock
@@ -150,9 +154,7 @@ pwr pc -- --lock off
 check "simpleos-power --lock off: saved, xss-lock stopped and not started" \
       'grep -qx "lock=off" $wt/home/.config/simpleos/power && grep -q "^pkill .*xss-lock" $S/xss && ! grep -q "^xss-lock" $S/xss'
 pwr pc SIMPLEOS_LIVE=0 -- --lock on
-# the xss-lock dummy runs in the background (setsid … &) and pkill already created $S/xss: wait for its own line,
-# otherwise it lands late in the next test's $S (the live-session check below then failed now and then)
-for _ in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20; do grep -q "^xss-lock" "$S/xss" 2>/dev/null && break; sleep 0.1; done
+xss_started
 check "simpleos-power --lock on: saved, xss-lock follows the screensaver and locks through --lock-now" \
       'grep -qx "lock=on" $wt/home/.config/simpleos/power && grep -qx "xss-lock -- simpleos-power --lock-now" $S/xss'
 # #88: xss-lock fires again while the login screen is in front (LightDM's own logind Lock signal, every screensaver

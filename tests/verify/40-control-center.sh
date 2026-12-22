@@ -227,6 +227,39 @@ check "rofi wrapper: font dpi or px sizes not scaled at 150 % (or text outside t
        grep -qxF '[$HS/home/.cache/simpleos/rofi-150.rasi]' $HS/rofi.out && grep -q 'width: *900px;' $HS/home/.cache/simpleos/rofi-150.rasi"
 check "rofi wrapper: Rofi missing without an error (sos_rofi shows its notification only on 'error')" \
       "out=\$(HOME=$HS/home SIMPLEOS_ROFI=/nonexistent $RW -dmenu 2>&1); [ \$? -eq 127 ] && printf '%s' \"\$out\" | grep -q error"
+# Rofi makes its window only as high as -mesg before Rofi's own line breaks: a wrapped text covered the first row and hid
+# the last one ("Shut down anyway" in German). The wrapper breaks the lines; measured here with the menu's own font
+cat > "$HS/mesg.py" <<'MESG'
+import html, os, re, subprocess, sys
+import cairo, gi
+gi.require_version("Pango", "1.0"); gi.require_version("PangoCairo", "1.0")
+from gi.repository import Pango, PangoCairo
+layout = PangoCairo.create_layout(cairo.Context(cairo.ImageSurface(cairo.FORMAT_ARGB32, 9, 9)))
+layout.set_font_description(Pango.FontDescription("Inter 11"))
+def rofi(*args):
+    return subprocess.run([sys.argv[1], *args], env=dict(os.environ, SIMPLEOS_ROFI=sys.argv[2]), capture_output=True, text=True).stdout
+dim = "<span alpha='55%'>{}</span>".format
+long = ("<b>Simple OS installiert gerade Updates oder Software</b>\nWarte, bis es fertig ist. Wenn du es jetzt abbrichst, kann das "
+        "System halb aktualisiert zurückbleiben.",
+        "<b>L’installateur travaille encore</b>\nAttendez qu’il ait terminé. L’arrêter maintenant peut empêcher les systèmes de ce disque de démarrer.",
+        "<b>Problem melden</b>\n" + dim("Namen, Netzwerknamen und Adressen werden ersetzt, wo sie gefunden werden – bitte lies die Datei durch, bevor du sie veröffentlichst."),
+        "<b>A&amp;B &lt;WLAN&gt; in der Wohnung im ersten Stock links</b>   " + dim("WWWW MMMM @@@@ %%%% WWWW MMMM @@@@ %%%% WWWW MMMM"))
+for text in long:
+    for width in (420, 560):
+        out = rofi("-dmenu", "-mesg", text, "-markup", "-theme-str", f"window {{ width: {width}px; location: center; }} listview {{ lines: 2; }}")
+        got = re.search(r"\[-mesg\]\n\[(.*?)\]\n\[-markup\]", out, re.S).group(1)
+        assert got.replace("\n", " ") == text.replace("\n", " "), got          # nothing but line breaks changed
+        layout.set_markup(got, -1); wide = layout.get_pixel_size()[0]
+        assert wide <= width - 52, (width, wide, got)      # each side: border 1, Rofi's own 5, mainbox 14, message 6
+        assert got.count("\n") <= text.count("\n") + 1 + len(html.unescape(re.sub("<[^>]*>", "", text))) * 9 // (width - 52), got
+short = "<b>Bluetooth</b>   " + dim("an")
+assert f"[{short}]\n" in rofi("-mesg", short, "-theme-str", "window { width: 420px; }")
+assert "[-x]\n[-mesg]\n" in rofi("-x", "-mesg", "")
+MESG
+for p in 100 150; do
+    check "rofi wrapper: long text not broken into lines that fit, or a short one changed ($p %)" \
+          "printf 'percent=$p\n' > $HSC && HOME=$HS/home PYTHONIOENCODING=utf-8 LANG=C.UTF-8 python3 $HS/mesg.py $RW $HS/bin/realrofi"
+done
 # Taskbar: tint2 scales by monitor dpi / scale_relative_to_dpi; an older tint2rc gets the line in its Panel section
 check "taskbar: scale_relative_to_dpi missing in the shipped tint2rc (0 = off)" "grep -qx 'scale_relative_to_dpi = 0' /etc/skel/.config/tint2/tint2rc"
 mkdir -p "$HS/tb/.config/tint2" "$HS/tbin"

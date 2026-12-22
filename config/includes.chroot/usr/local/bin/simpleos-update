@@ -260,8 +260,13 @@ report_success() {
     elif [ -n "$fwnote$held$appnote" ]; then
         :
     elif printf '%s\n' "$log" | grep -qx 'STALE: 1'; then
-        # #265: a source was not reached and the old lists had nothing – not "up to date", the check was incomplete
-        sos_notify "$(_t 'Updates could not be checked right now – are you connected to the internet? Details: ~/.cache/simpleos-update.log')" critical
+        # #265: a source was not reached – not "up to date", the check was incomplete, whether or not the lists it has
+        # had something to install
+        if printf '%s\n' "$log" | grep -qx 'UPTODATE: 1'; then
+            sos_notify "$(_t 'Updates could not be checked right now – are you connected to the internet? Details: ~/.cache/simpleos-update.log')" critical
+        else
+            sos_notify "$(_t 'The updates are installed, but not every update source could be reached. Look for updates again later.')"
+        fi
     elif printf '%s\n' "$log" | grep -qx 'UPTODATE: 1'; then
         sos_notify "$(_t 'Your system is up to date – there was nothing to install.')"
     else

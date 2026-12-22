@@ -363,21 +363,23 @@ Earlier on ISO 61fd3b05 (2026-12-18, b5c8ce7 – before the second review), same
 ## 13. What changed in 1.2.4 (cleanup release, part 2)
 
 Not built yet. To test in the VM once there is an ISO from `next`:
-- [ ] **Shutdown with a program that does not stop** (#266): as the user, `systemd-run --user --scope sh -c 'trap "" TERM;
+- [x] (2026-12-22 VM, updated from 1.2.3) **Shutdown with a program that does not stop** (#266): as the user, `systemd-run --user --scope sh -c 'trap "" TERM;
       sleep 1000' &`, then Shut down from the power menu → the computer is off within about 15 s (before: 90 s).
       `systemctl --user show -p DefaultTimeoutStopUSec` → `10s`.
-- [ ] **Names with "&" in notifications** (#246): a USB stick labelled `A&B` (`mkfs.vfat -n 'A&B'`), plugged in →
+- [x] (2026-12-22 VM, updated from 1.2.3) **Names with "&" in notifications** (#246): a USB stick labelled `A&B` (`mkfs.vfat -n 'A&B'`), plugged in →
       "“A&B” is ready" and later "can now be removed safely" show the name, no literal `<b>`; a screenshot saved into a
       folder named `R&D` shows the path.
-- [ ] **Search with unusual file names** (#245): `touch "$(printf 'M\374nchen.zip')"` in ~/Downloads, Super+Space,
-      "nchen" + Enter → the row "M�nchen.zip — ~/Downloads", Enter opens it (Engrampa); "R&D" + Enter → "Nothing found
+- [x] (2026-12-22 VM, updated from 1.2.3) **Search with unusual file names** (#245): `touch "$(printf 'M\374nchen.txt')"` in ~/Downloads, Super+Space,
+      "nchen" + Enter → the row "M�nchen.txt — ~/Downloads", Enter opens it (Mousepad; not a .zip: File Roller itself
+      refuses such names); "R&D" + Enter → "Nothing found
       for “R&D” …" in the line above the list; `~/.cache` has no traceback from simpleos-search.
 - [ ] **NVIDIA + Secure Boot** (#248): see section 2.
-- [ ] **Shut down while updating** (#249): Software Updates → Install now, then the power menu → Shut down → "Simple OS
+- [x] (2026-12-22 VM, updated from 1.2.3) **Shut down while updating** (#249): Software Updates → Install now, then the power menu → Shut down → "Simple OS
       is installing updates or software" with "Keep working" (nothing happens) and "Shut down anyway" (asks for the
       administrator password, then shuts down). `systemd-inhibit --list` shows "Simple OS … shutdown:sleep:handle-lid-switch
-      … block" while it runs and not after. Closing the lid during the update: the computer stays on. The same while
-      a restore point is created (Control Center → Restore points).
+      … block" while it runs and not after. The same while a restore point is created (Control
+      Center → Restore points).
+- [ ] **Lid closed while updating** (#249, E16): the computer stays on until the update is done.
 - [ ] **Setup Wizard again** (#250): with Chromium as the default and Firefox installed, open the wizard from the menu,
       change only the accent color, Finish → Firefox stays (`dpkg -l firefox-esr`). Choose Firefox → Chromium in a new run
       → "Remove Firefox ESR?"; No keeps it, Yes removes it after Chromium is there.
@@ -385,9 +387,10 @@ Not built yet. To test in the VM once there is an ISO from `next`:
       simpleos-welcome-wizard` → the install still finishes (`/var/log/apt/history.log`, `code` installed).
 - [ ] **Wrong Wi-Fi password, then Next** (#250): the error shows; Next goes to the next page instead of trying again.
 - [ ] **Software Center → Gaming Support** (#250): "Install Gaming Support?" with the Steam license line first.
-- [ ] **Small things** (#265): in a VM the Sound menu (Super+A) shows "Dummy Output", not "1"; Do Not Disturb on →
+- [x] (2026-12-22 VM, updated from 1.2.3) **Small things** (#265): in a VM the Sound menu (Super+A) shows "Dummy Output", not "1"; Do Not Disturb on →
       Control Center → Display → another scale → `dunstctl is-paused` says true; Super+V shows the German header on a
-      German system; Wi-Fi off → Software Updates → "Install now" says it could not check, not "up to date".
+      German system; Wi-Fi off → Software Updates → "Install now" says it could not check, not "up to date"; if it
+      installed something from a source it could reach: "… not every update source could be reached".
 - [ ] **SOS Bridge with ":" in the folder** (#244): copy an installer to `~/Downloads/Game: Deluxe/`, double-click →
       it starts (before: Bottles saw nothing). `flatpak info --show-permissions com.usebottles.bottles` unchanged.
 - [ ] **Wi-Fi band** (#243): Control Center → Wi-Fi → "5 GHz only" at a 2.4 GHz-only router (or hostapd on 2.4 GHz) →
@@ -430,13 +433,15 @@ Not built yet. To test in the VM once there is an ISO from `next`:
 - [x] (2026-12-22 VM, UEFI, German; package built from `5b6bbcf`, installed through Software Updates) **Update 1.2.3 → 1.2.4** on an installed 1.2.3: `dpkg --audit` empty, no failed unit, `plymouth-set-default-theme`
       says `simpleos` and the next start shows it; the menu has no "Install Simple OS"; a theme you had chosen yourself
       (`plymouth-set-default-theme solar` before the update) stays.
+- [ ] **Menus with long texts** (found in this test): in German and French, Report a Problem, the power menu during an
+      update and Backups → a restore point → Restore show all rows, no text over a row; also at 150 %.
 - [ ] **Sound output and Bluetooth in Control Center** (#268): choose another output (it changes and stays), Connect a
       paired device. Without a Bluetooth adapter the taskbar icon and the page say so at once.
 - [ ] **Setup Wizard with a Flatpak app** (#269): the password is asked, the progress window follows, no traceback in
       `~/.xsession-errors`; without internet the error names the connection.
 - [ ] **SOS Bridge entries** (#270): install a JDK, VLC and 7-Zip → each program once, no uninstaller; a program in a
       folder with a version (`jdk-17.0.12+7`) starts.
-- [ ] **Sleep while updating** (#271): power menu → Sleep during an update → "Sleep anyway" → administrator password →
+- [x] (2026-12-22 VM, sleep simulated: QEMU does not wake up; once more on the E16) **Sleep while updating** (#271): power menu → Sleep during an update → "Sleep anyway" → administrator password →
       the computer sleeps and is **locked** when it wakes up.
 - [ ] **Two screens, one unplugged** (#274): Keep a layout with two screens, unplug one, sign in → the other one shows
       the desktop with its saved resolution; plug it in again → both as saved.
