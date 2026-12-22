@@ -697,7 +697,8 @@ class Wizard(Gtk.Window):
             return True
         d = Gtk.MessageDialog(transient_for=self, modal=True, message_type=Gtk.MessageType.QUESTION,
                               buttons=Gtk.ButtonsType.YES_NO, text=_("Remove Firefox ESR?"))
-        d.format_secondary_text(_("Your new browser is ready, so Firefox ESR can be removed to free up space. "
+        # asked before anything is installed; the helper removes it only when the new browser is really there
+        d.format_secondary_text(_("Once your new browser is installed, Firefox ESR can be removed to free up space. "
                                   "Your bookmarks in Firefox are kept in your home folder."))
         ok = d.run() == Gtk.ResponseType.YES
         d.destroy()

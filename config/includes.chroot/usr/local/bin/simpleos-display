@@ -32,6 +32,7 @@ LIB=/usr/local/lib/simpleos/common.sh
 # "." on a missing file would end dash immediately -> check first
 [ -r "$LIB" ] || { notify-send "Display" "Simple OS is incomplete (missing $LIB)." 2>/dev/null; exit 0; }
 . "$LIB"
+. /usr/local/lib/simpleos/lock.sh   # sos_wait_front
 sos_log_init "$@"
 
 advanced() {
@@ -142,17 +143,21 @@ pretty() {
 # The saved layout for the monitors that are connected (query first): one that is missing makes xrandr refuse the whole
 # line – with two saved monitors and only one plugged in, that one stayed dark (#274). Nothing if no screen would be on.
 # Without the saved main screen the first one that is on becomes it; xrandr moves the rest to the top left itself.
+# Nothing either if a missing screen was at the place of one that is here ("Duplicate"): the saved resolution is the one
+# both could show – the laptop stayed at the projector's low one at every sign-in.
 saved_layout() {
     [ -s "$SAVED" ] || return 0
     head -n 1 "$SAVED" | awk -v now=" $(connected | tr '\n' ' ') " '
         { for (i = 1; i <= NF; i++) {
               if ($i == "--output") { use = index(now, " " $(i + 1) " ") > 0; if (use) n++; else gone = 1 }
+              if ($i == "--pos") { if (use) here[$(i + 1)] = 1; else away[$(i + 1)] = 1 }
               if (!use) continue
               out[n] = out[n] (out[n] == "" ? "" : " ") $i
               if ($i == "--mode" && !first) first = n
               if ($i == "--primary") primary = 1
           } }
-        END { if (!first) exit
+        END { for (p in away) if (p in here) exit
+              if (!first) exit
               if (gone && !primary) out[first] = out[first] " --primary"
               for (i = 1; i <= n; i++) printf "%s%s", (i > 1 ? " " : ""), out[i]
               print "" }'
@@ -247,6 +252,7 @@ watch_displays() {
         [ "$ev" = change ] || continue
         sos_session_alive || exit 0   # signed out: this session's X server is gone (ends the udevadm pipe too)
         sleep 1
+        sos_wait_front || exit 0      # locked: not before the unlock (lock.sh)
         hotplug && screens_changed   # only when a screen came or went or its resolution changed (#211, #235)
     done
 }

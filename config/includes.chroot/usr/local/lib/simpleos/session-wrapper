@@ -1,0 +1,17 @@
+#!/bin/sh
+# Simple OS – LightDM session-wrapper (lightdm.conf.d/10_simpleos.conf): starts the desktop after signing in, as the
+# signed-in user, through Debian's /etc/X11/Xsession. Its only job: signing in with a full disk.
+# Xsession ends at the first command that fails, and the first thing it does is write a line to ~/.xsession-errors – with
+# no space left the password was accepted and the login screen came right back, without a word. Then the session's log
+# and its temporary files go to the runtime folder, which is in memory: the desktop starts, and space can be made.
+# "$@" is the session's command, passed on unchanged. Test: SIMPLEOS_XSESSION (instead of /etc/X11/Xsession).
+log=$HOME/.xsession-errors
+[ ! -L "$log" ] || rm -f "$log"      # left by the lines below
+if [ -d "${XDG_RUNTIME_DIR:-}" ] && ! (umask 077; echo >> "$log") 2>/dev/null; then
+    # Xsession doesn't take a link for its log, it makes one with mktemp – in TMPDIR
+    rm -f "$log"; ln -s /dev/null "$log" 2>/dev/null
+    # ssh-agent, which would start the desktop, ends when it can't make its folder in /tmp (it never looks at TMPDIR);
+    # Xsession leaves it out when there is an agent – the keyring's, if it runs
+    export TMPDIR="$XDG_RUNTIME_DIR" SSH_AUTH_SOCK="${SSH_AUTH_SOCK:-$XDG_RUNTIME_DIR/keyring/ssh}"
+fi
+exec "${SIMPLEOS_XSESSION:-/etc/X11/Xsession}" "$@"

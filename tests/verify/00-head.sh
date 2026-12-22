@@ -19,7 +19,7 @@ PYLOAD="import sys, importlib.util as _u, importlib.machinery as _m; load = lamb
 VERIFY_TMP=$(mktemp -d /tmp/simpleos-verify.XXXXXX)
 # … also the ones of Python's tempfile, and what a program started here writes into its home folder (#272: logs, caches
 # and pictures were in every ISO, /comp-words in its root folder). 99-end.sh compares the two lists
-leftovers() { { find / -xdev -mindepth 1 -maxdepth 1; find /tmp /root /var/lib/NetworkManager -xdev -mindepth 1 ! -path "$VERIFY_TMP*"; } 2>/dev/null | LC_ALL=C sort; }
+leftovers() { { find / -xdev -mindepth 1 -maxdepth 1; find /tmp /root /run /dev/shm /var/lib/NetworkManager -xdev -mindepth 1 ! -path "$VERIFY_TMP*"; } 2>/dev/null | LC_ALL=C sort; }
 leftovers > "$VERIFY_TMP/before"
 mkdir "$VERIFY_TMP/home"
 export TMPDIR="$VERIFY_TMP" HOME="$VERIFY_TMP/home"
@@ -61,7 +61,7 @@ for f in /usr/local/bin/simpleos-powermenu /usr/local/bin/simpleos-screenshot /u
          /usr/local/sbin/simpleos-backup-helper /usr/local/sbin/simpleos-cleaner-helper /usr/local/sbin/simpleos-taskmanager-helper \
          /usr/local/bin/simpleos-drivers /usr/local/bin/simpleos-osd /usr/local/sbin/simpleos-live-tune /usr/local/bin/simpleos-keyboard-setup \
          /usr/local/bin/simpleos-setup /usr/local/bin/simpleos-camera /usr/local/lib/simpleos/locale-enable \
-         /usr/local/bin/simpleos-scale /usr/local/bin/rofi /usr/local/lib/simpleos/greeter-wrapper \
+         /usr/local/bin/simpleos-scale /usr/local/bin/rofi /usr/local/lib/simpleos/greeter-wrapper /usr/local/lib/simpleos/session-wrapper \
          /usr/local/sbin/simpleos-post-install /usr/local/sbin/simpleos-efi-refresh \
          /usr/local/sbin/simpleos-system-setup; do
     check "$f missing or not executable" "[ -x '$f' ]"

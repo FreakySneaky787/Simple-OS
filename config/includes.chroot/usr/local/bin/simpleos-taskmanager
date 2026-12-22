@@ -63,7 +63,7 @@ def is_interpreter(exe):
 
 
 # What does not change while a process lives is read once (#217: cmdline, comm, os.stat and a scan of /etc/passwd
-# for every process every 2 s – ~750 file opens per refresh with "all users"). (pid, start time) -> (uid, comm, label;
+# for every process every 2 s – ~750 file opens per refresh with "all users"). (pid, start time) -> (comm, label;
 # label None: a kernel thread). comm is read again each time – an exec (a launcher script that becomes the program)
 # keeps the PID and the start time but changes it, and then the label is made again.
 _known = {}
@@ -106,22 +106,21 @@ def processes(all_users=False):
             continue
         key = (pid, st[3])
         try:
-            known = _known.get(key) or (os.stat(f"/proc/{pid}").st_uid, None, None)
-            live[key] = known
-            uid = known[0]
+            uid = os.stat(f"/proc/{pid}").st_uid    # every time: a process can change its owner while it lives
+            known = live[key] = _known.get(key) or (None, None)
             if not all_users and uid != me:
-                continue                  # someone else's: only its stat line (before: os.stat)
+                continue                  # someone else's: only its stat line
             with open(f"/proc/{pid}/comm") as f:
                 comm = f.read().strip()
-            if known[1] != comm:
-                known = live[key] = (uid, comm, label_of(pid, comm))
-            if known[2] is None:
+            if known[0] != comm:
+                known = live[key] = (comm, label_of(pid, comm))
+            if known[1] is None:
                 continue                  # kernel thread
             with open(f"/proc/{pid}/statm") as f:
                 rss = int(f.read().split()[1]) * PAGE
         except (OSError, ValueError, IndexError):
             continue
-        out.append({"pid": pid, "name": known[2], "user": user_name(uid), "uid": uid, "ticks": st[2], "start": st[3],
+        out.append({"pid": pid, "name": known[1], "user": user_name(uid), "uid": uid, "ticks": st[2], "start": st[3],
                     "rss": rss})
     _known.clear()
     _known.update(live)

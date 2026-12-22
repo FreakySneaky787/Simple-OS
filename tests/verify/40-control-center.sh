@@ -280,6 +280,22 @@ check "taskbar: size Large not higher with a bigger clock, or not exactly back w
        env -u DISPLAY HOME=$HS/tb PATH=/usr/bin:/bin SIMPLEOS_DATE_FMT= /usr/local/bin/simpleos-taskbar-select --set size=full >/dev/null 2>&1 &&
        cmp -s /etc/skel/.config/tint2/tint2rc $HS/tb/.config/tint2/tint2rc &&
        HOME=$HS/tb sh -c '. /usr/local/lib/simpleos/common.sh; SOS_CORNER=1 sos_position' | grep -q 'y-offset: -60px'"
+# Signing in with a full disk (VM 2026-12-22): Debian's Xsession ends at its first line to ~/.xsession-errors, the password
+# was accepted and the login screen came back. session-wrapper moves the log and the temporary files to memory – only
+# then; the command is passed on as it is, and the next sign-in with free space is a normal one
+SWR=/usr/local/lib/simpleos/session-wrapper
+swt=$(mktemp -d); mkdir -p "$swt/home" "$swt/run"
+printf '#!/bin/sh\nprintf "%%s|" "$TMPDIR" "$SSH_AUTH_SOCK" "$#" "$@"\n' > "$swt/xsession"; chmod 0755 "$swt/xsession"
+swr() { $ENV -i PATH=/usr/bin:/bin SIMPLEOS_XSESSION="$swt/xsession" XDG_RUNTIME_DIR="$swt/run" HOME="$1" sh $SWR "openbox session" b; }
+check "login: session-wrapper not used, or its folder's Xsession is not Debian's" \
+      "grep -qx 'session-wrapper=$SWR' /etc/lightdm/lightdm.conf.d/10_simpleos.conf && [ -x /etc/X11/Xsession ] &&
+       ! grep -rhs '^session-wrapper=' /etc/lightdm/lightdm.conf | grep -q ."
+check "login: session-wrapper changes a normal sign-in" "[ \"\$(swr $swt/home)\" = '||2|openbox session|b|' ]"
+check "login: with a full disk the login screen comes right back (session log and temporary files not in memory)" \
+      "[ \"\$(swr /proc/none)\" = '$swt/run|$swt/run/keyring/ssh|2|openbox session|b|' ]"
+rm -f "$swt/home/.xsession-errors"; ln -s /dev/null "$swt/home/.xsession-errors"
+check "login: after making room the session's log stays off" "[ \"\$(swr $swt/home)\" = '||2|openbox session|b|' ] && [ -f $swt/home/.xsession-errors ] && [ ! -L $swt/home/.xsession-errors ]"
+rm -rf "${swt:?}"
 # Login/lock screen: the automatic value (greeter-screen), at 200 % GTK twice as big (greeter-wrapper)
 printf '#!/bin/sh\necho "$HS_P"\n' > "$HS/bin/rec"; chmod 0755 "$HS/bin/rec"
 gsx() { HS_P=$1 SIMPLEOS_SCALE=$HS/bin/rec SIMPLEOS_GREETER_CONFD=$HS/gconf SIMPLEOS_LOCALE_FILE=/nonexistent \

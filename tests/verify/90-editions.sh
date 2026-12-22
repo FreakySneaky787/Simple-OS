@@ -149,6 +149,30 @@ W: Failed to fetch http://repo.dead-host.invalid/apt/dists/stable/InRelease  Tem
 W: Some index files failed to download. They have been ignored, or old ones used instead.
 OUT
     exit 0 ;;
+portal) cat <<'OUT'
+Get:1 http://deb.debian.org/debian bookworm InRelease [80 B]
+Get:2 http://repo.dead-host.invalid/apt stable InRelease [80 B]
+Err:1 http://deb.debian.org/debian bookworm InRelease
+  Clearsigned file isn't valid, got 'NOSPLIT' (does the network require authentication?)
+Err:2 http://repo.dead-host.invalid/apt stable InRelease
+  Clearsigned file isn't valid, got 'NOSPLIT' (does the network require authentication?)
+Reading package lists...
+E: Failed to fetch http://deb.debian.org/debian/dists/bookworm/InRelease  Clearsigned file isn't valid, got 'NOSPLIT' (does the network require authentication?)
+E: The repository 'http://deb.debian.org/debian bookworm InRelease' is no longer signed.
+E: Failed to fetch http://repo.dead-host.invalid/apt/dists/stable/InRelease  Clearsigned file isn't valid, got 'NOSPLIT' (does the network require authentication?)
+E: The repository 'http://repo.dead-host.invalid/apt stable InRelease' is not signed.
+OUT
+    exit 100 ;;
+thirdparked) cat <<'OUT'
+Hit:1 http://deb.debian.org/debian bookworm InRelease
+Get:2 http://repo.dead-host.invalid/apt stable InRelease [80 B]
+Err:2 http://repo.dead-host.invalid/apt stable InRelease
+  Clearsigned file isn't valid, got 'NOSPLIT' (does the network require authentication?)
+Reading package lists...
+E: Failed to fetch http://repo.dead-host.invalid/apt/dists/stable/InRelease  Clearsigned file isn't valid, got 'NOSPLIT' (does the network require authentication?)
+E: The repository 'http://repo.dead-host.invalid/apt stable InRelease' is not signed.
+OUT
+    exit 100 ;;
 lock) echo "E: Could not get lock /var/lib/apt/lists/lock. It is held by process 4711 (apt-get)"
     exit 100 ;;
 esac
@@ -192,6 +216,10 @@ agu() { M=$1 PATH="$ew/bin:$PATH" sh -c ". $ew/fn.sh; apt_wait() { :; }; SOS_SOU
 check "helper: a removed suite stops the update or leaves no time stamp (#226)" "[ \"\$(agu gone)\" = '0 1' ] && [ -e $ew/stamp.gone ]"
 check "helper: a dead third-party source leaves no time stamp (two apt-get update at every opening)" "[ \"\$(agu third)\" = '0 1' ] && [ -e $ew/stamp.third ]"
 check "helper: time stamp without network – no new check for 30 minutes (#227)" "[ \"\$(agu offline)\" = '0 0' ] && [ ! -e $ew/stamp.offline ]"
+# apt's own lines behind the login page of a hotel or train Wi-Fi: every address answers with a web page
+check "helper: the login page of a Wi-Fi hotspot counts as a removed Debian source – 'Your system is up to date' without a check" \
+      "auo portal; [ \$? -eq 1 ] && grep -q 'not reached this time: http://deb.debian.org/debian bookworm' $ew/log.portal && [ \"\$(agu portal)\" = '0 0' ] && [ ! -e $ew/stamp.portal ]"
+check "helper: a third-party source that answers with a web page stops the Debian updates" "auo thirdparked && grep -q 'not a Debian' $ew/log.thirdparked"
 check "helper: --refresh reports success although not every source was reached (#227)" \
       "sed -n '/^if \[ \"\$refresh\" -eq 1 \]; then/,/^fi/p' /usr/local/sbin/simpleos-system-setup | grep -q '\"\$APT_FRESH\" = 1 ] || '"
 rm -rf "${ew:?}"

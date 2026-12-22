@@ -99,10 +99,10 @@ def explain(rc, output):
     why = failure.reason(output)       # the one keyword list (#204)
     if rc == 126 or why == "auth":
         return _("No password entered – nothing was installed.")
+    if why == "space":      # before 127: a full disk can also be why it did not start
+        return _("Not enough free space. In Live mode, apps are kept in memory – install Simple OS first.")
     if rc == 127:
         return _("This could not start (a required program is missing).")
-    if why == "space":
-        return _("Not enough free space. In Live mode, apps are kept in memory – install Simple OS first.")
     if why == "network":
         return _("No internet connection. Check your network and try again.")
     if why == "flathub":

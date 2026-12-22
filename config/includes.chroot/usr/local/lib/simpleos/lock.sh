@@ -1,6 +1,6 @@
 # Simple OS – when is a screen lock "on its way" or done already? Shared by simpleos-power --lock-now (in the session)
 # and the sleep hook /usr/lib/systemd/system-sleep/simpleos-lock (root, empty environment), so both keep the same
-# marker and the same grace time (#96, #213). POSIX sh, needs only date, cat, mktemp and mv.
+# marker and the same grace time (#96, #213). POSIX sh, needs only date, cat, mktemp and mv (sos_wait_front: common.sh too).
 # #96: every extra "dm-tool lock" / Session.Lock while LightDM is still switching makes it throw away the login screen
 # and start a new one (the pattern that broke unlocking in #88). So a lock leaves the time in the user's runtime dir
 # ($XDG_RUNTIME_DIR/simpleos-lock), and for SOS_LOCK_GRACE seconds nobody locks again; and nobody locks a session
@@ -32,4 +32,14 @@ sos_vt_in_front() {
     [ -n "$_sos_a" ] || return 0
     case " $1 " in *" $_sos_a "*) return 0 ;; esac
     return 1
+}
+# For the watchers of the session (simpleos-display/simpleos-input --watch): wait until its screen is in front again.
+# While the lock screen is, its X server has the screens and input devices: xrandr and xinput from here change nothing,
+# and a monitor plugged in or out then left the desktop dark after unlocking. 1 = signed out meanwhile (common.sh)
+sos_wait_front() {
+    while [ -n "${XDG_VTNR:-}" ] && ! sos_vt_in_front "tty$XDG_VTNR"; do
+        sos_session_alive || return 1
+        sleep 2
+    done
+    return 0
 }

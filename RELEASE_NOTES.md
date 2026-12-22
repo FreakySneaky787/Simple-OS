@@ -31,6 +31,12 @@ works as before. If you run Simple OS 1.0 to 1.2.3, you get 1.2.4 through **Soft
   hits correctly.
 - **Choosing a Wi-Fi band can't leave you offline** (issue #243). If the network doesn't connect with the new band, the
   previous setting comes back.
+- **Software Updates says "up to date" only when it is true.** It no longer mistakes the login page of a hotel or train
+  Wi-Fi for a finished check, and after a power cut in the middle of an update it offers to repair the installation.
+- **You can sign in when the disk is full.** Before, the login screen came right back.
+- **Monitors plugged in or out while the screen is locked** work after unlocking. The desktop could stay black.
+- **Computers with 32-bit UEFI:** the installer says at once that Simple OS can't be installed there, before the disk is
+  touched.
 - **SOS Bridge is more careful** (issues #244, #261). Windows programs in a folder with ":" in its name start, a damaged
   setup with programs in it is never deleted, and the menu gets each program once – no uninstallers or help files.
 - **Docks with two monitors** (issue #274). If only one of your two saved monitors is plugged in, it turns on instead of

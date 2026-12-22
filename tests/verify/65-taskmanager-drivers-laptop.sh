@@ -56,6 +56,13 @@ assert n_first >= 2 and n_second < n_first and n_second <= 2, (n_first, n_second
 time.sleep(0.8)
 assert {x["pid"]: x["name"] for x in tm.processes()}[p.pid] == "sleep", "the name after exec"
 p.kill(); p.wait()
+# a process that changes its owner while it lives (sudo, a service that gives up root) is shown as the new one's
+if os.geteuid() == 0:
+    p = subprocess.Popen(["python3", "-c", "import os, time; time.sleep(0.6); os.setuid(65534); time.sleep(60)"]); time.sleep(0.2)
+    uid = lambda: {x["pid"]: x["uid"] for x in tm.processes(all_users=True)}[p.pid]
+    before = uid(); time.sleep(0.9); after = uid()
+    p.kill(); p.wait()
+    assert (before, after) == (0, 65534), (before, after)
 looked = []
 def fake_getpwuid(uid):
     looked.append(uid)

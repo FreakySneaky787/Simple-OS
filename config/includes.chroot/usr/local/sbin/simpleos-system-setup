@@ -187,7 +187,9 @@ apt_update_once() {
             return (b in isdeb) || uri ~ /^[a-z+]+:\/\/([^\/@]*@)?([a-z0-9.-]+\.)?debian\.org(:[0-9]+)?(\/|$)/
         }
         /^(Hit|Get):/ { reached = 1; if (debian($2)) dreached = 1; next }
-        /^Err:/ { add(key($2, $3), $2 " " $3); if (debian($2)) isd[key($2, $3)] = 1; next }
+        /^Err:/ { last = key($2, $3); add(last, $2 " " $3); if (debian($2)) isd[last] = 1; next }
+        # the login page of a Wi-Fi hotspot instead of the list: apt calls the source "not signed" as if it were gone
+        /^ +Clearsigned file isn.t valid/ { page[last] = 1; next }
         /^[WE]: Failed to fetch / { url[++u] = $5; next }
         /^E: (The r|R)epository \047/ {
             split($0, q, "\047"); split(q[2], f, " ")
@@ -202,7 +204,7 @@ apt_update_once() {
             for (j = 1; j <= n; j++) {
                 k = ks[j]
                 if (sos != "" && index(k, sos "/") == 1) print "OURS " nm[k]
-                else if (k in gone) print "GONE " nm[k]
+                else if ((k in gone) && !(k in page)) print "GONE " nm[k]
                 else if (dreached && !(k in isd) && !debian(k)) print "OTHER " nm[k]
                 else print "FAILED " nm[k]
             }
@@ -722,7 +724,8 @@ if [ "$upgrade" -eq 1 ]; then
     # run first: "dpkg --configure -a" does not wait for the dpkg lock – it failed right away, and the whole update
     # ended with "Some updates could not be installed" although everything else went through.
     apt_wait
-    dpkg --configure -a >&2 || fail "$(_t 'an interrupted installation could not be repaired')"
+    # A settings file you changed is kept, as with every update (aptget): dpkg's question has nobody to answer it.
+    dpkg --force-confdef --force-confold --configure -a >&2 || fail "$(_t 'an interrupted installation could not be repaired')"
     apt_get_update || { fail "$(_t 'package lists could not be downloaded')"; exit 1; }
     # Check first what is pending: without system and app updates done right away ("UPTODATE: 1", the progress window
     # shows "Already up to date") – before, everything still ran with a progress bar ("Nothing to do").

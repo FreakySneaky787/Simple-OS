@@ -94,7 +94,10 @@ WINE_SERVICES = {"wineserver", "services.exe", "winedevice.exe", "plugplay.exe",
 # same .exe and arguments). The names below decide only what the target can't: an unreadable shortcut, or the same .exe
 # with other arguments ("Safe mode", "Reset settings" – or a second program of a suite).
 NOT_A_PROGRAM = re.compile(r"^(unins\w*|uninst\w*|uninstall\w*|setup-uninstall|maintenancetool)\.exe$|"
-                           r"^(hh|notepad|wordpad|write|explorer|iexplore|msedge|winhlp32|msiexec|rundll32|cmd)\.exe$")
+                           r"^(hh|notepad|wordpad|write|explorer|iexplore|msedge|winhlp32|msiexec|rundll32)\.exe$")
+# What Windows runs: programs come as batch files too (QGIS, Ruby, games from the DOS days). cmd.exe itself only with
+# something to run ("Node.js command prompt") that is no web page ("cmd /c start https://…")
+RUNS = (".exe", ".com", ".bat", ".cmd")
 # An uninstaller by its name, whatever its file is called ("uninstall foo.exe", "foo-uninstall.exe", #270): always
 UNINSTALL_WORDS = r"uninstall|deinstall|désinstall"
 UNINSTALLER = re.compile(UNINSTALL_WORDS, re.I)
@@ -225,6 +228,23 @@ def bottle_has_programs(folder):
     return any(p.suffix.lower() == ".lnk" for p in drive.glob("**/Start Menu/**/*"))
 
 
+# Where Wine and Bottles put files by themselves (below drive_c, lower case)
+WINE_FILES = re.compile(r"windows/|program files( \(x86\))?/|programdata/(microsoft|package cache)/|"
+                        r"users/[^/]+/(temp/|appdata/(local|locallow|roaming)/(microsoft|temp)/)|(.*/)?desktop\.ini$")
+
+
+def bottle_has_files(folder):
+    """Files Wine did not put there: a program without an installer (C:\\Games\\Foo), saves, settings. Links are not
+    followed (Documents, Downloads … are the person's own folders)"""
+    drive = folder / "drive_c"
+    for top, _dirs, files in os.walk(drive):
+        base = os.path.relpath(top, drive).lower()
+        base = "" if base == "." else base + "/"
+        if any(not WINE_FILES.match(base + f.lower()) for f in files if not os.path.islink(os.path.join(top, f))):
+            return True
+    return False
+
+
 def bottle_damaged():
     """The bottle holds programs but its bottle.yml is gone (#244): Bottles does not see it, a new one can't take its
     place – trying again never helps, so the person is told that instead of "check your connection" (#270)"""
@@ -236,12 +256,25 @@ def remove_half_made_bottle():
     """A failed bottles-cli new leaves the folder without bottle.yml; then the name is taken and the next try
     creates "Windows__123" instead – the bottle "Windows" never becomes ready (#151). Remove it first – but never one
     with programs in it (#244: a bottle in use whose bottle.yml went missing lost every installed program and its
-    saves on the next double-click). False = such a bottle is in the way; it stays for the person to look at."""
+    saves on the next double-click). False = such a bottle is in the way; it stays for the person to look at. One with
+    no installed program but files of somebody's moves to bottles-data/kept/ instead of being deleted."""
     folder = BOTTLES_DATA / "bottles" / BOTTLE
     if folder.is_dir() and not bottle_ready():
         if bottle_damaged():
             log(f"bottle {folder} has no bottle.yml but programs in it – not removed")
             return False
+        if bottle_has_files(folder):
+            name = f"{BOTTLE}-{time.strftime('%Y%m%d-%H%M%S')}"
+            kept = next(p for p in (BOTTLES_DATA / "kept" / (name + s) for s in ("", *map("-{}".format, range(2, 999))))
+                        if not p.exists())
+            try:
+                kept.parent.mkdir(exist_ok=True)
+                folder.rename(kept)
+            except OSError as e:
+                log(f"bottle {folder} has no bottle.yml but files in it, and cannot be moved: {e}")
+                return False
+            log(f"bottle {folder} has no bottle.yml but files in it – kept as {kept}")
+            return True
         log(f"removing the half-made bottle {folder}")
         shutil.rmtree(folder, ignore_errors=True)
     return True
@@ -605,7 +638,9 @@ def keep_programs(found):
         exe = target.rpartition("\\")[2]
         if UNINSTALLER.search(name) or UNINSTALLER.search(exe):
             continue
-        if target and (not exe.endswith(".exe") or NOT_A_PROGRAM.search(exe) or (target, args) in seen):
+        if target and (not exe.endswith(RUNS) or NOT_A_PROGRAM.search(exe) or (target, args) in seen):
+            continue
+        if exe == "cmd.exe" and (not args or "://" in args):
             continue
         if not target or len(exes[target]) > 1:            # the target doesn't tell: the name does
             if SKIP_SHORTCUT.search(name):

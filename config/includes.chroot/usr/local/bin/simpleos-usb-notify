@@ -100,6 +100,8 @@ case "$event" in
         notify-send -c x-simpleos -a "$SOS_TITLE" -i "$SOS_ICON" -h "string:x-dunst-stack-tag:$(tag "$name")" \
             "$SOS_TITLE" "$(sos_esc "$text")" 2>/dev/null || sos_notify "$text"
         sos_log "$event: $name" ;;
+    unlock_failed)   # bin/udiskie: the password of an encrypted drive did not open it
+        sos_notify "$(printf "$(_t '“%s” could not be unlocked. Check the password: unplug the drive, plug it in again and type it once more.')" "$name")" critical ;;
     job_failed)
         sos_notify "$(printf "$(_t "“%s” could not be opened. It may be damaged or use a format Simple OS can't read.")" "$name")" critical ;;
 esac

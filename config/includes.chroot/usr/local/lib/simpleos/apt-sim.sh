@@ -12,6 +12,7 @@
 #   SOS_SIM, SOS_SIM_RC             the simulation of that mode (in mode full the same as SOS_SIM_FULL)
 # sos_apt_pending   stdin = a simulation -> names of the packages that get a new version ("Inst name [old] (new …)";
 #                   new packages without "[old]", e.g. the kernel behind linux-image-amd64, do not count)
+# sos_dpkg_broken   0 = an installation was interrupted, dpkg has to finish it ("Repair the software installation")
 # sos_apt_held      after sos_apt_sim: updates only full-upgrade would install – they would remove other packages
 sos_apt_sim() {
     SOS_SIM_FULL=$(c_run ${APT_GET:-apt-get} -s full-upgrade 2>/dev/null)
@@ -24,6 +25,13 @@ sos_apt_sim() {
     SOS_SIM=$(c_run ${APT_GET:-apt-get} -s upgrade --with-new-pkgs 2>/dev/null)
     SOS_SIM_RC=$?
     return 0
+}
+# A package that is not completely installed (power cut or a failed installation): apt's simulation says nothing about
+# it, so the window said "up to date" and never offered the repair. A removed package's settings (config-files) are fine.
+sos_dpkg_broken() {
+    pgrep -u 0 -x 'apt-get|apt|dpkg' >/dev/null 2>&1 && return 1   # one is being installed right now
+    dpkg-query -W -f='${db:Status-Status}\n' 2>/dev/null |
+        grep -qx -e half-installed -e unpacked -e half-configured -e triggers-awaited -e triggers-pending
 }
 sos_apt_pending() { awk '$1 == "Inst" && $3 ~ /^\[/ { print $2 }'; }
 sos_apt_held() {

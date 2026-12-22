@@ -5,8 +5,9 @@ our rofi), so the autostart of every account uses it.
 udiskie 2.4.2 calls the notify command with (device) for every event, but with (device, action, message) for
 job_failed: DeviceCommand.__call__ takes one value only, so a stick that could not be opened ended in a traceback in
 ~/.xsession-errors instead of the notification of simpleos-usb-notify (#274).
-Passed on: a mount or unlock that failed. Not: a failed unmount ("Safely remove" says that itself) and an empty floppy
+Passed on: a mount or unlock that failed (the latter as the event "unlock_failed"). Not: a failed unmount ("Safely remove" says that itself) and an empty floppy
 drive, which udiskie tries at every sign-in (virtual machines have one)."""
+import copy
 import sys
 
 import udiskie.prompt
@@ -23,7 +24,12 @@ def wanted(device, failure):
 
 
 async def call(self, device, *failure):
-    return await run_command(self, device) if wanted(device, failure) else None
+    if not wanted(device, failure):
+        return None
+    if failure and failure[0] == "unlock":     # nearly always a mistyped password: its own text, not "may be damaged"
+        self = copy.copy(self)
+        self.extra = {**self.extra, "event": "unlock_failed"}
+    return await run_command(self, device)
 
 
 if __name__ == "__main__":

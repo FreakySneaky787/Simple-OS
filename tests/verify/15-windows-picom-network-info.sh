@@ -74,6 +74,12 @@ echo shimx64-newer > "$ef/shim/shimx64.efi.signed"; efr
 check "simpleos-efi-refresh: our own fallback loader not refreshed" "grep -qx shimx64-newer $ef/esp/EFI/BOOT/BOOTX64.EFI"
 echo windows > "$ef/esp/EFI/BOOT/BOOTX64.EFI"; echo shimx64-newest > "$ef/shim/shimx64.efi.signed"; efr
 check "simpleos-efi-refresh: a foreign fallback loader was overwritten" "grep -qx windows $ef/esp/EFI/BOOT/BOOTX64.EFI && grep -qx shimx64-newest $ef/esp/EFI/Simple_OS/shimx64.efi"
+# Nearly full EFI partition: a new shim beside the old GRUB may refuse to start it (Secure Boot revocations) – GRUB first,
+# and without it nothing else changes. The folder in the way of the temporary file is the "no space left" here
+echo grub-newer > "$ef/grub/grubx64.efi.signed"; echo shimx64-last > "$ef/shim/shimx64.efi.signed"; mkdir -p "$ef/esp/EFI/Simple_OS/grubx64.efi.simpleos-new/x"; efr
+check "simpleos-efi-refresh: a new shim is written although GRUB could not be" "grep -qx shimx64-newest $ef/esp/EFI/Simple_OS/shimx64.efi && grep -qx grub-new $ef/esp/EFI/Simple_OS/grubx64.efi"
+rm -rf "$ef/esp/EFI/Simple_OS/grubx64.efi.simpleos-new"; efr
+check "simpleos-efi-refresh: not made up for when there is room again" "grep -qx shimx64-last $ef/esp/EFI/Simple_OS/shimx64.efi && grep -qx grub-newer $ef/esp/EFI/Simple_OS/grubx64.efi"
 rm -rf "${ef:?}"
 check "helper: Steam with the NVIDIA 470 driver (Kepler) gets the 32-bit libraries of the current driver" \
       "grep -q 'if installed nvidia-tesla-470-driver; then' /usr/local/sbin/simpleos-system-setup &&

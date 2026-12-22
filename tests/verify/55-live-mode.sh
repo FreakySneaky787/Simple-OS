@@ -27,6 +27,15 @@ check "installed: installer entry still in the menu" \
       "! grep -q 'simpleos-install' $lt/home/.config/openbox/menu.xml && python3 -c 'import sys, xml.dom.minidom as m; m.parse(sys.argv[1])' $lt/home/.config/openbox/menu.xml"
 check "installer: USB drives stay mounted / udiskie mounts them again during the install (#166)" \
       "grep -qF 'pkill -u \"\$(id -u)\" -x udiskie' /usr/local/bin/simpleos-install && grep -q 'run install-debian; udiskie_again' /usr/local/bin/simpleos-install"
+# A 64-bit PC with 32-bit UEFI (some tablets and small laptops) starts the ISO, but the installer cannot make its disk
+# start: it failed after the disk was erased. Now it says so before
+printf '#!/bin/sh\necho "$*" >> "$WT/installer"\n' > "$wt/mock/install-debian"; chmod 0755 "$wt/mock/install-debian"
+echo 32 > "$wt/fw"
+hcase "/usr/local/bin/simpleos-install" "32-bit UEFI: stops before the disk is touched" "" "SIMPLEOS_CMDLINE=$lt/live SIMPLEOS_FW_SIZE=$wt/fw" "" \
+    '[ ! -e $S/installer ] && grep -q "32-bit UEFI" $S/notify'
+echo 64 > "$wt/fw"
+hcase "/usr/local/bin/simpleos-install" "64-bit UEFI: the installer starts" "" "SIMPLEOS_CMDLINE=$lt/live SIMPLEOS_FW_SIZE=$wt/fw" "" '[ -e $S/installer ]'
+rm -f "$wt/mock/install-debian" "$wt/fw"
 check "installer launcher: wrong Exec" "grep -qx 'Exec=/usr/local/bin/simpleos-install' /usr/share/applications/simpleos-install.desktop"
 check "installer launcher: icon missing" "[ -n \"\$(ls /usr/share/icons/Papirus-Dark/*/apps/system-os-installer.svg 2>/dev/null)\" ]"
 check "simpleos-post-install does not remove the installer launcher" "grep -q '/usr/share/applications/simpleos-install.desktop' /usr/local/sbin/simpleos-post-install"

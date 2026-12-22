@@ -160,7 +160,7 @@ check "helper: --refresh missing or can be mixed" \
 rm -rf "${uw:?}"
 SSU0=/usr/local/sbin/simpleos-system-setup
 check "helper: dpkg --configure -a does not wait for a background apt run" \
-      "grep -B1 '^ *dpkg --configure -a >&2' $SSU0 | grep -q '^ *apt_wait\$'"
+      "grep -B2 '^ *dpkg .*--configure -a >&2' $SSU0 | grep -q '^ *apt_wait\$'"
 check "helper: a failing Flatpak update makes the whole update fail (no restart offer)" \
       "grep -q 'echo \"APPS: failed\"' $SSU0 && ! grep -q 'fail \"\$(_t .Flatpak apps could not be updated.)\"' $SSU0"
 check "helper: a failing apt simulation counts as 'Already up to date' (no repair)" \
@@ -197,6 +197,8 @@ check "helper: time stamp despite a failed apt-get update" \
 check "helper: gaming installs despite failed package lists" \
       "grep -q 'if ! apt_update; then' /usr/local/sbin/simpleos-system-setup && ! grep -q 'apt-get -o DPkg::Lock::Timeout=300 update ||' /usr/local/sbin/simpleos-system-setup"
 rm -rf "${aw:?}"
+check "helper: the repair of an interrupted installation stops at a changed settings file (dpkg asks, nobody can answer)" \
+      "grep -q '^    dpkg --force-confdef --force-confold --configure -a >&2 ||' $SSU"
 # BIOS: grub-pc learns which disk holds GRUB (otherwise the next GRUB update fails without a dialog). Model: disk file
 # $gp/disk (first sector with or without GRUB), /dev/disk/by-id in $gp/byid, debconf answers via ANSWER / $gp/set
 gp=$(mktemp -d)
@@ -226,7 +228,10 @@ check "grub-pc-devices: only a wwn- name -> not used" \
       "gprun grub && grep -qx 'grub-pc grub-pc/install_devices multiselect $gp/byid/wwn-0x50014ee2' $gp/set"
 check "grub-pc-devices: another boot loader in the first sector -> not 'no device, confirmed'" \
       "gprun other && grep -qx 'grub-pc grub-pc/install_devices_empty boolean true' $gp/set && ! grep -q 'multiselect /' $gp/set"
-check "grub-pc-devices: an existing answer is changed" "gprun grub ANSWER=/dev/sdb && [ ! -e $gp/set ]"
+check "grub-pc-devices: an existing answer is changed" "gprun grub ANSWER=$gp/disk && [ ! -e $gp/set ]"
+# the disk was replaced (the system cloned to an SSD): the old by-id name is gone, and grub-pc's postinst fails for good
+check "grub-pc-devices: the stored disk does not exist any more -> GRUB updates fail for good" \
+      "gprun grub ANSWER=$gp/byid/ata-OLD_DISK && grep -qx 'grub-pc grub-pc/install_devices multiselect $gp/byid/wwn-0x50014ee2' $gp/set"
 check "grub-pc-devices: changes something without grub-pc (UEFI)" "gprun grub NOGRUBPC=1 && [ ! -e $gp/set ]"
 rm -f "$gp/grub/i386-pc/core.img"
 check "grub-pc-devices: changes something without core.img (GRUB never installed for BIOS)" "gprun grub && [ ! -e $gp/set ]"
@@ -436,6 +441,12 @@ hcase "$U" "only held-back updates: the window says so instead of 'up to date'" 
     'grep -q "1 update could not be installed automatically" $S/notify && ! grep -qs "up to date" $S/notify && [ ! -e $S/rofi.0 ]'
 hcase "$U" "apt cannot simulate (broken dependencies): repair offered instead of 'up to date'" "" "APTFAIL=1" "-" \
     'grep -q "<b>1 update available</b>" $S/rofi.args && grep -q "Repair the software installation" $S/rofi.args && ! grep -qs "up to date" $S/notify'
+# a power cut or a failed installation leaves packages half installed: apt's simulation says nothing about them
+printf '#!/bin/sh\n[ -n "${HALF:-}" ] || exec /usr/bin/dpkg-query "$@"\nprintf "installed\\n%%s\\ninstalled\\nconfig-files\\n" $HALF\n' > "$wt/mock/dpkg-query"; chmod 0755 "$wt/mock/dpkg-query"
+hcase "$U" "a package is only unpacked (power cut): repair offered instead of 'up to date'" "" "UPDATES=0 HALF=unpacked" "-" \
+    'grep -q "<b>1 update available</b>" $S/rofi.args && grep -q "Repair the software installation" $S/rofi.args && ! grep -qs "up to date" $S/notify'
+hcase "$U" "a removed package's settings are nothing to repair" "" "UPDATES=0 HALF=config-files" "" 'grep -q "up to date" $S/notify'
+rm -f "$wt/mock/dpkg-query"
 touch "$wt/reboot-required"
 hcase "$U" "apps fail: system updates installed, restart still offered" "" \
     "UPDATES=1 PKEXEC_OUT=APPS:_failed SIMPLEOS_REBOOT_FLAG=$wt/reboot-required" "0" \
@@ -649,8 +660,10 @@ def event(name, dev, *failure):
     try: p.DeviceCommand('notify {event} {id_label}', event=name)(types.SimpleNamespace(id_label='STICK', device_presentation=dev), *failure).send(None)
     except StopIteration: pass
 event('device_mounted', '/dev/sdb1'); event('job_failed', '/dev/sdb1', 'mount', 'wrong fs type'); event('job_failed', '/dev/sdb1', 'unmount', 'busy')
-event('job_failed', '/dev/fd0', 'mount', 'no medium')
-assert ran == [['notify', 'device_mounted', 'STICK'], ['notify', 'job_failed', 'STICK']], ran\""
+event('job_failed', '/dev/fd0', 'mount', 'no medium'); event('job_failed', '/dev/sdb1', 'unlock', 'wrong passphrase'); event('device_mounted', '/dev/sdb1')
+assert ran == [['notify', 'device_mounted', 'STICK'], ['notify', 'job_failed', 'STICK'], ['notify', 'unlock_failed', 'STICK'], ['notify', 'device_mounted', 'STICK']], ran\""
+hcase "$USB unlock_failed None None Kingston" "wrong password of an encrypted stick: not called damaged" "" "USER=simple" "" \
+    'grep -q "“Kingston” could not be unlocked" $S/notify && ! grep -q "damaged" $S/notify'
 hcase "$USB job_failed None STICK Kingston" "a stick that cannot be opened" "" "USER=simple" "" \
     'grep -q "“STICK” could not be opened" $S/notify'
 rm -f "$wt/mock/findmnt" "$wt/mock/lsblk"

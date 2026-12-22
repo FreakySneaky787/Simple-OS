@@ -20,7 +20,7 @@
 **A fast, calm Linux desktop based on Debian 12. It sets itself up, updates itself, and you never need a terminal.**
 
 <p align="center">
-  <a href="https://github.com/FreakySneaky787/Simple-OS/releases/latest"><b>⬇ Download Simple OS (latest release, about 1.5 GB)</b></a>
+  <a href="https://github.com/FreakySneaky787/Simple-OS/releases/latest"><b>⬇ Download Simple OS (latest release, about 1.7 GB)</b></a>
   &nbsp;·&nbsp; <a href="RELEASE_NOTES.md#known-issues">Known issues</a>
   &nbsp;·&nbsp; <a href="https://github.com/FreakySneaky787/Simple-OS/discussions">Questions</a>
   &nbsp;·&nbsp; <a href="https://github.com/FreakySneaky787/Simple-OS/issues/new/choose">Report a bug</a>

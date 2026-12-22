@@ -66,6 +66,8 @@ follows the window and copy & paste works between the virtual machine and your c
 ## Known limitations
 
 - **64-bit PCs only** (x86-64). No ARM computers (Raspberry Pi, Apple Silicon Macs) and no 32-bit PCs.
+- **No installation on computers with 32-bit UEFI** (some tablets and small laptops with a 64-bit processor). The USB
+  stick starts there, but the installer has no boot loader for them; since 1.2.4 it says so before it touches the disk.
 - **NVIDIA driver only with Secure Boot off.** The driver is built on your computer and the firmware doesn't know its
   signature. Turn Secure Boot off in the firmware settings, then install the driver in Control Center → System &
   Updates → Hardware & Drivers.

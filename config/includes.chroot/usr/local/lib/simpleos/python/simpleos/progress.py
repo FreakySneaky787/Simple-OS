@@ -32,7 +32,7 @@ class Feed:
         return self.window is not None
 
     def __enter__(self):
-        fd, self.path = tempfile.mkstemp(prefix=self.prefix)
+        fd, self.path = _temp(self.prefix)
         os.close(fd)
         # line-buffered: each line reaches the file at once, before a command started with stdout=feed.file writes
         self.file = open(self.path, "a", buffering=1)
@@ -63,6 +63,15 @@ class Feed:
         return False
 
 
+def _temp(prefix):
+    """tempfile.mkstemp in the session's runtime folder, which is in memory: with a full disk Python finds no temporary
+    folder at all, and then not even an app could be removed to make room"""
+    try:
+        return tempfile.mkstemp(prefix=prefix, dir=os.environ["XDG_RUNTIME_DIR"])
+    except (KeyError, OSError):
+        return tempfile.mkstemp(prefix=prefix)
+
+
 def run(cmd, title, done, hint=None, app=None, icon=None, stderr=None, **kw):
     """One command into the window (its stdout); its exit code. Hardware & Drivers and Control Center → Language."""
     with Feed(title, done, hint=hint, app=app, icon=icon, **kw) as feed:
@@ -78,7 +87,7 @@ def follow(cmd, on_line, env=None, prefix="simpleos-helper.", poll=0.15):
     breaks, and the command runs in its own session, so it finishes even if the window does not. Append mode (#269):
     flathub-install opens the output again (tee -a /dev/fd/N) – without O_APPEND the helper went on writing at its own
     old position, over Flatpak's lines and behind the reader. OSError if the file cannot be made (disk full)."""
-    fd, path = tempfile.mkstemp(prefix=prefix)
+    fd, path = _temp(prefix)
     os.close(fd)
     try:
         with open(path, "a") as out:

@@ -62,6 +62,29 @@ The second part of the cleanup before Simple OS 2.0, and fixes for what the code
   - A start menu shortcut whose name has a line break no longer becomes a menu entry, and the install window can no
     longer get stuck greyed out after an unexpected error.
   - "Did the program open?" no longer counts an editor or a second SOS Bridge window that happens to name an `.exe`.
+  - If that settings file is missing and no program is installed, but there are files that Windows didn't put there (a
+    game without an installer, saved games), the old setup moves to a folder `kept` next to the new one instead of
+    being deleted.
+- **A monitor plugged in or out while the screen is locked** is set up once you unlock. Before, the desktop could stay
+  black after unlocking: a monitor that came while the screen was locked stayed dark, and when the only active one was
+  pulled out, none was on. A mouse or touchpad plugged in while the screen is locked gets its settings then too.
+- **"Your system is up to date" is only said when it is true:**
+  - Behind the login page of a hotel, train or café Wi-Fi, every address answers with a web page. Software Updates
+    took that for package sources that are gone for good, said "up to date" and did not look again for 30 minutes. Now it
+    says that the check wasn't possible.
+  - After a power cut in the middle of an update, packages can be half installed. Software Updates said "up to date";
+    now it offers "Repair the software installation". That repair no longer fails when you changed one of a program's
+    settings files (yours is kept).
+- **You can sign in when the disk is full.** With no space left, the password was accepted and the login screen came right
+  back, without a word – Debian's session start ends when it can't write its log. Now the log and the session's
+  temporary files go to memory in that case, so you can sign in and make room. Removing an app in the Software Center
+  works on a full disk too.
+- **GRUB updates on older computers (BIOS) after moving to another disk:** if the disk GRUB was installed on no longer
+  exists – the system was copied to an SSD –, every GRUB update failed from then on. Simple OS now finds the new disk.
+- **Boot files on a full EFI partition:** Simple OS replaces GRUB first and the Secure Boot loader ("shim") only when
+  that worked. A new shim with an old GRUB may refuse to start.
+- **Computers with 32-bit UEFI** (some tablets and small laptops): the installer says at once that Simple OS can't be
+  installed there. Before, it failed after the disk had been erased.
 - **Two-line messages are translated** in the power menu: "Wait until the installer is finished" now shows in
   German and French too.
 - **A Debian update no longer undoes Simple OS's changes to other programs** (issue #224, part 1): when an app's
@@ -229,7 +252,8 @@ The second part of the cleanup before Simple OS 2.0, and fixes for what the code
     back, updates and restore points now run without that instead of failing.
 - The ISO no longer contains what the build's own checks left behind (issue #272): a file `/comp-words` in the root
   folder, logs, caches and pictures in `/root` and `/tmp`, and a Python package (pyflakes) in `/usr/local/bin`. The
-  checks now work in one temporary folder and fail if anything is left.
+  checks now work in one temporary folder and fail if anything is left. The same goes for `/run` and `/dev/shm`, where
+  the window self-tests left 47 MB of picture buffers.
 - Stricter checks (issue #273): a background job that reads a window's fields is found in every thread and in the
   functions it calls; dialogs and the restart from the search are run instead of searched for in the code; `.list`
   package sources, Debian's key folder and a second key in Simple OS's keyring are looked at.

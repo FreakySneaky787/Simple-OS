@@ -177,7 +177,38 @@ hcase "$DISP --restore" "login: the saved main screen is missing -> another one 
 echo "--output Virtual-1 --off --output DP-9 --mode 1280x1024 --rate 60.02 --pos 0x0 --primary" > "$SAVED_DISP"
 hcase "$DISP --restore" "login: only the monitor that was switched off is there -> it is not switched off (#274)" "" "" "" \
     '! grep -q -- "--off" $S/xrandr'
-rm -f "$HPS" "$SAVED_DISP"
+# "Duplicate" saved the lower resolution both screens have: without the projector the own one goes back to its own (as in 1.2.3)
+echo "--output Virtual-1 --mode 1280x720 --rate 60.00 --pos 0x0 --primary --output DP-9 --mode 1280x720 --rate 60.00 --pos 0x0" > "$SAVED_DISP"
+hcase "$DISP --restore" "login: a duplicated screen is missing -> the other one is not left at the low resolution" "" "" "" \
+    '! grep -q "1280x720" $S/xrandr'
+# Plugged in or out while the screen is locked: the lock screen's X server has the screens then – a layout set from the
+# hidden one is lost, the desktop stayed black after unlocking (VM 2026-12-22; a new mouse kept its default speed). The
+# watchers wait until this session is in front again. Model: the third sleep is the unlock, $S/locked = what ran before it
+cat > "$wt/mock/udevadm" <<'MOCK'
+#!/bin/sh
+[ -z "${SIMPLEOS_DISPLAY_STATE:-}" ] || printf 'Virtual-1 \nVirtual-1 \n' > "$SIMPLEOS_DISPLAY_STATE"
+case "$*" in
+    *=drm*) echo "UDEV  [71.5] change   /devices/pci0000:00/0000:00:02.0/drm/card0 (drm)" ;;
+    *=input*) echo "UDEV  [71.5] add      /devices/pci0000:00/usb1/1-1/input/input23 (input)" ;;
+esac
+MOCK
+cat > "$wt/mock/sleep" <<'MOCK'
+#!/bin/sh
+echo "$1" >> "$WT/sleeps"
+[ "$(wc -l < "$WT/sleeps")" -eq 3 ] || exit 0
+cat "$WT/xrandr" "$WT/kbd" > "$WT/locked" 2>/dev/null
+echo tty7 > "$SIMPLEOS_TTY_ACTIVE"
+MOCK
+chmod 0755 "$wt/mock/udevadm" "$wt/mock/sleep"
+FRONT="XDG_VTNR=7 SIMPLEOS_TTY_ACTIVE=$wt/vt"
+rm -f "$SAVED_DISP"; echo tty8 > "$wt/vt"
+hcase "$DISP --watch" "a monitor plugged in while the screen is locked: switched on after unlocking, not before" "" \
+    "XR=dual SIMPLEOS_DISPLAY_STATE=$HPS $FRONT" "" \
+    '[ -e $S/locked ] && ! grep -q "HDMI-1 --auto" $S/locked && grep -qx "xrandr --output HDMI-1 --auto --right-of Virtual-1" $S/xrandr'
+echo tty7 > "$wt/vt"
+hcase "$DISP --watch" "a monitor plugged in on the desktop: no waiting" "" "XR=dual SIMPLEOS_DISPLAY_STATE=$HPS $FRONT" "" \
+    '[ "$(cat $S/sleeps)" = 1 ] && grep -q "HDMI-1 --auto" $S/xrandr'
+rm -f "$HPS" "$SAVED_DISP" "$wt/mock/udevadm" "$wt/vt"; mv "$wt/mock/sleep" "$wt/unlock-sleep"
 hcase "$DISP" "advanced -> arandr" "" "" "2" 'waitfor $S/arandr'
 hcase "$DISP" "rofi missing -> arandr" "rofi" "" "" 'waitfor $S/arandr && grep -q "could not open" $S/notify'
 hcase "$DISP" "xrandr missing -> notification" "xrandr" "" "" 'grep -q "xrandr missing" $S/notify'
@@ -239,6 +270,11 @@ printf '#!/bin/sh\necho "simpleos-keyboard-setup $*" >> "$WT/kbd"\n' > "$wt/mock
 chmod 0755 "$wt/mock/udevadm" "$wt/mock/simpleos-keyboard-setup"
 hcase "$IN --watch" "a device plugged in later: settings and the account's keyboard layout again (#98)" "" "" "" \
     '[ "$(cat $S/kbd)" = "simpleos-keyboard-setup --apply" ] && [ "$(grep -c "set-prop 11 libinput Tapping Enabled" $S/xinput)" = 2 ]'
+cp "$wt/unlock-sleep" "$wt/mock/sleep"
+echo tty8 > "$wt/vt"
+hcase "/usr/local/bin/simpleos-input --watch" "a mouse or keyboard plugged in while the screen is locked: set up after unlocking, not before" "" \
+    "$FRONT" "" '[ -e $S/locked ] && ! grep -q keyboard $S/locked && grep -qx "simpleos-keyboard-setup --apply" $S/kbd'
+rm -f "$wt/mock/sleep" "$wt/vt"
 rm -f "$wt/mock/udevadm" "$wt/mock/simpleos-keyboard-setup"
 rm -f "$INC" "$wt/mock/xinput"
 for home in /etc/skel /home/simple; do

@@ -115,6 +115,20 @@ got = []
 rc = follow([\"sh\", \"-c\", \"echo STEP: one; sleep 0.3; printf half; sleep 0.2; echo \\\" line\\\"; echo err >&2; printf tail; exit 3\"], got.append)
 assert rc == 3 and got == [\"STEP: one\", \"half line\", \"err\", \"tail\"], (rc, got)
 assert follow([\"/nonexistent\"], got.append) == 127'"
+# A full disk: Python finds no usable temporary folder, and the Software Center could not even remove an app to make room
+# (1.2.3 could) – the output goes to the session's runtime folder, which is in memory
+mkdir -p "$wt/run-follow"
+check "progress.follow(): needs room on the disk – on a full one the Software Center cannot remove an app" \
+      "XDG_RUNTIME_DIR=$wt/run-follow TMPDIR=/nonexistent python3 -I -c '
+import sys, tempfile
+sys.path.insert(0, \"/usr/local/lib/simpleos/python\")
+def full(*a, **k): raise FileNotFoundError(2, \"No usable temporary directory found in [/tmp]\")
+tempfile._get_default_tempdir = full
+from simpleos import progress, failure
+got = []
+assert progress.follow([\"echo\", \"hello\"], got.append) == 0 and got == [\"hello\"], got
+with progress.Feed(\"t\", \"d\") as feed: feed.write(\"x\")
+assert failure.reason(\"[Errno 2] No usable temporary directory found in [/tmp]\") == \"space\"' && [ -z \"\$(ls -A $wt/run-follow)\" ]"
 # #269: flathub-install writes Flatpak's lines with "tee -a /dev/fd/N" (the file opened again) – what the helper itself
 # prints after that must still arrive, and in order
 check "simpleos.progress.follow: lines after a part that opened the output again (tee -a, Flatpak apps) are lost (#269)" \
@@ -233,6 +247,12 @@ cases = {"ShareX": lnk("a", r"C:\Program Files\ShareX\ShareX.exe"),
          "Remove it (Uninstall)": lnk("u", r"C:\Program Files\Bar\cleanup.exe"),
          "Браузер": lnk("v", r"C:\Program Files\Браузер\браузер.exe", icon=r"C:\Program Files\B\browser.ico"),
          "Калькулятор": lnk("w", r"C:\Program Files\Калькулятор\calc.exe", wide=True),
+         # 1.2.3 had them in the menu: batch files, old .com programs, a console that a batch file sets up
+         "GIS": lnk("aa", r"C:\GIS\bin\gis.bat"), "Ruby": lnk("ab", r"C:\Ruby\bin\irb.cmd"), "Old Game": lnk("ac", r"C:\GAMES\GAME.COM"),
+         "Node Prompt": lnk("ad", r"C:\windows\system32\cmd.exe", r'/k "C:\Program Files\nodejs\nodevars.bat"'),
+         "Command Prompt": lnk("ae", r"C:\windows\system32\cmd.exe"),
+         "Foo on the Web": lnk("af", r"C:\windows\system32\cmd.exe", "/c start https://www.example.com/foo"),
+         "Remove GIS": lnk("ag", r"C:\GIS\uninstall.bat"),
          "Readme": os.path.join(d, "r.lnk"), "Editor": os.path.join(d, "x.lnk"), "Viewer": os.path.join(d, "y.lnk")}
 for name in ("Readme", "Editor", "Viewer"):
     open(cases[name], "wb").write(b"L\0\0\0unreadable")
@@ -244,7 +264,7 @@ assert a.lnk_parts(cases["Калькулятор"])[0] == r"c:\program files\к�
 assert a.lnk_parts("/nonexistent.lnk") == a.lnk_parts("/dev/null") == ("", "")
 kept = sorted(n for n, _p in a.keep_programs({f"e{i}": c for i, c in enumerate(cases.items())}).values())
 want = sorted(["Foo", "ShareX", "Suite Calc", "Suite Writer", "Support Tool", "Java", "MyApp", "My Game", "Game One",
-               "Game Two", "Браузер", "Калькулятор", "Editor", "Viewer"])
+               "Game Two", "Браузер", "Калькулятор", "Editor", "Viewer", "GIS", "Ruby", "Old Game", "Node Prompt"])
 assert kept == want, sorted(set(kept) ^ set(want))
 KEEP
 check "SOS Bridge: a shortcut that is no program (uninstaller, help, web link, a second way into the same .exe) in the menu, or a program left out (#261)" \
@@ -460,7 +480,17 @@ pf = bottle / "drive_c/Program Files"
 (pf / "Common Files").mkdir(parents=True); (pf / "Notepad++").mkdir()
 assert w.remove_half_made_bottle() is False and bottle.is_dir()              # a program folder: kept
 (pf / "Notepad++").rmdir()
-assert w.remove_half_made_bottle() is True and not bottle.exists()           # only Wine's own: removed (#151)
+(bottle / "drive_c/windows").mkdir(); (bottle / "drive_c/windows/win.ini").write_text("x")
+(bottle / "drive_c/users/t/AppData/Roaming/Microsoft").mkdir(parents=True)
+(bottle / "drive_c/users/t/AppData/Roaming/Microsoft/x.dat").write_text("x")
+(bottle / "drive_c/users/t/Saved Games").mkdir()
+kept = w.BOTTLES_DATA / "kept"
+assert w.remove_half_made_bottle() is True and not bottle.exists() and not kept.exists()    # only Wine's own: removed (#151)
+# a program without an installer (no Program Files, no shortcut) and its saves: out of the way, but not deleted
+for part in ("Games/Old/save.dat", "users/t/AppData/Roaming/Tool/settings.ini", "users/t/Saved Games/Foo/1.sav"):
+    f = bottle / "drive_c" / part; f.parent.mkdir(parents=True); f.write_text("mine")
+    assert w.remove_half_made_bottle() is True and not bottle.exists(), part
+    assert [p.read_text() for p in kept.glob("*/drive_c/" + part)] == ["mine"], (part, list(kept.rglob("*")))
 assert w.in_bottles(os.getpid()) is False and w.in_bottles(999999999) is True
 log = w.LOG; log.parent.mkdir(parents=True, exist_ok=True)
 log.write_bytes(b"x" * 100 + b"\n" + b"line\n" * 600000)

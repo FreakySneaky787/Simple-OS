@@ -5,7 +5,7 @@
 # failed and every later one too, because dpkg kept grub-pc half-configured.
 # Runs as root: simpleos-post-install (fresh installation), simpleos-system-setup --upgrade (before every update) and
 # the one-time migration 030-grub-pc-devices (systems installed before 1.0.4). Idempotent, never touches the disk.
-#   - not a BIOS installation of GRUB (UEFI, no core.img) or already answered: nothing to do
+#   - not a BIOS installation of GRUB (UEFI, no core.img) or already answered with a disk that exists: nothing to do
 #   - the disk with /boot/grub has GRUB in its first sector: that disk (a stable /dev/disk/by-id name, like Debian
 #     chooses), so updates keep GRUB on it up to date
 #   - otherwise (GRUB in a partition, another boot loader in the MBR): "install to no device" is confirmed – updates
@@ -19,8 +19,15 @@ log() { echo "grub-pc-devices: $*" >&2; }
 dpkg-query -W -f='${Status}' grub-pc 2>/dev/null | grep -q 'install ok installed' || exit 0
 [ -e "$GRUB_DIR/i386-pc/core.img" ] || exit 0
 # "0 <value>" = answered; the line is "0" alone (or an error) when it is empty
-case "$(echo 'GET grub-pc/install_devices' | debconf-communicate grub-pc 2>/dev/null)" in
-    "0 "?*) exit 0 ;;
+# (several disks: "a, b"). A disk that is not there any more (the system was cloned to an SSD) is no answer: grub-pc's
+# postinst fails on it at every update
+answer=$(echo 'GET grub-pc/install_devices' | debconf-communicate grub-pc 2>/dev/null)
+case "$answer" in
+    "0 "?*)
+        gone=
+        for d in $(printf '%s' "${answer#0 }" | tr ',' ' '); do [ -e "$d" ] || gone=$d; done
+        [ -n "$gone" ] || exit 0
+        log "$gone is not there any more" ;;
 esac
 
 disk=$(grub-probe -t disk "$GRUB_DIR" 2>/dev/null)

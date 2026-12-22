@@ -222,7 +222,7 @@ check "progress-filter flatpak: table header or end-of-life notice passed throug
       "out=\$(printf 'Looking for updates\nInfo: runtime org.gnome.Platform branch 45 is end-of-life, with reason:\n   The GNOME 45 runtime is no longer supported.\nInfo: applications using this runtime:\n   org.example.App\n\n        ID          Branch     Op     Remote      Download\n 1.\t\torg.gnome.Platform\t46\tu\tflathub\t< 100.0 MB\n 2.\t\torg.example.App\tstable\tu\tflathub\t< 100.0 MB\nUpdating 1/2… 50%%\n' | $PF flatpak) &&
        [ \"\$(printf '%s\n' \"\$out\" | tr '\n' '|')\" = 'STAGE: Checking for app updates|STAGE: Downloading part 1 of 2|PROGRESS: 25|' ]"
 check "Software Updates: the helper does not hand the number of updates to the apt filter (#120)" \
-      "grep -q 'APT_FILTER_ARGS=\"--updates ' $SSU && grep -q 'progress-filter apt \$APT_FILTER_ARGS' $SSU && grep -q 'dpkg --configure -a >&2' $SSU"
+      "grep -q 'APT_FILTER_ARGS=\"--updates ' $SSU && grep -q 'progress-filter apt \$APT_FILTER_ARGS' $SSU && grep -q 'dpkg .*--configure -a >&2' $SSU"
 check "progress-filter timeshift: percent/remaining/stage wrong" \
       "[ \"\$(printf 'Estimating system size...\n 12.50%% complete (14m 2s remaining)\r 12.50%% complete (14m 2s remaining)\rTagged snapshot\n' | $PF timeshift | tr '\n' '|')\" = 'STAGE: Measuring the system|PROGRESS: 12.50 14m 2s|STAGE: Finishing up|' ]"
 # #119: the first restore point sits at "0.00% complete (??? remaining)" for many minutes – no PROGRESS 0, no "???",

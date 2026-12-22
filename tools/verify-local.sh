@@ -119,7 +119,7 @@ container() {
         rm -rf /usr/local/bin /usr/local/sbin /usr/local/lib/simpleos   # only our own files: a deleted one is gone
         # what the hook of the last build left behind: with it here, the check for that in 99-end sees nothing new and
         # only the ISO build fails (2026-12-22: fastfetch, NetworkManager)
-        rm -rf /tmp/* /tmp/.[!.]* /root/.cache /root/.config/pulse /root/.local/share/flatpak /var/lib/NetworkManager/*
+        rm -rf /tmp/* /tmp/.[!.]* /run/samba/gencache.tdb /root/.cache /root/.config/pulse /root/.local/share/flatpak /var/lib/NetworkManager/*
         cp -a /src/config/includes.chroot/. / 2>/dev/null
         printf "%s\n" "$sudo_modes" | while read -r m f; do [ -e "$f" ] && chmod "$m" "$f"; done
         for h in /src/config/hooks/live/*.hook.chroot; do   # the hooks an update runs again (idempotent, HOOK_MARK)

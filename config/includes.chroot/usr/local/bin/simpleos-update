@@ -102,9 +102,9 @@ APT_STAMPS=${SIMPLEOS_APT_STAMPS-/var/lib/simpleos/apt-refreshed /var/lib/apt/pe
 # before, the empty simulation meant "Your system is up to date" while nothing could be updated at all; "Install now"
 # lets the helper repair it (apt-get -f install, never removing) or name the error.
 upgradable() {
-    if [ "$SOS_SIM_FULL_RC" -ne 0 ]; then
+    if [ "$SOS_SIM_FULL_RC" -ne 0 ] || sos_dpkg_broken; then
         _t 'Repair the software installation'; echo
-        return 0
+        [ "$SOS_SIM_FULL_RC" -eq 0 ] || return 0
     fi
     printf '%s\n' "$SOS_SIM" | awk '$1 == "Inst" && $3 ~ /^\[/ {
         if ($2 == "simpleos") { v = $4; sub(/^\(/, "", v); sub(/\+[0-9]+$/, "", v); print "Simple OS " v } else rest = rest $2 "\n" }

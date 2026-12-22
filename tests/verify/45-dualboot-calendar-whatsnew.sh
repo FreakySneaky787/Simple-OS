@@ -231,6 +231,7 @@ assert 'password' in s.explain(126, '') and 'internet' in s.explain(1, 'Could no
 perm = 'org.onlyoffice.desktopeditors permissions:\\n    ipc  network  pulseaudio\\nerror: something else'
 assert 'internet' not in s.explain(1, perm), s.explain(1, perm)
 assert 'space' in s.explain(1, 'error: min-free-space-size 500MB would be exceeded')
+assert 'space' in s.explain(127, '[Errno 28] No space left on device') and 'missing' in s.explain(127, 'No such file or directory')
 assert s.remaining(1, 0) == '' and 'min left' in s.remaining(10, __import__('time').monotonic() - 120)
 assert len({a[0] for a in s.CATALOG}) == len(s.CATALOG)\""
 # #207: one rule for "installed" – the wizard and the Software Center agree: packages and Flatpak apps, not files (a gcc
@@ -610,6 +611,9 @@ print(seen[True], seen[False], len(clock))" 2>"$wt/pgwin.err") || out="$out $(ta
     wait "$bwpid" 2>/dev/null || true
     check "simpleos-progress: the window's animation stops when it is hidden / not tied to its own timer (#217: $out)" \
           "[ \"\$out\" = '5 5 0' ]"
+    # what the windows above leave outside $wt: Broadway's picture buffers (3 MB each, 47 MB in the ISO) and Samba's
+    # cache (the File Sharing page) – the last check (99-end.sh) sees anything else
+    rm -f /dev/shm/bdw-* /run/samba/gencache.tdb
 else
     check "broadwayd/dbus-run-session missing (libgtk-3-bin) – GUI self-test not possible" "false"
 fi
