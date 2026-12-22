@@ -95,7 +95,7 @@ create() {
     sos_notify "$(_t 'Restore point created.')"
 }
 
-if [ "${1:-}" = --create ]; then create "Restore point"; exit 0; fi
+if [ "${1:-}" = --create ]; then create; exit 0; fi
 command -v rofi >/dev/null || { sos_log "rofi missing"; sos_rofi_failed; }
 
 # FontAwesome 4: plus U+F067, history U+F1DA, clock U+F017, check U+F00C, trash U+F1F8, arrow-left U+F060,
@@ -161,9 +161,10 @@ EOF
         create)
             name=$(printf '' | sos_rofi -dmenu -p "$(_t 'Name')" -mesg "<b>$(_t 'Name for the restore point')</b>   $(sos_dim "$(_t 'optional, e.g. Before installing drivers')")" -markup \
                    -theme-str 'window { width: 520px; } listview { lines: 0; } mainbox { children: [ message, inputbar ]; }')
-            # only allowed characters, at most 60
-            name=$(printf '%s' "$name" | tr -cd '[:alnum:] .,:()_-' | cut -c1-60)
-            create "${name:-Restore point}" ;;
+            # only what the helper allows (valid_text), at most 60 characters – letters with umlauts and accents too
+            # (sed in UTF-8: tr and cut count bytes, "Änderung" became "nderung", #274)
+            name=$(printf '%s' "$name" | LC_ALL=C.UTF-8 sed 's/[^[:alnum:] .,:()_-]//g; s/^\(.\{60\}\).*/\1/')
+            create "$name" ;;
         auto)  helper --auto "$arg1"; explain "$(_t 'The setting could not be changed.')" ;;
         point) point_menu "$arg1" "$arg2" ;;
         noop)  ;;

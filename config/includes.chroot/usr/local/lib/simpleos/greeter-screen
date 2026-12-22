@@ -18,7 +18,7 @@ command -v xset >/dev/null && xset s 120 120 +dpms dpms 120 120 120 2>/dev/null
 CONFD=${SIMPLEOS_GREETER_CONFD:-/etc/xdg/lightdm/lightdm-gtk-greeter.conf.d}
 DATE_FORMATS=${SIMPLEOS_DATE_FORMATS:-/usr/local/lib/simpleos/date-formats}
 SCALE=${SIMPLEOS_SCALE:-/usr/local/bin/simpleos-scale}
-# sos_locale_var of i18n.sh (#206), in a subshell: sourcing it as root without LANG would export LANGUAGE here
+# sos_locale_var of i18n.sh (#206), in a subshell: sourcing it as root without LANG would export SIMPLEOS_LANG here
 locale_var() { (. /usr/local/lib/simpleos/i18n.sh 2>/dev/null && sos_locale_var "$1"); }
 clock() {
     lang=$(locale_var LANG) lc_time=$(locale_var LC_TIME)

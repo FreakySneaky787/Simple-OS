@@ -20,19 +20,20 @@
 set -euo pipefail
 TOOLS=$(cd "$(dirname "$0")" && pwd)
 PROJECT=$(dirname "$TOOLS")
+. "$TOOLS/lib.sh"   # osr_value, valid_version, NO_INSTALLER_SED
 INC=config/includes.chroot
 REPO_OUT=../output/repo
 
-VERSION=$(sed -n 's/^VERSION_ID="\{0,1\}\([^"]*\)"\{0,1\}$/\1/p' "$INC/usr/lib/os-release")
-[[ $VERSION =~ ^[0-9]+(\.[0-9]+)*$ ]] || { echo "build_deb: VERSION_ID in usr/lib/os-release missing or invalid: '$VERSION'" >&2; exit 1; }
+OSRELEASE=$INC/usr/lib/os-release
+VERSION=$(osr_value VERSION_ID "$OSRELEASE")
+valid_version "$VERSION" || { echo "build_deb: VERSION_ID in usr/lib/os-release missing or invalid: '$VERSION'" >&2; exit 1; }
 # Everything else that shows the version must show the same one: the installer's branding had "1.0" written in by
 # hand and would have kept showing it after a new VERSION_ID. ./tools/release.sh version X.Y.Z sets them all.
 BRANDING=$INC/etc/calamares/branding/simpleos/branding.desc
-osr_value() { sed -n "s/^$1=\"\{0,1\}\([^\"]*\)\"\{0,1\}\$/\1/p" "$INC/usr/lib/os-release"; }
 brand_value() { sed -n "s/^ *$1: *\"\(.*\)\"\$/\1/p" "$BRANDING"; }
 bad=
-[ "$(osr_value VERSION)" = "$VERSION" ] || bad="$bad VERSION"
-[ "$(osr_value PRETTY_NAME)" = "Simple OS v$VERSION" ] || bad="$bad PRETTY_NAME"
+[ "$(osr_value VERSION "$OSRELEASE")" = "$VERSION" ] || bad="$bad VERSION"
+[ "$(osr_value PRETTY_NAME "$OSRELEASE")" = "Simple OS v$VERSION" ] || bad="$bad PRETTY_NAME"
 for k in version shortVersion; do [ "$(brand_value $k)" = "$VERSION" ] || bad="$bad $k(branding.desc)"; done
 for k in versionedName shortVersionedName; do [ "$(brand_value $k)" = "Simple OS $VERSION" ] || bad="$bad $k(branding.desc)"; done
 if [ -n "$bad" ]; then
@@ -108,7 +109,7 @@ find "$ROOT" -mindepth 1 -type d -empty -delete
 mkdir -p "$ROOT/DEBIAN"
 # The installed system has no "Install Simple OS" entry (simpleos-post-install removes it from the image's copy);
 # the live image gets the full menu from includes.chroot, which live-build copies over the package's files.
-sed -i '/simpleos-installer-begin/,/simpleos-installer-end/d' "$ROOT/$MENU"
+sed -i -f "$INC/$NO_INSTALLER_SED" "$ROOT/$MENU"
 
 ED=$ROOT/usr/share/simpleos/edition
 mkdir -p "$ED/system" "$ED/hooks"
@@ -166,8 +167,17 @@ if [ "$1" = configure ]; then
 fi
 # Shim and signed GRUB on the EFI partition (EFI/Simple_OS): Debian's own postinst never refreshes them there. Also when
 # shim-signed / grub-efi-amd64-signed were updated (trigger below). Does nothing without UEFI/EFI/Simple_OS.
+# $2 of "triggered": the trigger names that fired, separated by spaces
 case "$1" in
-    configure|triggered) /usr/local/sbin/simpleos-efi-refresh || true ;;
+    configure) /usr/local/sbin/simpleos-efi-refresh || true ;;
+    triggered)
+        case " $2 " in *" /usr/lib/shim "*|*" /usr/lib/grub/x86_64-efi-signed "*) /usr/local/sbin/simpleos-efi-refresh || true ;; esac
+        # another package changed a launcher, an autostart entry or Papirus: the re-run hooks again (#224 – before, a
+        # Debian update undid them until the next Simple OS update: a hidden launcher came back, …)
+        case " $2 " in *" /usr/share/applications "*|*" /etc/xdg/autostart "*|*" /usr/share/icons/Papirus-Dark "*|\
+            *" /usr/share/plymouth/themes/spinner "*)
+            /usr/local/lib/simpleos/edition --hooks "$2" || true ;;
+        esac ;;
 esac
 exit 0
 SH
@@ -182,10 +192,15 @@ case "$1" in
 esac
 exit 0
 SH
-# dpkg triggers: the signed boot chain changed -> postinst "triggered" refreshes the EFI partition (simpleos-efi-refresh)
+# dpkg triggers: the signed boot chain changed -> postinst "triggered" refreshes the EFI partition (simpleos-efi-refresh);
+# the folders the re-run hooks work on (03 boot splash, 07 launchers, 10/17 autostart, 11 Papirus) -> edition --hooks (#224)
 cat > "$ROOT/DEBIAN/triggers" <<'TRG'
 interest-noawait /usr/lib/shim
 interest-noawait /usr/lib/grub/x86_64-efi-signed
+interest-noawait /usr/share/applications
+interest-noawait /etc/xdg/autostart
+interest-noawait /usr/share/icons/Papirus-Dark
+interest-noawait /usr/share/plymouth/themes/spinner
 TRG
 chmod 0755 "$ROOT/DEBIAN/preinst" "$ROOT/DEBIAN/postinst" "$ROOT/DEBIAN/postrm"
 
@@ -193,7 +208,7 @@ chmod 0755 "$ROOT/DEBIAN/preinst" "$ROOT/DEBIAN/postinst" "$ROOT/DEBIAN/postrm"
 find "$ROOT" -path "$ROOT/DEBIAN" -prune -o ! -type l -exec chmod go-w {} +
 # Every regular file under /etc is a conffile: changed by the user/admin -> kept on updates (helper: --force-confold)
 (cd "$ROOT" && find etc -type f | sed 's|^|/|' | sort) > "$ROOT/DEBIAN/conffiles"
-HOME_URL=$(sed -n 's/^HOME_URL="\(.*\)"/\1/p' "$INC/usr/lib/os-release")
+HOME_URL=$(osr_value HOME_URL "$OSRELEASE")
 # Package version = edition + build time (#102). The test builds before a release carry the release's version too: with
 # plain "X.Y.Z", a system installed from such a build has "X.Y.Z" already and is never offered the published package
 # (the fixes made after that build never arrive). The published build is always the newest one, so it is always the

@@ -35,7 +35,6 @@ check "simpleos-power: invalid --charge-limit value accepted" "! env HOME=$wt/ho
 check "udev: charge limit not writable for administrators" \
       "grep -q 'DRIVER==\"ideapad_acpi\".*conservation_mode.*chgrp sudo' /etc/udev/rules.d/60-simpleos-charge-limit.rules &&
        grep -q 'ATTR{type}==\"Battery\".*charge_control_end_threshold.*chgrp sudo' /etc/udev/rules.d/60-simpleos-charge-limit.rules"
-check "Control Center: battery protection switch missing" "grep -q '\"--charge-limit\"' /usr/local/bin/simpleos-control-center"
 # Power profiles: powerprofilesctl dummy, PPD=vm (only balanced/power-saver, placeholder) | down (service off);
 # detail lines ("CpuDriver:\tintel_pstate", "Degraded:   no") must not count as a profile
 cat > "$wt/mock/powerprofilesctl" <<'MOCK'
@@ -58,7 +57,6 @@ hcase "$PW --profile power-saver" "set the profile" "" "" "" 'grep -qx "set powe
 check "simpleos-power: error when changing the profile not reported" \
       "! env -i HOME=$wt/home WT=$S PATH=$wt/mock:/usr/bin:/bin PPD_RC=1 $PW --profile performance >/dev/null 2>&1"
 check "simpleos-power: unknown profile accepted" "! env -i HOME=$wt/home PATH=$wt/mock:/usr/bin:/bin $PW --profile turbo >/dev/null 2>&1"
-check "Control Center: power profile missing" "grep -q '\"--profile\"' /usr/local/bin/simpleos-control-center"
 rm -f "$wt/home/.config/simpleos/power"
 hcase "$PW --screen-off 5" "5 minutes" "" "DISPLAY=:0" "" \
     'grep -qx "xset s 300 300 +dpms dpms 300 300 300" $S/xset && grep -qx "screen_off=5" $wt/home/.config/simpleos/power'
@@ -85,6 +83,9 @@ pwr() {   # lap|pc [ENV=VALUE] -- args
     # shellcheck disable=SC2086
     $ENV -i HOME="$wt/home" WT="$S" DISPLAY=:0 $extra PATH="$pw/$kind:$pw:$wt/mock:$wt/sys" "$wt/sys/sh" "$PW" "$@" >"$S/out" 2>&1
 }
+# the xss-lock dummy runs in the background (setsid … &) and pkill already created $S/xss: wait for its own line,
+# otherwise it lands late in the next test's $S (the live-session check below then failed now and then)
+xss_started() { for _ in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20; do grep -q "^xss-lock" "$S/xss" 2>/dev/null && break; sleep 0.1; done; }
 rm -f "$wt/home/.config/simpleos/power"
 pwr pc -- --screen-off 5
 check "simpleos-power: PC without a battery does not use xset" \
@@ -98,6 +99,7 @@ check "simpleos-power --restart: screen not dark first, or not restarted" \
 check "simpleos-power --restart: xss-lock not stopped before the screen goes dark (Restart ends at the lock screen)" \
       '[ "$(cat $S/xss)" = "pkill -U $(id -u) -x xss-lock" ]'
 pwr pc NOASK_RC=1 SIMPLEOS_LIVE=0 -- --shut-down
+xss_started
 check "simpleos-power --shut-down: password needed -> xss-lock not started again (no lock when the screen turns off)" \
       '[ "$(cat $S/xss)" = "pkill -U $(id -u) -x xss-lock
 pkill -U $(id -u) -x xss-lock
@@ -110,10 +112,10 @@ systemctl poweroff" ]'
 rc=0; pwr pc POWER_RC=1 -- --restart || rc=$?   # '|| rc=$?': a bare failing call ends the hook silently under set -e
 check "simpleos-power --restart: refused, but exit code 0 (callers would not tell the user)" "[ $rc -ne 0 ]"
 # (since #220 they go through the power menu, which restarts through simpleos-power)
-check "simpleos-power: Control Center, search and update window do not restart through it (#167)" \
-      "grep -q '\\[POWERMENU, \"--run\", ' /usr/local/bin/simpleos-control-center && grep -q '\\[POWERMENU, \"--run\", key\\]' /usr/local/bin/simpleos-search &&
-       grep -q 'simpleos-powermenu --run restart' /usr/local/bin/simpleos-update &&
-       grep -q 'reboot) p=--restart' /usr/local/bin/simpleos-powermenu && grep -q '/usr/local/bin/simpleos-power \"\$p\"' /usr/local/bin/simpleos-powermenu"
+check "Control Center: restart does not go through the power menu (#167, #220; search: part 60, update window: part 25)" \
+      "pm=\$(mktemp -d) && printf '#!/bin/sh\\necho \"\$*\" > %s/ran\\n' \$pm > \$pm/pm && chmod 0755 \$pm/pm &&
+       python3 -c \"$CCL; import time; c.desktop.POWERMENU = '\$pm/pm'; assert c.power_action('restart') is not False; time.sleep(1)\" &&
+       grep -qx -- '--run restart' \$pm/ran && rm -rf \$pm"
 pwr lap -- --screen-off 5
 check "simpleos-power: laptop sets the times in xfce4-power-manager (xfpm sets DPMS itself at every plug/unplug)" \
       '(for k in blank-on-ac blank-on-battery dpms-on-ac-sleep dpms-on-ac-off dpms-on-battery-sleep dpms-on-battery-off; do
@@ -152,9 +154,7 @@ pwr pc -- --lock off
 check "simpleos-power --lock off: saved, xss-lock stopped and not started" \
       'grep -qx "lock=off" $wt/home/.config/simpleos/power && grep -q "^pkill .*xss-lock" $S/xss && ! grep -q "^xss-lock" $S/xss'
 pwr pc SIMPLEOS_LIVE=0 -- --lock on
-# the xss-lock dummy runs in the background (setsid … &) and pkill already created $S/xss: wait for its own line,
-# otherwise it lands late in the next test's $S (the live-session check below then failed now and then)
-for _ in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20; do grep -q "^xss-lock" "$S/xss" 2>/dev/null && break; sleep 0.1; done
+xss_started
 check "simpleos-power --lock on: saved, xss-lock follows the screensaver and locks through --lock-now" \
       'grep -qx "lock=on" $wt/home/.config/simpleos/power && grep -qx "xss-lock -- simpleos-power --lock-now" $S/xss'
 # #88: xss-lock fires again while the login screen is in front (LightDM's own logind Lock signal, every screensaver
@@ -215,7 +215,7 @@ rm -f "$wt/home/.config/simpleos/power"
 
 # "Keep the screen on while a video plays" for PCs: org.freedesktop.ScreenSaver on the session bus, started by D-Bus
 SSV=/usr/local/bin/simpleos-screensaver
-check "$SSV: missing or not executable" "[ -x $SSV ] && python3 -m py_compile $SSV"
+check "$SSV: missing or not executable" "[ -x $SSV ] && $PYSYNTAX $SSV"
 check "D-Bus: org.freedesktop.ScreenSaver is not started by simpleos-screensaver" \
       "grep -qx 'Name=org.freedesktop.ScreenSaver' /usr/local/share/dbus-1/services/org.freedesktop.ScreenSaver.service &&
        grep -qx 'Exec=$SSV' /usr/local/share/dbus-1/services/org.freedesktop.ScreenSaver.service"
@@ -263,8 +263,6 @@ check "the live user may not set up printers (lpadmin)" "id -nG simple | tr ' ' 
 check "the live user is no longer in sudo" "id -nG simple | tr ' ' '\n' | grep -qx sudo"
 check "Calamares: new users without lpadmin/scanner" \
       "grep -qx '    - lpadmin' /etc/calamares/modules/users.conf && grep -qx '    - scanner' /etc/calamares/modules/users.conf"
-check "Control Center: printers & scanners missing" \
-      "grep -q 'spawn(\"system-config-printer\")' /usr/local/bin/simpleos-control-center && grep -q 'spawn(\"simple-scan\")' /usr/local/bin/simpleos-control-center"
 
 # ---- Protection and maintenance (15-system, hook 12): firewall, earlyoom, power profiles, thermald, firmware updates
 check "firewall: does not start at boot (ENABLED=yes missing)" "grep -qx 'ENABLED=yes' /etc/ufw/ufw.conf"
@@ -298,12 +296,13 @@ check "helper: --firewall with an invalid value accepted" "SIMPLEOS_SETUP_DRYRUN
 check "helper: --firewall can be mixed with other actions" \
       "SIMPLEOS_SETUP_DRYRUN=1 $SSU --firewall on --gaming >/dev/null 2>&1; a=\$?; SIMPLEOS_SETUP_DRYRUN=1 $SSU --upgrade --firewall off >/dev/null 2>&1; b=\$?;
        SIMPLEOS_SETUP_DRYRUN=1 $SSU --firewall on --drivers intel-microcode >/dev/null 2>&1; c=\$?; [ \$a -eq 2 ] && [ \$b -eq 2 ] && [ \$c -eq 2 ]"
-check "Control Center: the firewall switch does not use the helper" "grep -q '\"pkexec\", HELPER, \"--firewall\"' /usr/local/bin/simpleos-control-center"
 # Firmware in the update: functions from the helper with a fwupdmgr dummy (FW=1: update available, FWRC=power|fail), VIRT=1: VM
 fw=$(mktemp -d)
 mkdir -p "$fw/bin"
 sed -n '/^FWUPD_OPTS=/p;/^fw_refresh() {/,/^}/p;/^fw_pending() {/,/^}/p;/^fw_update() {/,/^}/p' $SSU > "$fw/fn.sh"
 echo '_t() { printf "%s" "$1"; }   # translations (#43): English in the test' >> "$fw/fn.sh"
+sed -n 's/^\(c_run() {.*}\)$/\1/p' /usr/local/lib/simpleos/i18n.sh >> "$fw/fn.sh"   # English, parseable output (#260)
+sed -n '/^sos_fw_devices() {/,/^}/p' /usr/local/lib/simpleos/apt-sim.sh >> "$fw/fn.sh"   # the shared parser (#262)
 cat > "$fw/bin/fwupdmgr" <<'MOCK'
 #!/bin/sh
 echo "fwupdmgr $*" >> "$R/calls"
@@ -324,12 +323,15 @@ fwrun() {   # $1 = case, $2 = function, rest = environment; output in $fw/$1/out
 check "firmware: update not detected" "fwrun yes fw_pending FW=1"
 check "firmware: 'pending' without an update anyway" "! fwrun no fw_pending FW=0"
 check "firmware: searched in a VM" "! fwrun vm fw_pending FW=1 VIRT=1 && [ ! -e $fw/vm/calls ]"
+# #262: one parser for the update window's list and the helper's "pending?" – the devices with a release, by name
+check "firmware: the update window and the helper read fwupdmgr's list differently (#262)" \
+      "[ \"\$(printf '{\n \"Devices\" : [\n  {\n   \"Name\" : \"System Firmware\",\n   \"Releases\" : [\n    { \"Name\" : \"1.2\" }\n   ]\n  },\n  {\n   \"Name\" : \"UEFI dbx\",\n   \"Releases\" : [ ]\n  }\n ]\n}\n' |
+          sh -c '. /usr/local/lib/simpleos/apt-sim.sh; sos_fw_devices')\" = \"\$(printf 'System Firmware\nUEFI dbx')\" ]"
 check "firmware: asks questions (options missing)" "grep -q '^fwupdmgr get-updates --json --assume-yes --no-unreported-check' $fw/yes/calls"
 check "firmware: success without a restart hint" "fwrun ok fw_update && grep -qx 'FIRMWARE: installed' $fw/ok/out && [ -e $fw/ok/rb ]"
 check "firmware: no hint without a charger" "fwrun power fw_update FWRC=power && grep -qx 'FIRMWARE: needs-power' $fw/power/out && [ ! -e $fw/power/rb ]"
 check "firmware: an error aborts the system update" "fwrun fail fw_update FWRC=fail && grep -qx 'FIRMWARE: failed' $fw/fail/out"
 rm -rf "${fw:?}"
-check "Control Center: disks missing" "grep -q 'spawn(\"gnome-disks\")' /usr/local/bin/simpleos-control-center"
 
 # ---- Standard folders: in /etc/skel and for the live user, fixed English names, browser downloads go there
 for home in /etc/skel /home/simple; do
@@ -398,6 +400,29 @@ hcase "$wt/wp-run" "set a picture (spaces, &)" "" "" "" \
      grep -qx "wallpaper_mode=crop" $wt/home/.config/pcmanfm/default/desktop-items-0.conf && [ ! -s $S/notify ]'
 hcase "$WPS $wt/files/note.txt" "not a picture -> notification" "" "FILE_MIME=text/plain" "" 'grep -q "not a picture" $S/notify && [ ! -e $S/wall ]'
 hcase "$WPS --default" "default" "" "" "" 'grep -q "set-wallpaper=/usr/share/backgrounds/simpleos/wallpaper.png" $S/wall'
+# Several screens: pcmanfm has one settings file per screen. Without one, the second screen was black after signing in,
+# with the trash and a second set of icons; "--set-wallpaper" only reached the first screen
+DI=$wt/home/.config/pcmanfm/default/desktop-items
+printf '#!/bin/sh\necho "pkill $*" >> "$WT/wall"\n[ -n "$PCM" ]\n' > "$wt/mock/pkill"; printf '#!/bin/sh\nexit 1\n' > "$wt/mock/pgrep"
+printf '#!/bin/sh\nexec "$@"\n' > "$wt/mock/setsid"
+printf '#!/bin/sh\necho "eDP-1 connected primary 1920x1080+0+0 (normal)"\n[ -z "$XR" ] || echo "HDMI-1 connected 1280x1024+1920+0 (normal)"\necho "DP-1 connected (normal)"\n' > "$wt/mock/xrandr"
+chmod 0755 "$wt/mock/pkill" "$wt/mock/pgrep" "$wt/mock/setsid" "$wt/mock/xrandr"
+printf '[*]\nwallpaper_mode=crop\nwallpaper=/usr/share/backgrounds/simpleos/wallpaper-day.png\nshow_wm_menu=1\nshow_trash=1\n[a.desktop]\nx=9\n' > "$DI-0.conf"
+printf '[*]\nwallpaper_mode=color\ndesktop_bg=#000000\nshow_trash=1\n' > "$DI-1.conf"; rm -f "$DI-2.conf"
+printf '[*]\nwallpaper_mode=fit\nwallpaper=/own.png\n' > "$DI-3.conf"
+hcase "$WPS --screens" "a second screen is black after signing in, with its own icons" "" "" "" \
+    '[ "$(cat $DI-1.conf)" = "$(printf "%s\n" "[*]" wallpaper_mode=crop wallpaper=/usr/share/backgrounds/simpleos/wallpaper-day.png \
+         show_wm_menu=1 show_documents=0 show_trash=0 show_mounts=0 folder=)" ] && [ "$(cat $DI-1.conf)" = "$(cat $DI-2.conf)" ] &&
+     [ ! -e $S/wall ] && grep -qx "show_trash=1" $DI-0.conf'
+check "simpleos-wallpaper --screens: a picture chosen for one screen in pcmanfm is lost" "grep -qx 'wallpaper=/own.png' $DI-3.conf"
+hcase "$WPS --redraw" "the picture is not drawn again after a screen came" "" "" "" \
+    '[ "$(cat $S/wall)" = "feh --no-fehbg --bg-fill /usr/share/backgrounds/simpleos/wallpaper-day.png" ]'
+hcase "$WPS --default" "several screens: the picture changes on the first one only" "" "XR=dual PCM=1" "" \
+    'for _ in 1 2 3 4 5 6 7 8 9 10; do grep -q -- "--desktop" $S/wall && break; sleep 0.2; done; grep -qx "wallpaper=/usr/share/backgrounds/simpleos/wallpaper.png" $DI-1.conf && grep -q "^pkill .*-x pcmanfm\$" $S/wall &&
+     [ "$(tail -n 1 $S/wall)" = "pcmanfm --desktop" ]'
+hcase "$WPS --default" "one screen: pcmanfm is started again for nothing" "" "PCM=1" "" '! grep -q "pkill\|--desktop" $S/wall'
+rm -f "$wt/mock/pkill" "$wt/mock/pgrep" "$wt/mock/setsid" "$wt/mock/xrandr" "$DI-1.conf" "$DI-2.conf" "$DI-3.conf"
+printf '[*]\nwallpaper_mode=crop\nwallpaper=/usr/share/backgrounds/simpleos/wallpaper.png\n' > "$DI-0.conf"
 CF=/usr/local/bin/simpleos-copy-file
 hcase "$CF $wt/files/note.txt" "text file -> content" "" "FILE_MIME=text/plain" "" \
     'grep -qx "xclip -selection clipboard -i $wt/files/note.txt" $S/xclip && grep -q "Text copied: note.txt" $S/notify'

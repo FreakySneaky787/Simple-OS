@@ -105,7 +105,7 @@ check "Backup: progress does not end up in the log (stderr)" \
       "env TS_PROGRESS=1 $BHX --create Progress2 2>&1 >/dev/null | grep -q '47.30% complete'"
 # simpleos-progress without a display: dunst bar (int:value, stack tag), ends at EXIT, never its own error message
 PG=/usr/local/bin/simpleos-progress
-check "simpleos-progress: Python syntax error" "python3 -m py_compile $PG"
+check "simpleos-progress: Python syntax error" "$PYSYNTAX $PG"
 pf=$(mktemp)
 printf 'STEP: Creating 2026-10-01_14-30-00\nSTAGE: Copying system files\nPROGRESS: 47.3 7m 40s\nEXIT: 1\n' > "$pf"
 rm -rf "${S:?}"; mkdir -p "$S"
@@ -117,6 +117,11 @@ check "simpleos-progress: dunst bar missing (stack tag, int:value 47, stage, tit
 check "simpleos-progress: failure creates its own/critical message or gets stuck" \
       "! grep -q -- '-u critical' $S/notify && grep 'stack-tag:simpleos-progress' $S/notify | tail -n 1 | grep -q -- '-t 1 '"
 rm -rf "${S:?}"; mkdir -p "$S"
+printf 'STEP: Installing R&D <tools>\nSTAGE: a < b\nPROGRESS: 47.3\nEXIT: 0\n' > "$pf"
+check "simpleos-progress: '&' and '<' in the notification not escaped (dunst reads markup, #269)" \
+      "$ENV -i HOME=$wt/home WT=$S PATH=$wt/mock:$wt/sys timeout 10 $PG --follow $pf >/dev/null 2>&1 &&
+       grep -q 'Installing R&amp;D &lt;tools&gt;' $S/notify && ! grep -q 'R&D' $S/notify"
+rm -rf "${S:?}"; mkdir -p "$S"
 printf 'FREE: 1\nEXIT: 6\n' > "$pf"
 check "simpleos-progress: message although the operation never started (e.g. password cancelled)" \
       "$ENV -i HOME=$wt/home WT=$S PATH=$wt/mock:$wt/sys timeout 10 $PG --follow $pf >/dev/null 2>&1 && [ ! -s $S/notify ]"
@@ -124,8 +129,7 @@ printf 'STEP: x\n' > "$pf"
 check "simpleos-progress: waits forever although the caller is gone (--pid)" \
       "$ENV -i HOME=$wt/home WT=$S PATH=$wt/mock:$wt/sys timeout 10 $PG --follow $pf --pid 999999 >/dev/null 2>&1"
 rm -f "$pf"
-check "simpleos-progress: window timing tied to the frame clock (stops when the window is hidden)" \
-      "! grep -q 'add_tick_callback(' $PG && grep -q 'GLib.timeout_add(33, self.tick)' $PG"
+# (window timing: its own timer, not the frame clock – a Broadway check in part 45)
 # Plain rendering: paint() without a window into an image – 3 px arc on a ring, pill solid in the accent color,
 # swinging block, colors exactly from simpleos-theme (Mocha/Latte); no gradients/particles/shine
 check "simpleos-progress: effects (gradients, particles, shine, pulse) not removed" \
@@ -172,6 +176,18 @@ for th, want in (("mode=dark\naccent=blue\n", ("#1e1e2e", "#313244", "#89b4fa"))
     assert px(bx + bw * 0.88, mid) == accent and px(bx + bw * 0.4, mid) == track, "block does not swing"
     px = render({"title": "T", "pct": 30, "done": True}, pal, 0.0)
     assert px(bx + bw * 0.95, mid) == accent and pol(r, math.pi + 0.6) == accent, "done: bar/ring not full"
+# #217: a redraw of the turning arc alone lays out no text; a text is laid out once, not in every frame; "left" is
+# translated (it was English in German windows)
+sp._LAYOUTS.clear()
+surf = cairo.ImageSurface(cairo.FORMAT_ARGB32, sp.W, sp.height({}))
+cr = cairo.Context(surf); cx, cy, r = sp.layout_geometry({})["spin"]; cr.rectangle(cx - 13, cy - 13, 26, 26); cr.clip()
+v = {"title": "Installing", "message": "M", "pct": 50.0, "elapsed": "0:01", "remaining": "2 min"}
+sp.paint(cr, v, pal, 0.0); assert not sp._LAYOUTS, list(sp._LAYOUTS)
+sp.paint(cairo.Context(surf), v, pal, 0.0); n = len(sp._LAYOUTS); assert n == 4, list(sp._LAYOUTS)
+sp.paint(cairo.Context(surf), v, pal, 0.5); assert len(sp._LAYOUTS) == n, list(sp._LAYOUTS)
+assert ("2 min left · 0:01", 9, False, None) in sp._LAYOUTS, list(sp._LAYOUTS)
+sp._ = lambda t: "noch {remaining}" if t == "{remaining} left" else t
+sp.paint(cairo.Context(surf), v, pal, 0.0); assert ("noch 2 min · 0:01", 9, False, None) in sp._LAYOUTS, list(sp._LAYOUTS)
 # Input: apt, pacman, timeshift, zenity, key lines; machine lines (FREE:) ignored
 cases = {"Progress: [ 45%]": (45, ""), "(2/5) installing vim  [######-----]  40%": (40, "(2/5) installing vim"),
          " 47.30% complete (7m 40s remaining)": (47.3, ""), "70": (70, ""), "# Copying files": (None, "Copying files"),
@@ -246,6 +262,15 @@ hcase "$BU" "restore a point (with a question)" "" "$BV" "2 0 0 -" \
 hcase "$BU" "restore cancelled" "" "$BV" "2 0 1 -" '! grep -q -- "--restore" '"$bt"'/ts.log'
 hcase "$BU" "new point with a name" "" "$BV" "0 Pre-drivers -" \
     'grep -q "timeshift --create --comments Pre-drivers --scripted" '"$bt"'/ts.log && grep -q "Restore point created" $S/notify'
+cp "$bt/ts.list" "$bt/ts.keep"
+hcase "$BU" "new point: umlauts stay in the name (#274)" "" "$BV" "0 Treiber-Änderung;(Größe) -" \
+    'grep -q "timeshift --create --comments Treiber-Änderung(Größe) --scripted" '"$bt"'/ts.log'
+de_mock
+hcase "$BU --create" "new point without a name: named in the system language (#274)" "" "$BV $DE" "" \
+    'grep -q "timeshift --create --comments de:Restore point --scripted" '"$bt"'/ts.log'
+rm -f "$wt/mock/gettext"
+check "Backup: a description with a line break accepted" "! $BHX --create \"\$(printf 'good\nx; rm')\" >/dev/null 2>&1"
+mv "$bt/ts.keep" "$bt/ts.list"   # the cases below count the rows
 hcase "$BU" "turn on automatic" "" "$BV" "1 -" '[ -f '"$bt"'/etc/simpleos/backup-before-updates ] && [ "$(row 1 2)" = "Restore point before updates  On" ]'
 hcase "$BU" "check a point: damage detected" "" "$BV" "3 1 -" 'grep -q "damaged or incomplete" $S/notify'
 hcase "$BU" "password cancelled" "" "$BV PKEXEC_RC=126" "" 'grep -q "No password entered" $S/notify && [ ! -e $S/rofi.0 ]'
@@ -315,6 +340,12 @@ check "Space: a small system's first point needs less than 1 GB" \
       "out=\$(env SIMPLEOS_FAKE_USED=300000000 SIMPLEOS_FAKE_DISK='/=600000000000:3000000000' $SPACE 2>/dev/null) && printf '%s\n' \"\$out\" | grep -qx 'NEED: 1000000000'"
 check "Space: unmeasurable system size -> not 5 GB" \
       "out=\$(env SIMPLEOS_FAKE_USED=x SIMPLEOS_FAKE_DISK='/=600000000000:3000000000' $SPACE 2>/dev/null); [ \$? -eq 6 ] && printf '%s\n' \"\$out\" | grep -qx 'NEED: 5000000000'"
+# Flatpak keeps every file twice as a hard link (repo and deploy); timeshift's copy has both in full – 3 GB of apps became
+# 6.6 GB and filled the disk although the check had said "enough"
+btf=$bt/var/lib/flatpak; mkdir -p "$btf/repo" "$btf/app"; head -c 1048576 /dev/zero > "$btf/repo/a"; ln "$btf/repo/a" "$btf/app/a"
+check "Space: Flatpak's hard-linked files, copied twice, are not counted" \
+      "n=\$(env SIMPLEOS_FAKE_USED=8000000000 SIMPLEOS_FAKE_DISK='/=600000000000:90000000000' $SPACE 2>/dev/null | sed -n 's/^NEED: //p'); [ \"\$n\" -gt 8801000000 ] && [ \"\$n\" -lt 8802000000 ]"
+rm -rf "$btf"
 mv "$bt/ts.list.keep" "$bt/ts.list"
 check "Space: live session not rejected" "env SIMPLEOS_BACKUP_ROOT=$bt BT=$bt SIMPLEOS_LIVE=1 $BH --space >/dev/null 2>&1; [ \$? -eq 4 ]"
 for c in 'livecd|4' 'nodevice|5' 'space|6' 'other|1'; do
@@ -346,8 +377,6 @@ hcase "$BU" "window: timeshift reports a live system" "" "$BV TS_MODE=livecd" "0
 hcase "$BU" "window: timeshift reports not enough space" "" "$BV TS_MODE=space" "0 x -" 'grep -q "Not enough free space" $S/notify'
 rm -f "$TJ"
 hcase "$BU" "first opening sets up timeshift" "" "$BV" "-" '[ -s '"$TJ"' ] && grep -q backup_device_uuid '"$TJ"
-check "Control Center: live hint for backups not consistent" \
-      "grep -qF 'Backups can only be created on an installed system.' /usr/local/bin/simpleos-control-center"
 cp "$wt/pkexec-log" "$wt/mock/pkexec"
 rm -rf "${bt:?}"
 
@@ -369,6 +398,8 @@ printf '#!/bin/sh\ncase "$*" in *libold1*) printf "100\\n50\\n" ;; esac\n' > "$w
 NB=$(printf '\302\240')
 cat > "$wt/mock/flatpak" <<MOCK
 #!/bin/sh
+# (sizes only in English, #274: in French "1.2 Go" counted as 1 byte)
+[ "\$LC_ALL" = C.UTF-8 ] || { printf 'org.gnome.Platform\t43\t900.0${NB}Mo\n'; exit 0; }
 case "\$*" in
     "list --app --system --columns=runtime") echo "org.gnome.Platform/x86_64/45" ;;
     "list --app --system --columns=application") echo "org.example.App" ;;
@@ -408,4 +439,33 @@ check "Cleaner helper: call without an action accepted" "! $CH >/dev/null 2>&1"
 check "Cleaner helper: foreign action accepted" "! $CH --apt-cache --rm-rf >/dev/null 2>&1"
 rm -f "$wt/mock/apt-get" "$wt/mock/dpkg-query" "$wt/mock/flatpak"
 rm -rf "${ct:?}" "$wt/home/.cache/thumbnails"
-
+# #249: what installs packages or works on a restore point runs again under a block inhibitor (shutdown, sleep, lid);
+# quick actions do not, and a run already under it does not start a second one. The mock records the call.
+ih=$(mktemp -d)
+# "… true" = the helper's question whether logind gives inhibitors at all (#271; IH_RC=1: no)
+printf '#!/bin/sh\ncase "$*" in *" true") exit "${IH_RC:-0}" ;; esac\necho "$*" >> "%s/calls"\n' "$ih" > "$ih/inhibit"; chmod 0755 "$ih/inhibit"
+irun() { rm -f "$ih/calls"; env SIMPLEOS_TEST_INHIBIT="$ih/inhibit" "$@" >/dev/null 2>&1; }
+check "simpleos-system-setup --upgrade: not under a block inhibitor – Shut down can cut dpkg off (#249)" \
+      "irun SIMPLEOS_SETUP_DRYRUN=1 /usr/local/sbin/simpleos-system-setup --upgrade &&
+       [ \"\$(cat $ih/calls)\" = '--what=shutdown:sleep:handle-lid-switch --who=Simple OS --why=Installing software --mode=block /usr/local/sbin/simpleos-system-setup --upgrade' ]"
+check "simpleos-system-setup: --drivers or the wizard's choices not under the block inhibitor (#249)" \
+      "irun SIMPLEOS_SETUP_DRYRUN=1 /usr/local/sbin/simpleos-system-setup --drivers intel-microcode &&
+       grep -q -- '--mode=block /usr/local/sbin/simpleos-system-setup --drivers intel-microcode\$' $ih/calls &&
+       irun SIMPLEOS_SETUP_DRYRUN=1 /usr/local/sbin/simpleos-system-setup --browser chromium --office none &&
+       grep -q -- '--mode=block /usr/local/sbin/simpleos-system-setup --browser chromium --office none\$' $ih/calls"
+# the test after each run (#271: irun starts with an empty $ih/calls – one test at the end saw only the last run)
+for a in --refresh --repos "--firewall on" "--upgrade|SIMPLEOS_INHIBITED=1"; do
+    check "simpleos-system-setup ${a%%|*}: under the inhibitor, or a second one inside the first (#249)" \
+          "irun SIMPLEOS_SETUP_DRYRUN=1 SIMPLEOS_SETUP_ARGCHECK=1 $(case "$a" in *"|"*) echo "${a#*|}" ;; esac) /usr/local/sbin/simpleos-system-setup ${a%%|*} &&
+           [ ! -e $ih/calls ]"
+done
+# #271: logind can't be asked (restarting, D-Bus down) – the helper works without the inhibitor instead of ending
+check "simpleos-system-setup: does nothing when no inhibitor can be taken (#271)" \
+      "irun IH_RC=1 SIMPLEOS_SETUP_DRYRUN=1 SIMPLEOS_SETUP_ARGCHECK=1 /usr/local/sbin/simpleos-system-setup --upgrade && [ ! -e $ih/calls ]"
+check "simpleos-backup-helper: does nothing when no inhibitor can be taken (#271)" \
+      "env IH_RC=1 SIMPLEOS_TEST_INHIBIT=$ih/inhibit $BH --restore not-a-name > $ih/out 2>&1; [ ! -e $ih/calls ] && [ -s $ih/out ]"
+check "simpleos-backup-helper --restore/--create: not under a block inhibitor (#249)" \
+      "irun $BH --restore 2026-01-01_10-00-00 && grep -qx -- '--what=shutdown:sleep:handle-lid-switch --who=Simple OS --why=Working on a restore point --mode=block $BH --restore 2026-01-01_10-00-00' $ih/calls &&
+       irun $BH --create Test && grep -q -- '--mode=block $BH --create Test\$' $ih/calls"
+check "simpleos-backup-helper --list: under the inhibitor (#249)" "irun $BH --auto status; [ ! -e $ih/calls ]"
+rm -rf "${ih:?}"

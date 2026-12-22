@@ -154,6 +154,13 @@ case "${1:-}" in
             openbox --restart >/dev/null 2>&1 || true
             if pkill -u "$(id -u)" -x dunst 2>/dev/null; then
                 (setsid simpleos-dunst >/dev/null 2>&1 &)
+                # the new dunst starts unpaused: Do Not Disturb on -> pause it again (a few tries while it starts;
+                # #265: changing the scale switched notifications back on without a word)
+                if [ "$(simpleos-dnd --status 2>/dev/null)" = on ] && command -v dunstctl >/dev/null; then
+                    (setsid sh -c 'for i in 1 2 3 4 5 6 7 8 9 10; do
+                         sleep 1; dunstctl set-paused true >/dev/null 2>&1 && [ "$(dunstctl is-paused 2>/dev/null)" = true ] && exit 0
+                     done' >/dev/null 2>&1 &)
+                fi
             fi
             xsetroot -cursor_name left_ptr >/dev/null 2>&1 || true
         fi

@@ -27,14 +27,15 @@ if [ -z "${SIMPLEOS_ESP:-}" ]; then
 fi
 [ -f "$SHIM/shimx64.efi.signed" ] && [ -f "$GRUB/grubx64.efi.signed" ] || exit 0
 
-# copy SRC to DST if different (temporary name + rename: a power cut never leaves half a boot loader)
+# copy SRC to DST if different (temporary name + rename: a power cut never leaves half a boot loader).
+# 0 = replaced, 1 = the same already, 2 = could not be written (partition full)
 put() {
     cmp -s "$1" "$2" 2>/dev/null && return 1
     tmp=$2.simpleos-new
     if cp "$1" "$tmp" 2>/dev/null && mv -f "$tmp" "$2" 2>/dev/null; then return 0; fi
     rm -f "$tmp"
     log "could not write $2"
-    return 1
+    return 2
 }
 
 # fallback: ours? (decided before the files of EFI/Simple_OS change)
@@ -43,12 +44,18 @@ fb_ours=0
 fb_free=0
 [ -f "$FB/BOOTX64.EFI" ] || fb_free=1
 
+# GRUB first, and without it nothing else: a new shim may refuse to start an old GRUB (its list of revoked versions), an
+# old shim starts a new one. On a full partition everything stays as it was until there is room
+put "$GRUB/grubx64.efi.signed" "$DIR/grubx64.efi"
+case $? in
+    0) log "updated $DIR/grubx64.efi" ;;
+    2) exit 0 ;;
+esac
 for pair in shimx64.efi.signed:shimx64.efi mmx64.efi.signed:mmx64.efi fbx64.efi.signed:fbx64.efi; do
     src=$SHIM/${pair%%:*} dst=$DIR/${pair#*:}
     [ -f "$src" ] || continue
     put "$src" "$dst" && log "updated $dst"
 done
-put "$GRUB/grubx64.efi.signed" "$DIR/grubx64.efi" && log "updated $DIR/grubx64.efi"
 
 if [ "$fb_free" = 1 ] || [ "$fb_ours" = 1 ]; then
     mkdir -p "$FB" 2>/dev/null

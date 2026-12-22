@@ -5,7 +5,8 @@
 #   simpleos-netinfo --panel   for tint2: short display on stdout, tooltip on stderr (without network access)
 # Only the info window/--text asks for the public IP (api.ipify.org, 3 s timeout).
 # Translations (#43): _t "text" in the system language (i18n.sh); English if that file is missing
-if [ -r /usr/local/lib/simpleos/i18n.sh ]; then . /usr/local/lib/simpleos/i18n.sh; else _t() { printf '%s' "$1"; }; fi
+if [ -r /usr/local/lib/simpleos/i18n.sh ]; then . /usr/local/lib/simpleos/i18n.sh; else
+    _t() { printf '%s' "$1"; }; sos_esc() { printf '%s' "$1"; }; c_run() { (unset LANGUAGE; LC_ALL=C.UTF-8; export LC_ALL; "$@"); }; fi
 
 # LAN = interface of the default route of the main table. OpenVPN (0/1 + 128/1) and WireGuard via
 # NetworkManager (own table) leave it unchanged, so the LAN IP stays visible with a VPN too.
@@ -27,7 +28,7 @@ kind="Ethernet"
 [ -d "/sys/class/net/$dev/wireless" ] && kind="Wi-Fi"
 
 vpn_status() {
-    vpn=$(LC_ALL=C.UTF-8 nmcli -t -f TYPE,NAME connection show --active 2>/dev/null |
+    vpn=$(c_run nmcli -t -f TYPE,NAME connection show --active 2>/dev/null |
           awk -F: '$1 == "vpn" || $1 == "wireguard" { print $2; exit }')
     [ -n "$vpn" ] || vpn=$(ip -o link show up 2>/dev/null |
           awk -F': ' '$2 ~ /^(tun|tap|wg|ppp|tailscale)/ { sub("@.*", "", $2); print $2; exit }')
@@ -62,7 +63,7 @@ fi
 
 info() {
     conn=
-    [ -n "$dev" ] && conn=$(LC_ALL=C.UTF-8 nmcli -t -g GENERAL.CONNECTION device show "$dev" 2>/dev/null)
+    [ -n "$dev" ] && conn=$(c_run nmcli -t -g GENERAL.CONNECTION device show "$dev" 2>/dev/null)
     printf '%-12s %s\n' \
         "$(_t 'LAN IP')"     "${ip:-$(_t 'not connected')}" \
         "$(_t 'Interface')"  "${dev:-$(_t none)}${dev:+ ($kind${conn:+, $conn})}" \
@@ -92,7 +93,7 @@ fi
 # sos_rofi in common.sh (which cannot be used here: it reads the whole menu first, and Rofi shows these rows streamed –
 # the public IP follows)
 show_as_notification() {
-    command -v notify-send >/dev/null && notify-send -a "$(_t Network)" -i network-workgroup "$(_t Network)" "$(info)" 2>/dev/null
+    command -v notify-send >/dev/null && notify-send -a "$(_t Network)" -i network-workgroup "$(_t Network)" "$(sos_esc "$(info)")" 2>/dev/null
     exit 0
 }
 command -v rofi >/dev/null || show_as_notification

@@ -19,6 +19,7 @@ SOS_NAME=simpleos-input SOS_TITLE="Mouse & Touchpad" SOS_ICON=input-mouse
 LIB=/usr/local/lib/simpleos/common.sh
 [ -r "$LIB" ] || exit 0
 . "$LIB"
+. /usr/local/lib/simpleos/lock.sh   # sos_wait_front
 sos_log_init "$@"
 CONF=${SIMPLEOS_INPUT_CONF:-${XDG_CONFIG_HOME:-${HOME:-/tmp}/.config}/simpleos/input}
 command -v xinput >/dev/null || { sos_log "xinput missing"; [ "${1:-}" = --status ] && echo "touchpad=no" && echo "mouse=no"; exit 0; }
@@ -105,6 +106,7 @@ case "${1:-}" in
             case ${path##*/} in input[0-9]*) ;; *) continue ;; esac
             sos_session_alive || exit 0   # signed out: this session's X server is gone (ends the udevadm pipe too)
             sleep 2
+            sos_wait_front || exit 0      # locked: not before the unlock (lock.sh)
             apply
             command -v simpleos-keyboard-setup >/dev/null && simpleos-keyboard-setup --apply
         done

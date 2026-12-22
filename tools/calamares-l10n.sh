@@ -8,7 +8,10 @@ cd "$(dirname "$0")/.."
 OUT=config/includes.chroot/usr/share/calamares/lang
 CONTAINER_CMD=${CONTAINER_CMD:-$(command -v podman || command -v docker)}
 mkdir -p "$OUT"
-"$CONTAINER_CMD" run --rm -v "$PWD":/project:Z -w /tmp debian:bookworm bash -euc '
+# The image by its full name (a short name may resolve to another registry's "debian", #265 like #256) and the project
+# read-only: only the output folder is writable for what runs in it
+"$CONTAINER_CMD" run --rm -v "$PWD":/project:ro,z -v "$PWD/$OUT":"/project/$OUT":z -w /tmp \
+    docker.io/library/debian:bookworm bash -euc '
     sed -i "s/^Types: deb$/Types: deb deb-src/" /etc/apt/sources.list.d/debian.sources
     apt-get update -qq
     apt-get install -y -qq --no-install-recommends qttools5-dev-tools python3 dpkg-dev >/dev/null

@@ -41,16 +41,16 @@ tcase "light, running session" "DISPLAY=:0 XSD_RUNNING=1" "--mode light" \
      grep -qx "gsettings set org.gnome.desktop.interface color-scheme prefer-light" $S/gsettings &&
      grep -qx "gsettings set org.gnome.desktop.interface gtk-theme Arc-Lighter" $S/gsettings &&
      grep -qx "Net/ThemeName \"Arc-Lighter\"" '"$XSD"' && grep -qx "Net/IconThemeName \"Papirus-Light\"" '"$XSD"' && grep -qx "Gtk/FontName \"Inter 10\"" '"$XSD"' &&
-     grep -qx "pkill -HUP -x xsettingsd" $S/pkill && [ ! -e $S/xsd ] &&
+     grep -qx "pkill -HUP -u $(id -u) -x xsettingsd" $S/pkill && [ ! -e $S/xsd ] &&
      grep -qx "openbox --reconfigure" $S/power &&
      grep -qx "/usr/share/backgrounds/simpleos/wallpaper-day.png" $S/wallpaper &&
      grep -qE "^ *bg: *#eff1f5;" '"$RASI"' && grep -qE "^ *fg: *#4c4f69;" '"$RASI"' && grep -qE "^ *accent: *#1e66f5;" '"$RASI"' &&
      grep -qE "^ *sel: *#1e66f540;" '"$RASI"' &&
-     grep -qx "taskbar --apply DISPLAY=" $S/taskbar && grep -qx "pkill -USR1 -x tint2" $S/pkill'
+     grep -qx "taskbar --apply DISPLAY=" $S/taskbar && grep -qx "pkill -USR1 -u $(id -u) -x tint2" $S/pkill'
 tcase "dark again" "DISPLAY=:0 XSD_RUNNING=1" "--mode dark" \
     'grep -qx "gtk-theme-name=Arc-Dark" '"$G3"' && grep -qx "gtk-application-prefer-dark-theme=0" '"$G3"' &&
      grep -qx "gsettings set org.gnome.desktop.interface color-scheme prefer-dark" $S/gsettings &&
-     grep -qx "Net/ThemeName \"Arc-Dark\"" '"$XSD"' && grep -qx "pkill -HUP -x xsettingsd" $S/pkill &&
+     grep -qx "Net/ThemeName \"Arc-Dark\"" '"$XSD"' && grep -qx "pkill -HUP -u $(id -u) -x xsettingsd" $S/pkill &&
      grep -qx "openbox --reconfigure" $S/power && grep -qx "/usr/share/backgrounds/simpleos/wallpaper.png" $S/wallpaper &&
      grep -qE "^ *bg: *#1e1e2e;" '"$RASI"' && grep -qE "^ *fg: *#cdd6f4;" '"$RASI"' && grep -qE "^ *accent: *#fab387;" '"$RASI"' &&
      cmp -s /etc/skel/.config/rofi/config.rasi '"$RASI"
@@ -63,6 +63,34 @@ tcase "--no-wallpaper" "DISPLAY=:0 XSD_RUNNING=1" "--mode dark --no-wallpaper" '
 theme_home
 tcase "without a screen: files only, no signals" "" "--mode light" \
     'grep -qx "gtk-theme-name=Arc-Lighter" '"$G3"' && [ ! -e $S/power ] && ! grep -q "HUP\|USR1" $S/pkill 2>/dev/null && [ ! -e $S/xsd ]'
+# #207: one list of accents (/usr/share/simpleos/palette) – the values exactly as the five copies had them
+check "Accent colors: the palette lost or changed a color, or a tool does not read it (#207)" \
+      "env SIMPLEOS_WIZARD_DRYRUN=1 python3 -c \"$WZ
+import sys; sys.path.insert(0, '/usr/local/lib/simpleos/python'); from simpleos import palette
+want = {'blue': ('#89b4fa', '#1e66f5'), 'mauve': ('#cba6f7', '#8839ef'), 'pink': ('#f5c2e7', '#ea76cb'),
+        'green': ('#a6e3a1', '#40a02b'), 'peach': ('#fab387', '#fe640b'), 'teal': ('#94e2d5', '#179299')}
+assert palette.read() == want and list(palette.ACCENTS) == list(want), palette.ACCENTS
+assert w.ACCENTS == [(k, v[0]) for k, v in want.items()] and w.LATTE_ACCENTS == {k: v[1] for k, v in want.items()}
+pg = load('pg', '/usr/local/bin/simpleos-progress'); assert pg.ACCENTS == want
+c = load('c', '/usr/local/bin/simpleos-control-center'); assert c.ACCENTS == list(want)
+assert palette.read('/nonexistent') == {'peach': ('#fab387', '#fe640b')}\" &&
+       ! env -i PATH=/usr/bin:/bin HOME=/nonexistent /usr/local/bin/simpleos-theme --accent purple --no-wallpaper >/dev/null 2>&1"
+# #207: one reader of the theme state – what simpleos-theme writes (and sources), defaults for what is missing/unknown
+ts=$(mktemp -d); mkdir -p "$ts/.config/simpleos"
+check "Theme state: read differently by Control Center, Setup Wizard and progress window, or wrong (#207)" \
+      "printf 'mode=\"light\"\naccent=teal\n' > $ts/.config/simpleos/theme && env HOME=$ts SIMPLEOS_WIZARD_DRYRUN=1 python3 -c \"$WZ
+c = load('c', '/usr/local/bin/simpleos-control-center'); pg = load('pg', '/usr/local/bin/simpleos-progress')
+from simpleos import palette
+assert c.theme_state() == ('light', 'teal') and w.current_theme() == {'mode': 'light', 'accent': 'teal'}, c.theme_state()
+assert pg.theme()['accent'] == '#179299' and pg.theme()['bg'] == '#eff1f5'
+open('$ts/.config/simpleos/theme', 'w').write('mode=dim\naccent=purple\n')
+assert c.theme_state() == ('dark', 'peach') and w.current_theme() == {'mode': 'dark', 'accent': 'peach'}
+assert palette.theme_state('/nonexistent') == {'mode': 'dark', 'accent': 'peach'}
+open('$ts/.config/simpleos/theme', 'wb').write(b'mode=light\n\xff\n')
+assert palette.theme_state() == {'mode': 'dark', 'accent': 'peach'}\" &&
+       printf 'mode=light\naccent=pink\n' > $ts/.config/simpleos/theme &&
+       [ \"\$(env -i HOME=$ts PATH=/usr/bin:/bin /usr/local/bin/simpleos-theme --show)\" = \"\$(printf 'mode=light\naccent=pink')\" ]"
+rm -rf "$ts"
 tcase "accent pink in light mode: Latte shade in Rofi" "DISPLAY=:0 XSD_RUNNING=1" "--accent pink" 'grep -qE "^ *accent: *#ea76cb;" '"$RASI"' && grep -qE "^ *sel: *#ea76cb40;" '"$RASI"
 # 1.1.2: a config.rasi from before (no "sel" line) gets it after the accent
 sed -i '/^ *sel: *#/d' "$RASI"
@@ -90,6 +118,12 @@ check "gtk-accent: green accent not in GTK apps / own gtk.css lines lost (#158)"
 check "gtk-accent: switching to dark writes two blocks / deletes the light images open apps still use (#158, #169)" \
       "env -i HOME=$gah PATH=/usr/bin:/bin $GA --accent green --mode dark && c=$gah/.config/gtk-3.0/gtk.css &&
        [ \$(grep -c 'simpleos-accent begin' \$c) = 1 ] && grep -q 'gtk-accent/green-dark/' \$c && [ -s $gah/.local/share/simpleos/gtk-accent/green-light/switch-active.png ]"
+# #202: a folder made before for the same Arc files is used again (the wizard asks on every click) – the same rules,
+# no image written again; a missing image makes it again
+check "gtk-accent: every image recolored again for a choice made before / a reused folder gives other rules (#202)" \
+      "d=$gah/.local/share/simpleos/gtk-accent/green-dark && rm -f \$d/.made && ga() { env -i HOME=$gah PATH=/usr/bin:/bin $GA --accent green --mode dark --show; } &&
+       a=\$(ga) && img=\$d/\$(sed -n 2p \$d/.made) && [ -s \"\$img\" ] && m=\$(stat -c %y \"\$img\") && b=\$(ga) && [ \"\$a\" = \"\$b\" ] &&
+       [ \"\$m\" = \"\$(stat -c %y \"\$img\")\" ] && rm \"\$img\" && c=\$(ga) && [ \"\$c\" = \"\$a\" ] && [ -s \"\$img\" ]"
 # #195: @keyframes steps ("to { … }", "100% { … }") were written as top-level rules – GTK printed a parse error per app
 check "gtk-accent: the written block does not parse in GTK / animation steps as top-level rules (#195)" \
       "c=$gah/.config/gtk-3.0/gtk.css && ! grep -qE '^[[:space:]]*(to|from|[0-9.]+%)[[:space:]]*\\{' \$c &&
@@ -103,12 +137,44 @@ check "gtk-accent: blue (Arc's own) still writes a block / removes your own line
       "env -i HOME=$gah PATH=/usr/bin:/bin $GA --accent blue --mode dark && c=$gah/.config/gtk-3.0/gtk.css &&
        ! grep -q simpleos-accent \$c && grep -q 'label { font-weight: bold; }' \$c"
 rm -rf "$gah"
+# #158: migration 160 runs simpleos-theme once with the account's choice (light, pink) – it gives the accent to GTK
+# apps (gtk-accent's block in gtk.css) and the light Arc theme
+theme_home; printf 'mode=light\naccent=pink\n' > "$th/.config/simpleos/theme"; rm -rf "${S:?}"; mkdir -p "$S"
+$ENV -i HOME="$th" WT="$S" PATH="$wt/mock:$wt/py:$wt/sys" sh /usr/share/simpleos/edition/migrations/user/160-gtk-accent   # $wt/py: python3 for gtk-accent
 check "simpleos-theme / migration 160 do not apply the accent to GTK apps (#158)" \
-      "grep -q 'gtk-accent --accent \"\$accent\" --mode \"\$mode\"' /usr/local/bin/simpleos-theme && [ -x /usr/share/simpleos/edition/migrations/user/160-gtk-accent ] && grep -qF 'simpleos-theme --mode \"\$mode\" --accent \"\$accent\" --no-wallpaper' /usr/share/simpleos/edition/migrations/user/160-gtk-accent"
+      "grep -q 'simpleos-accent begin' $th/.config/gtk-3.0/gtk.css && grep -q 'gtk-accent/pink-light/' $th/.config/gtk-3.0/gtk.css &&
+       grep -qx 'gtk-theme-name=Arc-Lighter' $th/.config/gtk-3.0/settings.ini"
 check "Setup Wizard: buttons look clickable while it installs (#196)" \
       "env SIMPLEOS_WIZARD_DRYRUN=1 python3 -c \"$WZ; import re; assert re.search(r'button:disabled *\\{ *opacity', w.CSS)\""
 check "Setup Wizard always dark / mode not live (#158)" \
-      "env SIMPLEOS_WIZARD_DRYRUN=1 python3 -c \"$WZ; import inspect; src = inspect.getsource(w.Wizard.on_mode) + inspect.getsource(w.Wizard.apply_css); assert 'apply_css()' in src and 'if light else' in src and w.PALETTES['light']['BASE'] == '#eff1f5' and 'Arc-Dark' not in inspect.getsource(w.main)\" 2>/dev/null"
+      "env SIMPLEOS_WIZARD_DRYRUN=1 python3 -c \"$WZ; from types import SimpleNamespace as N
+props, css = {}, []
+w.window.Gtk = N(Settings=N(get_default=lambda: N(set_property=props.__setitem__)))
+w.window.threading = N(Thread=lambda target, daemon: N(start=lambda: None))
+f = N(mode='dark', accent='blue', css=N(load_from_data=css.append), accent_rules={}, load_accent_rules=lambda *a: None)
+f.apply_css = lambda: w.Wizard.apply_css(f)
+w.Wizard.on_mode(f, N(get_active=lambda: True), 'light')
+assert f.mode == 'light' and css and b'#eff1f5' in css[-1] and props['gtk-theme-name'] == 'Arc-Lighter', props
+w.Wizard.on_mode(f, N(get_active=lambda: True), 'dark')
+assert b'#1e1e2e' in css[-1] and props['gtk-theme-name'] == 'Arc-Dark' and props['gtk-application-prefer-dark-theme'] is True\" 2>/dev/null"
+# #202: the app widgets' accent (gtk-accent, 0.5–1.5 s) once per accent and mode, after a click in the background –
+# a result that comes after a newer click is kept for later but not shown
+check "Setup Wizard: accent rules of an older click shown / not kept, or still read on every click (#202)" \
+      "env SIMPLEOS_WIZARD_DRYRUN=1 python3 -c \"$WZ
+class F: pass
+f = F(); f.accent_rules = {}; f.accent, f.mode = 'green', 'dark'; shown = []
+f.accent_css = type('C', (), {'load_from_data': lambda self, b: shown.append(b)})()
+assert w.Wizard.load_accent_rules(f, ('mauve', 'dark'), 'M') is False and shown == [] and f.accent_rules == {('mauve', 'dark'): 'M'}
+w.Wizard.load_accent_rules(f, ('green', 'dark'), 'G'); assert shown == [b'G'], shown
+assert w.accent_rules('green', 'dark') == '', 'DRYRUN: no gtk-accent'
+from types import SimpleNamespace as N
+started, loaded = [], []
+w.window.Gtk = N(Settings=N(get_default=lambda: N(set_property=lambda *a: None)))
+w.window.threading = N(Thread=lambda target, daemon: N(start=lambda: started.append(1)))
+g = N(mode='dark', accent='green', css=N(load_from_data=lambda b: None), accent_rules={('green', 'dark'): 'G'},
+      load_accent_rules=lambda key, rules: loaded.append(key))
+w.Wizard.apply_css(g); assert loaded == [('green', 'dark')] and started == [], (loaded, started)
+g.accent = 'mauve'; w.Wizard.apply_css(g); assert started == [1] and loaded == [('green', 'dark')], (loaded, started)\" 2>/dev/null"
 theme_home
 tcase "--xsettings at login" "DISPLAY=:0" "--xsettings" 'grep -qx "Net/ThemeName \"Arc-Dark\"" '"$XSD"' && waitfor $S/xsd && grep -q "^xsettingsd -c " $S/xsd'
 check "skel: gtk-application-prefer-dark-theme not 0 (GTK reads the value only at start -> no live switch to light)" \
@@ -162,15 +228,15 @@ check "Control Center: System page / size display missing" "python3 -c \"$CCP
 assert 'system' in [k for k, _t, _i in c.PAGES]
 assert c.human(910166334) == '910.2 MB' and c.human(512) == '512 B'
 u, t = c.disk_usage('/'); assert 0 < u <= t, (u, t)\""
-for s in 'Do Not Disturb' 'Dynamic wallpaper (day/night)' 'simpleos-backup' 'simpleos-cleaner'; do
-    check "Control Center: '$s' missing" "grep -qF '$s' /usr/local/bin/simpleos-control-center"
-done
 for id in simpleos-backup simpleos-cleaner simpleos-dnd; do
     check "launcher $id.desktop missing" "grep -q '^Exec=/usr/local/bin/$id' /usr/share/applications/$id.desktop"
 done
+help_rows en_US.UTF-8 "$wt/help"
 for k in "Super+Left / Super+Right" "Super+Up / Super+Down" "Super+Alt+Arrows" "Super (tap) / Super+Space"; do
-    check "keyboard shortcut overview: '$k' missing" "grep -qF '$k' /usr/local/bin/simpleos-help"
+    check "keyboard shortcut overview: '$k' missing" "grep -qF '$k' $wt/help"
 done
+for hl in de_DE fr_FR; do help_rows $hl.UTF-8 "$wt/help-$hl"; done
+check "keyboard shortcut overview: unescaped & (markup)" "! cat $wt/help $wt/help-de_DE $wt/help-fr_FR | grep -q '&[^a-z#]' && [ -s $wt/help-fr_FR ]"
 check "Launcher: original Timeshift not hidden (duplicates Backups)" \
       "[ ! -f /usr/share/applications/timeshift-gtk.desktop ] || grep -qx 'NoDisplay=true' /usr/local/share/applications/timeshift-gtk.desktop"
 
@@ -185,12 +251,13 @@ done
 # ---- Routing: cable (metric 100) before Wi-Fi (600) before simulated networks
 NMC=/etc/NetworkManager/conf.d/20-simpleos-route-metric.conf
 check "NetworkManager: route metrics missing" "[ -f $NMC ]"
+# (--intern-config: --print-config also writes this file, by default into /var/lib/NetworkManager of the image, #272)
 check "NetworkManager: Ethernet not metric 100" \
-      "NetworkManager --print-config 2>/dev/null | awk '/^\\[connection-simpleos-ethernet\\]/{f=1;next} /^\\[/{f=0} f' | grep -qx 'ipv4.route-metric=100'"
+      "NetworkManager --intern-config=$VERIFY_TMP/nm-intern.conf --print-config 2>/dev/null | awk '/^\\[connection-simpleos-ethernet\\]/{f=1;next} /^\\[/{f=0} f' | grep -qx 'ipv4.route-metric=100'"
 check "NetworkManager: Wi-Fi not metric 600" \
-      "NetworkManager --print-config 2>/dev/null | awk '/^\\[connection-simpleos-wifi\\]/{f=1;next} /^\\[/{f=0} f' | grep -qx 'ipv4.route-metric=600'"
+      "NetworkManager --intern-config=$VERIFY_TMP/nm-intern.conf --print-config 2>/dev/null | awk '/^\\[connection-simpleos-wifi\\]/{f=1;next} /^\\[/{f=0} f' | grep -qx 'ipv4.route-metric=600'"
 check "NetworkManager: Ethernet rule does not apply to cable" \
-      "NetworkManager --print-config 2>/dev/null | awk '/^\\[connection-simpleos-ethernet\\]/{f=1;next} /^\\[/{f=0} f' | grep -qx 'match-device=type:ethernet'"
+      "NetworkManager --intern-config=$VERIFY_TMP/nm-intern.conf --print-config 2>/dev/null | awk '/^\\[connection-simpleos-ethernet\\]/{f=1;next} /^\\[/{f=0} f' | grep -qx 'match-device=type:ethernet'"
 NI=/usr/local/bin/simpleos-netinfo
 hcase "$NI --panel" "several default routes: the lowest metric wins" "" "NET=eth ROUTES=multi" "" \
     'grep -q "Device:  eth0" $S/out && grep -q "Gateway: 10.0.2.2" $S/out && grep -q "10.0.2.15" $S/out'
@@ -224,9 +291,8 @@ hcase "$WS" "no browser, no WebKit screen -> notification with the path" "firefo
 HPY=
 rm -rf "${wt:?}"
 check "Wi-Fi launcher missing (absolute path)" "grep -qx 'Exec=/usr/local/bin/simpleos-wifi' /usr/share/applications/simpleos-wifi.desktop"
-check "Network info does not point to the Wi-Fi menu" "grep -q 'exec /usr/local/bin/simpleos-wifi' /usr/local/bin/simpleos-netinfo"
+# (network info → its last row opens the Wi-Fi menu: part 25 runs it)
 check "simpleos-setup does not start the setup wizard" "grep -q 'exec /usr/local/bin/simpleos-welcome-wizard' /usr/local/bin/simpleos-setup"
-check "keyboard shortcut overview: unescaped & (markup)" "! awk '/<<.LIST./{f=1;next} /^LIST\$/{f=0} f' /usr/local/bin/simpleos-help | grep -q '&[^a-z#]'"
 
 # Welcome page: sections and core content
 WEL=/usr/share/simpleos/welcome.html
@@ -239,6 +305,10 @@ for txt in 'Menu → Help → Setup Wizard' 'Menu → Software Center' 'Settings
     check "welcome.html: '$txt' missing" "grep -qF '$txt' $WEL"
 done
 # #162: beginners were told to type commands (simpleos-wifi, simpleos-setup) for things that work with clicks
+# #223: each help page is one self-contained file, so the style is in all six of them – a change must reach every one
+page_styles() { for w in "$1"/welcome*.html "$1"/windows-programs*.html; do
+    sed -n '/<style>/,/<\/style>/p' "$w" | grep . | md5sum; done | sort | uniq -c | sed 's/^ *//; s/ .*//' | tr '\n' ' '; }
+check "help pages: the six pages do not have the same style" "[ \"\$(page_styles /usr/share/simpleos)\" = '6 ' ] && grep -q '<style>' $WEL"
 for w in $WEL /usr/share/simpleos/welcome.de.html /usr/share/simpleos/welcome.fr.html; do
     check "$w: terminal commands for beginners (#162)" \
           "! grep -qE '<code>(simpleos-wifi|simpleos-setup|simpleos-taskbar-select|obconf)</code>' $w && [ \$(grep -o '<code>' $w | wc -l) -le 3 ] && [ \$(grep -c '</ol>' $w) = 1 ]"

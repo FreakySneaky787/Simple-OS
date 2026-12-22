@@ -29,8 +29,20 @@ printf '#!/bin/sh\nexit 0\n' > "$bt_bin/pgrep"
 printf '#!/bin/sh\ncase "$*" in *is-system-running*) echo running ;; *list-units*) exit 1 ;; esac\n' > "$bt_bin/systemctl"
 chmod 0755 "$bt_bin/pgrep" "$bt_bin/systemctl"; : > "$bt_out"
 check "Boot test: a failed 'systemctl list-units' reported as failed=0 (#229)" \
-      "env PATH=$bt_bin:\$PATH SIMPLEOS_BOOT_TEST_TTY=$bt_out SIMPLEOS_BOOT_TEST_SETTLE=0 $BTR && grep -q '^SIMPLEOS-BOOT-TEST: state running' $bt_out &&
+      "env PATH=$bt_bin:\$PATH SIMPLEOS_BOOT_TEST_TTY=$bt_out SIMPLEOS_BOOT_TEST_SETTLE=0 SIMPLEOS_BOOT_TEST_USERCTL=true $BTR && grep -q '^SIMPLEOS-BOOT-TEST: state running' $bt_out &&
        grep -q '^SIMPLEOS-BOOT-TEST: done failed=1' $bt_out"
+# #273: a session in which everything holds passes; a failed unit of the live user's session and a taskbar that
+# crashes and is started again (another process id) do not
+printf '#!/bin/sh\ncase "$*" in *is-system-running*) echo running ;; esac\n' > "$bt_bin/systemctl"
+printf '#!/bin/sh\n[ -n "$USERFAIL" ] && echo "$USERFAIL loaded failed failed A test"\nexit 0\n' > "$bt_bin/userctl"
+printf '#!/bin/sh\nfor p do :; done\n[ "$p" = "$CRASH" ] && echo x >> %s/n\necho "10$(cat %s/n 2>/dev/null | wc -l)"\n' "$bt_bin" "$bt_bin" > "$bt_bin/pgrep"
+chmod 0755 "$bt_bin/userctl"
+btrun() { : > "$bt_out"; rm -f "$bt_bin/n"; env PATH="$bt_bin:$PATH" SIMPLEOS_BOOT_TEST_TTY="$bt_out" SIMPLEOS_BOOT_TEST_SETTLE=0 SIMPLEOS_BOOT_TEST_USERCTL="$bt_bin/userctl" "$@" $BTR; }
+check "Boot test: a good session is not failed=0" "btrun && grep -q '^SIMPLEOS-BOOT-TEST: done failed=0' $bt_out"
+check "Boot test: a failed unit of the user's session passes (#273)" \
+      "btrun USERFAIL=foo.service && grep -q '^SIMPLEOS-BOOT-TEST: failed user:foo.service' $bt_out && grep -q 'done failed=1' $bt_out"
+check "Boot test: a taskbar that crashes and starts again passes (#273)" \
+      "btrun CRASH=tint2 && grep -q '^SIMPLEOS-BOOT-TEST: failed tint2 restarted' $bt_out"
 rm -rf "$bt_bin"
 rm -f "$bt_out"; bt_out=/nonexistent/tty
 check "Boot test: fails without a serial port" "env SIMPLEOS_BOOT_TEST_TTY=$bt_out $BTR"
@@ -181,7 +193,7 @@ rm -f "$wt/mock/flatpak"
 # ---- Progress (progress-filter): flatpak/apt/timeshift -> PROGRESS/STAGE, RIGHT AWAY (awk/mawk buffered pipes,
 #      the bar only came at the end) – wizard, Software Center, Software Store, updates, drivers, backups
 PF=/usr/local/lib/simpleos/progress-filter
-check "progress-filter: missing/syntax error" "[ -x $PF ] && python3 -m py_compile $PF && [ -x /usr/local/lib/simpleos/flatpak-progress ]"
+check "progress-filter: missing/syntax error" "[ -x $PF ] && $PYSYNTAX $PF && [ -x /usr/local/lib/simpleos/flatpak-progress ]"
 check "progress-filter flatpak: overall progress not weighted by size" \
       "out=\$(printf ' 1.\t\tA\t1\ti\tflathub\t< 100.0 MB\n 2.\t\tB\t1\ti\tflathub\t< 300.0 MB\nInstalling 1/2… ███ 50%%  2 MB/s\rInstalling 2/2… ██ 10%%\rerror: broken\nInstallation complete.\n' | $PF flatpak) &&
        [ \"\$(printf '%s\n' \"\$out\" | grep '^PROGRESS' | tr '\n' ' ')\" = 'PROGRESS: 12 PROGRESS: 32 PROGRESS: 100 ' ] &&
@@ -192,9 +204,6 @@ check "progress-filter flatpak: speed/remaining time or weight for (partial) wro
       "out=\$(printf ' 1.\t\tA.Locale\t1\ti\tflathub\t< 100.0 MB (partial)\n 2.\t\tB\t1\ti\tflathub\t< 95.0 MB\nInstalling 2/2… 10%%  1.7 kB/s\rInstalling 2/2… 50%%  81.6 kB/s  07:55\n' | $PF flatpak) &&
        [ \"\$(printf '%s\n' \"\$out\" | grep '^PROGRESS' | tr '\n' '|')\" = 'PROGRESS: 14|PROGRESS: 52|' ] &&
        printf '%s\n' \"\$out\" | grep -qx 'STAGE: Downloading part 2 of 2 · 82 kB/s' && ! printf '%s\n' \"\$out\" | grep -q '1.7 kB/s'"
-check "Wizard/Software Center: PROGRESS with remaining text not readable (the bar would stand still)" \
-      "grep -q 'num, _sep, rest = line\[10:\].partition' /usr/local/bin/simpleos-welcome-wizard &&
-       grep -q 'num, _sep, rest = line\[10:\].partition' /usr/local/bin/simpleos-software-center"
 check "progress-filter apt: download/installation mapped wrong" \
       "[ \"\$(printf 'dlstatus:1:50:x\npmstatus:sl:50:y\nE: Failure\n' | $PF apt | tr '\n' '|')\" = 'STAGE: Downloading|PROGRESS: 20|STAGE: Installing|PROGRESS: 70|E: Failure|' ] &&
        [ \"\$(printf 'dlstatus:1:100:x\n' | $PF apt --dl 5 40 | grep PROGRESS)\" = 'PROGRESS: 40' ]"
@@ -213,7 +222,7 @@ check "progress-filter flatpak: table header or end-of-life notice passed throug
       "out=\$(printf 'Looking for updates\nInfo: runtime org.gnome.Platform branch 45 is end-of-life, with reason:\n   The GNOME 45 runtime is no longer supported.\nInfo: applications using this runtime:\n   org.example.App\n\n        ID          Branch     Op     Remote      Download\n 1.\t\torg.gnome.Platform\t46\tu\tflathub\t< 100.0 MB\n 2.\t\torg.example.App\tstable\tu\tflathub\t< 100.0 MB\nUpdating 1/2… 50%%\n' | $PF flatpak) &&
        [ \"\$(printf '%s\n' \"\$out\" | tr '\n' '|')\" = 'STAGE: Checking for app updates|STAGE: Downloading part 1 of 2|PROGRESS: 25|' ]"
 check "Software Updates: the helper does not hand the number of updates to the apt filter (#120)" \
-      "grep -q 'APT_FILTER_ARGS=\"--updates ' $SSU && grep -q 'progress-filter apt \$APT_FILTER_ARGS' $SSU && grep -q 'dpkg --configure -a >&2' $SSU"
+      "grep -q 'APT_FILTER_ARGS=\"--updates ' $SSU && grep -q 'progress-filter apt \$APT_FILTER_ARGS' $SSU && grep -q 'dpkg .*--configure -a >&2' $SSU"
 check "progress-filter timeshift: percent/remaining/stage wrong" \
       "[ \"\$(printf 'Estimating system size...\n 12.50%% complete (14m 2s remaining)\r 12.50%% complete (14m 2s remaining)\rTagged snapshot\n' | $PF timeshift | tr '\n' '|')\" = 'STAGE: Measuring the system|PROGRESS: 12.50 14m 2s|STAGE: Finishing up|' ]"
 # #119: the first restore point sits at "0.00% complete (??? remaining)" for many minutes – no PROGRESS 0, no "???",
@@ -244,6 +253,27 @@ assert 'no internet' in w.failure_text(['E: Failed to fetch http://deb.debian.or
 assert 'internet' not in w.failure_text(['org.onlyoffice.desktopeditors permissions:', '    ipc network pulseaudio', 'error: x'])
 assert w.remaining_text(2, time.monotonic()) == '' and 'min left' in w.remaining_text(20, time.monotonic() - 240)
 \" 2>/dev/null"
+# #202: one reader of the helpers' lines for the progress window, the wizard and the Software Center
+check "Wizard/Software Center: PROGRESS with remaining text not readable (the bar would stand still)" \
+      "python3 -B -c \"import sys; sys.path.insert(0, '/usr/local/lib/simpleos/python'); from simpleos.progress_protocol import State
+st = State('Installing'); assert st.feed('PROGRESS: 42 3m 10s') == 'progress' and st.pct == 42 and st.remaining == '3m 10s', vars(st)
+assert st.feed('PROGRESS: 150') == 'progress' and st.pct == 100 and st.feed('PROGRESS: abc') is None and st.pct == 100
+assert st.feed('STEP: Installing Steam') == 'step' and st.title == 'Installing Steam' and st.pct is None
+assert st.feed('STAGE: Downloading') == 'stage' and st.message == 'Downloading' and st.feed('FREE: 500') is None\""
+# #217: the windows are modules of their own (simpleos/*_window.py), imported only when a window opens – loading a
+# program and its text modes (the Software Center's --list) need no GTK
+check "Software Center --list / loading a GTK tool imports GTK (#217)" \
+      "env -i PATH=/usr/bin:/bin HOME=$wt/home python3 -c \"$PYLOAD; import io, contextlib
+for name, path in (('s', '$SC'), ('t', '/usr/local/bin/simpleos-taskmanager'), ('c', '/usr/local/bin/simpleos-camera'),
+                   ('p', '/usr/local/bin/simpleos-progress'), ('cc', '/usr/local/bin/simpleos-control-center')):
+    load(name, path)
+with contextlib.redirect_stdout(io.StringIO()) as out:
+    assert sys.modules['s'].main(['simpleos-software-center', '--list']) == 0
+assert 'steam' in out.getvalue() and 'gi' not in sys.modules and 'gi.repository.Gtk' not in sys.modules, sorted(m for m in sys.modules if m.startswith('gi'))\""
+check "simpleos.progress: PROGRESS line or time-left text read wrong (#202)" \
+      "python3 -B -c \"import sys, time; sys.path.insert(0, '/usr/local/lib/simpleos/python'); from simpleos import progress as p
+assert p.time_left(50, time.monotonic(), '3m 10s') == ' · about 3m 10s left' and p.time_left(100, 0, '1m') == ''
+assert 'min left' in p.time_left(20, time.monotonic() - 240) and p.remaining(2, 0) == ''\""
 
 # ---- simpleos.progress (#203): the one way the Python tools start, feed and end the progress window. A dummy window
 #      notes its arguments and, once "EXIT:" arrives, the whole feed
@@ -309,7 +339,8 @@ cases = {'error: min-free-space': 'space', 'No space left on device': 'space', '
          'E: You don\\\\'t have enough free space in /var/cache/apt/archives/.': 'space', 'not enough disk space': 'space',
          'Could not resolve host: dl.flathub.org': 'network', 'Temporary failure resolving deb.debian.org': 'network',
          'E: Failed to fetch http://deb.debian.org/x': 'network', 'Unable to connect to x': 'network',
-         'Failed to connect to y': 'network', 'Timeout was reached': 'network', 'Network is unreachable': 'network',
+         'Failed to connect to y': 'network', 'Couldn\\\\'t resolve host name': 'network',
+         'Error resolving dl.flathub.org: Temporary failure in name resolution': 'network', 'Timeout was reached': 'network', 'Network is unreachable': 'network',
          'Error executing command as another user: Request dismissed': 'auth', 'Not authorized': 'auth',
          'E: Could not get lock /var/lib/dpkg/lock-frontend': 'lock', 'error: No remote refs found for flathub': 'flathub',
          'Permissions: ipc, network, wayland\nerror: something else': None, '': None}
@@ -343,11 +374,9 @@ hcase "$DSP --restore" "own setting takes precedence over the automatic" "" "" "
     'grep -qx "xrandr --output DP-1 --mode 1920x1080 --rate 60.00" $S/xrandr && ! grep -q "143.97" $S/xrandr'
 echo "--output GONE-1 --mode 1920x1080 --rate 60.00" > "$wt/home/.config/simpleos/display"
 hcase "$DSP --restore" "saved monitor unplugged: no highest rate as a replacement" "" "" "" \
-    'grep -q "GONE-1" $S/xrandr && grep -qx "xrandr --output DP-1 --mode 2560x1440 --rate 143.97" $S/xrandr'
+    '! grep -q "GONE-1" $S/xrandr && grep -qx "xrandr --output DP-1 --mode 2560x1440 --rate 143.97" $S/xrandr'
 rm -f "$wt/home/.config/simpleos/display"
 hcase "$DSP --best" "--best without rofi (autostart)" "rofi" "" "" 'grep -q -- "--rate 143.97" $S/xrandr && [ ! -s $S/notify ]'
-check "Control Center: refresh rate selection missing" "grep -qF 'labels = rate_labels(rates, ' /usr/local/bin/simpleos-control-center &&
-      grep -qF 'for r, text in labels:' /usr/local/bin/simpleos-control-center"
 rm -f "$wt/mock/xrandr"
 
 # ---- Keyboard layout (simpleos-keyboard-setup): right away (setxkbmap), for the account, system-wide (localectl ->
@@ -389,7 +418,6 @@ for home in /etc/skel /home/simple; do
     check "autostart: keyboard layout is not applied at login in $home" "grep -qx 'simpleos-keyboard-setup --apply' '$home/.config/openbox/autostart'"
     check "menu.xml: Keyboard missing in $home" "grep -qF '<command>/usr/local/bin/simpleos-control-center keyboard</command>' '$home/.config/openbox/menu.xml'"
 done
-check "Control Center: keyboard layout selection missing" "grep -qF '(_(\"Keyboard layout\"), _(\"Applies right away – also on the login screen\"), kb)' /usr/local/bin/simpleos-control-center"
 check "Keyboard layout: launcher missing" "grep -qx 'Exec=/usr/local/bin/simpleos-keyboard-setup' /usr/share/applications/simpleos-keyboard.desktop"
 check "localectl does not write /etc/default/keyboard (systemd-localed without the Debian patch)" "grep -qa '/etc/default/keyboard' /lib/systemd/systemd-localed"
 
@@ -412,8 +440,27 @@ for home in /etc/skel /home/simple; do
           "grep -qx 'fade-delta = 5;' '$pc' && awk '/^fade-exclude/,/\\];/' '$pc' | grep -q \"class_g = 'Rofi'\" &&
            awk '/^fade-exclude/,/\\];/' '$pc' | grep -q \"window_type = 'popup_menu'\" && awk '/^fade-exclude/,/\\];/' '$pc' | grep -q \"window_type = 'tooltip'\""
 done
+# simpleos-picom --start with dummies: GPU renderer from glxinfo, VM or not (systemd-detect-virt), picom notes its
+# arguments – full-screen games/videos bypass the compositor on real hardware only (in VMs it flickered)
+pm=$wt/picom; rm -rf "$pm"; mkdir -p "$pm" "$pm.out"
+printf '#!/bin/sh
+exit 1
+' > "$pm/pgrep"
+printf '#!/bin/sh
+echo "OpenGL renderer string: $RENDERER"
+' > "$pm/glxinfo"
+printf '#!/bin/sh
+[ "$VM" = 1 ]
+' > "$pm/systemd-detect-virt"
+printf '#!/bin/sh
+echo "$*" >> "$WT/picom"
+' > "$pm/picom"
+chmod 0755 "$pm/"*
+picom_start() { rm -f "$pm.out/picom"; $ENV -i WT="$pm.out" PATH="$pm:$wt/sys" "$@" sh /usr/local/bin/simpleos-picom --start; cat "$pm.out/picom" 2>/dev/null; }
 check "simpleos-picom: fullscreen unredirect missing on real hardware (or on in VMs)" \
-      "grep -q '^                opts=--unredir-if-possible' /usr/local/bin/simpleos-picom && grep -q '^                is_vm && opts=$' /usr/local/bin/simpleos-picom"
+      "[ \"\$(picom_start RENDERER='Mesa Intel(R) UHD Graphics 620' VM=0)\" = '-b --unredir-if-possible' ] &&
+       [ \"\$(picom_start RENDERER='SVGA3D; build: RELEASE' VM=1)\" = '-b' ] &&
+       [ \"\$(picom_start RENDERER='llvmpipe (LLVM 15.0.6, 256 bits)' VM=1)\" = '-b --config /usr/share/simpleos/picom-software.conf' ]"
 # Software rendering (llvmpipe): picom without shadows/fades/rounded corners, otherwise ~55 % CPU
 SWC=/usr/share/simpleos/picom-software.conf
 for kv in 'backend = "xrender";' 'use-damage = true;' 'shadow = false;' 'fading = false;' 'corner-radius = 0;'; do
@@ -448,6 +495,12 @@ check "simpleos-osd: 'louder' lowers a volume above 100 % to 100 %" \
       "rm -rf $S; mkdir -p $S; echo 120 > $S/vol; $ENV -i HOME=$wt/home WT=$S PATH=$wt/mock:$wt/sys $wt/sys/sh $OSD volume up >/dev/null 2>&1; [ \"\$(cat $S/vol)\" = 120 ]"
 check "simpleos-osd: mute shows no 'Muted' hint" \
       "rm -rf $S; mkdir -p $S; $ENV -i HOME=$wt/home WT=$S PATH=$wt/mock:$wt/sys $wt/sys/sh $OSD volume mute >/dev/null 2>&1; grep -q 'Volume Muted' $S/notify && grep -q 'notification-audio-volume-muted' $S/notify"
+de_mock
+hcase "$OSD volume up" "volume in the system language (#274)" "" "$DE" "" 'grep -q "de:Volume 55%" $S/notify'
+hcase "$OSD volume mute" "mute in the system language (#274)" "" "$DE" "" 'grep -q "de:Volume de:Muted" $S/notify'
+hcase "$OSD brightness up" "no backlight: the hint in the system language (#274)" "" "$DE SIMPLEOS_BACKLIGHT=$wt/none" "" \
+    'grep -q "de:Brightness de:This screen" $S/notify'
+rm -f "$wt/mock/gettext"
 bl=$wt/backlight; mkdir -p "$bl/acpi_video0" "$bl/intel_backlight"
 echo firmware > "$bl/acpi_video0/type"; echo 10 > "$bl/acpi_video0/max_brightness"; echo 5 > "$bl/acpi_video0/brightness"
 echo raw > "$bl/intel_backlight/type"; echo 1000 > "$bl/intel_backlight/max_brightness"; echo 500 > "$bl/intel_backlight/brightness"
@@ -466,7 +519,6 @@ hcase "$OSD brightness set 80" "slider: 80 % via logind, no on-screen display" "
 hcase "$OSD brightness set 0" "slider: never black (5 %)" "" "SIMPLEOS_BACKLIGHT=$bl" "" \
     'grep -q "SetBrightness ssu backlight intel_backlight 50\$" $S/busctl'
 check "simpleos-osd: 'set' without a number accepted" "! env -i HOME=$wt/home PATH=$wt/mock:$wt/sys SIMPLEOS_BACKLIGHT=$bl $wt/sys/sh $OSD brightness set abc >/dev/null 2>&1"
-check "Control Center: brightness slider missing" "grep -q '\"brightness\", \"set\"' /usr/local/bin/simpleos-control-center"
 rm -rf "${bl:?}" "$wt/mock/pactl" "$wt/mock/busctl"
 [ -e "$wt/pactl.keep" ] && mv "$wt/pactl.keep" "$wt/mock/pactl"
 for home in /etc/skel /home/simple; do

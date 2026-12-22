@@ -28,6 +28,8 @@ SOS Bridge is only the name of this bundle (Bottles + Wine + this double-click +
 Windows layer. Also: right-click "Run with SOS Bridge" (Thunar), the Setup Wizard's page "Extras" (#126).
 
   simpleos-windows-app FILE        double-click / right-click
+  simpleos-windows-app --anyway FILE  the same without the "Simple OS has its own version" window (#261: what its
+                                   "Run the Windows version anyway" does; nothing in Simple OS passes it)
   simpleos-windows-app --help-page open "Windows programs on Simple OS"
   simpleos-windows-app --status    "bottles: installed|missing" (tests)
   simpleos-windows-app --start LNK start a menu entry's Windows shortcut (.lnk in the bottle)
@@ -57,6 +59,7 @@ from simpleos.notify import ask as notify_ask, notify  # noqa: E402  category x-
 from simpleos.live import is_live  # noqa: E402  same rule as simpleos-live --check, no process
 from simpleos import log as _log  # noqa: E402  ~/.cache/<tool>.log, XDG_CACHE_HOME honoured
 from simpleos import progress  # noqa: E402  the progress window, fed through a file (#203)
+from simpleos import components  # noqa: E402  what Simple OS offers: one list (#207)
 
 APP = "com.usebottles.bottles"
 EXPORTS = "/var/lib/flatpak/exports/share/applications"
@@ -73,37 +76,7 @@ BOTTLES_DATA = Path.home() / ".var/app" / APP / "data/bottles"
 SOFTWARE_CENTER = "/usr/local/bin/simpleos-software-center"
 # Windows installers of apps with their own version for Simple OS: (file name pattern, app name, Software Center
 # catalog key – also its search text). Matched against the lower-case file name.
-NATIVE = [
-    (r"^steam(setup|_?installer)", "Steam", "steam"),
-    (r"^discord(setup|.*installer)", "Discord", "discord"),
-    (r"^spotify(full)?(setup|installer)", "Spotify", "spotify"),
-    (r"^vlc-.*win(32|64)", "VLC", "vlc"),
-    (r"^tsetup", "Telegram", "telegram"),
-    (r"^signal-(desktop-)?.*(setup|win)", "Signal", "signal"),
-    (r"^zoom.*installer", "Zoom", "zoom"),
-    (r"^gimp-.*setup", "GIMP", "gimp"),
-    (r"^krita-", "Krita", "krita"),
-    (r"^inkscape-", "Inkscape", "inkscape"),
-    (r"^obs-studio-", "OBS Studio", "obs"),
-    (r"^kdenlive-", "Kdenlive", "kdenlive"),
-    (r"^audacity-win", "Audacity", "audacity"),
-    (r"^handbrake-", "HandBrake", "handbrake"),     # #182: asks for the .NET 10 Desktop Runtime and never starts
-    (r"^anki-", "Anki", "anki"),                    # #181: crashes at start (Qt 6)
-    # #185: Calibre's .msi stops with error 1603 (its .url shortcut), GeoGebra opens no window, FileZilla's installer
-    # offers other software (Chrome) and its welcome window is garbled
-    (r"^calibre-", "Calibre", "calibre"),
-    (r"^geogebra", "GeoGebra", "geogebra"),
-    (r"^filezilla_", "FileZilla", "filezilla"),
-    (r"^thunderbird", "Thunderbird", "thunderbird"),
-    (r"^libreoffice_", "LibreOffice", "libreoffice"),
-    (r"^(desktopeditors_|onlyoffice)", "ONLYOFFICE", "onlyoffice"),
-    (r"^vscode(user)?setup", "Visual Studio Code", "vscode"),
-    (r"^bitwarden-", "Bitwarden", "bitwarden"),
-    (r"^kodi-", "Kodi", "kodi"),
-    (r"^prismlauncher", "Prism Launcher", "prism"),
-    (r"^minecraftinstaller", "Prism Launcher", "prism"),
-    (r"^(heroic.*setup|epicinstaller|epicgameslauncherinstaller)", "Heroic Games Launcher", "heroic"),
-]
+NATIVE = components.native()   # /usr/share/simpleos/components (#207): (pattern, program name, Software Center key)
 # Made for Windows itself: never runs here
 WINDOWS_ONLY = re.compile(r"^(mediacreationtool|windows\d*-?(installation|upgrade)assistant|win1[01].*(upgrade|assistant))")
 MENU_DIR = Path(os.environ.get("XDG_DATA_HOME", Path.home() / ".local/share")) / "applications"
@@ -116,7 +89,20 @@ WINE_SERVICES = {"wineserver", "services.exe", "winedevice.exe", "plugplay.exe",
 # Start menu shortcuts that are no programs, or only a variant/repair mode of one (English, German and French names;
 # #153: "VLC … reset preferences and cache files", "VLC (skinned)", "LibreOffice (troubleshoot mode)", "Python … module
 # docs" made the menu longer without adding a program)
-SKIP_SHORTCUT = re.compile(r"uninstall|deinstall|entfern|désinstall|help|hilfe|aide|readme|read me|liesmich|lisez|"
+# A shortcut is a program for the menu by what it starts (#261): not a document, web link or help file, not an
+# uninstaller, not Windows' own viewer opening one (help, a text file, a web page), not a copy of another shortcut (the
+# same .exe and arguments). The names below decide only what the target can't: an unreadable shortcut, or the same .exe
+# with other arguments ("Safe mode", "Reset settings" – or a second program of a suite).
+NOT_A_PROGRAM = re.compile(r"^(unins\w*|uninst\w*|uninstall\w*|setup-uninstall|maintenancetool)\.exe$|"
+                           r"^(hh|notepad|wordpad|write|explorer|iexplore|msedge|winhlp32|msiexec|rundll32)\.exe$")
+# What Windows runs: programs come as batch files too (QGIS, Ruby, games from the DOS days). cmd.exe itself only with
+# something to run ("Node.js command prompt") that is no web page ("cmd /c start https://…")
+RUNS = (".exe", ".com", ".bat", ".cmd")
+# An uninstaller by its name, whatever its file is called ("uninstall foo.exe", "foo-uninstall.exe", #270): always
+UNINSTALL_WORDS = r"uninstall|deinstall|désinstall"
+UNINSTALLER = re.compile(UNINSTALL_WORDS, re.I)
+# Fallback (target unknown): names of shortcuts that are no programs, in the languages Simple OS ships
+SKIP_SHORTCUT = re.compile(UNINSTALL_WORDS + r"|entfern|help|hilfe|aide|readme|read me|liesmich|lisez|"
                            r"website|web site|homepage|site web|manual|handbuch|manuel|documentation|dokumentation|"
                            r"module docs|licen[cs]e|lizenz|faq|support|release notes|changelog|what's new|"
                            r"reset|zurücksetzen|réinitialis|troubleshoot|safe mode|abgesichert|fehlerbehebung|"
@@ -135,6 +121,13 @@ USER_FOLDERS = [("Documents", "DIRECTORY_DOCUMENTS", "xdg-documents"),
 
 def log(text):
     _log.log("simpleos-windows-app", text)
+
+
+def log_file():
+    """The log opened for Wine's and bottles-cli's raw output – cut down first when it has grown too big (#244)"""
+    LOG.parent.mkdir(parents=True, exist_ok=True)
+    _log.trim(LOG)
+    return LOG.open("a")
 
 
 def bottles_installed():
@@ -219,13 +212,72 @@ def bottle_ready():
     return (BOTTLES_DATA / "bottles" / BOTTLE / "bottle.yml").is_file()
 
 
+# What Wine itself puts into "Program Files" – anything else there is a program the person installed
+WINE_PROGRAM_FILES = {"common files", "internet explorer", "windows media player", "windows nt", "windowspowershell"}
+
+
+def bottle_has_programs(folder):
+    """Programs installed in this bottle: a folder in Program Files that is not Wine's own, or a start menu shortcut"""
+    drive = folder / "drive_c"
+    for pf in ("Program Files", "Program Files (x86)"):
+        try:
+            if any(p.is_dir() and p.name.lower() not in WINE_PROGRAM_FILES for p in (drive / pf).iterdir()):
+                return True
+        except OSError:
+            pass
+    return any(p.suffix.lower() == ".lnk" for p in drive.glob("**/Start Menu/**/*"))
+
+
+# Where Wine and Bottles put files by themselves (below drive_c, lower case)
+WINE_FILES = re.compile(r"windows/|program files( \(x86\))?/|programdata/(microsoft|package cache)/|"
+                        r"users/[^/]+/(temp/|appdata/(local|locallow|roaming)/(microsoft|temp)/)|(.*/)?desktop\.ini$")
+
+
+def bottle_has_files(folder):
+    """Files Wine did not put there: a program without an installer (C:\\Games\\Foo), saves, settings. Links are not
+    followed (Documents, Downloads … are the person's own folders)"""
+    drive = folder / "drive_c"
+    for top, _dirs, files in os.walk(drive):
+        base = os.path.relpath(top, drive).lower()
+        base = "" if base == "." else base + "/"
+        if any(not WINE_FILES.match(base + f.lower()) for f in files if not os.path.islink(os.path.join(top, f))):
+            return True
+    return False
+
+
+def bottle_damaged():
+    """The bottle holds programs but its bottle.yml is gone (#244): Bottles does not see it, a new one can't take its
+    place – trying again never helps, so the person is told that instead of "check your connection" (#270)"""
+    folder = BOTTLES_DATA / "bottles" / BOTTLE
+    return folder.is_dir() and not bottle_ready() and bottle_has_programs(folder)
+
+
 def remove_half_made_bottle():
     """A failed bottles-cli new leaves the folder without bottle.yml; then the name is taken and the next try
-    creates "Windows__123" instead – the bottle "Windows" never becomes ready (#151). Remove it first."""
+    creates "Windows__123" instead – the bottle "Windows" never becomes ready (#151). Remove it first – but never one
+    with programs in it (#244: a bottle in use whose bottle.yml went missing lost every installed program and its
+    saves on the next double-click). False = such a bottle is in the way; it stays for the person to look at. One with
+    no installed program but files of somebody's moves to bottles-data/kept/ instead of being deleted."""
     folder = BOTTLES_DATA / "bottles" / BOTTLE
     if folder.is_dir() and not bottle_ready():
+        if bottle_damaged():
+            log(f"bottle {folder} has no bottle.yml but programs in it – not removed")
+            return False
+        if bottle_has_files(folder):
+            name = f"{BOTTLE}-{time.strftime('%Y%m%d-%H%M%S')}"
+            kept = next(p for p in (BOTTLES_DATA / "kept" / (name + s) for s in ("", *map("-{}".format, range(2, 999))))
+                        if not p.exists())
+            try:
+                kept.parent.mkdir(exist_ok=True)
+                folder.rename(kept)
+            except OSError as e:
+                log(f"bottle {folder} has no bottle.yml but files in it, and cannot be moved: {e}")
+                return False
+            log(f"bottle {folder} has no bottle.yml but files in it – kept as {kept}")
+            return True
         log(f"removing the half-made bottle {folder}")
         shutil.rmtree(folder, ignore_errors=True)
+    return True
 
 
 def user_folders():
@@ -245,6 +297,19 @@ def user_folders():
         if real and os.path.isdir(real) and os.path.realpath(real) != home:
             found.append((win, real, perm))
     return found
+
+
+def try_until(check, tries, delay):
+    """check() until it returns something true, at most `tries` times with `delay` seconds between – its last
+    result (#261: the program start, the watch for Wine's end and the bottle setup each had their own loop)"""
+    result = None
+    for attempt in range(tries):
+        if attempt:
+            time.sleep(delay)
+        result = check()
+        if result:
+            break
+    return result
 
 
 def bottles_cli(*args, extra=()):
@@ -321,24 +386,28 @@ def create_bottle():
                            hint=_("One time only · about a minute"), app="SOS Bridge", icon=APP,
                            extra=["--indeterminate"], prefix="simpleos-wa-", wait=30) as feed:
             feed.write("MESSAGE: " + _("Setting up Windows support (Wine) …"))
-            ok = False
-            for attempt in range(1, CREATE_TRIES + 1):
-                remove_half_made_bottle()
+            attempts = []
+
+            def attempt():
+                """one "bottles-cli new"; "stop" when a damaged bottle with programs is in the way (never replaced
+                or deleted, #244)"""
+                if attempts:
+                    feed.write("MESSAGE: " + _("Setting up Windows support (Wine) – trying again …"))
+                attempts.append(1)
+                if not remove_half_made_bottle():
+                    return "stop"
                 rc = 1
                 try:
-                    with LOG.open("a") as out:
+                    with log_file() as out:
                         rc = subprocess.run(bottles_cli("new", "--bottle-name", BOTTLE, "--environment", "application"),
                                             stdin=subprocess.DEVNULL, stdout=out, stderr=subprocess.STDOUT,
                                             timeout=1200).returncode
                 except (OSError, subprocess.TimeoutExpired) as err:
                     log(f"bottles-cli new: {err}")
-                ok = bottle_ready()
-                log(f"bottles-cli new: rc={rc} ready={ok} (try {attempt} of {CREATE_TRIES})")
-                if ok:
-                    break
-                if attempt < CREATE_TRIES:
-                    feed.write("MESSAGE: " + _("Setting up Windows support (Wine) – trying again …"))
-                    time.sleep(5)
+                ready = bottle_ready()
+                log(f"bottles-cli new: rc={rc} ready={ready} (try {len(attempts)} of {CREATE_TRIES})")
+                return ready
+            ok = try_until(attempt, CREATE_TRIES, 5) is True
             if not ok:
                 remove_half_made_bottle()   # the next double-click starts clean
             feed.exit(0 if ok else 1)
@@ -353,6 +422,12 @@ def sandbox_access(path):
     to them), only the file itself when it lies directly in the home folder or in /"""
     folder = os.path.dirname(path)
     return path if folder in ("", "/", str(Path.home())) else folder
+
+
+def filesystem_arg(path):
+    """flatpak run --filesystem=PATH: Flatpak reads ":" as the start of :ro/:rw/:create and "\\" as an escape (#244:
+    "~/Downloads/Game: Deluxe" granted only ~/Downloads/Game – the program's files were not in the sandbox)"""
+    return "--filesystem=" + path.replace("\\", "\\\\").replace(":", "\\:")
 
 
 def open_in_bottles_window(path):
@@ -397,7 +472,7 @@ def open_in_bottles(path):
     if DRYRUN:
         print(f"DRYRUN: run {path} in bottle {BOTTLE} of {APP}", flush=True)
         return True
-    if not bottle_ready() and not create_bottle():
+    if not bottle_ready() and (bottle_damaged() or not create_bottle()):
         # not Bottles' bottle picker (#151): it confused people and never fixed anything
         log("the bottle could not be created – the window 'could not be set up' opens")
         try:
@@ -448,6 +523,20 @@ def not_opened(program):
     threading.Thread(target=wait).start()
 
 
+TRIM_EVERY = 60   # seconds between two looks at the log's size while a program runs
+
+
+def run_logged(command, out, cwd=None):
+    """command with its output in the log; its exit code. The log is cut down also while the program runs: a chatty one
+    wrote for hours before the next start trimmed it (#270). Safe because the log is open in append mode."""
+    proc = subprocess.Popen(command, stdin=subprocess.DEVNULL, stdout=out, stderr=subprocess.STDOUT, cwd=cwd)
+    while True:
+        try:
+            return proc.wait(timeout=TRIM_EVERY)
+        except subprocess.TimeoutExpired:
+            _log.trim(LOG)
+
+
 def run_and_watch(command, cwd=None, retry=None, retry_note=None):
     """Run bottles-cli (output in the log), wait until Wine has ended (an installer may start a second process and
     end early: wineserver stays until the last Wine program is closed), then update the menu entries.
@@ -455,9 +544,8 @@ def run_and_watch(command, cwd=None, retry=None, retry_note=None):
     link_user_folders()
     for attempt in (1, 2):
         try:
-            with LOG.open("a") as out:
-                rc = subprocess.run(command, stdin=subprocess.DEVNULL, stdout=out, stderr=subprocess.STDOUT,
-                                    cwd=cwd).returncode
+            with log_file() as out:
+                rc = run_logged(command, out, cwd)
             log(f"bottles-cli: rc={rc} (start {attempt})")
         except OSError as err:
             log(f"bottles-cli: {err}")
@@ -466,28 +554,65 @@ def run_and_watch(command, cwd=None, retry=None, retry_note=None):
         if attempt == 2:
             not_opened(retry_note)
     sync_menu()
-    for _i in range(720):                       # at most 3 hours, then the next program start updates them
+    seen = [menu_stamp()]
+
+    def wine_ended():
+        """True when Wine has ended; meanwhile new start menu shortcuts become menu entries – read only when a
+        start menu folder changed (#261: every 15 s for up to 3 hours the whole sync_menu())"""
         if subprocess.run(["pgrep", "-u", str(os.getuid()), "-x", "wineserver"],
                           stdout=subprocess.DEVNULL).returncode != 0:
-            break
-        time.sleep(15)
-        sync_menu()
+            return True
+        _log.trim(LOG)      # a program started by an installer still writes into it
+        stamp = menu_stamp()
+        if stamp != seen[0]:
+            seen[0] = stamp
+            sync_menu()
+        return False
+    try_until(wine_ended, 721, 15)                  # at most 3 hours, then the next program start updates them
     sync_menu()
+
+
+def start_menus():
+    """Wine's start menu folders in the bottle: all users' and each user's own"""
+    drive = BOTTLES_DATA / "bottles" / BOTTLE / "drive_c"
+    return [drive / "ProgramData/Microsoft/Windows/Start Menu"] + \
+        sorted((drive / "users").glob("*/AppData/Roaming/Microsoft/Windows/Start Menu"))
+
+
+def menu_stamp():
+    """What sync_menu() reads, cheaply: the modification times of every start menu folder (a shortcut added, removed
+    or renamed changes its folder's) and of Bottles' launcher in Flatpak's exports (rename_launcher)"""
+    stamp = []
+    for menu in start_menus():
+        for folder, _dirs, _files in os.walk(menu):
+            try:
+                stamp.append((folder, os.stat(folder).st_mtime_ns))
+            except OSError:
+                pass
+    try:
+        launcher = Path(os.environ.get("SIMPLEOS_WA_EXPORTS", EXPORTS)) / f"{APP}.desktop"
+        stamp.append(("launcher", launcher.stat().st_mtime_ns))
+    except OSError:
+        pass
+    return stamp
 
 
 def start_menu_shortcuts():
     """{entry id: (name, .lnk path)} – the shortcuts installers put in Wine's start menu (all users and own): all of
     "Start Menu\\Programs" and the ones lying directly in "Start Menu" (SumatraPDF puts its shortcut there, #153)"""
-    drive = BOTTLES_DATA / "bottles" / BOTTLE / "drive_c"
-    menus = [drive / "ProgramData/Microsoft/Windows/Start Menu"]
-    menus += sorted((drive / "users").glob("*/AppData/Roaming/Microsoft/Windows/Start Menu"))
     found = {}
-    for menu in menus:
+    for menu in start_menus():
         root = menu / "Programs"
         lnks = sorted(root.rglob("*")) if root.is_dir() else []
         lnks += sorted(menu.glob("*")) if menu.is_dir() else []
         for lnk in lnks:
-            if lnk.suffix.lower() != ".lnk" or not lnk.is_file() or SKIP_SHORTCUT.search(lnk.stem):
+            if lnk.suffix.lower() != ".lnk" or not lnk.is_file():
+                continue
+            # a control character (a line break) in the name or path would add its own lines – an Exec= running
+            # outside the sandbox – to the menu entry (#244); also the ones only Python's splitlines() knows (U+0085,
+            # U+2028 …, #270): the search and the app lists read the entry with it
+            if any(ord(ch) < 32 or ord(ch) == 127 for ch in str(lnk)) or len(str(lnk).splitlines()) > 1:
+                log(f"shortcut with a control character skipped: {str(lnk)!r}")
                 continue
             # "Programs\StartUp" is Windows' autostart folder, not a menu: ShareX put its shortcut there too and the
             # menu showed "ShareX" twice (2nd app test, #185)
@@ -496,7 +621,34 @@ def start_menu_shortcuts():
             rel = str((lnk.relative_to(root) if lnk.parent != menu else Path(lnk.name)).with_suffix(""))
             slug = re.sub(r"[^a-z0-9]+", "-", rel.lower()).strip("-") or "program"
             found.setdefault(MENU_PREFIX + slug + ".desktop", (lnk.stem, str(lnk)))
-    return found
+    return keep_programs(found)
+
+
+def keep_programs(found):
+    """The entries of start_menu_shortcuts() that are programs (#261): by the shortcut's target (lnk_parts) – one
+    entry per .exe (its full path: two programs may both have a "Launcher.exe", #270) and arguments, the shortest
+    name –, by its name (SKIP_SHORTCUT) when the target can't be read or another shortcut starts the same .exe with
+    other arguments; never an uninstaller"""
+    keep, seen, exes = set(), set(), {}
+    starts = {entry: lnk_parts(path) for entry, (_name, path) in found.items()}
+    for target, args in starts.values():
+        exes.setdefault(target, set()).add(args)
+    for entry, (name, _path) in sorted(found.items(), key=lambda e: (len(e[1][0]), e[0])):
+        target, args = starts[entry]
+        exe = target.rpartition("\\")[2]
+        if UNINSTALLER.search(name) or UNINSTALLER.search(exe):
+            continue
+        if target and (not exe.endswith(RUNS) or NOT_A_PROGRAM.search(exe) or (target, args) in seen):
+            continue
+        if exe == "cmd.exe" and (not args or "://" in args):
+            continue
+        if not target or len(exes[target]) > 1:            # the target doesn't tell: the name does
+            if SKIP_SHORTCUT.search(name):
+                continue
+        if target:       # two shortcuts that can't be read are not copies of each other
+            seen.add((target, args))
+        keep.add(entry)
+    return {e: found[e] for e in found if e in keep}
 
 
 def desktop_quote(arg):
@@ -584,6 +736,54 @@ def remove_empty_games():
         log(f"{games}: {err}")
 
 
+def lnk_parts(lnk):
+    """(target, arguments) of a Windows shortcut (.lnk), read from its structure ([MS-SHLLINK]): the full path in its
+    LinkInfo (LocalBasePath + CommonPathSuffix; the Unicode one when the file has it) and the COMMAND_LINE_ARGUMENTS of
+    its string data. "" for what is missing or unreadable. Not a search for the first text that looks like a path
+    (#270): that stopped at "jdk-17.0.12" in "…\\jdk-17.0.12+7\\bin\\javaw.exe", and took the icon's path when the
+    target has characters outside the ANSI code page."""
+    try:
+        data = Path(lnk).read_bytes()[:65536]
+    except OSError:
+        return "", ""
+    if len(data) < 76 or data[:4] != b"L\0\0\0":
+        return "", ""
+
+    def num(pos, size=4):
+        return int.from_bytes(data[pos:pos + size], "little")
+
+    def ansi(pos):
+        return data[pos:].split(b"\0", 1)[0].decode("latin-1")
+
+    def wide(pos):
+        end = pos
+        while data[end:end + 2] not in (b"\0\0", b"", b"\0"):
+            end += 2
+        return data[pos:end].decode("utf-16-le", errors="replace")
+    flags, pos, target, args = num(20), 76, "", ""
+    if flags & 0x01:                                       # HasLinkTargetIDList: size (2 bytes) + list
+        pos += 2 + num(pos, 2)
+    if flags & 0x02:                                       # HasLinkInfo: its size includes its size field
+        size, header = num(pos), num(pos + 4)
+        if num(pos + 8) & 0x01 and size >= 28:             # VolumeIDAndLocalBasePath
+            if header >= 0x24 and num(pos + 28):           # the optional Unicode offsets
+                target = wide(pos + num(pos + 28)) + (wide(pos + num(pos + 32)) if num(pos + 32) else "")
+            else:
+                target = ansi(pos + num(pos + 16)) + (ansi(pos + num(pos + 24)) if num(pos + 24) else "")
+        pos += size
+    width = 2 if flags & 0x80 else 1                        # IsUnicode
+    for bit in (0x04, 0x08, 0x10, 0x20):                   # name, relative path, working folder, arguments
+        if flags & bit:
+            count = num(pos, 2) * width
+            if bit == 0x20:
+                args = data[pos + 2:pos + 2 + count].decode("utf-16-le" if width == 2 else "latin-1", errors="replace")
+            pos += 2 + count
+    # a "?" stands for a character the ANSI code page does not have; without a drive it is no full path
+    if not re.match(r"[A-Za-z]:\\", target) or "?" in target:
+        target = ""
+    return target.lower(), args.strip()
+
+
 def lnk_exe(lnk):
     """File name of the program a Windows shortcut (.lnk) starts, lower case ("notepad++.exe"); "" if not found.
     A .lnk holds the target path as text (ANSI in its LinkInfo, UTF-16 in its string data)"""
@@ -610,9 +810,19 @@ def program_pids(exe=None):
         pid, _sep, args = line.strip().partition(" ")
         found = re.search(r"([^\\/]+?\.exe)\b", args, re.I)
         exe = found.group(1).strip().lower() if found else ""
-        if exe and exe not in WINE_SERVICES and (not only or exe == only):
+        if exe and exe not in WINE_SERVICES and (not only or exe == only) and in_bottles(pid):
             pids.add(pid)
     return pids
+
+
+def in_bottles(pid):
+    """The process runs in the Bottles sandbox (Flatpak puts it into a scope app-flatpak-com.usebottles.bottles-N) –
+    not a second simpleos-windows-app --run …/setup.exe or an editor opened on an .exe (#244). Unknown (no
+    /proc/PID/cgroup) counts as yes, as before."""
+    try:
+        return f"app-flatpak-{APP}-" in Path(f"/proc/{pid}/cgroup").read_text()
+    except OSError:
+        return True
 
 
 def start_shortcut(lnk):
@@ -628,6 +838,8 @@ def start_shortcut(lnk):
     if DRYRUN:
         print(f"DRYRUN: start {lnk} in bottle {BOTTLE} of {APP}", flush=True)
         return 0
+    if bottle_damaged():
+        return setup_failed(lnk)
     if not bottle_ready() and not create_bottle():
         notify(_("Windows program"), _("SOS Bridge could not be set up. Check your internet connection and try again."),
                "SOS Bridge", "dialog-warning")
@@ -645,10 +857,8 @@ def start_shortcut(lnk):
     def opened():
         """#165: the first start after (re)installing Bottles set Bottles up and opened nothing – wait for the
         program, and start it once more if nothing came"""
-        for _i in range(45):
-            if program_pids() - before:
-                return True
-            time.sleep(1)
+        if try_until(lambda: program_pids() - before, 45, 1):
+            return True
         log(f"{program}: no program process after the start")
         return False
 
@@ -672,7 +882,7 @@ def install():
     # failed for a known cause (#204)
     try:
         LOG.parent.mkdir(parents=True, exist_ok=True)
-        with LOG.open("a") as logf:
+        with log_file() as logf:
             out = subprocess.run([FLATHUB, "--run", APP, "--title", _("Installing SOS Bridge"),
                                   "--done", _("SOS Bridge installed"),
                                   "--hint", _("One time only · {size} from Flathub").format(size=DOWNLOAD),
@@ -694,14 +904,12 @@ def install():
 
 
 # ------------------------------------------------------------------ Window
-def ask(path, start=False):
-    """SOS Bridge is missing: explain it, offer to install it, then open the file (start=True: a menu entry's
-    Windows shortcut of a program installed earlier, #165)"""
+def windows_dialog(title_markup, text):
+    """The window SOS Bridge's questions share (#261): "Windows program", its icon, a big title and a text; the
+    caller adds what else it needs to the returned box and its buttons to the dialog"""
     import gi
     gi.require_version("Gtk", "3.0")
-    from gi.repository import GLib, Gtk
-
-    name = Path(path).stem if start else os.path.basename(path)
+    from gi.repository import Gtk
     dialog = Gtk.Dialog(title=_("Windows program"))
     dialog.set_default_size(520, -1)
     dialog.set_position(Gtk.WindowPosition.CENTER)
@@ -711,22 +919,32 @@ def ask(path, start=False):
     for side in ("start", "end", "top", "bottom"):
         getattr(box, f"set_margin_{side}")(18)
     title = Gtk.Label(xalign=0, wrap=True)
+    title.set_markup(title_markup)
+    box.pack_start(title, False, False, 0)
+    box.pack_start(Gtk.Label(xalign=0, wrap=True, max_width_chars=60, label=text), False, False, 0)
+    return dialog, box
+
+
+def ask(path, start=False):
+    """SOS Bridge is missing: explain it, offer to install it, then open the file (start=True: a menu entry's
+    Windows shortcut of a program installed earlier, #165)"""
+    import gi
+    gi.require_version("Gtk", "3.0")
+    from gi.repository import GLib, Gtk
+
+    name = Path(path).stem if start else os.path.basename(path)
     if start:
-        title.set_markup(_('<b><big>{program} needs SOS Bridge</big></b>').format(
-            program=GLib.markup_escape_text(name)))
+        title = _('<b><big>{program} needs SOS Bridge</big></b>').format(program=GLib.markup_escape_text(name))
         text = _("{program} is a Windows program. It runs with SOS Bridge, which is not installed any more. "
                  "Your Windows programs and their files are still there – install SOS Bridge again and "
                  "{program} opens.").format(program=name)
     else:
-        title.set_markup(_('<b><big>{program} is a Windows program</big></b>').format(
-            program=GLib.markup_escape_text(name)))
+        title = _('<b><big>{program} is a Windows program</big></b>').format(program=GLib.markup_escape_text(name))
         text = _("Simple OS can try to run it with SOS Bridge – the free app Bottles with Wine, no Windows needed. "
                  "Many Windows programs work, some don't (for example Microsoft 365, current Adobe apps and games "
                  "with anti-cheat). Programs made for Windows itself never work: Windows installation media and "
                  "setup tools, drivers and antivirus programs.")
-    box.pack_start(title, False, False, 0)
-    body = Gtk.Label(xalign=0, wrap=True, max_width_chars=60, label=text)
-    box.pack_start(body, False, False, 0)
+    dialog, box = windows_dialog(title, text)
     note = Gtk.Label(xalign=0, wrap=True, max_width_chars=60,
                      label=_('Additional download required: SOS Bridge comes once from Flathub ({DOWNLOAD}). You can also '
                              'install it later in the Software Center.').format(DOWNLOAD=DOWNLOAD))
@@ -756,6 +974,13 @@ def ask(path, start=False):
         return False
 
     def worker():
+        try:
+            work()
+        except Exception as err:   # never leave the window greyed out with its close button blocked (#244)
+            log(f"installing SOS Bridge: {err!r}")
+            GLib.idle_add(finished, False, _('SOS Bridge could not be installed. Details: {LOG}').format(LOG=LOG))
+
+    def work():
         problem = problem_text(flathub_check())
         if problem:
             GLib.idle_add(finished, False, problem)
@@ -792,16 +1017,28 @@ def ask(path, start=False):
     return 0 if result["opened"] else 1
 
 
+def setup_failed_text():
+    """(title, text) of the window below: the download failed, or the bottle lost its settings file (#270)"""
+    if bottle_damaged():
+        return (_("SOS Bridge can't find its settings"),
+                _("Your Windows programs and their files are still there, but the settings file SOS Bridge needs to "
+                  "start them is missing. To start over with an empty SOS Bridge, rename this folder and try again – "
+                  "nothing is deleted:\n\n{folder}\n\nDetails: {LOG}").format(
+                      folder=BOTTLES_DATA / "bottles" / BOTTLE, LOG=LOG))
+    return (_("SOS Bridge could not be set up"),
+            _("The first time, SOS Bridge downloads its Windows support (Wine, about a minute). "
+              "That did not work – usually the internet connection dropped. Check your "
+              "connection and try again."))
+
+
 def setup_failed(path):
     """SOS Bridge's bottle could not be created (#151): say so plainly; "Try again" opens the file again"""
     import gi
     gi.require_version("Gtk", "3.0")
     from gi.repository import Gtk
-    dialog = Gtk.MessageDialog(message_type=Gtk.MessageType.WARNING, buttons=Gtk.ButtonsType.NONE,
-                               text=_("SOS Bridge could not be set up"))
-    dialog.format_secondary_text(_("The first time, SOS Bridge downloads its Windows support (Wine, about a minute). "
-                                   "That did not work – usually the internet connection dropped. Check your "
-                                   "connection and try again."))
+    title, text = setup_failed_text()
+    dialog = Gtk.MessageDialog(message_type=Gtk.MessageType.WARNING, buttons=Gtk.ButtonsType.NONE, text=title)
+    dialog.format_secondary_text(text)
     dialog.set_title(_("Windows program"))
     dialog.set_icon_name(APP)
     dialog.set_position(Gtk.WindowPosition.CENTER)
@@ -823,33 +1060,25 @@ def native_window(path, what):
     gi.require_version("Gtk", "3.0")
     from gi.repository import GLib, Gtk
     file = os.path.basename(path)
-    dialog = Gtk.Dialog(title=_("Windows program"))
-    dialog.set_default_size(520, -1)
-    dialog.set_position(Gtk.WindowPosition.CENTER)
-    dialog.set_icon_name(APP)
-    box = dialog.get_content_area()
-    box.set_spacing(10)
-    for side in ("start", "end", "top", "bottom"):
-        getattr(box, f"set_margin_{side}")(18)
-    title = Gtk.Label(xalign=0, wrap=True)
-    body = Gtk.Label(xalign=0, wrap=True, max_width_chars=60)
-    box.pack_start(title, False, False, 0)
-    box.pack_start(body, False, False, 0)
     if what == "windows-only":
-        title.set_markup(_("<b><big>{program} is made for Windows itself</big></b>").format(
-            program=GLib.markup_escape_text(file)))
-        body.set_text(_("Windows installation media and setup tools only work on a Windows computer – SOS Bridge "
-                        "can't run them, and Simple OS doesn't need them."))
+        dialog, _box = windows_dialog(
+            _("<b><big>{program} is made for Windows itself</big></b>").format(program=GLib.markup_escape_text(file)),
+            _("Windows installation media and setup tools only work on a Windows computer – SOS Bridge "
+              "can't run them, and Simple OS doesn't need them."))
         dialog.add_button(_("What works?"), 1)
         ok = dialog.add_button(_("Close"), Gtk.ResponseType.CLOSE)
     else:
         key = what.split(" ", 1)[1]
         name = next(n for _p, n, k in NATIVE if k == key)
-        title.set_markup(_("<b><big>{name} has its own version for Simple OS</big></b>").format(
-            name=GLib.markup_escape_text(name)))
-        body.set_text(_("{program} is the Windows installer of {name}. The version for Simple OS works much better "
-                        "and updates itself – install it from the Software Center with one click.").format(
-                            program=file, name=name))
+        if "epic" in file.lower():   # Heroic is not Epic's launcher, but another program for the same games (#185)
+            title = _("<b><big>On Simple OS, Epic games run with {name}</big></b>")
+            text = _("{program} installs the Epic Games Launcher for Windows, which crashes with SOS Bridge. {name} "
+                     "starts the same games – install it from the Software Center with one click.")
+        else:
+            title = _("<b><big>{name} has its own version for Simple OS</big></b>")
+            text = _("{program} is the Windows installer of {name}. The version for Simple OS works much better "
+                     "and updates itself – install it from the Software Center with one click.")
+        dialog, _box = windows_dialog(title.format(name=GLib.markup_escape_text(name)), text.format(program=file, name=name))
         dialog.add_button(_("Run the Windows version anyway"), 2)
         dialog.add_button(_("Cancel"), Gtk.ResponseType.CANCEL)
         ok = dialog.add_button(_("Open in the Software Center"), Gtk.ResponseType.OK)
@@ -878,7 +1107,7 @@ def print_status():
 
 def run_program(path):
     """--run: the program in the bottle; waits for Wine to end, then updates the menu entries"""
-    run_and_watch(bottles_cli("run", "-b", BOTTLE, "-e", path, extra=(f"--filesystem={sandbox_access(path)}",)),
+    run_and_watch(bottles_cli("run", "-b", BOTTLE, "-e", path, extra=(filesystem_arg(sandbox_access(path)),)),
                   cwd=os.path.dirname(path) or None)
 
 

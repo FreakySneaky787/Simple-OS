@@ -6,6 +6,8 @@
 #   -dpi 96·p                 the fonts
 #   every "<n>px" ×p          in the -theme-str arguments and in a copy of ~/.config/rofi/config.rasi (-config; the copy
 #                             is made again when the original is newer – simpleos-theme recolors it)
+# Rofi makes a window as high as the text above the rows (-mesg) is before Rofi breaks its lines: a text that did not fit
+# in one line covered the first row and pushed the last one out of the window. So the lines are broken here.
 # Rofi missing: an error with "error" in it, like Rofi's own (sos_rofi then shows its notification).
 # Tests: SIMPLEOS_ROFI (the real Rofi), SIMPLEOS_SCALE_CACHE (the cache file).
 REAL=${SIMPLEOS_ROFI:-/usr/bin/rofi}
@@ -18,6 +20,54 @@ if [ -r /usr/local/lib/simpleos/i18n.sh ]; then
     # (shell only, no tr/sed/head on every Rofi call – #216)
     while :; do case "$ph" in *[\"\\]*) ph=${ph%%[\"\\]*}${ph#*[\"\\]} ;; *) break ;; esac; done
     [ -n "$ph" ] && [ "$ph" != Search ] && set -- -theme-str "entry { placeholder: \"$ph\"; }" "$@"
+fi
+# -mesg and the window's width (at 100 %: font and px grow together); the last -theme-str with a width counts, like in Rofi
+mesg= width=600 prev=
+for a do
+    case "$prev" in
+        -mesg) mesg=$a ;;
+        -theme-str) case "$a" in *"window {"*"width: "*px*)
+            _w=${a#*"window {"}; _w=${_w#*"width: "}; _w=${_w%%px*}
+            case "$_w" in ''|*[!0-9]*) ;; *) width=$_w ;; esac ;; esac ;;
+    esac
+    prev=$a
+done
+room=$((width - 52))    # each side: border 1, mainbox 14 and message 6 (config.rasi), Rofi's own window padding 5
+# Widths in px of Inter 11 bold, rounded up; markup takes no room. No process for a short text (#216)
+if [ "${#mesg}" -gt $((room / 11)) ]; then
+    wrapped=$(printf '%s\n' "$mesg" | LC_ALL=C awk -v room="$room" '
+        function group(px, chars,   i) { for (i = 1; i <= length(chars); i++) w[substr(chars, i, 1)] = px }
+        BEGIN {
+            group(3, "\047"); group(4, " ,.:;Iijl"); group(5, "!|"); group(6, "\"()/[\\]frt{}"); group(7, "-1^_`")
+            group(8, "*?JLsxz"); group(9, "257EFabcdeghknopquvy"); group(10, "#$&+034689<=>BKPRSTXZ~")
+            group(11, "ACDGHNOQUVY"); group(12, "w"); group(13, "%Mm"); group(15, "@W")
+            for (i = 128; i < 192; i++) w[sprintf("%c", i)] = 0    # the later bytes of a character that is not ASCII
+        }
+        {
+            out = ""; x = brk = tag = 0
+            for (i = 1; i <= length($0); i++) {
+                c = substr($0, i, 1)
+                if (c == "<") tag = 1
+                if (!tag) {
+                    if (c == "&" && match(substr($0, i), /^&[#a-z0-9]+;/)) { c = substr($0, i, RLENGTH); i += RLENGTH - 1 }
+                    if (c == " ") { brk = length(out) + 1; at = x + w[c] }
+                    x += (c in w) ? w[c] : 10
+                    if (x > room && brk && c != " ") { out = substr(out, 1, brk - 1) "\n" substr(out, brk + 1); x -= at; brk = 0 }
+                }
+                out = out c
+                if (c == ">") tag = 0
+            }
+            print out
+        }')
+    if [ -n "$wrapped" ] && [ "$wrapped" != "$mesg" ]; then
+        prev=
+        for a do
+            shift
+            [ "$prev" = -mesg ] && a=$wrapped
+            set -- "$@" "$a"
+            prev=$a
+        done
+    fi
 fi
 p=
 if [ -r "$CACHE" ]; then

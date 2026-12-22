@@ -52,7 +52,7 @@ scan_apt_cache() {
 }
 scan_autoremove() {
     command -v apt-get >/dev/null || { printf '0\t0\n'; return; }
-    pkgs=$(LC_ALL=C apt-get -s autoremove 2>/dev/null | awk '/^Remv /{ print $2 }')
+    pkgs=$(c_run apt-get -s autoremove 2>/dev/null | awk '/^Remv /{ print $2 }')
     n=$(printf '%s\n' "$pkgs" | grep -c .)
     [ "$n" -gt 0 ] || { printf '0\t0\n'; return; }
     # shellcheck disable=SC2086
@@ -63,9 +63,9 @@ scan_flatpak() {
     command -v flatpak >/dev/null || { printf '0\t0\n'; return; }
     # Used: the runtime of every app (id/branch); extensions (GL drivers, themes, codecs) and translations
     # of used runtimes count as used
-    used=$(flatpak list --app --system --columns=runtime 2>/dev/null | awk -F/ 'NF >= 3 { print $1 "/" $3 }')
-    apps=$(flatpak list --app --system --columns=application 2>/dev/null)
-    flatpak list --runtime --system --columns=application,branch,size 2>/dev/null |
+    used=$(c_run flatpak list --app --system --columns=runtime 2>/dev/null | awk -F/ 'NF >= 3 { print $1 "/" $3 }')
+    apps=$(c_run flatpak list --app --system --columns=application 2>/dev/null)
+    c_run flatpak list --runtime --system --columns=application,branch,size 2>/dev/null |
         USED=$used APPS=$apps awk -F'\t' '
             BEGIN { n = split(ENVIRON["USED"], u, "\n"); for (i = 1; i <= n; i++) if (u[i] != "") U[u[i]] = 1
                     n = split(ENVIRON["APPS"], a, "\n"); for (i = 1; i <= n; i++) if (a[i] != "") A[a[i]] = 1 }

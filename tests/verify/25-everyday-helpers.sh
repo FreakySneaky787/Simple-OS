@@ -9,6 +9,7 @@ for f in $LIB /usr/local/bin/simpleos-powermenu /usr/local/bin/simpleos-help /us
     check "$f: set -e/-u (aborts silently)" "! grep -qE '^[[:space:]]*set -[a-z]*[eu]' $f"
 done
 check "package udiskie not installed" "dpkg-query -W -f='\${Status}' udiskie 2>/dev/null | grep -q 'install ok installed'"
+check "package libblockdev-crypto2 not installed: encrypted USB drives cannot be opened" "dpkg-query -W -f='\${Status}' libblockdev-crypto2 2>/dev/null | grep -q 'install ok installed'"
 check "udiskie: Python module cannot be loaded" "python3 -c 'import udiskie.cli' 2>/dev/null"
 for home in /etc/skel /home/simple; do
     auto=$home/.config/openbox/autostart
@@ -26,6 +27,26 @@ done
 check "dunst: a click on a notification does not trigger an action" "grep -q '^[[:space:]]*mouse_left_click = do_action, close_current\$' /etc/xdg/dunst/dunstrc"
 check "dunst: action menu not via the scaled rofi (#115)" "grep -q '^[[:space:]]*dmenu = /usr/local/bin/rofi -dmenu' /etc/xdg/dunst/dunstrc"
 check "dunst (skel): action menu not via the scaled rofi (#115)" "grep -q '^[[:space:]]*dmenu = /usr/local/bin/rofi -dmenu' /etc/skel/.config/dunst/dunstrc"
+# #246: dunst renders the notification body as markup (markup = full) – names from outside (Wi-Fi, Bluetooth device,
+# USB label, file names) go out escaped: sos_notify/sos_ask (common.sh), simpleos.notify (Python), and a tool that
+# only sources i18n.sh (simpleos-admin-open). The mock writes the last argument, the body.
+nt=$(mktemp -d)
+mkdir -p "$nt/mock"
+printf '#!/bin/sh\nfor a; do last=$a; done\nprintf "%%s\\n" "$last" >> "$NT/body"\n' > "$nt/mock/notify-send"
+chmod +x "$nt/mock/notify-send"
+NEXP='A&amp;B &lt;i&gt;x&lt;/i&gt;'
+check "sos_notify: the text goes to dunst unescaped – '&' and '<' break or style it (#246)" \
+      "rm -f $nt/body; env NT=$nt PATH=$nt/mock:\$PATH SOS_NAME=t SOS_TITLE=Test sh -c '. $LIB; sos_notify \"A&B <i>x</i>\"' 2>/dev/null &&
+       [ \"\$(cat $nt/body)\" = '$NEXP' ]"
+check "sos_ask: the text goes to dunst unescaped (#246)" \
+      "rm -f $nt/body; env NT=$nt PATH=$nt/mock:\$PATH SOS_NAME=t SOS_TITLE=Test sh -c '. $LIB; sos_ask Title \"A&B <i>x</i>\" OK' 2>/dev/null;
+       [ \"\$(cat $nt/body)\" = '$NEXP' ]"
+check "simpleos.notify: notify()/ask() send the text unescaped (#246)" \
+      "rm -f $nt/body; env NT=$nt PATH=$nt/mock:\$PATH PYTHONPATH=/usr/local/lib/simpleos/python python3 -c 'from simpleos.notify import notify, ask; notify(\"T\", \"A&B <i>x</i>\", \"a\", \"i\"); ask(\"T\", \"A&B <i>x</i>\", \"OK\", \"a\", \"i\")' &&
+       [ \"\$(cat $nt/body)\" = \"\$(printf '%s\\n%s' '$NEXP' '$NEXP')\" ]"
+check "simpleos-admin-open: a file name goes to dunst unescaped (#246, tools with only i18n.sh)" \
+      "rm -f $nt/body; env NT=$nt PATH=$nt/mock:\$PATH LANG=C.UTF-8 /usr/local/bin/simpleos-admin-open '/nonexistent/A&B <i>' 2>/dev/null;
+       grep -qF 'A&amp;B &lt;i&gt;' $nt/body"
 # Only the wrapper itself may call /usr/bin/rofi: everything else goes through /usr/local/bin/rofi (display scale, #41)
 check "a Simple OS file calls /usr/bin/rofi directly (skips the display scale, #115)" \
       "! grep -rlI '/usr/bin/rofi' /usr/local/bin /usr/local/sbin /usr/local/lib/simpleos /etc/skel /etc/xdg/dunst 2>/dev/null | grep -vx '/usr/local/bin/rofi' | grep -q ."
@@ -79,7 +100,7 @@ check "helper: held-back updates not reported (HELD:)" \
        urun none 0 0 'sos_apt_sim; report_held' && ! grep -q HELD $uw/out"
 check "helper: kernel update without a restart marker (/run/reboot-required)" \
       "rm -f $uw/reboot*; urun '' 0 0 'sos_apt_sim; printf \"%s\\n\" \"\$SOS_SIM\" | sim_pkgs | mark_reboot' && [ -e $uw/reboot ] && grep -qx 'linux-image-6.12.57+deb12-amd64' $uw/reboot.pkgs &&
-       rm -f $uw/reboot*; urun '' 0 0 'printf \"tzdata\\ncurl\\n\" | mark_reboot' && [ ! -e $uw/reboot ]"
+       { rm -f $uw/reboot*; urun '' 0 0 'printf \"tzdata\\ncurl\\n\" | mark_reboot' && [ ! -e $uw/reboot ]; }"   # { }: #251
 check "drivers: a failed apt-get reports success (linux-image-amd64 is always installed)" \
       "! urun '' 100 0 'install_drivers linux-image-amd64' && ! grep -q 'STEP: Done' $uw/out && grep -q 'apt-get failed' $uw/out"
 check "drivers: package lists not downloaded, success anyway" "! urun '' 0 1 'install_drivers linux-image-amd64' && ! grep -q 'STEP: Done' $uw/out"
@@ -114,7 +135,7 @@ RR=/etc/polkit-1/rules.d/50-simpleos-update-refresh.rules
 # Wi-Fi: power saving off (drops to a few kB/s) – NetworkManager must really take over the file, and every
 # driver option must exist in the image's kernel (otherwise the kernel silently ignores it)
 check "Wi-Fi: power saving not off (NetworkManager does not take over 30-simpleos-wifi-powersave.conf)" \
-      "NetworkManager --print-config 2>/dev/null | grep -A3 '^\\[connection-simpleos-wifi-powersave\\]' | grep -q '^wifi.powersave=2'"
+      "NetworkManager --intern-config=$wt/nm-intern.conf --print-config 2>/dev/null | grep -A3 '^\\[connection-simpleos-wifi-powersave\\]' | grep -q '^wifi.powersave=2'"
 check "Wi-Fi: driver options not effective (modprobe.d)" \
       "modprobe -c 2>/dev/null | grep -qx 'options rtw89_core disable_ps_mode=y' && modprobe -c 2>/dev/null | grep -qx 'options mt7921e disable_aspm=y'"
 KV=$(ls /lib/modules | sort -V | tail -n 1)
@@ -132,16 +153,15 @@ check "polkit: checking for updates needs a password (rule missing)" \
 check "polkit: a standard user is asked for an administrator's password when Software Updates checks" \
       "! grep -q 'isInGroup' $RR"
 check "polkit: the update rule allows more than --refresh" "! grep -qE 'upgrade|drivers|indexOf|startsWith' $RR"
-check "simpleos-update: checking not with exactly the allowed command line" \
-      "grep -q 'pkexec \"\$HELPER\" --refresh' /usr/local/bin/simpleos-update && grep -qx 'HELPER=/usr/local/sbin/simpleos-system-setup' /usr/local/bin/simpleos-update"
+# (simpleos-update checks with exactly the command line the rule allows: its runs below, pkexec dummy, "--refresh")
 check "helper: restart marker also after a failed update" \
       "awk '/planned.*mark_reboot/ { ok = (prev ~ /-eq 0 \\]; then/) } { prev = \$0 } END { exit !ok }' /usr/local/sbin/simpleos-system-setup"
 check "helper: --refresh missing or can be mixed" \
-      "grep -q -- '--refresh)' /usr/local/sbin/simpleos-system-setup && ! /usr/local/sbin/simpleos-system-setup --refresh --gaming >/dev/null 2>&1"
+      "grep -q -- '--refresh)' /usr/local/sbin/simpleos-system-setup && { env SIMPLEOS_SETUP_ARGCHECK=1 SIMPLEOS_SETUP_DRYRUN=1 /usr/local/sbin/simpleos-system-setup --refresh --gaming >/dev/null 2>&1; [ \$? -eq 2 ]; }"
 rm -rf "${uw:?}"
 SSU0=/usr/local/sbin/simpleos-system-setup
 check "helper: dpkg --configure -a does not wait for a background apt run" \
-      "grep -B1 '^ *dpkg --configure -a >&2' $SSU0 | grep -q '^ *apt_wait\$'"
+      "grep -B2 '^ *dpkg .*--configure -a >&2' $SSU0 | grep -q '^ *apt_wait\$'"
 check "helper: a failing Flatpak update makes the whole update fail (no restart offer)" \
       "grep -q 'echo \"APPS: failed\"' $SSU0 && ! grep -q 'fail \"\$(_t .Flatpak apps could not be updated.)\"' $SSU0"
 check "helper: a failing apt simulation counts as 'Already up to date' (no repair)" \
@@ -178,6 +198,8 @@ check "helper: time stamp despite a failed apt-get update" \
 check "helper: gaming installs despite failed package lists" \
       "grep -q 'if ! apt_update; then' /usr/local/sbin/simpleos-system-setup && ! grep -q 'apt-get -o DPkg::Lock::Timeout=300 update ||' /usr/local/sbin/simpleos-system-setup"
 rm -rf "${aw:?}"
+check "helper: the repair of an interrupted installation stops at a changed settings file (dpkg asks, nobody can answer)" \
+      "grep -q '^    dpkg --force-confdef --force-confold --configure -a >&2 ||' $SSU"
 # BIOS: grub-pc learns which disk holds GRUB (otherwise the next GRUB update fails without a dialog). Model: disk file
 # $gp/disk (first sector with or without GRUB), /dev/disk/by-id in $gp/byid, debconf answers via ANSWER / $gp/set
 gp=$(mktemp -d)
@@ -207,7 +229,10 @@ check "grub-pc-devices: only a wwn- name -> not used" \
       "gprun grub && grep -qx 'grub-pc grub-pc/install_devices multiselect $gp/byid/wwn-0x50014ee2' $gp/set"
 check "grub-pc-devices: another boot loader in the first sector -> not 'no device, confirmed'" \
       "gprun other && grep -qx 'grub-pc grub-pc/install_devices_empty boolean true' $gp/set && ! grep -q 'multiselect /' $gp/set"
-check "grub-pc-devices: an existing answer is changed" "gprun grub ANSWER=/dev/sdb && [ ! -e $gp/set ]"
+check "grub-pc-devices: an existing answer is changed" "gprun grub ANSWER=$gp/disk && [ ! -e $gp/set ]"
+# the disk was replaced (the system cloned to an SSD): the old by-id name is gone, and grub-pc's postinst fails for good
+check "grub-pc-devices: the stored disk does not exist any more -> GRUB updates fail for good" \
+      "gprun grub ANSWER=$gp/byid/ata-OLD_DISK && grep -qx 'grub-pc grub-pc/install_devices multiselect $gp/byid/wwn-0x50014ee2' $gp/set"
 check "grub-pc-devices: changes something without grub-pc (UEFI)" "gprun grub NOGRUBPC=1 && [ ! -e $gp/set ]"
 rm -f "$gp/grub/i386-pc/core.img"
 check "grub-pc-devices: changes something without core.img (GRUB never installed for BIOS)" "gprun grub && [ ! -e $gp/set ]"
@@ -259,7 +284,8 @@ check "initramfs: MODULES=dep not tried at the installation, by a migration, or 
        grep -q 'manual_add_modules ahci .* nvme vmd' /etc/initramfs-tools/hooks/simpleos-modules"
 check "initramfs: zstd missing (COMPRESS=zstd falls back to gzip)" \
       "command -v zstd >/dev/null && grep -qx 'COMPRESS=zstd' /etc/initramfs-tools/initramfs.conf"
-check "helper: --upgrade can be mixed with other actions" "! /usr/local/sbin/simpleos-system-setup --upgrade --gaming >/dev/null 2>&1"
+check "helper: --upgrade can be mixed with other actions" \
+      "env SIMPLEOS_SETUP_ARGCHECK=1 SIMPLEOS_SETUP_DRYRUN=1 /usr/local/sbin/simpleos-system-setup --upgrade --gaming >/dev/null 2>&1; [ \$? -eq 2 ]"
 # Every call a tool really makes must be accepted (simpleos-update --upgrade/--refresh,
 # wizard/Software Center, browser selection, Control Center firewall, drivers, simpleos-post-install --repos) – a
 # wrong combination check once rejected EVERY update as an invalid call (exit 2)
@@ -276,13 +302,13 @@ for a in "--upgrade --refresh" "--repos --upgrade" "--refresh --browser mullvad"
          "--upgrade --bridge" "--devtools --firewall on" "--refresh --devtools"; do
     check "helper: invalid call '$a' accepted" "! SIMPLEOS_SETUP_ARGCHECK=1 /usr/local/sbin/simpleos-system-setup $a >/dev/null 2>&1"
 done
-check "simpleos-update does not call the helper with --upgrade" "grep -q 'pkexec \"\$HELPER\" --upgrade' /usr/local/bin/simpleos-update"
+# (simpleos-update installs with "--upgrade": its runs below, pkexec dummy)
 # Control Center → Language & Region (#42): --locale switches the locales on (locale-enable dummy), writes /etc/default/locale
 # without the old LANGUAGE/LC_ALL lines, ALWAYS with the LC_* lines (= the formats, or the language): LightDM's environment
 # keeps the boot's LC_* values, a file with only LANG left the old formats in the session; locale-enable failing -> nothing written
 LR=$(mktemp -d)
 printf 'de_CH.UTF-8 UTF-8\nde_DE ISO-8859-1\nde_DE.UTF-8 UTF-8\nen_US.UTF-8 UTF-8\n' > "$LR/supported"
-printf '#!/bin/sh\necho "$*" >> "%s/enabled"\n[ "$LR_FAIL" != 1 ]\n' "$LR" > "$LR/enable"; chmod 0755 "$LR/enable"
+printf '#!/bin/sh\necho "$*" >> "%s/enabled"\necho "Generating locales (this might take a while)..."\n[ "$LR_FAIL" != 1 ]\n' "$LR" > "$LR/enable"; chmod 0755 "$LR/enable"
 lrun() { printf 'LANG=en_US.UTF-8\nLANGUAGE=en_US:en\nLC_ALL=C\nLC_TIME=en_GB.UTF-8\n' > "$LR/locale"; rm -f "$LR/enabled"
          SIMPLEOS_SETUP_DRYRUN=1 SIMPLEOS_SUPPORTED=$LR/supported SIMPLEOS_LOCALE_FILE=$LR/locale SIMPLEOS_LOCALE_ENABLE=$LR/enable \
              /usr/local/sbin/simpleos-system-setup "$@" > "$LR/out" 2>&1; }
@@ -296,6 +322,9 @@ check "helper --locale --formats: the formats are not written as LC_* lines (the
        grep -qx 'LC_TIME=de_DE.UTF-8' $LR/locale && ! grep -q 'LC_ALL\|LANGUAGE\|LC_MESSAGES' $LR/locale"
 check "helper --locale --formats: formats equal to the language written wrong" \
       "lrun --locale de_CH.UTF-8 --formats de_CH.UTF-8 && [ \"\$(grep -c '=de_CH.UTF-8\$' $LR/locale)\" -eq 10 ]"
+# locale-gen's English lines stood in the progress window ("Generating locales (this might take a while)...")
+check "helper --locale: locale-gen's own lines reach the progress window" \
+      "lrun --locale de_CH.UTF-8 && [ -s $LR/enabled ] && ! SIMPLEOS_SETUP_DRYRUN=1 SIMPLEOS_SUPPORTED=$LR/supported SIMPLEOS_LOCALE_FILE=$LR/locale SIMPLEOS_LOCALE_ENABLE=$LR/enable /usr/local/sbin/simpleos-system-setup --locale de_CH.UTF-8 2>/dev/null | grep -q Generating"
 check "helper --locale: /etc/default/locale changed although the locales could not be generated" \
       "! LR_FAIL=1 lrun --locale de_CH.UTF-8 && grep -qx 'LANGUAGE=en_US:en' $LR/locale && ! ls $LR/locale.?* >/dev/null 2>&1"
 rm -rf "${LR:?}"
@@ -323,6 +352,12 @@ hcase "$P" "Switch user in the live session" "" "SIMPLEOS_OTHER_USERS=1 SIMPLEOS
 hcase "$P" "Restart fails -> notification" "" "POWER_RC=1" "2" 'grep -q "could not restart" $S/notify'
 # --run ACTION (#220): the same action without the menu, with the same checks (search, Control Center, Software Updates)
 hcase "$P --run restart" "--run: no menu" "" "" "" 'grep -qx "systemctl reboot" $S/power && [ ! -e $S/rofi.0 ]'
+# through simpleos-power: with a screen (DISPLAY, xset) it goes dark first and systemctl may not ask (#167)
+printf '#!/bin/sh\necho "xset $*" >> "$WT/power"\n' > "$wt/mock/xset"; chmod 0755 "$wt/mock/xset"
+hcase "$P --run restart" "the screen does not go dark before the restart (#167)" "" "DISPLAY=:9" "" \
+    '[ "$(grep -v "^loginctl" $S/power)" = "xset dpms force off
+systemctl --no-ask-password reboot" ]'
+rm -f "$wt/mock/xset"
 hcase "$P --run lock" "--run lock in the live session: hint instead" "" "SIMPLEOS_LIVE=1" "" \
     '[ ! -s $S/power ] && grep -q "not locked in Live Mode" $S/notify && [ ! -e $S/rofi.0 ]'
 hcase "$P --run switch" "--run switch in the live session: hint instead" "" "SIMPLEOS_LIVE=1" "" \
@@ -330,6 +365,32 @@ hcase "$P --run switch" "--run switch in the live session: hint instead" "" "SIM
 hcase "$P --run shutdown" "--run asks when someone else is signed in" "" "SIMPLEOS_SIGNED_IN=Max" "0" \
     '[ "$(row 0 1)" = "Cancel" ] && grep -q "Also signed in: Max" $S/rofi.args && [ ! -s $S/power ]'
 hcase "$P --run shutdown" "--run: shut down anyway" "" "SIMPLEOS_SIGNED_IN=Max" "1" 'grep -qx "systemctl poweroff" $S/power'
+# #249: while Simple OS installs (its helpers' block inhibitor "Simple OS" on shutdown) Shut down/Restart/Sleep ask first;
+# the power button service's own "Simple OS" inhibitor (handle-power-key only) does not count
+cat > "$wt/mock/systemd-inhibit" <<'MOCK'
+#!/bin/sh
+[ "$*" = "--list --no-legend --no-pager" ] || exit 1
+echo 'Simple OS      0    root  812  systemd-inhibit handle-power-key                   Power button: sleep on the lock screen block'
+[ "$INHIBITS" = upd ] && echo 'Simple OS      0    root  4242 systemd-inhibit shutdown:sleep:handle-lid-switch   Installing software                    block'
+[ "$INHIBITS" = inst ] && echo 'Simple OS installer 1000 simple 900 systemd-inhibit shutdown:sleep:idle:handle-power-key Installing Simple OS – switching off now can leave the disk unable to start block'
+exit 0
+MOCK
+chmod 0755 "$wt/mock/systemd-inhibit"
+hcase "$P --run shutdown" "--run asks while Simple OS installs (#249)" "" "INHIBITS=upd" "0" \
+    '[ "$(row 0 1)" = "Keep working" ] && grep -q "Simple OS is installing updates or software" $S/rofi.args && [ ! -s $S/power ]'
+hcase "$P --run restart" "--run: restart anyway while Simple OS installs (#249)" "" "INHIBITS=upd" "1" 'grep -qx "systemctl reboot" $S/power'
+hcase "$P" "Sleep while Simple OS installs: Keep working does nothing (#249)" "" "INHIBITS=upd SIMPLEOS_LIVE=1" "1 0" '[ ! -s $S/power ]'
+hcase "$P --run shutdown" "the power button service's own inhibitor counts as installing (#249)" "" "INHIBITS=pk" "" \
+    'grep -qx "systemctl poweroff" $S/power && [ ! -e $S/rofi.0 ]'
+hcase "$P --run shutdown" "the installer's inhibitor counts as an update – a second question after its own (#271)" "" "INHIBITS=inst" "" \
+    'grep -qx "systemctl poweroff" $S/power && [ ! -e $S/rofi.0 ]'
+hcase "$P --run sleep" "Sleep anyway: locked before the password window of the suspend call could be answered (#271)" "" \
+    "INHIBITS=upd SIMPLEOS_LIVE=0" "1" '[ "$(cat $S/power)" = "systemctl suspend" ]'
+hcase "$P --run sleep" "Sleep no longer locks first when nothing is being installed (#271)" "" "INHIBITS=pk SIMPLEOS_LIVE=0" "" \
+    'grep -q "^dm-tool lock" $S/power && [ "$(tail -n 1 $S/power)" = "systemctl suspend" ]'
+hcase "$P --run sleep" "a refused Sleep asks for the password a second time (loginctl after systemctl, #271)" "" \
+    "INHIBITS=upd SIMPLEOS_LIVE=0 POWER_RC=1" "1" '[ "$(cat $S/power)" = "systemctl suspend" ] && grep -q "Sleep is not available" $S/notify'
+rm -f "$wt/mock/systemd-inhibit"
 check "simpleos-powermenu --run: an unknown action is not refused" \
       "env -i HOME=$wt/home PATH=/usr/bin:/bin $P --run reboot-now >/dev/null 2>&1; [ \$? = 2 ]"
 # #234: no "loginctl lock-session" after a failed lock – it returns 0 without locking anything
@@ -381,6 +442,12 @@ hcase "$U" "only held-back updates: the window says so instead of 'up to date'" 
     'grep -q "1 update could not be installed automatically" $S/notify && ! grep -qs "up to date" $S/notify && [ ! -e $S/rofi.0 ]'
 hcase "$U" "apt cannot simulate (broken dependencies): repair offered instead of 'up to date'" "" "APTFAIL=1" "-" \
     'grep -q "<b>1 update available</b>" $S/rofi.args && grep -q "Repair the software installation" $S/rofi.args && ! grep -qs "up to date" $S/notify'
+# a power cut or a failed installation leaves packages half installed: apt's simulation says nothing about them
+printf '#!/bin/sh\n[ -n "${HALF:-}" ] || exec /usr/bin/dpkg-query "$@"\nprintf "installed\\n%%s\\ninstalled\\nconfig-files\\n" $HALF\n' > "$wt/mock/dpkg-query"; chmod 0755 "$wt/mock/dpkg-query"
+hcase "$U" "a package is only unpacked (power cut): repair offered instead of 'up to date'" "" "UPDATES=0 HALF=unpacked" "-" \
+    'grep -q "<b>1 update available</b>" $S/rofi.args && grep -q "Repair the software installation" $S/rofi.args && ! grep -qs "up to date" $S/notify'
+hcase "$U" "a removed package's settings are nothing to repair" "" "UPDATES=0 HALF=config-files" "" 'grep -q "up to date" $S/notify'
+rm -f "$wt/mock/dpkg-query"
 touch "$wt/reboot-required"
 hcase "$U" "apps fail: system updates installed, restart still offered" "" \
     "UPDATES=1 PKEXEC_OUT=APPS:_failed SIMPLEOS_REBOOT_FLAG=$wt/reboot-required" "0" \
@@ -406,6 +473,15 @@ hcase "$U" "new Simple OS edition first, by name" "" "UPDATES=2 NEWEDITION=1" "-
 hcase "$U" "new edition installed -> sign-in hint instead of 'up to date'" "" "UPDATES=1 NEWEDITION=1" "0" \
     'grep -q "Simple OS 1.1 is installed. Sign out and back in" $S/notify && ! grep -qs "up to date" $S/notify'
 hcase "$U" "nothing to do -> its own notification" "" "UPDATES=1 PKEXEC_OUT=UPTODATE:_1" "0" 'grep -q "there was nothing to install" $S/notify'
+# #265: nothing pending, but a source was not reached – no "up to date", the check was not complete
+hcase "$U" "a source not reached -> 'up to date' anyway (#265)" "" "UPDATES=1 PKEXEC_OUT=STALE:_1|UPTODATE:_1" "0" \
+      '! grep -q "up to date" $S/notify && grep -q "could not be checked right now" $S/notify'
+hcase "$U" "updates installed, but a source not reached -> 'up to date' anyway (#265)" "" "UPDATES=1 PKEXEC_OUT=STALE:_1" "0" \
+      '! grep -q "up to date" $S/notify && grep -q "are installed, but not every update source could be reached" $S/notify'
+check "helper: --upgrade does not say that a source was not reached after it installed something (#265)" \
+      "awk '/^    fi\$/ { next } /\"STALE: 1\"\$/ { s = NR } /^    .*step .*Done/ && s == NR - 1 { ok = 1 } END { exit !ok }' /usr/local/sbin/simpleos-system-setup"
+check "helper: --upgrade says 'up to date' with a source not reached (#265)" \
+      "awk '/STALE: 1/ { s = NR } /echo \"UPTODATE: 1\"/ && s && NR == s + 1 { ok = 1 } END { exit !ok }' /usr/local/sbin/simpleos-system-setup"
 hcase "$U" "password cancelled" "" "UPDATES=1 PKEXEC_RC=126" "0" 'grep -q "No password entered" $S/notify'
 hcase "$U" "installation fails" "" "UPDATES=1 PKEXEC_RC=1" "0" 'grep -q "could not be installed. Details: ~/.cache/simpleos-update.log" $S/notify'
 hcase "$U" "installation fails: the apt error is in the notification" "" \
@@ -424,6 +500,12 @@ check "simpleos-update: apt/dpkg's stderr goes into the progress window (#120)" 
        grep -qF 'log=\$(printf '\''%s\\n'\'' \"\$SOS_OUT\"; cat \"\$err\"' $U"
 hcase "$U" "installation fails: error line with <, & escaped" "" \
     "UPDATES=1 PKEXEC_RC=1 PKEXEC_OUT=E:_a<b&c" "0" 'grep -q "could not be installed: a&lt;b&amp;c" $S/notify'
+# a mktemp that works MKTEMP_OK times (the update window's two) and then fails – only the install's own one fails
+printf '#!/bin/sh\nn=$(($(cat "$WT/mk" 2>/dev/null || echo 0) + 1)); echo $n > "$WT/mk"\n[ $n -le ${MKTEMP_OK:-0} ] || exit 1\nexec /usr/bin/mktemp "$@"\n' > "$wt/mock/mktemp"
+chmod 0755 "$wt/mock/mktemp"
+hcase "$U" "no temp file: installs anyway and loses apt's error lines (#262)" "" "UPDATES=1 MKTEMP_OK=2" "0" \
+    'grep -q "temporary folder is full" $S/notify && ! grep -q -- "--upgrade" $S/pkexec && [ "$(cat $S/mk)" = 3 ]'
+rm -f "$wt/mock/mktemp"
 hcase "$U" "installation fails: another installation running" "" \
     "UPDATES=1 PKEXEC_RC=1 PKEXEC_OUT=E:_Could_not_get_lock_/var/lib/dpkg/lock-frontend" "0" 'grep -q "another installation was still running" $S/notify'
 hcase "$U" "installation fails: no network -> internet notification" "" "UPDATES=1 PKEXEC_RC=1 PKEXEC_OUT=E:_Failed_to_fetch_http://deb.debian.org/x" "0" \
@@ -498,6 +580,10 @@ hcase "$U --watch" "watch: a second one runs next to the first" "" "UPDATES=1 SI
 rm -f "$wt/home/.cache/simpleos-update-watch.pid" "$wt/mock/flatpak"
 hcase "$USB device_mounted /media/simple/STICK STICK Kingston" "stick plugged in, Open clicked" "" "NOTIFY_ACTION=yes USER=simple" "" \
     'grep -q "“STICK” is ready" $S/notify && grep -q "yes=Open" $S/notify && grep -qx "thunar /media/simple/STICK" $S/opened'
+hcase "$USB device_mounted /media/simple/AB A&B<i> Kingston" "a name with & and < in the title (dunst escapes titles itself)" "" "USER=simple" "" \
+    'grep -qF "“A&B<i>” is ready" $S/notify'
+hcase "$USB device_unmounted None A&B<i> Kingston" "a name with & and < is not shown as plain text (#246)" "" "USER=simple" "" \
+    'grep -q "“A&amp;B&lt;i&gt;” can now be removed safely" $S/notify'
 hcase "$USB device_mounted /media/simple/STICK STICK Kingston" "click on the notification itself" "" "NOTIFY_ACTION=default USER=simple" "" \
     'grep -qx "thunar /media/simple/STICK" $S/opened'
 hcase "$USB device_mounted /media/simple/STICK STICK Kingston" "notification dismissed" "" "USER=simple" "" '[ ! -e $S/opened ]'
@@ -518,6 +604,21 @@ hcase "$USB device_mounted /media/simple/-V -V Kingston" "label starting with '-
     'grep -q "“-V” is ready" $S/notify && grep -qx -e "-V" $wt/home/.cache/simpleos-usb-notify.mounted && ! grep -qi "grep\|GNU" $wt/home/.cache/simpleos-usb-notify.mounted'
 hcase "$USB device_unmounted None -V Kingston" "label starting with '-': not removed from the list on unmount (#234)" "" "" "" \
     'grep -q "“-V” can now be removed safely" $S/notify && ! grep -q . $wt/home/.cache/simpleos-usb-notify.mounted'
+# The password window: an update's progress window stays in front of all others and covered it ("Sleep anyway", Users …)
+check "Openbox: the password window (lxpolkit) is not in front of an update's progress window" \
+      "python3 -c 'import sys, xml.etree.ElementTree as E; n = \"{http://openbox.org/3.4/rc}\"
+r = [a.findtext(n + \"layer\") for a in E.parse(sys.argv[1]).iter(n + \"application\") if a.get(\"class\") == \"Lxpolkit\"]; sys.exit(r != [\"above\"])' /etc/skel/.config/openbox/rc.xml"
+# Pulled out without "Safely remove": "is ready" stayed, with buttons for a drive that is gone. udiskie sends two events:
+# the volume (label, no drive name), then the whole drive (only its name – that is all a drive without a label has)
+hcase "$USB device_mounted /media/simple/WEG WEG Kingston" "pulled stick: first plugged in" "" "USER=simple" "" 'grep -q "“WEG” is ready" $S/notify'
+hcase "$USB device_removed /media/simple/WEG WEG None" "pulled stick: the ready notification stays" "" "" "" \
+    'grep -q -- "-h string:x-dunst-stack-tag:simpleos-usb-WEG .*“WEG” was unplugged" $S/notify && ! grep -qx WEG $wt/home/.cache/simpleos-usb-notify.mounted'
+hcase "$USB device_mounted /media/simple/1A2B None Kingston" "pulled stick without a label: first plugged in" "" "USER=simple" "" 'grep -q "“Kingston” is ready" $S/notify'
+hcase "$USB device_removed /media/simple/1A2B None None" "pulled stick without a label: named wrong by the first event" "" "" "" '[ ! -s $S/notify ]'
+hcase "$USB device_removed None None Kingston" "pulled stick without a label: the ready notification stays" "" "" "" 'grep -q "“Kingston” was unplugged" $S/notify'
+hcase "$USB device_mounted /media/simple/GUT GUT Kingston" "safely removed stick: first plugged in" "" "USER=simple" "" 'grep -q "“GUT” is ready" $S/notify'
+hcase "$USB device_unmounted None GUT Kingston" "safely removed stick: said so" "" "" "" 'grep -q "“GUT” can now be removed safely" $S/notify'
+hcase "$USB device_removed None GUT None" "safely removed stick: told off when it is unplugged" "" "" "" '[ ! -s $S/notify ]'
 hcase "$USB job_failed None STICK Kingston" "error" "" "" "" 'grep -q "could not be opened" $S/notify'
 hcase "$USB device_added None STICK Kingston" "other events silent" "" "" "" '[ ! -s $S/notify ]'
 # The installer's own mounts (Calamares: /tmp/calamares-root-…) are no USB drive – no "ready"/"Safely remove" during the
@@ -546,6 +647,26 @@ hcase "$USB device_mounted /media/simple/Data Data None" "partition of an intern
     '[ ! -s $S/notify ] && [ ! -s $S/umount ]'
 hcase "$USB device_mounted /media/simple/STICK STICK Kingston" "USB stick (HOTPLUG 1)" "" "USER=simple NOTIFY_ACTION=yes" "" \
     'grep -q "“STICK” is ready" $S/notify && grep -qx "thunar /media/simple/STICK" $S/opened'
+# #274: udiskie 2.4.2 calls the notify command of a failed mount with two values more than it takes – a traceback
+# instead of "could not be opened". Our launcher (before /usr/bin in PATH) passes a failed mount or unlock on
+check "udiskie: a stick that cannot be opened shows no notification (job_failed, #274)" \
+      "[ \"\$(command -v udiskie)\" = /usr/local/bin/udiskie ] && cd / && python3 -c \"$PYLOAD
+import udiskie.prompt as p, types
+u = load('u', '/usr/local/bin/udiskie')
+ran = []
+async def fake(argv, capture): ran.append(argv)
+p.exec_subprocess = fake
+p.DeviceCommand.__call__ = u.call
+def event(name, dev, *failure):
+    try: p.DeviceCommand('notify {event} {id_label}', event=name)(types.SimpleNamespace(id_label='STICK', device_presentation=dev), *failure).send(None)
+    except StopIteration: pass
+event('device_mounted', '/dev/sdb1'); event('job_failed', '/dev/sdb1', 'mount', 'wrong fs type'); event('job_failed', '/dev/sdb1', 'unmount', 'busy')
+event('job_failed', '/dev/fd0', 'mount', 'no medium'); event('job_failed', '/dev/sdb1', 'unlock', 'wrong passphrase'); event('device_mounted', '/dev/sdb1')
+assert ran == [['notify', 'device_mounted', 'STICK'], ['notify', 'job_failed', 'STICK'], ['notify', 'unlock_failed', 'STICK'], ['notify', 'device_mounted', 'STICK']], ran\""
+hcase "$USB unlock_failed None None Kingston" "wrong password of an encrypted stick: not called damaged" "" "USER=simple" "" \
+    'grep -q "“Kingston” could not be unlocked" $S/notify && ! grep -q "damaged" $S/notify'
+hcase "$USB job_failed None STICK Kingston" "a stick that cannot be opened" "" "USER=simple" "" \
+    'grep -q "“STICK” could not be opened" $S/notify'
 rm -f "$wt/mock/findmnt" "$wt/mock/lsblk"
 
 # Rofi errors and missing tools: never end silently. Grab error -> new attempt, rofi missing/does not start
@@ -554,8 +675,22 @@ clip_mocks
 N=/usr/local/bin/simpleos-netinfo
 hcase "$N" "rofi missing -> info as a notification" "rofi" "NET=eth DISPLAY=:0" "" 'grep -q "LAN IP  *10.0.2.15" $S/notify'
 hcase "$N" "rofi does not start -> info as a notification" "" "NET=eth DISPLAY=:0 ROFI=broken" "" 'grep -q "LAN IP  *10.0.2.15" $S/notify'
+mv "$wt/mock/nmcli" "$wt/nmcli-plain"
+printf '#!/bin/sh\ncase "$*" in *GENERAL.CONNECTION*) echo "AT&T <1>" ;; *) exec "%s" "$@" ;; esac\n' "$wt/nmcli-plain" > "$wt/mock/nmcli"
+chmod 0755 "$wt/mock/nmcli"
+hcase "$N" "a connection name with & or < in the notification (Pango markup, #274)" "rofi" "NET=eth DISPLAY=:0" "" \
+    'grep -q "AT&amp;T &lt;1&gt;" $S/notify && ! grep -q "AT&T" $S/notify'
+mv "$wt/nmcli-plain" "$wt/mock/nmcli"
+hcase /usr/local/bin/simpleos-taskbar-select "the heading 'Network & clock' in Rofi's message (Pango markup, #274)" "" "DISPLAY=" "3 - -" \
+    'grep -q "<b>Network &amp; clock (select to switch on/off)</b>" $S/rofi.args'
+de_mock
+hcase "/usr/local/bin/simpleos-theme --pick" "the current look translated (#274)" "" "$DE" "-" \
+    'grep -q "de:Current: de:Dark mode · de:Accent: blue" $S/rofi.args'
+rm -f "$wt/mock/gettext"
 hcase "$N" "rofi grab error -> new attempt" "" "NET=eth DISPLAY=:0 ROFI=grab" "-" \
     'grep -q "^LAN IP  *10.0.2.15" $S/rofi.0 && grep -q "^Public IP  *not reachable" $S/rofi.0 && [ ! -s $S/notify ]'
+hcase "$N" "'Wi-Fi & network settings' -> the Wi-Fi menu" "" "NET=wifi DISPLAY=:0 ROFI_AT=information</b>:last" "-" \
+    '[ "$(tail -n 1 $S/rofi.0)" = "Wi-Fi & network settings" ] && grep -q "Home" $S/rofi.1 && grep -q "Office" $S/rofi.1'
 for cmd in "/usr/local/bin/simpleos-theme --pick" /usr/local/bin/simpleos-taskbar-select /usr/local/bin/simpleos-browser-select; do
     hcase "$cmd" "rofi missing -> notification" "rofi" "" "" 'grep -q "could not open" $S/notify'
     hcase "$cmd" "rofi does not start -> notification" "" "ROFI=broken" "" 'grep -q "could not open" $S/notify'
@@ -579,3 +714,33 @@ hcase "$SHOT" "maim missing -> notification" "maim" "" "" 'grep -q "maim is miss
 rm -rf "${wt:?}/home/Pictures"
 hcase /usr/local/bin/simpleos-software "flatpak missing -> notification" "" "" "" 'grep -q "Flatpak is missing" $S/notify'
 
+
+# #194: LibreOffice 7.4 takes the icons for light windows in dark mode too – our "libreoffice" (before /usr/bin in PATH)
+# writes the fitting icon set into the account's settings first
+LO=/usr/local/bin/libreoffice
+lo=$(mktemp -d); mkdir -p "$lo/icons" "$lo/bin" "$lo/home/.config/simpleos"; : > "$lo/icons/images_colibre.zip"; : > "$lo/icons/images_colibre_dark.zip"
+printf '#!/bin/sh\necho "$*" >> %s/started\n' "$lo" > "$lo/real"
+printf '#!/bin/sh\n[ -e %s/running ]\n' "$lo" > "$lo/bin/pgrep"; chmod 0755 "$lo/real" "$lo/bin/pgrep"
+loreg=$lo/home/.config/libreoffice/4/user/registrymodifications.xcu
+lorun() {  # MODE [arguments]
+    printf 'mode=%s\naccent=blue\n' "$1" > "$lo/home/.config/simpleos/theme"; shift
+    env -u XDG_STATE_HOME HOME="$lo/home" PATH="$lo/bin:$PATH" SIMPLEOS_LIBREOFFICE="$lo/real" SIMPLEOS_LIBREOFFICE_ICONS="$lo/icons" "$LO" "$@"
+}
+lostyle() { grep -c 'SymbolStyle' "$loreg"; sed -n 's|.*"SymbolStyle"[^>]*><value>\([^<]*\)<.*|\1|p' "$loreg"; }
+loset() { sed -i "s|\(\"SymbolStyle\"[^>]*><value>\)[^<]*|\1$1|" "$loreg"; }
+check "LibreOffice: our starter is not the one in PATH, or does not pass on the arguments (#194)" \
+      "[ \"\$(command -v libreoffice)\" = $LO ] && lorun light --writer '/a b.odt' && grep -qx -- '--writer /a b.odt' $lo/started && [ ! -e $loreg ]"
+check "LibreOffice: a new account in dark mode does not get the light icons (#194)" \
+      "lorun dark && [ \"\$(lostyle | tr '\n' ' ')\" = '1 colibre_dark ' ] && python3 -c \"import sys, xml.dom.minidom as m; m.parse(sys.argv[1])\" $loreg &&
+       [ \"\$(stat -c %a $loreg ${loreg%/*} | tr '\n' ' ')\" = '600 700 ' ]"
+check "LibreOffice: the icons do not follow the change to light mode, or other settings are lost (#194)" \
+      "sed -i 's|</oor:items>|<item oor:path=\"/x\"><prop oor:name=\"Keep\" oor:op=\"fuse\"><value>1</value></prop></item></oor:items>|' $loreg &&
+       lorun light && [ \"\$(lostyle | tr '\n' ' ')\" = '1 colibre ' ] && grep -q Keep $loreg &&
+       python3 -c \"import sys, xml.dom.minidom as m; m.parse(sys.argv[1])\" $loreg"
+check "LibreOffice: settings written while it runs, or an icon set the person chose is replaced (#194)" \
+      "touch $lo/running && lorun dark && [ \"\$(lostyle | tail -n 1)\" = colibre ] && rm $lo/running &&
+       loset breeze && lorun dark && [ \"\$(lostyle | tail -n 1)\" = breeze ] &&
+       loset auto && lorun dark && [ \"\$(lostyle | tail -n 1)\" = colibre_dark ]"
+check "LibreOffice not installed: no clear message or exit code 127 (#194)" \
+      "SIMPLEOS_LIBREOFFICE=$lo/none $LO 2>$lo/err; [ \$? = 127 ] && grep -q 'not installed' $lo/err"
+rm -rf "${lo:?}"

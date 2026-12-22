@@ -13,6 +13,10 @@
 #   edition --user            at every sign-in, before the desktop starts (/etc/X11/Xsession.d/80simpleos-edition):
 #                             the account's copies of /etc/skel (~/.config/openbox/rc.xml, tint2rc …), one-time
 #                             user migrations (migrations/user)
+#   edition --hooks           root, from the package's postinst when dpkg reports a trigger (#224): only the build
+#                             hooks (hooks/) – another package changed what they work on (an app's launcher, an
+#                             autostart entry, Papirus), and a Debian update would otherwise undo them until the next
+#                             Simple OS update
 #   edition --todo-packages   packages the installed edition added to Simple OS that are not installed yet and can be
 #                             installed without removing anything (one per line; simpleos-update counts them,
 #                             "simpleos-system-setup --upgrade" installs them). One that conflicts with this system
@@ -59,8 +63,8 @@ merge_file() {  # FILE BASE NEW
     # both sides and calls it a conflict – the menu then never got a new edition. Merge without it on all three sides.
     if ! grep -q simpleos-installer-begin "$1" 2>/dev/null && grep -qs simpleos-installer-begin "$2" "$3"; then
         _strip=$1.simpleos-base.$$
-        sed '/simpleos-installer-begin/,/simpleos-installer-end/d' "$2" > "$_strip" 2>/dev/null &&
-            sed '/simpleos-installer-begin/,/simpleos-installer-end/d' "$3" > "$_strip.new" 2>/dev/null &&
+        sed -f /usr/local/lib/simpleos/no-installer-entry.sed "$2" > "$_strip" 2>/dev/null &&
+            sed -f /usr/local/lib/simpleos/no-installer-entry.sed "$3" > "$_strip.new" 2>/dev/null &&
             _b=$_strip _n=$_strip.new
     fi
     if cp "$1" "$_tmp" 2>/dev/null && diff3 -m "$1" "$_b" "$_n" > "$_tmp" 2>/dev/null && mv -f "$_tmp" "$1" 2>/dev/null; then
@@ -160,7 +164,38 @@ run_migrations() {
     return "$_rc"
 }
 
+# The build hooks that derive system settings from other packages' files (each idempotent)
+run_hooks() {
+    for h in "$SHARE"/hooks/*; do
+        [ -f "$h" ] || continue
+        if sh "$h" >> "$LOG" 2>&1; then log "hook ${h##*/}: ok"; else log "hook ${h##*/}: FAILED"; fi
+    done
+}
+
+# New boot splash (theme "simpleos", made by hook 03) -> into the initramfs (only on a change, it takes a while; FRESH=1:
+# not in the image, live-build makes the initramfs itself after the hooks)
+renew_splash() {  # FRESH
+    splash=${SIMPLEOS_PLYMOUTH_THEMES:-/usr/share/plymouth/themes}/simpleos
+    [ -d "$splash" ] || return 0
+    h=$(cat "$splash"/* 2>/dev/null | sha256sum | cut -c1-64)
+    [ "$h" != "$(cat "$SYSSTATE/plymouth" 2>/dev/null)" ] || return 0
+    if [ "$1" = 0 ] && command -v update-initramfs >/dev/null 2>&1; then
+        # not recorded after a failure: tried again next time
+        update-initramfs -u >> "$LOG" 2>&1 || { log "boot splash: update-initramfs failed"; return 0; }
+        log "boot splash: initramfs renewed"
+    fi
+    echo "$h" > "$SYSSTATE/plymouth"
+}
+
 case "${1:-}" in
+    --hooks)
+        [ "$(id -u)" -eq 0 ] || [ -n "${SIMPLEOS_EDITION_SHARE:-}" ] || { echo "edition --hooks: must run as root" >&2; exit 1; }
+        [ -n "$VERSION" ] || exit 0
+        LOG=${SIMPLEOS_EDITION_LOG:-/var/log/simpleos-edition.log}
+        log "Simple OS $VERSION: hooks again (dpkg trigger: ${2:-})"
+        run_hooks
+        renew_splash 0
+        exit 0 ;;
     --system)
         [ "$(id -u)" -eq 0 ] || { echo "edition --system: must run as root" >&2; exit 1; }
         [ -n "$VERSION" ] || exit 0
@@ -185,22 +220,12 @@ case "${1:-}" in
             fi
         done < "$cf"
         sync_files "$SHARE/system.history" "$SHARE/system" "" "$SYSSTATE/managed"
-        for h in "$SHARE"/hooks/*; do
-            [ -f "$h" ] || continue
-            if sh "$h" >> "$LOG" 2>&1; then log "hook ${h##*/}: ok"; else log "hook ${h##*/}: FAILED"; fi
-        done
+        run_hooks
         run_migrations "$SHARE/migrations/system" "$SYSSTATE/migrations"
         # Fresh system (image): the packages are already there
-        [ -e "$SYSSTATE/packages" ] || cp "$SHARE/packages" "$SYSSTATE/packages" 2>/dev/null
-        # New boot splash -> into the initramfs (only on a change, it takes a while)
-        wm=/usr/share/plymouth/themes/spinner/watermark.png
-        if [ -f "$wm" ]; then
-            h=$(sha "$wm") old=$(cat "$SYSSTATE/plymouth" 2>/dev/null)
-            if [ -n "$old" ] && [ "$h" != "$old" ] && command -v update-initramfs >/dev/null 2>&1; then
-                update-initramfs -u >> "$LOG" 2>&1 || log "update-initramfs failed"
-            fi
-            echo "$h" > "$SYSSTATE/plymouth"
-        fi
+        fresh=0
+        [ -e "$SYSSTATE/packages" ] || { fresh=1; cp "$SHARE/packages" "$SYSSTATE/packages" 2>/dev/null; }
+        renew_splash "$fresh"
         exit 0 ;;
     --user)
         [ "$(id -u)" -ne 0 ] && [ -n "${HOME:-}" ] && [ -d "$HOME" ] && [ -n "$VERSION" ] || exit 0
@@ -231,6 +256,6 @@ case "${1:-}" in
             mv -f "$SYSSTATE/packages.new" "$SYSSTATE/packages"
         exit 0 ;;
     *)
-        echo "Usage: $0 --system | --user | --todo-packages | --mark-packages" >&2
+        echo "Usage: $0 --system | --hooks | --user | --todo-packages | --mark-packages" >&2
         exit 2 ;;
 esac

@@ -1,4 +1,5 @@
-FROM debian:bookworm
+# the full name: Podman without a short-name list asks or fails (#274)
+FROM docker.io/library/debian:bookworm
 
 RUN apt-get update && \
     apt-get install -y --no-install-recommends \

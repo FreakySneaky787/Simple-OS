@@ -1,24 +1,43 @@
-# Simple OS 1.2.3
-## Corrigé dans 1.2.3
-- **Les mises à jour ne restent plus bloquées.** Une source de logiciels qui n’existe plus n’arrête plus toutes les
-  mises à jour – pas même celle de Simple OS qui pourrait la réparer. Sans Internet, les mises à jour des logiciels
-  disent qu’elles n’ont pas pu être vérifiées au lieu de « Votre système est à jour. »
-- **Un mauvais mot de passe Wi-Fi ne supprime plus le réseau.** Le mot de passe et les réglages enregistrés restent
-  jusqu’à ce qu’un nouveau fonctionne vraiment. Un réseau ouvert qui ne se connecte pas le dit – l’assistant de
-  configuration ne reste plus bloqué sur « Connexion … ».
-- **L’ordinateur se réveille toujours verrouillé.** Si l’écran n’a pas pu être verrouillé avant la mise en veille,
-  Simple OS le verrouille de nouveau aussitôt et juste après le réveil.
-- **« Fichiers » trouve le gestionnaire de fichiers** dans le lanceur d’applications, et Entrée sur un mot qui ne
-  correspond à aucune application ouvre la recherche au lieu d’une erreur.
-- **L’installateur en français** affiche « Europe/Paris » et un résumé traduit, et propose votre prénom suivi de
-  « -pc » comme nom de l’ordinateur.
-- **Seuls les programmes Windows** proposent « Exécuter avec SOS Bridge » – plus le noyau Linux ni d’autres fichiers
-  système.
-- **Centre de contrôle → Utilisateurs → « Modifier… »** enregistre de nouveau le nom complet.
-- **Redémarrer depuis la recherche ou le Centre de contrôle** demande d’abord quand quelqu’un d’autre est connecté
-  ou que l’installateur est en cours, comme le menu d’alimentation.
-## Modifié dans 1.2.3
-- **Plus simple et plus rapide à l’intérieur.** Le code de Simple OS a été simplifié pour préparer Simple OS 2.0 sous
-  Debian 13. Le Centre de contrôle affiche sa fenêtre tout de suite, la connexion et les menus demandent moins de
-  travail aux vieux ordinateurs, et le menu Wi-Fi montre les réseaux tout de suite – « Rechercher à nouveau » cherche
-  les nouveaux.
+# Simple OS 1.2.4
+## Corrigé dans 1.2.4
+- **L’arrêt est de nouveau rapide.** Un programme qui ne se ferme pas – vu avec des programmes Windows lancés
+  avec SOS Bridge – a maintenant 10 secondes au lieu d’une minute et demie avant que Simple OS le ferme et éteigne.
+- **Les noms avec « & » s’affichent correctement.** Un réseau Wi-Fi, un casque, une clé USB ou un fichier nommé
+  « AT&T » ou « A&B » ne brouille plus la notification, et un nom ne peut plus changer l’aspect d’un message.
+- **La recherche gère les noms de fichiers inhabituels.** Un fichier d’une ancienne clé USB ou d’une archive ZIP
+  avec des caractères étranges dans son nom ne coupe plus la liste, un « & » dans le texte tapé ne vide plus la ligne
+  au-dessus de la liste, et quand la recherche s’arrête plus tôt dans un grand dossier personnel, elle le dit au lieu
+  de « Rien trouvé ».
+- **Pas de pilote NVIDIA tant que Secure Boot est activé.** Matériel et pilotes n’installe plus un pilote que votre
+  ordinateur refuserait de charger – il vous indique d’abord de désactiver Secure Boot.
+- **L’arrêt n’interrompt plus les mises à jour.** Pendant que Simple OS installe des mises à jour, des pilotes ou des
+  logiciels, ou travaille sur un point de restauration, l’arrêt, le redémarrage, la veille et la fermeture du capot
+  attendent – le menu d’alimentation vous dit ce qui se passe.
+- **L’assistant de configuration garde Firefox sauf si vous le demandez.** Rouvrir l’assistant ne supprime plus
+  Firefox simplement parce qu’un autre navigateur est celui par défaut – seulement si vous choisissez un nouveau
+  navigateur, et il demande d’abord. « Suivant » après un mauvais mot de passe Wi-Fi continue au lieu de réessayer
+  le même mot de passe.
+- **Les installations continuent quand la fenêtre se ferme.** Si l’assistant ou le Centre de logiciels se ferme pendant une
+  installation, celle-ci se termine quand même.
+- **Choisir une bande Wi-Fi ne vous laisse plus hors ligne.** Si votre réseau ne se connecte pas en « 5 GHz
+  uniquement » ou « 2,4 GHz uniquement », le Centre de contrôle → Wi-Fi rétablit le réglage précédent.
+- **SOS Bridge est plus prudent.** Les programmes Windows dans un dossier avec « : » dans son nom démarrent, une
+  installation SOS Bridge endommagée qui contient des programmes n’est jamais supprimée, et son journal ne grossit
+  plus sans fin.
+- **LibreOffice est bien lisible en mode sombre.** Gras, italique et beaucoup d’autres boutons étaient sombres sur fond
+  sombre. Les icônes suivent maintenant le mode clair ou sombre, sauf si vous avez choisi vous-même un jeu d’icônes.
+- **Stations d’accueil avec deux écrans.** Si un seul de vos deux écrans enregistrés est branché, il s’allume au lieu de
+  rester noir.
+- **« À jour » seulement quand c’est vrai.** « Mises à jour des logiciels » ne prend plus la page de connexion du Wi-Fi d’un hôtel ou d’un
+  train pour une vérification terminée et, après une coupure de courant en pleine mise à jour, propose de réparer
+  l’installation.
+- **Vous pouvez ouvrir une session même si le disque est plein.** Avant, l’écran de connexion revenait aussitôt, sans un mot.
+- **Les écrans branchés ou débranchés pendant le verrouillage** fonctionnent après le déverrouillage. Avant, le bureau
+  pouvait rester noir.
+- **Petites choses :** une clé USB qui ne peut pas être ouverte le signale, les points de restauration gardent les
+  accents dans leur nom, un ordinateur sans Bluetooth le dit tout de suite, le menu Son affiche par leur nom les
+  sorties sans ports, une nouvelle taille d’affichage garde « Ne pas déranger » actif, et « Installer maintenant »
+  n’annonce plus « à jour » quand une source de mises à jour n’a pas pu être jointe.
+## Modifié dans 1.2.4
+- **Plus simple à l’intérieur, deuxième partie.** La seconde moitié du nettoyage avant Simple OS 2.0 sous Debian 13 –
+  votre bureau fonctionne comme avant.

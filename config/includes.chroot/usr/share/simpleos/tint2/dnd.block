@@ -1,0 +1,15 @@
+#---- Do Not Disturb (icon only while DND is on; a click toggles it; simpleos-taskbar-select --apply sets the block)
+execp = new
+execp_command = /usr/local/bin/simpleos-dnd --panel
+execp_interval = 0
+execp_continuous = 1
+execp_has_icon = 0
+execp_markup = 1
+execp_font_color = #cdd6f4 100
+execp_padding = 6 4
+execp_background_id = 6
+execp_centered = 1
+execp_tooltip = Do Not Disturb is on – click to turn it off
+execp_lclick_command = /usr/local/bin/simpleos-dnd --toggle
+execp_rclick_command = /usr/local/bin/simpleos-control-center notifications
+#---- Do Not Disturb End

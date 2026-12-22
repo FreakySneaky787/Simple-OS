@@ -22,8 +22,16 @@ TOOLS=$(cd "$(dirname "$0")" && pwd)
 # first installation of the package simpleos.
 # squashfs with zstd level 19 instead of xz (#19): unpacks about twice as fast (live session, installation), the ISO
 # grows by about 6 % (1.0.7: 1432 -> 1514 MB for the squashfs; GitHub's limit is 2 GiB per file).
-# Kernel/firmware/microcode from bookworm-backports: config/archives/backports.pref.chroot (kernel 6.12 knows e.g.
-# Intel Raptor Lake 0xA7AA; with 6.1 the screen stayed at 800x600).
+# Kernel/firmware/microcode from bookworm-backports (kernel 6.12 knows e.g. Intel Raptor Lake 0xA7AA; with 6.1 the
+# screen stayed at 800x600): the pinning of the installed system also for the build itself – one file (#223). That one,
+# not config/archives, is in git: the edition tool knows /etc files by their versions there.
+mkdir -p config/archives
+cp config/includes.chroot/etc/apt/preferences.d/simpleos-backports.pref config/archives/backports.pref.chroot
+
+BOOT="boot=live components"
+LIVE="locales=en_US.UTF-8 keyboard-layouts=us"
+NAMES="hostname=simple-os username=simple"
+# --zsync false: the .zsync file was never published and took 8 s
 lb config \
     --distribution bookworm \
     --architectures amd64 \
@@ -34,9 +42,13 @@ lb config \
     --firmware-binary false \
     --chroot-squashfs-compression-type zstd \
     --chroot-squashfs-compression-level 19 \
+    --zsync false \
     --apt-options "--yes -o Acquire::Retries=5 -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold" \
-    --bootappend-live "boot=live components locales=en_US.UTF-8 keyboard-layouts=us quiet splash hostname=simple-os username=simple" \
-    --bootappend-live-failsafe "boot=live components memtest noapic noapm nodma nomce nolapic nosmp nosplash vga=788 locales=en_US.UTF-8 keyboard-layouts=us hostname=simple-os username=simple"
+    --bootappend-live "$BOOT $LIVE quiet splash $NAMES" \
+    --bootappend-live-failsafe "$BOOT memtest noapic noapm nodma nomce nolapic nosmp nosplash vga=788 $LIVE $NAMES"
+
+# The window buttons in the image are the ones tools/gen-openbox-buttons.py draws (never checked before, #223)
+(cd "$TOOLS/.." && python3 tools/gen-openbox-buttons.py --check)
 
 # Generate the branding graphics (Calamares, wallpaper, wizard logo, Plymouth, ISO boot menu) in the Catppuccin look
 python3 "$TOOLS/gen_branding.py" config/includes.chroot config/bootloaders/isolinux

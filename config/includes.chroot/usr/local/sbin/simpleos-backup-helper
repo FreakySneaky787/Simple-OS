@@ -39,7 +39,8 @@
 set -u
 PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
 # Translations (#43): _t "text" in the system language (i18n.sh); English if that file is missing
-if [ -r /usr/local/lib/simpleos/i18n.sh ]; then . /usr/local/lib/simpleos/i18n.sh; else _t() { printf '%s' "$1"; }; fi
+if [ -r /usr/local/lib/simpleos/i18n.sh ]; then . /usr/local/lib/simpleos/i18n.sh; else
+    _t() { printf '%s' "$1"; }; c_run() { (unset LANGUAGE; LC_ALL=C.UTF-8; export LC_ALL; "$@"); }; fi
 ROOT=${SIMPLEOS_BACKUP_ROOT:-}
 # Test root: its bin/ (timeshift dummy) first – can only be set directly as root, pkexec clears the environment
 [ -n "$ROOT" ] && PATH=$ROOT/bin:$PATH
@@ -57,6 +58,20 @@ TSOUT=$TSDIR/out
 trap 'rm -rf "$TSDIR"' EXIT
 
 step() { echo "STEP: $*"; }
+# #249: creating (the first point: 10–20 minutes) and restoring run under a block inhibitor – Shut down, Restart,
+# Sleep and the lid wait instead of leaving a half-written point or a system half old and half restored. Same rule
+# as simpleos-system-setup (the power menu asks while it is held); --before-update comes from there, already held.
+case "${1:-}" in --create|--restore)
+    inhibit=${SIMPLEOS_TEST_INHIBIT:-systemd-inhibit}
+    if [ -z "${SIMPLEOS_INHIBITED:-}" ] && { [ -n "${SIMPLEOS_TEST_INHIBIT:-}" ] || { [ -d /run/systemd/system ] &&
+            [ -z "${SIMPLEOS_BACKUP_ROOT:-}" ]; }; } &&
+       command -v "$inhibit" >/dev/null 2>&1 &&
+       "$inhibit" --what=shutdown --who="Simple OS" --mode=block true 2>/dev/null; then    # (#271: only if it works)
+        rm -rf "$TSDIR"   # exec skips the EXIT trap; the new run makes its own
+        SIMPLEOS_INHIBITED=1 exec "$inhibit" --what=shutdown:sleep:handle-lid-switch --who="Simple OS" \
+            --why="$(_t 'Working on a restore point')" --mode=block "$0" "$@"
+    fi ;;
+esac
 die() { echo "simpleos-backup-helper: $*" >&2; exit "${2:-1}"; }
 usage() { die "$(_t 'Usage: --list | --create TEXT | --restore NAME | --delete NAME | --check NAME | --auto on|off|status | --before-update | --setup | --space')" 2; }
 
@@ -64,7 +79,9 @@ usage() { die "$(_t 'Usage: --list | --create TEXT | --restore NAME | --delete N
 live() { [ -x /usr/local/bin/simpleos-live ] && /usr/local/bin/simpleos-live --check; }
 need_ts() { command -v timeshift >/dev/null || die "$(_t 'timeshift missing')" 3; }
 valid_name() { printf '%s' "$1" | grep -qxE '[0-9]{4}-[0-9]{2}-[0-9]{2}_[0-9]{2}-[0-9]{2}-[0-9]{2}'; }
-valid_text() { [ ${#1} -le 60 ] && printf '%s' "$1" | grep -qxE "[[:alnum:] .,:()_-]*"; }
+# At most 60 characters (UTF-8, whatever the caller's locale is: pkexec passes it on) in one line (-z: a line break is
+# no line of its own that could match alone)
+valid_text() { printf '%s' "$1" | LC_ALL=C.UTF-8 grep -qzxE "[[:alnum:] .,:()_-]{1,60}"; }
 
 # timeshift --list -> TSV (newest first). Lines: "0    >  2026-10-01_14-30-00  O     Before update"
 list() {
@@ -141,8 +158,8 @@ except Exception: print("")' "$CONF" 2>/dev/null)
     fi
     for d in /run/timeshift/*/backup /run/timeshift/backup; do [ -d "$d" ] && echo "$d"; done
 }
-# Bytes the first point needs: what the system uses on "/" without /home and /swapfile, plus 10 %; MIN_FIRST when
-# that cannot be measured
+# Bytes the first point needs: what the system uses on "/" without /home and /swapfile, Flatpak's hard links in full,
+# plus 10 %; MIN_FIRST when that cannot be measured
 first_need() {
     if [ -n "$ROOT" ]; then
         used=${SIMPLEOS_FAKE_USED:-}; skip=0
@@ -162,6 +179,12 @@ first_need() {
     case $used$skip in ''|*[!0-9]*) echo "$MIN_FIRST"; return ;; esac
     [ -n "$used" ] && [ -n "$skip" ] || { echo "$MIN_FIRST"; return; }
     sys=$((used - skip)); [ "$sys" -gt 0 ] || sys=0
+    # Flatpak keeps every file twice as a hard link (repo and deploy); timeshift (rsync without -H) copies both
+    fp=$ROOT/var/lib/flatpak
+    if [ -d "$fp" ]; then
+        once=$(timeout 20 du -sx -B1 "$fp" 2>/dev/null) && twice=$(timeout 20 du -sxl -B1 "$fp" 2>/dev/null) &&
+            sys=$((sys + ${twice%%[[:space:]]*} - ${once%%[[:space:]]*}))
+    fi
     need=$((sys + sys / 10)); [ "$need" -ge "$MIN_NEXT" ] || need=$MIN_NEXT
     echo "$need"
 }
@@ -236,8 +259,8 @@ progress_filter() {
 ts() {
     rcf=$TSDIR/rc
     unbuf=; command -v stdbuf >/dev/null && unbuf="stdbuf -o0 -e0"
-    # English lines for progress-filter and classify (LANGUAGE= too: it wins over LC_ALL otherwise)
-    { LANGUAGE= LC_ALL=C.UTF-8 $unbuf timeshift "$@" 2>&1; echo $? > "$rcf"; } | tee "$TSOUT" | progress_filter
+    # English lines for progress-filter and classify (i18n.sh c_run)
+    { c_run $unbuf timeshift "$@" 2>&1; echo $? > "$rcf"; } | tee "$TSOUT" | progress_filter
     trc=$(cat "$rcf" 2>/dev/null); rm -f "$rcf"
     cat "$TSOUT" >&2
     return "${trc:-1}"

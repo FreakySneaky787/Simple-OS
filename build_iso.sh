@@ -14,8 +14,7 @@ IMAGE="simple-os-builder"
 # was built from uncommitted files or from another commit than the one it tags (recorded now, checked again after the
 # build). Only config/ and tools/ count: a commit of README/ROADMAP during the build moved HEAD and marked the 1.0.5
 # build dirty (#72). --no-optional-locks: as root (sudo ./build_iso.sh) git must not rewrite the user's .git/index.
-# Everything that ends up in the ISO or the update package (po/: the translations are compiled in, #229)
-BUILT_FROM=(config tools po Containerfile build_iso.sh)
+. tools/lib.sh   # BUILT_FROM
 uncommitted() { [[ -n "$(git --no-optional-locks status --porcelain -- "${BUILT_FROM[@]}" 2>/dev/null)" ]]; }
 START_COMMIT=$(git rev-parse HEAD 2>/dev/null || echo unknown)
 START_DIRTY=0
@@ -74,11 +73,26 @@ fi
 # The network went away during the build (2026-11-22: DNS failed after the verify hook): apt's last "update" in the
 # image fails with only a warning, and the ISO ships without package lists (/var/lib/apt/lists, 166 MB, and the
 # AppStream catalog) – language packs in the installer and Gaming Support would fail. Never hand out such an ISO.
-NET_FAIL="Temporary failure resolving|Could not resolve|Could not connect to|Network is unreachable|Connection timed out"
+# The last two: a server that answers with an error (503, a mirror in the middle of its update; #274).
+NET_FAIL="Temporary failure resolving|Could not resolve|Could not connect to|Network is unreachable|Connection timed out|Failed to fetch|Some index files failed to download"
 if grep -qE "$NET_FAIL" build/build.log; then
     echo "Error: downloads failed during the build (network?) – the ISO would lack apt's package lists." >&2
     grep -E "$NET_FAIL" build/build.log | sort | uniq -c | head -n 5 >&2
     echo "The ISO stays in $ISO (not moved to output/). Check the internet connection and build again." >&2
+    exit 1
+fi
+# … and look at the result itself, whatever the log says: the lists of Debian and its security updates are in the image
+for l in deb.debian.org_debian_dists_bookworm_main security.debian.org_dists_bookworm-security_main; do
+    if ! ls "build/chroot/var/lib/apt/lists/${l}_binary-amd64_Packages"* >/dev/null 2>&1; then
+        echo "Error: apt's package list $l is missing in the image. The ISO stays in $ISO (not moved to output/)." >&2
+        exit 1
+    fi
+done
+# The verify hook (tests/verify/, the last chroot hook) ends with this line; its exit code alone was trusted – a hook
+# file cut short before 99-end.sh passed without a check (#265)
+if ! grep -qx 'Simple OS verify: OK' build/build.log; then
+    echo "Error: the verify hook did not finish ('Simple OS verify: OK' missing in build/build.log)." >&2
+    echo "The ISO stays in $ISO (not moved to output/)." >&2
     exit 1
 fi
 mv "$ISO" output/Simple-OS.iso

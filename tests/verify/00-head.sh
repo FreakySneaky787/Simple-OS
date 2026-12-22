@@ -1,6 +1,11 @@
 #!/bin/sh
 set -e
 fail=0
+# A check runs the program – with the dummies of 01-sandbox, a self-test, under Broadway – and looks at what it shows
+# or calls, not at lines of its code: those break when the code moves while nothing changes for the person (#259).
+# Text checks stay on purpose for: the root helpers and installer scripts (simpleos-system-setup, -post-install, …:
+# they write /etc and run apt, not in this image), configuration files (.desktop, rc.xml, tint2rc, units, polkit) and
+# "must never contain" rules (nmtui, sudo, fixed colors).
 # (the name kept in _cn: a check that runs "set -- …" replaces $1, and its failure was reported as "0")
 check() { _cn=$1; if ! eval "$2"; then echo "SIMPLEOS VERIFY FAILED: $_cn" >&2; fail=1; fi; }
 # Load a Python tool as a module (#197): python3 -c "$PYLOAD; c = load('c', '/usr/local/bin/simpleos-control-center')".
@@ -12,6 +17,14 @@ PYLOAD="import sys, importlib.util as _u, importlib.machinery as _m; load = lamb
 # Every temporary file and folder of the hook lies under one folder, removed at the end (#222: before, ~55 were
 # left behind in /tmp)
 VERIFY_TMP=$(mktemp -d /tmp/simpleos-verify.XXXXXX)
+# … also the ones of Python's tempfile, and what a program started here writes into its home folder (#272: logs, caches
+# and pictures were in every ISO, /comp-words in its root folder). 99-end.sh compares the two lists
+leftovers() { { find / -xdev -mindepth 1 -maxdepth 1; find /tmp /root /run /dev/shm /var/lib/NetworkManager -xdev -mindepth 1 ! -path "$VERIFY_TMP*"; } 2>/dev/null | LC_ALL=C sort; }
+leftovers > "$VERIFY_TMP/before"
+mkdir "$VERIFY_TMP/home"
+export TMPDIR="$VERIFY_TMP" HOME="$VERIFY_TMP/home"
+# Python syntax of one file, without writing bytecode next to it (py_compile left __pycache__ in /usr/local, #99, #251)
+PYSYNTAX="python3 -c 'import ast, sys; ast.parse(open(sys.argv[1]).read())'"
 MKTEMP_BIN=$(command -v mktemp)   # the program: "command -v mktemp" names the function below from here on
 mktemp() { "$MKTEMP_BIN" -p "$VERIFY_TMP" "$@"; }
 SETUPLIB=$(mktemp)
@@ -22,8 +35,9 @@ SIMPLEOS_SETUP_LIB=1
 PATH=$_sl_path; set +u; unset SIMPLEOS_SETUP_LIB _sl_path
 APT_STAMP= REBOOT_FLAG=
 _t() { printf '%s' "$1"; }
-# the real one from i18n.sh (sourced in a subshell: as root without LANG it would export LANGUAGE into the hook)
+# the real ones from i18n.sh (sourced in a subshell: as root without LANG it would export SIMPLEOS_LANG into the hook)
 sos_locale_var() { (. /usr/local/lib/simpleos/i18n.sh && sos_locale_var "$@"); }
+eval "$(sed -n 's/^\(c_run() {.*}\)$/\1/p' /usr/local/lib/simpleos/i18n.sh)"
 SLIB
 # set -e ends the hook at any failing command outside check() – without a word in build.log (1.2.2: twice). Say so.
 verify_done=0
@@ -47,7 +61,7 @@ for f in /usr/local/bin/simpleos-powermenu /usr/local/bin/simpleos-screenshot /u
          /usr/local/sbin/simpleos-backup-helper /usr/local/sbin/simpleos-cleaner-helper /usr/local/sbin/simpleos-taskmanager-helper \
          /usr/local/bin/simpleos-drivers /usr/local/bin/simpleos-osd /usr/local/sbin/simpleos-live-tune /usr/local/bin/simpleos-keyboard-setup \
          /usr/local/bin/simpleos-setup /usr/local/bin/simpleos-camera /usr/local/lib/simpleos/locale-enable \
-         /usr/local/bin/simpleos-scale /usr/local/bin/rofi /usr/local/lib/simpleos/greeter-wrapper \
+         /usr/local/bin/simpleos-scale /usr/local/bin/rofi /usr/local/lib/simpleos/greeter-wrapper /usr/local/lib/simpleos/session-wrapper \
          /usr/local/sbin/simpleos-post-install /usr/local/sbin/simpleos-efi-refresh \
          /usr/local/sbin/simpleos-system-setup; do
     check "$f missing or not executable" "[ -x '$f' ]"
@@ -58,6 +72,8 @@ check "a program in /usr/local/bin, /usr/local/sbin or /usr/local/lib/simpleos i
       "! find /usr/local/bin /usr/local/sbin /usr/local/lib/simpleos -type f | while read -r f; do
            if head -c 2 \"\$f\" | grep -q '#!'; then [ -x \"\$f\" ] || echo \"\$f\"; elif [ -x \"\$f\" ] && [ \"\${f#/usr/local/lib/}\" != \"\$f\" ]; then echo \"\$f\"; fi
        done | grep ."
+check "/usr/local/bin or /usr/local/sbin holds something that is no program (a pyflakes wheel was in the ISO, #272)" \
+      "! find /usr/local/bin /usr/local/sbin -type f | while read -r f; do head -c 2 \"\$f\" | grep -q '#!' || echo \"\$f\"; done | grep ."
 for c in maim pactl rofi dm-tool notify-send flatpak gnome-software xdg-mime fastfetch pcmanfm kitty \
          pkexec lxpolkit debconf-set-selections ip nmcli nm-connection-editor lxrandr pavucontrol python3 \
          pkill setsid udiskie thunar systemctl loginctl apt xclip xrandr arandr timeout systemd-detect-virt dunst \

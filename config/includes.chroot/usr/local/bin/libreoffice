@@ -1,0 +1,46 @@
+#!/bin/sh
+# Simple OS – LibreOffice with the icons that fit the look (#194). Comes before /usr/bin/libreoffice in PATH (like our
+# udiskie and rofi): the menu, the launchers and double-clicked documents all start "libreoffice".
+#
+# LibreOffice 7.4 (Debian 12) does not notice a dark GTK theme: "automatic" always takes the icons for light windows, and
+# in dark mode bold, italic, the alignment … were dark on dark. So the icon set is written into the account's LibreOffice
+# settings before it starts: colibre_dark in dark mode, colibre in light mode. Only while LibreOffice is not running (it
+# writes its settings itself when it ends), and never over an icon set the person chose (Tools > Options > View).
+# Test: SIMPLEOS_LIBREOFFICE (the real program), SIMPLEOS_LIBREOFFICE_ICONS (the folder with the icon sets).
+REAL=${SIMPLEOS_LIBREOFFICE:-/usr/bin/libreoffice}
+ICONS=${SIMPLEOS_LIBREOFFICE_ICONS:-/usr/lib/libreoffice/share/config}
+[ -x "$REAL" ] || { echo "libreoffice: not installed (Software Center > LibreOffice)" >&2; exit 127; }
+
+fit_icons() (   # a subshell: the umask is only for the new files (LibreOffice keeps its folder private, too)
+    umask 077
+    dir=$HOME/.config/libreoffice/4/user
+    reg=$dir/registrymodifications.xcu
+    ours=${XDG_STATE_HOME:-$HOME/.local/state}/simpleos/libreoffice-icons   # what was written here last
+    pgrep -u "$(id -u)" -x soffice.bin >/dev/null 2>&1 && return
+    want=colibre
+    grep -qx 'mode=light' "$HOME/.config/simpleos/theme" 2>/dev/null || want=colibre_dark
+    [ -f "$ICONS/images_$want.zip" ] || return
+    now=$(sed -n 's|.*<prop oor:name="SymbolStyle"[^>]*><value>\([^<]*\)</value>.*|\1|p' "$reg" 2>/dev/null | tail -n 1)
+    case "$now" in
+        "$want") return ;;
+        ""|auto) [ "$want" = colibre ] && return ;;       # automatic = the light ones, already right
+        *) [ "$now" = "$(cat "$ours" 2>/dev/null)" ] || return ;;   # the person's own choice
+    esac
+    mkdir -p "$dir" "${ours%/*}" || return
+    if [ ! -s "$reg" ]; then
+        printf '%s\n' '<?xml version="1.0" encoding="UTF-8"?>' \
+            '<oor:items xmlns:oor="http://openoffice.org/2001/registry" xmlns:xs="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">' \
+            '</oor:items>' > "$reg" || return
+    fi
+    tmp=$(mktemp "$reg.XXXXXX") || return
+    item='<item oor:path="/org.openoffice.Office.Common/Misc"><prop oor:name="SymbolStyle"'
+    if sed -e "s|$item[^>]*><value>[^<]*</value></prop></item>||g" \
+           -e "s|</oor:items>|$item oor:op=\"fuse\"><value>$want</value></prop></item>\n</oor:items>|" "$reg" > "$tmp" &&
+       grep -q "<value>$want</value>" "$tmp"; then
+        mv -f "$tmp" "$reg" && echo "$want" > "$ours"
+    else
+        rm -f "$tmp"
+    fi
+)
+fit_icons 2>/dev/null
+exec "$REAL" "$@"

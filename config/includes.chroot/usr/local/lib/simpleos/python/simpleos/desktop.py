@@ -14,7 +14,7 @@ def app_dirs():
 
 def read_desktop(path, localized=False):
     """Keys of the [Desktop Entry] group ({} if unreadable; the first line of a key counts).
-    localized: Name, GenericName and Keywords in the language of $LANG if the file has it."""
+    localized: Name, GenericName, Comment and Keywords in the language of $LANG if the file has it."""
     entry, inside = {}, False
     try:
         lines = Path(path).read_text(encoding="utf-8", errors="replace").splitlines()
@@ -29,7 +29,7 @@ def read_desktop(path, localized=False):
             entry.setdefault(k.strip(), v.strip())
     if localized:
         lang = (os.environ.get("LANG") or "").split(".")[0].split("@")[0]
-        for key in ("Name", "GenericName", "Keywords"):
+        for key in ("Name", "GenericName", "Comment", "Keywords"):
             for variant in (f"{key}[{lang}]", f"{key}[{lang.split('_')[0]}]"):
                 if lang and variant in entry:
                     entry[key] = entry[variant]

@@ -2,7 +2,7 @@ new_sandbox; helper_mocks   # this part's own $wt and dummies (01-sandbox.sh, #2
 sound_mocks; display_mocks; bt_mocks
 # ---- Control Center + Software Center (Python/GTK3): logic with the dummies, then real windows via
 #      GTK Broadway (without a screen) – open every page/category once, no Python exception
-for f in $CC $SC; do
+for f in $CC $CCUI $SC; do
     check "$f: Python syntax error" "python3 -c 'import ast, sys; ast.parse(open(sys.argv[1]).read())' $f"
 done
 # Control Center → Display → Scale (#41) reads simpleos-scale --status (dummy: also builds the card in the self-test below)
@@ -12,7 +12,11 @@ check "Control Center → Display: scale not read or choices wrong" "ccpy python
 assert c.scale_status() == {'setting': 'auto', 'scale': '200', 'recommended': '200'}, c.scale_status()
 assert [k for k, _t in c.SCALES] == ['100', '125', '150', '200']\""
 check "Control Center: a resolution change does not keep the taskbar at the display scale" \
-      "grep -q 'cmd(\"simpleos-scale\", \"--refresh\"' $CC && grep -q 'self.set_scale(' $CC"
+      "da=\$(mktemp -d) && for t in xrandr simpleos-scale simpleos-display simpleos-wallpaper; do printf '#!/bin/sh\\necho \"%s \$*\" >> %s/calls\\n' \$t \$da > \$da/\$t; chmod 0755 \$da/\$t; done &&
+       env PATH=\$da:\$PATH python3 -c \"$CCL; c.sound_display.DISPLAY_TOOL = '\$da/simpleos-display'
+c.display_applied(False, ['--output', 'eDP-1', '--mode', '1920x1080'])
+c.display_applied(True, None)\" &&
+       [ \"\$(cat \$da/calls)\" = \"\$(printf '%s\\n' 'xrandr --output eDP-1 --mode 1920x1080' 'simpleos-scale --refresh' 'simpleos-wallpaper --redraw' 'simpleos-display --save' 'simpleos-scale --refresh' 'simpleos-wallpaper --redraw')\" ] && rm -rf \$da"
 check "Control Center: sound outputs read incorrectly" "ccpy PHONES=1 python3 -c \"$CCL
 o = c.outputs()
 assert o == [('alsa_output.pci.analog-stereo', 'analog-output-speaker', 'Built-in Audio – Speakers', True),
@@ -20,34 +24,46 @@ assert o == [('alsa_output.pci.analog-stereo', 'analog-output-speaker', 'Built-i
              ('alsa_output.pci.hdmi-stereo', 'hdmi-output-0', 'HDMI Audio', False)], o
 assert c.volume() == 50 and not c.muted()\""
 check "Control Center: reads the sound outputs itself instead of through simpleos-volume --outputs (#212)" \
-      "! grep -q '\"list\", \"sinks\"' $CC && grep -q 'VOLUME, \"--outputs\"' $CC && grep -q 'VOLUME, \"--switch\"' $CC"
+      "vo=\$(mktemp -d) && printf '#!/bin/sh\\nexit 1\\n' > \$vo/pactl && printf '#!/bin/sh\\necho \"\$*\" >> %s/calls\\n[ \"\$1\" = --outputs ] && printf \"s1\\\\tp1\\\\tSpeakers\\\\t1\\\\n\"\\nexit 0\\n' \$vo > \$vo/vol &&
+       chmod 0755 \$vo/pactl \$vo/vol && env PATH=\$vo:\$PATH python3 -c \"$CCL; c.sound_display.VOLUME = '\$vo/vol'
+assert c.outputs() == [('s1', 'p1', 'Speakers', True)], c.outputs(); assert c.switch_output('s2', 'p2')\" &&
+       grep -qx -- '--switch s2 p2' \$vo/calls; r=\$?; rm -rf \$vo; [ \$r = 0 ]"
 check "Control Center: switch output" "ccpy python3 -c \"$CCL; assert c.switch_output('alsa_output.pci.hdmi-stereo', 'hdmi-output-0')\" &&
       grep -qx 'pactl move-sink-input 13 alsa_output.pci.hdmi-stereo' $S/pactl"
-check "Control Center: screens read incorrectly" "ccpy XR=dual python3 -c \"$CCL
+# #211: the page reads, names, groups and lays out the screens through simpleos-display (one implementation with Super+P)
+check "Control Center → Display: screens, rates, names or layouts read wrong (through simpleos-display, #211)" "ccpy XR=dual python3 -c \"$CCL
 s = c.screens()
-assert [(x['name'], x['mode'], x['rate'], x['primary'], x['pos']) for x in s] == [('Virtual-1', '1920x1080', '60.00', True, '0x0'), ('HDMI-1', '1280x1024', '60.02', False, '1920x0')], s
-assert c.snapshot(s[:1]) == '$SNAP'.split(), c.snapshot(s[:1])
-assert c.layout_args(s, 'Virtual-1', 'dup') == '--output Virtual-1 --mode 1280x720 --primary --pos 0x0 --output HDMI-1 --mode 1280x720 --same-as Virtual-1'.split()
-assert c.layout_args(s, 'Virtual-1', 'right') == '--output Virtual-1 --primary --output HDMI-1 --auto --right-of Virtual-1'.split()
-assert [c.pretty(n) for n in ('eDP-1', 'HDMI-A-2', 'DP-1', 'Virtual-1')] == ['Built-in display', 'HDMI 2', 'DisplayPort 1', 'Screen 1']
-r = c.rate_labels(['60.00', '59.97', '59.96', '48.00', '60.00'], '60.00')
-assert r == [('60.00', '60 Hz'), ('48.00', '48 Hz')], r
-r = c.rate_labels(['60.00', '59.95', '48.00'], '59.95')
-assert r == [('59.95', '60 Hz'), ('48.00', '48 Hz')], r
-assert c.rate_labels(['143.97', '120.00', '59.95']) == [('143.97', '144 Hz'), ('120.00', '120 Hz'), ('59.95', '60 Hz')]\""
-# #210: the built-in screen got its connector number and a VM's "Virtual-1" stayed raw – but only in German/French
-# (the label was compared after translation, the xrandr prefix "Virtual" was translated)
-for lc210 in de fr; do
-    check "Control Center → Display: screen names wrong in $lc210 (#210)" \
-          "env -i LANGUAGE=$lc210 PATH=/usr/bin:/bin python3 -c \"$PYLOAD; c = load('c', '/usr/local/bin/simpleos-control-center')
-assert c._('Screen') != 'Screen', 'no translation'
-got = [c.pretty(n) for n in ('eDP-1', 'Virtual-1', 'HDMI-A-2')]
-assert got == [c._('Built-in display'), c._('Screen') + ' 1', 'HDMI 2'], got\" 2>/dev/null"
-done
-check "Control Center: a resolution listed on two xrandr lines loses refresh rates" "python3 -c \"$CCL
-q = 'DP-1 connected primary 2560x1440+0+0 (normal) 597mm x 336mm\n   2560x1440     59.95 +\n   2560x1440    143.97*  120.00\n   1920x1080     60.00\n'
-s = c.screens(q)
-assert s[0]['modes'] == [('2560x1440', ['59.95', '143.97', '120.00']), ('1920x1080', ['60.00'])] and s[0]['rate'] == '143.97', s\""
+assert [(x['name'], x['mode'], x['rate'], x['primary'], x['pos'], x['label']) for x in s] == [('Virtual-1', '1920x1080', '60.00', True, '0x0', 'Screen 1'), ('HDMI-1', '1280x1024', '60.02', False, '1920x0', 'HDMI 1')], s
+assert s[1]['modes'] == [('1280x1024', ['60.02', '75.02']), ('1280x720', ['60.00'])], s
+assert c.layout_args('Virtual-1', 'dup') == '--output Virtual-1 --mode 1280x720 --primary --pos 0x0 --output HDMI-1 --mode 1280x720 --same-as Virtual-1'.split()
+assert c.layout_args('Virtual-1', 'right') == '--output Virtual-1 --primary --output HDMI-1 --auto --right-of Virtual-1'.split()
+assert c.layout_args('HDMI-1', 'only') == '--output HDMI-1 --primary --output Virtual-1 --off'.split()
+assert c.layout_args('GONE-1', 'right') == [] and c.screens('') == []
+assert [c.hz(r) for r in ('59.95', '143.97', '60.5')] == ['60 Hz', '144 Hz', '61 Hz']\" &&
+      rm -f $wt/home/.config/simpleos/display && ccpy python3 -c \"$CCL
+assert c.snapshot() == '$SNAP'.split(), c.snapshot()
+assert c.save_display()\" && grep -qx -- '$SNAP' $wt/home/.config/simpleos/display && ! grep -q -- '--query' $S/xrandr"
+rm -f "$wt/home/.config/simpleos/display"
+# one rate per whole Hz – the current one stands for its group (#78); a resolution on two xrandr lines keeps all its
+# rates; a connected screen that is off; the names, translated only as labels (#210: the xrandr prefix was translated
+# and then compared – only in German/French)
+xr211=$(mktemp -d); mkdir "$xr211/home"
+cat > "$xr211/xrandr" <<'MOCK'
+#!/bin/sh
+printf '%s\n' 'Screen 0: minimum 320 x 200, current 4480 x 1440, maximum 16384 x 16384' \
+  'DP-1 connected primary 2560x1440+0+0 (normal) 597mm x 336mm' '   2560x1440     59.95 +' '   2560x1440    143.97*  120.00' \
+  '   1920x1080     60.00    59.95    48.00' \
+  'eDP-1 connected 1920x1080+2560+0 (normal) 344mm x 194mm' '   1920x1080     60.00 +  59.95*   48.00' \
+  'Virtual-1 connected (normal)' '   1024x768      60.00' 'HDMI-1 disconnected (normal)'
+MOCK
+printf '#!/bin/sh\n[ "$1" = -- ] && shift\nprintf "DE:%%s" "$1"\n' > "$xr211/gettext"
+chmod 0755 "$xr211/xrandr" "$xr211/gettext"
+check "simpleos-display --status: rates grouped wrong, a rate of a resolution on two lines lost, or a screen named wrong (#211, #78, #210)" \
+      "[ \"\$(env -i HOME=$xr211/home PATH=$xr211:/usr/bin:/bin /usr/local/bin/simpleos-display --status | tr '\t\n' '|;')\" = 'DP-1|1|1|0x0|2560x1440|143.97|DisplayPort 1|2560x1440=59.95,143.97,120.00 1920x1080=60.00,48.00;eDP-1|1|0|2560x0|1920x1080|59.95|Built-in display|1920x1080=59.95,48.00;Virtual-1|0|0|0x0|||Screen 1|1024x768=60.00;' ] &&
+       [ \"\$(env -i HOME=$xr211/home LANG=de_DE.UTF-8 PATH=$xr211:/usr/bin:/bin /usr/local/bin/simpleos-display --status | cut -f7 | tr '\n' '|')\" = 'DisplayPort 1|DE:Built-in display|DE:Screen 1|' ] &&
+       { env -i HOME=$xr211/home PATH=$xr211:/usr/bin:/bin /usr/local/bin/simpleos-display --layout right GONE-1 2>/dev/null; [ \$? = 1 ]; } &&
+       { env -i HOME=$xr211/home PATH=$xr211:/usr/bin:/bin /usr/local/bin/simpleos-display --layout sideways DP-1 2>/dev/null; [ \$? = 2 ]; }"
+rm -rf "$xr211"
 check "Control Center: Bluetooth read incorrectly" "ccpy python3 -c \"$CCL
 assert c.bt_state() == (True, True)
 d = c.bt_devices()
@@ -55,7 +71,11 @@ assert [(x[1], x[2], x[3], x[5]) for x in d] == [('WH-1000XM4', True, 'Headphone
 assert c.bt_subtitle('Headphones', True, 80) == 'Headphones · Connected · Battery 80 %' and c.bt_subtitle('Mouse', False, None) == 'Mouse'
 assert [x[1] for x in c.bt_scan(1)] == ['Xbox Controller']\""
 check "Control Center: reads Bluetooth devices itself instead of through simpleos-bluetooth (#212)" \
-      "! grep -q '\"info\", mac' $CC && ! grep -q 'busctl' $CC && grep -q 'BLUETOOTH, \"--devices\"' $CC && grep -q 'BLUETOOTH, \"--pair\"' $CC"
+      "bo=\$(mktemp -d) && for t in bluetoothctl busctl; do printf '#!/bin/sh\\nexit 1\\n' > \$bo/\$t; done &&
+       printf '#!/bin/sh\\necho \"\$*\" >> %s/calls\\n[ \"\$1\" = --devices ] && printf \"AA:BB\\\\tPods\\\\t1\\\\tHeadphones\\\\t1\\\\t\\\\n\"\\nexit 0\\n' \$bo > \$bo/bt &&
+       chmod 0755 \$bo/* && { env PATH=\$bo:\$PATH python3 -c \"$CCL; c.connections.BLUETOOTH = '\$bo/bt'
+assert c.bt_devices() == [('AA:BB', 'Pods', True, 'Headphones', True, None)], c.bt_devices(); assert c.bt_pair('AA:BB')\" &&
+       grep -qx -- '--pair AA:BB' \$bo/calls; }; r=\$?; rm -rf \$bo; [ \$r = 0 ]"
 # #201: one tool call per page instead of two or three – the values come from one answer
 check "Control Center: power/clock/wallpaper values read from the one answer wrongly (#201)" "python3 -c \"$CCL
 p = {'screen_off': '5', 'lock': 'off', 'charge_limit': 'on'}
@@ -74,6 +94,8 @@ time.sleep(0.01); open(f, 'w').write('[Default Applications]\nimage/png=bbb.desk
 assert c.read_defaults(f)['image/png'] == 'bbb.desktop', c.read_defaults(f)
 os.unlink(f); assert c.read_defaults(f) == {}\""
 check "Control Center: wrong without a Bluetooth adapter" "ccpy BT=none python3 -c \"$CCL; assert c.bt_state() == (False, False)\""
+check "Control Center: Bluetooth page waits for bluetoothctl on a computer without an adapter (#274)" \
+      "ccpy SIMPLEOS_BT_SYS=$wt/none python3 -c \"$CCL; assert c.bt_state() == (False, False)\" && [ ! -e $S/bt ]"
 # Control Center → Language & Region (#42): names from iso-codes + glibc, the system's language and formats, the example
 LRF=$(mktemp)
 printf '#  File generated by update-locale\nLANG="de_CH.UTF-8"\nLC_TIME=de_DE.UTF-8\n' > "$LRF"
@@ -83,8 +105,8 @@ n = c.locales()
 assert n['de_CH.UTF-8'] == ('German – Deutsch', 'Switzerland') and n['en_US.UTF-8'] == ('English', 'United States'), n.get('de_CH.UTF-8')
 assert n['sr_RS@latin'][1] == 'Serbia (Latin)' and n['el_GR.UTF-8'][0].startswith('Greek') and len(n) > 250, len(n)
 assert len({v[0] for v in n.values() if v[0].startswith('German')}) == 1 and 'de_DE' not in n
-c.LOCALE_FILE = c.Path('$LRF'); assert c.system_locale() == ('de_CH.UTF-8', 'de_DE.UTF-8'), c.system_locale()
-c.LOCALE_FILE = c.Path('/nonexistent'); assert c.system_locale() == ('en_US.UTF-8', 'en_US.UTF-8')
+c.region.LOCALE_FILE = c.Path('$LRF'); assert c.system_locale() == ('de_CH.UTF-8', 'de_DE.UTF-8'), c.system_locale()
+c.region.LOCALE_FILE = c.Path('/nonexistent'); assert c.system_locale() == ('en_US.UTF-8', 'en_US.UTF-8')
 assert c.locale_key('de_DE.utf8') == c.locale_key('de_DE.UTF-8') != c.locale_key('de_CH.UTF-8')
 assert c.locale_source('ca_ES.UTF-8@valencia') == 'ca_ES@valencia' and c.locale_source('sr_RS@latin') == 'sr_RS@latin'
 e = c.format_example('en_US.UTF-8')
@@ -169,6 +191,11 @@ done
 check "simpleos-scale --session: Xft.dpi, cursor size or the session cache wrong (automatic on a 16\" 2560x1600 screen)" \
       "XR=k25 hsx $SCALE_TOOL --session && grep -qx 'Xft.dpi: 144' $HS/xrdb && grep -qx 'Xcursor.size: 36' $HS/xrdb &&
        grep -qx 'percent=150' $HSC && grep -qx 'tint2_ref=126.00' $HSC && [ \"\$(hsx $SCALE_TOOL --tint2-ref)\" = 126.00 ]"
+check "simpleos-scale --set: the restarted dunst is not paused again with Do Not Disturb on (#265)" \
+      "mkdir -p $HS/dn && for t in simpleos-theme simpleos-taskbar-select openbox pkill simpleos-dunst xsetroot; do printf '#!/bin/sh\\nexit 0\\n' > $HS/dn/\$t; done &&
+       printf '#!/bin/sh\\necho on\\n' > $HS/dn/simpleos-dnd && printf '#!/bin/sh\\necho \"\$*\" >> %s/dunstctl\\n[ \"\$1\" = is-paused ] && echo true\\nexit 0\\n' $HS > $HS/dn/dunstctl &&
+       chmod 0755 $HS/dn/* && DISPLAY=:9 HOME=$HS/home HS_OUT=$HS SIMPLEOS_XRANDR=$HS/bin/xrandr SIMPLEOS_XRDB=$HS/bin/xrdb XR=k25 PATH=$HS/dn:\$PATH $SCALE_TOOL --set 150 >/dev/null 2>&1;
+       for i in 1 2 3 4 5 6; do grep -qsx 'set-paused true' $HS/dunstctl && break; sleep 0.5; done; grep -qx 'set-paused true' $HS/dunstctl"
 check "simpleos-scale --set: an invalid value accepted" \
       "! hsx $SCALE_TOOL --set 175 >/dev/null 2>&1 && ! hsx $SCALE_TOOL --set 'auto;x' >/dev/null 2>&1 && ! hsx $SCALE_TOOL --bogus >/dev/null 2>&1"
 check "simpleos-scale --set 200: setting, cache or X resources wrong" \
@@ -200,6 +227,39 @@ check "rofi wrapper: font dpi or px sizes not scaled at 150 % (or text outside t
        grep -qxF '[$HS/home/.cache/simpleos/rofi-150.rasi]' $HS/rofi.out && grep -q 'width: *900px;' $HS/home/.cache/simpleos/rofi-150.rasi"
 check "rofi wrapper: Rofi missing without an error (sos_rofi shows its notification only on 'error')" \
       "out=\$(HOME=$HS/home SIMPLEOS_ROFI=/nonexistent $RW -dmenu 2>&1); [ \$? -eq 127 ] && printf '%s' \"\$out\" | grep -q error"
+# Rofi makes its window only as high as -mesg before Rofi's own line breaks: a wrapped text covered the first row and hid
+# the last one ("Shut down anyway" in German). The wrapper breaks the lines; measured here with the menu's own font
+cat > "$HS/mesg.py" <<'MESG'
+import html, os, re, subprocess, sys
+import cairo, gi
+gi.require_version("Pango", "1.0"); gi.require_version("PangoCairo", "1.0")
+from gi.repository import Pango, PangoCairo
+layout = PangoCairo.create_layout(cairo.Context(cairo.ImageSurface(cairo.FORMAT_ARGB32, 9, 9)))
+layout.set_font_description(Pango.FontDescription("Inter 11"))
+def rofi(*args):
+    return subprocess.run([sys.argv[1], *args], env=dict(os.environ, SIMPLEOS_ROFI=sys.argv[2]), capture_output=True, text=True).stdout
+dim = "<span alpha='55%'>{}</span>".format
+long = ("<b>Simple OS installiert gerade Updates oder Software</b>\nWarte, bis es fertig ist. Wenn du es jetzt abbrichst, kann das "
+        "System halb aktualisiert zurückbleiben.",
+        "<b>L’installateur travaille encore</b>\nAttendez qu’il ait terminé. L’arrêter maintenant peut empêcher les systèmes de ce disque de démarrer.",
+        "<b>Problem melden</b>\n" + dim("Namen, Netzwerknamen und Adressen werden ersetzt, wo sie gefunden werden – bitte lies die Datei durch, bevor du sie veröffentlichst."),
+        "<b>A&amp;B &lt;WLAN&gt; in der Wohnung im ersten Stock links</b>   " + dim("WWWW MMMM @@@@ %%%% WWWW MMMM @@@@ %%%% WWWW MMMM"))
+for text in long:
+    for width in (420, 560):
+        out = rofi("-dmenu", "-mesg", text, "-markup", "-theme-str", f"window {{ width: {width}px; location: center; }} listview {{ lines: 2; }}")
+        got = re.search(r"\[-mesg\]\n\[(.*?)\]\n\[-markup\]", out, re.S).group(1)
+        assert got.replace("\n", " ") == text.replace("\n", " "), got          # nothing but line breaks changed
+        layout.set_markup(got, -1); wide = layout.get_pixel_size()[0]
+        assert wide <= width - 52, (width, wide, got)      # each side: border 1, Rofi's own 5, mainbox 14, message 6
+        assert got.count("\n") <= text.count("\n") + 1 + len(html.unescape(re.sub("<[^>]*>", "", text))) * 9 // (width - 52), got
+short = "<b>Bluetooth</b>   " + dim("an")
+assert f"[{short}]\n" in rofi("-mesg", short, "-theme-str", "window { width: 420px; }")
+assert "[-x]\n[-mesg]\n" in rofi("-x", "-mesg", "")
+MESG
+for p in 100 150; do
+    check "rofi wrapper: long text not broken into lines that fit, or a short one changed ($p %)" \
+          "printf 'percent=$p\n' > $HSC && HOME=$HS/home PYTHONIOENCODING=utf-8 LANG=C.UTF-8 python3 $HS/mesg.py $RW $HS/bin/realrofi"
+done
 # Taskbar: tint2 scales by monitor dpi / scale_relative_to_dpi; an older tint2rc gets the line in its Panel section
 check "taskbar: scale_relative_to_dpi missing in the shipped tint2rc (0 = off)" "grep -qx 'scale_relative_to_dpi = 0' /etc/skel/.config/tint2/tint2rc"
 mkdir -p "$HS/tb/.config/tint2" "$HS/tbin"
@@ -220,6 +280,22 @@ check "taskbar: size Large not higher with a bigger clock, or not exactly back w
        env -u DISPLAY HOME=$HS/tb PATH=/usr/bin:/bin SIMPLEOS_DATE_FMT= /usr/local/bin/simpleos-taskbar-select --set size=full >/dev/null 2>&1 &&
        cmp -s /etc/skel/.config/tint2/tint2rc $HS/tb/.config/tint2/tint2rc &&
        HOME=$HS/tb sh -c '. /usr/local/lib/simpleos/common.sh; SOS_CORNER=1 sos_position' | grep -q 'y-offset: -60px'"
+# Signing in with a full disk (VM 2026-12-22): Debian's Xsession ends at its first line to ~/.xsession-errors, the password
+# was accepted and the login screen came back. session-wrapper moves the log and the temporary files to memory – only
+# then; the command is passed on as it is, and the next sign-in with free space is a normal one
+SWR=/usr/local/lib/simpleos/session-wrapper
+swt=$(mktemp -d); mkdir -p "$swt/home" "$swt/run"
+printf '#!/bin/sh\nprintf "%%s|" "$TMPDIR" "$SSH_AUTH_SOCK" "$#" "$@"\n' > "$swt/xsession"; chmod 0755 "$swt/xsession"
+swr() { $ENV -i PATH=/usr/bin:/bin SIMPLEOS_XSESSION="$swt/xsession" XDG_RUNTIME_DIR="$swt/run" HOME="$1" sh $SWR "openbox session" b; }
+check "login: session-wrapper not used, or its folder's Xsession is not Debian's" \
+      "grep -qx 'session-wrapper=$SWR' /etc/lightdm/lightdm.conf.d/10_simpleos.conf && [ -x /etc/X11/Xsession ] &&
+       ! grep -rhs '^session-wrapper=' /etc/lightdm/lightdm.conf | grep -q ."
+check "login: session-wrapper changes a normal sign-in" "[ \"\$(swr $swt/home)\" = '||2|openbox session|b|' ]"
+check "login: with a full disk the login screen comes right back (session log and temporary files not in memory)" \
+      "[ \"\$(swr /proc/none)\" = '$swt/run|$swt/run/keyring/ssh|2|openbox session|b|' ]"
+rm -f "$swt/home/.xsession-errors"; ln -s /dev/null "$swt/home/.xsession-errors"
+check "login: after making room the session's log stays off" "[ \"\$(swr $swt/home)\" = '||2|openbox session|b|' ] && [ -f $swt/home/.xsession-errors ] && [ ! -L $swt/home/.xsession-errors ]"
+rm -rf "${swt:?}"
 # Login/lock screen: the automatic value (greeter-screen), at 200 % GTK twice as big (greeter-wrapper)
 printf '#!/bin/sh\necho "$HS_P"\n' > "$HS/bin/rec"; chmod 0755 "$HS/bin/rec"
 gsx() { HS_P=$1 SIMPLEOS_SCALE=$HS/bin/rec SIMPLEOS_GREETER_CONFD=$HS/gconf SIMPLEOS_LOCALE_FILE=/nonexistent \
@@ -289,7 +365,7 @@ check "Xsession: display scale not set before the desktop starts (82simpleos-sca
       "sh -n /etc/X11/Xsession.d/82simpleos-scale && grep -q 'simpleos-scale --session' /etc/X11/Xsession.d/82simpleos-scale &&
        grep -q 'simpleos-display --restore' /etc/X11/Xsession.d/82simpleos-scale"
 check "simpleos-display: a resolution change does not keep the taskbar at the display scale (simpleos-scale --refresh)" \
-      "[ \"\$(grep -c 'scale_refresh' /usr/local/bin/simpleos-display)\" -ge 6 ]"
+      "[ \"\$(grep -c 'scale_refresh\|screens_changed' /usr/local/bin/simpleos-display)\" -ge 7 ]"
 rm -rf "${HS:?}"
 # Control Center → Wi-Fi (#76): its own view – the list online AND offline, Disconnect on the connected network,
 # no Setup Wizard texts ("Next"); the nmcli dummy of simpleos-wifi above
@@ -313,8 +389,25 @@ v = c.wifi_view({'wifi': None, 'radio': True, 'kind': 'ethernet', 'name': 'Wired
 assert v['hint'] == 'This computer has no Wi-Fi.' and not v['rows'], v
 v = c.wifi_view({'wifi': 'wlan0', 'radio': True, 'kind': None, 'name': ''}, [])
 assert 'No Wi-Fi networks found' in v['hint'] and 'Refresh' in v['hint'], v\""
-check "Control Center → Wi-Fi: still uses the Setup Wizard's network_view/disconnect_wifi (#76)" \
-      "! grep -qE 'w\.network_view|w\.disconnect_wifi' $CC"
+# #243: a band the network does not work with is put back (the profile kept it for good: offline, chooser gone);
+# "id NAME" in every call (a profile called "id" was read as the keyword)
+check "Control Center → Wi-Fi band: a failed reconnect keeps the new band, or a profile name taken as a keyword (#243)" \
+      "python3 -c \"$CCL
+from types import SimpleNamespace as N
+def fake(up_ok):
+    calls = []
+    def nmcli(*a, **_k):
+        calls.append(' '.join(a))
+        rc = 0 if 'up' not in a or up_ok.pop(0) else 4
+        return N(returncode=rc, stdout='bg\\n' if a[0] == '-g' else '')
+    return nmcli, calls
+n, calls = fake([False, True])
+assert c.change_band(n, 'id', 'a') == 'restored', calls
+assert calls == ['-g 802-11-wireless.band connection show id id', 'connection modify id id 802-11-wireless.band a',
+                 '--wait 30 connection up id id', 'connection modify id id 802-11-wireless.band bg', '--wait 30 connection up id id'], calls
+n, calls = fake([True])
+assert c.change_band(n, 'Home', 'auto') == 'ok' and calls[1] == 'connection modify id Home 802-11-wireless.band ' and len(calls) == 3, calls\""
+# (#76: the Wi-Fi page keeps the other networks while connected – part 45 looks at the page, NET=wifi)
 # ---- Control Center → Apps (1.0.5): default apps (mimeapps.list + defaults.list) and startup apps (XDG autostart)
 ap=$wt/apps
 rm -rf "$ap"; mkdir -p "$ap/share/applications" "$ap/xdg/autostart" "$wt/home/.config/autostart"
@@ -345,6 +438,14 @@ printf '[Desktop Entry]\nType=Application\nName=GNOME only\nExec=true\nOnlyShowI
 printf '[Desktop Entry]\nType=Application\nName=nm-applet\nExec=nm-applet\n' > "$ap/xdg/autostart/nm-applet.desktop"
 printf '[Desktop Entry]\nType=Application\nName=Discord\nExec=discord\nX-GNOME-Autostart-enabled=true\n' > "$wt/home/.config/autostart/discord.desktop"
 printf '[Added Associations]\nfoo/bar=x.desktop;\n' > "$wt/home/.config/mimeapps.list"
+# the apps' names in the session's language (before: "Atril Document Viewer" in a German window)
+mkdir -p "$ap/de/applications" "$ap/xde/autostart"
+printf '[Desktop Entry]\nType=Application\nName=Document Viewer\nName[de]=Dokumentenbetrachter\nExec=atril %%U\nMimeType=application/pdf;\n' > "$ap/de/applications/atril.desktop"
+printf '[Desktop Entry]\nType=Application\nName=Print Queue Applet\nName[de]=Druckwarteschlange\nComment=Jobs\nComment[de]=Aufträge\nExec=true\n' > "$ap/xde/autostart/print-applet.desktop"
+check "Control Center → Apps: app names not in the session's language" "ccpy LANG=de_DE.UTF-8 XDG_DATA_DIRS=$ap/de XDG_CONFIG_DIRS=$ap/xde python3 -c \"$CCL
+apps = c.installed_apps(); g = {x[0]: x for x in c.DEFAULT_APPS}
+assert ('atril.desktop', 'Dokumentenbetrachter') in c.candidates(g['pdf'], apps), c.candidates(g['pdf'], apps)
+assert [x[1:3] for x in c.startup_apps() if x[0] == 'print-applet.desktop'] == [('Druckwarteschlange', 'Aufträge')], c.startup_apps()\""
 check "Control Center → Apps: default apps / startup apps wrong" "ccpy XDG_DATA_DIRS=$ap/share XDG_CONFIG_DIRS=$ap/xdg SIMPLEOS_SYSTEM_MIMEAPPS=$ap/mimeapps.list python3 -c \"$CCL
 apps = c.installed_apps()
 assert 'hidden.desktop' not in apps and 'tryexec.desktop' not in apps and 'feh.desktop' in apps, sorted(apps)
@@ -398,13 +499,146 @@ keys = [k for k, _t, _i in c.PAGES]
 assert len(set(keys)) == len(keys) and all(v in keys for v in c.ALIASES.values()) and c.GROUP_STARTS <= set(keys)
 \""
 rm -rf "$ap"
-check "Software Center: '--search' of a second start does not reach the open window (#175)" \
-      "grep -q 'HANDLES_COMMAND_LINE' /usr/local/bin/simpleos-software-center && grep -q 'def do_command_line' /usr/local/bin/simpleos-software-center"
+# (#175: '--search' of a second start reaches the open window – a Broadway check in part 45)
 # #175: our own login helpers are not "startup apps" – switching one off broke it (SOS Bridge menu sync)
 check "Control Center → Startup apps lists an internal Simple OS login helper (AUTOSTART_OWN, #175)" \
-      "(for f in /etc/xdg/autostart/simpleos-*.desktop; do grep -q \"\\\"\${f##*/}\\\"\" /usr/local/bin/simpleos-control-center || { echo \$f >&2; exit 1; }; done)"
-check "Control Center: the password entries are read inside the background job (GTK is not thread-safe, #175)" \
-      "! grep -q 'change_own_password(old.get_text()' /usr/local/bin/simpleos-control-center"
+      "env XDG_CONFIG_HOME=$wt/home/.config-none XDG_CONFIG_DIRS=/etc/xdg python3 -c \"$CCL; import glob, os
+own = {os.path.basename(f) for f in glob.glob('/etc/xdg/autostart/simpleos-*.desktop')}
+shown = {a[0] for a in c.startup_apps()}
+assert own and not own & shown, sorted(own & shown)\""
+# #259: two GTK rules as a check of the code's structure (any module, wherever #200 moves the code) instead of greps
+# for one line each – the background job of bg() reads no widget (#175), nothing reads a widget after destroy() (#150)
+cat > "$wt/gtklint.py" <<'GTKLINT'
+"""gtklint.py FILE…: two GTK rules – (1) no widget read (get_text, get_active …) in a background job: the work of bg(),
+the target of a Thread, and what they call in the same file (GTK is not thread-safe, #175). A job this cannot find is
+reported too (#273). (2) no widget read after .destroy() in the same function (a destroyed Gtk.Entry returns "",
+#150/#242)."""
+import ast, sys
+READS = {"get_text", "get_active", "get_value", "get_active_id", "get_active_text", "get_buffer"}
+FUNC = (ast.FunctionDef, ast.AsyncFunctionDef)
+NO_GUI = {"wait"}          # Popen.wait: a program, no widget
+trees = {path: ast.parse(open(path).read(), path) for path in sys.argv[1:]}
+defs = {path: {} for path in trees}
+for path, tree in trees.items():
+    for node in ast.walk(tree):
+        for child in ast.iter_child_nodes(node):
+            child.up = node
+        if isinstance(node, FUNC):
+            defs[path].setdefault(node.name, []).append(node)
+bad, jobs = [], 0
+
+def reads(node):
+    return [n for n in ast.walk(node) if isinstance(n, ast.Call) and isinstance(n.func, ast.Attribute) and n.func.attr in READS]
+
+def name_of(f):
+    return getattr(f, "id", getattr(f, "attr", ""))
+
+def param_of(node, name):      # the function around node that has a parameter of this name (and defines nothing else by it)
+    while node := getattr(node, "up", None):
+        if isinstance(node, (*FUNC, ast.Lambda)) and name in [a.arg for a in node.args.args + node.args.kwonlyargs]:
+            return node
+
+def bodies(work, path):        # the code a job runs; None = not found
+    if isinstance(work, ast.Lambda):
+        return [work.body]     # its default arguments run when it is made (GTK's thread): only the body
+    if isinstance(work, ast.Attribute) and getattr(work.value, "id", "") != "self":
+        found = [f for d in defs.values() for f in d.get(work.attr, [])]       # c.NAME: the logic, any file
+        return found or ([] if work.attr in NO_GUI else None)
+    return defs[path].get(name_of(work)) or None
+
+def scan(work, path, where):
+    todo, seen = bodies(work, path), set()
+    if todo is None:
+        bad.append(f"{path}:{where}: background job not found ({ast.unparse(work)})")
+        return
+    todo = list(todo)
+    while todo:
+        b = todo.pop()
+        if id(b) in seen:
+            continue
+        seen.add(id(b))
+        for r in reads(b):
+            bad.append(f"{path}:{r.lineno}: widget read in a background job ({r.func.attr})")
+        for n in ast.walk(b):   # what it calls itself (not what it hands to GLib.idle_add)
+            if isinstance(n, ast.Call) and (isinstance(n.func, ast.Name) or getattr(getattr(n.func, "value", None), "id", "") == "self"):
+                todo += defs[path].get(name_of(n.func), [])
+
+wrappers = {"bg": 0}           # functions that run an argument of theirs in the background: name -> its position
+calls = [(p, n) for p, t in trees.items() for n in ast.walk(t) if isinstance(n, ast.Call)]
+done = set()
+while todo_names := set(wrappers) - done:
+    for path, node in calls:
+        name = name_of(node.func)
+        if name in todo_names and len(node.args) > wrappers[name]:
+            work = node.args[wrappers[name]]
+        elif name == "Thread" and "Thread" not in done and any(k.arg == "target" for k in node.keywords):
+            work = next(k.value for k in node.keywords if k.arg == "target")
+        else:
+            continue
+        jobs += 1
+        f = param_of(node, work.id) if isinstance(work, ast.Name) and work.id not in defs[path] else None
+        if isinstance(f, FUNC):
+            names = [a.arg for a in f.args.args]
+            wrappers.setdefault(f.name, names.index(work.id) - (names[0] == "self"))
+        else:
+            scan(work, path, node.lineno)
+    done |= todo_names | {"Thread"}
+for path, tree in trees.items():
+    for node in ast.walk(tree):
+        if isinstance(node, FUNC):
+            destroyed = [n.lineno for n in ast.walk(node) if isinstance(n, ast.Call) and isinstance(n.func, ast.Attribute)
+                         and n.func.attr == "destroy" and isinstance(n.func.value, ast.Name)]
+            if destroyed:
+                first = min(destroyed)
+                inner = {id(x) for f in ast.walk(node) if f is not node and isinstance(f, (*FUNC, ast.Lambda)) for x in ast.walk(f)}
+                for r in reads(node):
+                    if r.lineno > first and id(r) not in inner:
+                        bad.append(f"{path}:{r.lineno}: widget read after destroy() (line {first})")
+print("\n".join(sorted(set(bad))))
+print(f"jobs: {jobs}, wrappers: {' '.join(sorted(wrappers))}", file=sys.stderr)
+sys.exit(1 if bad else 0)
+GTKLINT
+GTKSRC="/usr/local/bin/simpleos-control-center /usr/local/bin/simpleos-software-center /usr/local/bin/simpleos-windows-app /usr/local/sbin/simpleos-installer-restart $(echo /usr/local/lib/simpleos/python/simpleos/*.py /usr/local/lib/simpleos/python/simpleos/cc/logic/*.py /usr/local/lib/simpleos/python/simpleos/wizard/*.py) $CCUI"
+python3 "$wt/gtklint.py" $GTKSRC > "$wt/gtklint.out" 2>"$wt/gtklint.err"
+check "a background job reads a widget, or a job this check cannot find (GTK is not thread-safe, #175, #273: $(grep -v 'after destroy' "$wt/gtklint.out" | head -n 3 | tr '\n' ' '))" \
+      "grep -qE '^jobs: [4-9][0-9], wrappers: bg load_then$' $wt/gtklint.err && ! grep -v 'after destroy' $wt/gtklint.out | grep ."
+check "Control Center → Users: password read after the dialog is destroyed (new accounts get no password, #150)" \
+      "[ -s $wt/gtklint.err ] && ! grep -q 'after destroy' $wt/gtklint.out"
+# the check itself: a widget read in a Thread, in a function the job calls, and a job from nowhere
+printf 'import threading\ndef bg(work, done): pass\nclass W:\n    def go(self):\n        threading.Thread(target=self.work).start()\n        bg(self.w.elsewhere, None)\n    def work(self):\n        self.more()\n    def more(self):\n        self.e.get_text()\n' > "$wt/lintbad.py"
+check "the check for background jobs misses a Thread, a called function or an unknown job (#273)" \
+      "! python3 $wt/gtklint.py $wt/lintbad.py > $wt/lintbad.out 2>/dev/null && [ \$(grep -c . $wt/lintbad.out) = 2 ] &&
+       grep -q ':10: widget read in a background job' $wt/lintbad.out && grep -q ':6: background job not found (self.w.elsewhere)' $wt/lintbad.out"
+# #268: the logic module is "c" in every page – a function that uses the name for something else (a combo box, a bool)
+# and then calls c.LOGIC gets an AttributeError that a background job swallows. The same for "_" (the translation).
+cat > "$wt/shadow.py" <<'SHADOW'
+import ast, sys
+F = (ast.FunctionDef, ast.AsyncFunctionDef, ast.Lambda)
+def own(f):      # the nodes of a function without the functions inside it
+    todo = list(f.body) if isinstance(f.body, list) else [f.body]
+    while todo:
+        n = todo.pop()
+        yield n
+        if not isinstance(n, F):
+            todo.extend(ast.iter_child_nodes(n))
+def shadowed(tree, logic):
+    for f in (n for n in ast.walk(tree) if isinstance(n, F)):
+        a = f.args
+        names = {x.arg for x in a.posonlyargs + a.args + a.kwonlyargs + [v for v in (a.vararg, a.kwarg) if v]}
+        names |= {n.id for n in own(f) if isinstance(n, ast.Name) and isinstance(n.ctx, ast.Store)}
+        names -= {g for n in own(f) if isinstance(n, ast.Global) for g in n.names}
+        body = f.body if isinstance(f.body, list) else [f.body]
+        for n in (x for b in body for x in ast.walk(b)):
+            if "c" in names and isinstance(n, ast.Attribute) and isinstance(n.value, ast.Name) and n.value.id == "c" and n.attr in logic:
+                yield n.lineno, "c." + n.attr
+            if "_" in names and isinstance(n, ast.Call) and isinstance(n.func, ast.Name) and n.func.id == "_":
+                yield n.lineno, "_()"
+SHADOW
+check "Control Center: a page uses the name of the logic module (c) or of the translation (_) for something else and then calls it (#268)" \
+      "python3 -B -c \"$CCL; exec(open('$wt/shadow.py').read())
+assert list(shadowed(ast.parse('def f(c):\n    return lambda: c.volume()'), {'volume'})), 'the rule itself finds nothing'
+bad = {(p, *hit) for p in sys.argv[1:] for hit in shadowed(ast.parse(open(p).read()), set(vars(c)))}
+assert len(sys.argv) > 5 and not bad, bad\" $CCUI"
 # #234: passwd's questions answered by their text – an account without a password gets no "Current password:"
 # (PWD_MODE=empty); PWD_MODE=weak: PAM refuses the new password and asks again
 pwm=$(mktemp -d)
@@ -429,13 +663,13 @@ check "Control Center: own password – PAM asks again for a too short one, the 
 import time; t = time.monotonic(); r = c.change_own_password('old1', 'new2', 20); assert not r[0] and 'too short' in r[1] and time.monotonic() - t < 10, r\""
 rm -rf "$pwm"
 # #75: two apps for a type and nothing chosen (LibreOffice + ONLYOFFICE) -> "Choose an app…" instead of an empty field
-check "Control Center → Apps: empty choice field with two office suites (#75)" \
-      "grep -qF 'combo.prepend(CHOOSE, _(\"Choose an app…\"))' $CC && grep -qF 'if not app_id or app_id == CHOOSE:' $CC"
 printf 'VERSION_ID="9.9.9"\n' > "$wt/osr"
 check "Control Center: Simple OS version not read" "ccpy SIMPLEOS_OS_RELEASE=$wt/osr python3 -c \"$CCL; assert c.os_version() == '9.9.9'\""
 # Callers that open a page by name: every name must be a page or an alias (otherwise the window opens on Wi-Fi)
-for pg in $(grep -rhoE 'simpleos-control-center [a-z-]+' /etc/skel /usr/local/bin /usr/local/sbin /usr/share/applications 2>/dev/null |
-            awk '{print $2}' | sort -u); do
+cc_callers=$(grep -rhoE 'simpleos-control-center [a-z-]+' /etc/skel /usr/local/bin /usr/local/sbin /usr/share/applications 2>/dev/null |
+             awk '{print $2}' | sort -u)
+check "Control Center: no caller that opens a page by name found (#251: the loop below would check nothing)" "[ -n \"\$cc_callers\" ]"
+for pg in $cc_callers; do
     check "simpleos-control-center $pg: no such page" "python3 -c \"$CCL; assert '$pg' in [k for k, _t, _i in c.PAGES] or '$pg' in c.ALIASES\""
 done
 

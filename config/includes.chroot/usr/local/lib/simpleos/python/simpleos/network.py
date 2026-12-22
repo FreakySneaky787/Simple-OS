@@ -9,6 +9,7 @@ import sys
 from pathlib import Path
 
 from .i18n import _
+from .run import c_env
 
 DRYRUN = os.environ.get("SIMPLEOS_WIZARD_DRYRUN") == "1"
 TOOL = Path(sys.argv[0]).name or "simpleos"   # who logs: simpleos-welcome-wizard or simpleos-control-center
@@ -18,7 +19,7 @@ def nmcli(*args, timeout=15, input=None):
     try:
         # English messages (states, "enabled"/"disabled" are compared below), UTF-8 for names with umlauts
         return subprocess.run(["nmcli", *args], capture_output=True, text=True, timeout=timeout, input=input,
-                              env=dict(os.environ, LC_ALL="C.UTF-8"))
+                              env=c_env())
     except (OSError, subprocess.TimeoutExpired) as err:
         return subprocess.CompletedProcess(["nmcli", *args], 1, "", str(err))
 

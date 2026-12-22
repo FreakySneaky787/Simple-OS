@@ -48,10 +48,10 @@ if [ "${1:-}" = --panel ]; then
     while kill -0 "$PPID" 2>/dev/null; do
         line=$(panel_line)
         [ "$line" != "$last" ] && { printf '%s\n' "$line" || exit 0; last=$line; }
-        if command -v pactl >/dev/null && LC_ALL=C pactl info >/dev/null 2>&1; then
+        if command -v pactl >/dev/null && c_run pactl info >/dev/null 2>&1; then
             # one line per sink/server event; the icon only changes when the state does. Ends when the sound server
             # restarts (Bluetooth, an update) -> the loop starts it again
-            LC_ALL=C pactl subscribe 2>/dev/null | while read -r ev; do
+            c_run pactl subscribe 2>/dev/null | while read -r ev; do
                 case "$ev" in *" sink "*|*" server "*) ;; *) continue ;; esac
                 kill -0 "$PPID" 2>/dev/null || exit 0
                 line=$(panel_line)
@@ -105,7 +105,7 @@ step_volume() {  # $1 = +10 | -10
 # without ports; unavailable ports (headphones not plugged in) are missing
 outputs() {
     default=$(pactl get-default-sink 2>/dev/null)
-    LC_ALL=C pactl list sinks 2>/dev/null | awk -v def="$default" -v OFS='\t' '
+    c_run pactl list sinks 2>/dev/null | awk -v def="$default" -v OFS='\t' '
         function flush() {
             if (name == "") return
             if (nports == 0) print name, "", desc, (name == def)
@@ -178,7 +178,10 @@ main_rows() {
     vrow "$(sos_fa "$I_SLIDERS")  $(_t 'Set volume…')" "level"
     if muted; then vrow "$(sos_fa "$I_UP")  $(_t 'Unmute')" "mute"; else vrow "$(sos_fa "$I_OFF")  $(_t 'Mute')" "mute"; fi
     if [ -n "$out_list" ]; then
-        while IFS="$TAB" read -r sink port label active; do
+        # read with a separator that is no white space: two tabs in a row (an output without ports, "Dummy Output"
+        # in a VM) were one for IFS=<tab> – the row was called "1" (#265)
+        us=$(printf '\037')
+        while IFS="$us" read -r sink port label active; do
             [ -n "$sink" ] || continue
             if [ "$active" = 1 ]; then
                 vrow "$(sos_fa "$I_CHECK")  $(sos_esc "$label")  $(sos_dim "$(_t 'Active')")" "noop"
@@ -186,7 +189,7 @@ main_rows() {
                 vrow "$(sos_fa "$I_PHONES")  $(sos_esc "$label")" "output$TAB$sink$TAB$port"
             fi
         done <<EOF
-$out_list
+$(printf '%s\n' "$out_list" | tr '\t' '\037')
 EOF
     else
         vrow "$(sos_fa "$I_OFF")  $(_t 'No sound output found')" "noop"

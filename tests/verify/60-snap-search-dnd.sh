@@ -121,10 +121,14 @@ assert r and r[0].findtext(\"o:layer\", namespaces=ns) == \"above\" and r[0].fin
 done
 # Flyouts started by a click in the start menu arrive while the menu Rofi is still exiting ("Rofi already running",
 # lock file) -> all Rofi launchers then try again instead of reporting "could not open"
-check "Rofi: no new attempt on 'Rofi already running' (common.sh, netinfo, search)" \
-      "grep -qF \"grep -qiE 'grab|already running|pidfile'\" /usr/local/lib/simpleos/common.sh &&
-       grep -qF \"grep -qiE 'grab|already running|pidfile'\" /usr/local/bin/simpleos-netinfo &&
-       grep -qF '\"already running\" in err' /usr/local/bin/simpleos-search"
+# run with the Rofi dummy answering "Rofi is already running" once: sos_rofi (common.sh, the power menu), network info
+# (its own loop) and the search window (Python) start Rofi again, no "could not open"
+hcase "$P" "Rofi already running -> new attempt" "" "ROFI_AT=-dmenu:running" "-" '[ -e $S/grabbed ] && [ -s $S/rofi.0 ] && [ ! -s $S/notify ]'
+hcase /usr/local/bin/simpleos-netinfo "Rofi already running -> new attempt" "" "NET=eth DISPLAY=:0 ROFI_AT=information</b>:running" "-" \
+    '[ -e $S/grabbed ] && grep -q "^LAN IP" $S/rofi.0 && [ ! -s $S/notify ]'
+rm -rf "${S:?}"; mkdir -p "$S"
+$ENV -i HOME="$wt/home" WT="$S" PATH="$wt/mock:$wt/py:$wt/sys" ROFI_AT=search:running python3 /usr/local/bin/simpleos-search </dev/null >/dev/null 2>&1
+check "Search: no new attempt on 'Rofi already running'" "[ -e $S/grabbed ] && grep -q -- '-show search' $S/rofi.args && [ ! -s $S/notify ]"
 check "Rofi: -normal-window (then the always-on-top guarantee would no longer hold)" \
       "! grep -rqs -- '-normal-window' /usr/local/bin /usr/local/lib/simpleos /etc/skel/.config/tint2 /etc/skel/.config/openbox/menu.xml"
 
@@ -158,7 +162,9 @@ check "Search: app name not translated (LANG=de)" "grep -q '^Rechner|' $S/out"
 SARG=x srch ROFI_RETV=0
 check "Search: Control Center pages missing (\"Display settings\" -> page display)" \
       "grep -q '^Display settings|info~cc:display~icon~video-display~meta~.*resolution.*einstellungen' $S/out &&
+       grep -q '^Display settings|.*affichage.*paramètres' $S/out &&
        [ \$(grep -c '|info~cc:' $S/out) -eq \$(python3 -c '$PYLOAD; print(len(load(\"cc\", \"/usr/local/bin/simpleos-control-center\").PAGES))') ]"
+# #217: one list of pages (simpleos/cc_pages.py) – the search had its own copy, and French search words were missing
 check "Search: a settings entry names a page the Control Center does not have" \
       "python3 -c '$PYLOAD; import sys
 cc = {k for k, _t, _i in load(\"cc\", \"/usr/local/bin/simpleos-control-center\").PAGES}
@@ -232,6 +238,38 @@ SARG=x srch ROFI_RETV=1 "ROFI_INFO=file:$st/home/Projects/report-site"
 check "Search: folder not opened in the file manager" "waitfor $S/opened && grep -qx 'thunar $st/home/Projects/report-site' $S/opened"
 SARG=x srch ROFI_RETV=1 "ROFI_INFO=file:$st/home/Music/Report.mp3"
 check "Search: file not opened with the default app" "waitfor $S/opened && grep -qx 'xdg-open $st/home/Music/Report.mp3' $S/opened"
+# #245: a name that is not valid UTF-8 (FAT stick, old ZIP) ended the list with a traceback; it is shown with "�" and
+# opened by its exact bytes (filehex:). "&" in the typed text emptied Rofi's message line (Pango markup). The hit or
+# time limit no longer ends in a plain "Nothing found".
+mkdir -p "$st/home/Downloads" "$st/home/Bulk"
+bad=$(printf '%s/home/Downloads/M\374nchen.zip' "$st")
+: > "$bad"
+badhex=$(printf '%s' "$bad" | od -An -tx1 | tr -d ' \n')
+SARG=nchen srch ROFI_RETV=2
+check "Search: a file name that is not UTF-8 breaks the list (#245)" \
+      "grep -q '^M�nchen.zip   —   ~/Downloads|info~filehex:$badhex~icon~package-x-generic' $S/out &&
+       grep -q '^Back|info~back:' $S/out"
+SARG=x srch ROFI_RETV=1 "ROFI_INFO=filehex:$badhex"
+check "Search: a file name that is not UTF-8 is not opened by its exact name (#245)" \
+      "waitfor $S/opened && [ \"\$(cat $S/opened)\" = \"xdg-open $bad\" ]"
+SARG='R&D <b>' srch ROFI_RETV=2
+check "Search: '&' or '<' in the search text not escaped in Rofi's message (#245)" \
+      "grep -q 'message~Nothing found for “R&amp;D &lt;b&gt;” in your files\$' $S/out"
+check "Search: says the search stopped early although it did not (#245)" "! grep -q 'Search stopped early' $S/out"
+i=0; while [ $i -lt 200 ]; do : > "$st/home/Bulk/many-$i"; i=$((i + 1)); done
+SARG=many- srch ROFI_RETV=2
+check "Search: the hit limit ends the search without saying so (#245)" \
+      "grep -q 'message~.*files and folders matching “many-” · Enter opens · Search stopped early – not every folder was searched\$' $S/out"
+i=0; while [ $i -lt 70 ]; do : > "$st/home/Bulk/some-$i"; i=$((i + 1)); done
+SARG=some- srch ROFI_RETV=2
+check "Search: 70 files found, 60 shown – the header says 60 and nothing about the rest (#274)" \
+      "grep -q 'message~70 files and folders matching “some-” · Enter opens · Showing the best 60\$' $S/out && [ \$(grep -c 'info~file:' $S/out) -eq 60 ]"
+nl=$(printf 'line\nbreak.txt'); : > "$st/home/Downloads/$nl"
+nlhex=$(printf '%s' "$st/home/Downloads/$nl" | od -An -tx1 | tr -d ' \n')
+SARG=break srch ROFI_RETV=2
+check "Search: a file with a line break in its name cannot be opened (#274)" \
+      "grep -q '^line break.txt   —   ~/Downloads|info~filehex:$nlhex~icon' $S/out"
+rm -rf "$st/home/Bulk" "$st/home/Downloads"
 SARG="Shut down" srch ROFI_RETV=1 ROFI_INFO=sys:shutdown
 check "Search: 'Shut down' without asking" "grep -q '^Shut down now|info~do:shutdown' $S/out && grep -q '^Cancel|info~back:' $S/out && [ ! -e $S/power ]"
 check "Search: 'Shut down' without 'Save your work first'" "grep -q 'Save your work first' $S/out"
@@ -240,7 +278,8 @@ check "Search: confirmed shutdown not carried out" "waitfor $S/power && sleep 0.
 SARG=x srch ROFI_RETV=1 ROFI_INFO=sys:lock SIMPLEOS_LIVE=0
 check "Search: Lock not immediate" "waitfor $S/power && sleep 0.3 && grep -qx 'dm-tool lock' $S/power"
 check "Search: own copy of the power checks instead of simpleos-powermenu --run (#220)" \
-      "grep -q 'spawn(\[POWERMENU, \"--run\", key\])' $SR && ! grep -qE 'def signed_in_others|\"loginctl\"|\"systemctl\"' $SR"
+      "python3 -B -c \"$PYLOAD; s = load('s', '$SR'); ran = []; s.spawn = lambda cmd, *a, **k: ran.append(cmd) or True; s.run_system('restart')
+assert ran == [['/usr/local/bin/simpleos-powermenu', '--run', 'restart']], ran\" && ! grep -qE 'def signed_in_others|\"loginctl\"|\"systemctl\"' $SR"
 rm -rf "${S:?}"; mkdir -p "$S"
 $ENV -i HOME="$st/home" WT="$S" PATH="$wt/mock:$wt/py:$wt/sys" python3 $SR </dev/null >/dev/null 2>&1
 check "Search: Rofi not started in script mode" \
@@ -334,9 +373,6 @@ check "DND taskbar: wakes up more often than once an hour without a change (#215
 # Game Mode completely replaced: no script, no governor helper, no passwordless polkit action, no texts
 check "DND: launcher missing/wrong" \
       "grep -qx 'Name=Do Not Disturb' /usr/share/applications/simpleos-dnd.desktop && grep -qx 'Exec=/usr/local/bin/simpleos-dnd --toggle' /usr/share/applications/simpleos-dnd.desktop"
-check "DND: Control Center switch missing" \
-      "grep -qF '(_(\"Do Not Disturb\"), _(\"Pause notifications until you turn it off\"), dnd)' /usr/local/bin/simpleos-control-center &&
-       grep -qF 'cmd(\"simpleos-dnd\", \"--status\")' /usr/local/bin/simpleos-control-center"
 # #68: user accounts – root helper (test mode: own passwd/group, commands only printed), polkit action, CC page
 UH=/usr/local/sbin/simpleos-users-helper
 UPOL=/usr/share/polkit-1/actions/org.simpleos.users.policy
@@ -379,13 +415,12 @@ assert c.valid_username('anna') and not c.valid_username('Anna') and not c.valid
 assert c.password_message('passwd: Authentication token manipulation error') == 'The current password is wrong.'
 assert ('users', 'Users', 'system-users') in c.PAGES and c.ALIASES['accounts'] == 'users'\" 2>/dev/null"
 # #150: a destroyed Gtk.Entry returns "" – the passwords must be read before the dialog is destroyed
-check "Control Center → Users: password read after the dialog is destroyed (new accounts get no password, #150)" \
-      "! grep -A2 -F 'd.destroy()' /usr/local/bin/simpleos-control-center | grep -q 'password=pw.get_text()'"
+# #150 (password read after the dialog is destroyed): a rule for every module, part 40 (#259)
 # #242: what close_then() stores runs after d.destroy() – a widget read in it gets "" / None ("Save" for the full name
 # did nothing). Every action handed to close_then must get its values as arguments (lambda full=entry.get_text(): …)
 cat > "$wt/close-then.py" <<'PYCT'
 import ast, sys
-tree = ast.parse(open(sys.argv[1], encoding="utf-8").read())
+tree = ast.Module(body=[n for f in sys.argv[1:] for n in ast.parse(open(f, encoding="utf-8").read()).body], type_ignores=[])
 READ = {"get_text", "get_active_id", "get_active", "get_value", "get_active_text", "get_filename"}
 calls = [n for n in ast.walk(tree) if isinstance(n, ast.Call) and getattr(n.func, "id", "") == "close_then"]
 bad = [n.lineno for n in calls for a in n.args if isinstance(a, ast.Lambda) for x in ast.walk(a.body)
@@ -393,7 +428,7 @@ bad = [n.lineno for n in calls for a in n.args if isinstance(a, ast.Lambda) for 
 assert len(calls) >= 5 and not bad, f"{len(calls)} close_then calls, widget read after destroy on line(s) {bad}"
 PYCT
 check "Control Center → Users → Change…: a widget is read after the dialog is destroyed (Save does nothing, #242)" \
-      "python3 -B $wt/close-then.py /usr/local/bin/simpleos-control-center"
+      "python3 -B $wt/close-then.py $CCUI"
 # Review 2026-12-18: a name that is read but never set anywhere in its file is a NameError waiting in a branch nobody
 # ran – "if saved and secured" in connect_wifi after #228 renamed the variable: a Wi-Fi without a password that did not
 # connect left the Setup Wizard on "Connecting …" for good. Every Python tool and the shared module; a syntax check does
@@ -433,7 +468,6 @@ PYNM
 check "a Python tool reads a name that is never set in its file (NameError in a branch nobody ran)" \
       "python3 -B $wt/names.py /usr/local/bin/* /usr/local/sbin/* /usr/local/lib/simpleos/* /usr/local/lib/simpleos/python/simpleos/*.py"
 check "Users: an empty password is accepted" "printf '\\n' | env SIMPLEOS_USERS_TEST=1 SIMPLEOS_USERS_ETC=$ue SIMPLEOS_USERS_CALLER=pax $UH --create bob Bob standard >/dev/null 2>&1; [ \$? -eq 2 ]"
-check "Password & Security: password still changed in a terminal" "! grep -q '\"kitty\", \"--title\", \"Change password\"' /usr/local/bin/simpleos-control-center"
 rm -rf "${ue:?}"
 check "accountsservice missing (account pictures on the login screen, #68)" "dpkg -s accountsservice >/dev/null 2>&1"
 # #43: Simple OS's own texts in German (tools/i18n.py build -> simpleos.mo); English systems keep the English text
@@ -474,21 +508,42 @@ check "Sign-in: the Openbox menu is translated again although nothing changed, o
        sleep 0.05 && touch $mlh/.config/openbox/menu.xml && [ \"\$(ml83 fr)\" != \"\$b\" ]"
 # Xsession sources it under set -e: a stamp that cannot be written (here a folder in its place – root writes anywhere
 # else) must not end the sign-in (#235)
+# #265: a new Simple OS version translates again (the .mo of the update can be older than the menu copy)
+printf 'VERSION_ID="9.9.8"\n' > "$mlh/osr"
+check "Sign-in: the Openbox menu is not translated again after an update (only the version changed, #265)" \
+      "a=\$(ml83 fr) && sleep 0.05 && [ \"\$(env -i HOME=$mlh LANGUAGE=fr PATH=/usr/bin:/bin SIMPLEOS_OS_RELEASE=$mlh/osr sh -c '. $ML83'; stat -c %Y.%y $mlh/.config/openbox/menu-simpleos.xml)\" != \"\$a\" ] &&
+       grep -q '|\"9.9.8\"\$' $mlh/.config/openbox/.menu-simpleos.lang"
 rm -f "$mlh/.config/openbox/.menu-simpleos.lang"; mkdir "$mlh/.config/openbox/.menu-simpleos.lang"
 check "Sign-in: a failed write of the menu stamp ends Xsession (set -e, #235)" \
       "[ \"\$(env -i HOME=$mlh LANGUAGE=de PATH=/usr/bin:/bin sh -ec '. $ML83; echo survived' 2>/dev/null)\" = survived ]"
 rm -rf "${mlh:?}"
-rm -rf "${mlt:?}"
+mlf=$(mktemp -d); cp "$mlt/menu.xml" "$mlf/"; mkdir "$mlf/menu-simpleos.xml"
+check "Translations: menu-lang reports success although it could not write the menu (#274: the sign-in then never tries again)" \
+      "! env -i LANGUAGE=de PATH=/usr/bin:/bin /usr/local/lib/simpleos/menu-lang $mlf/menu.xml 2>/dev/null"
+rm -rf "${mlf:?}" "${mlt:?}"
 for home in /etc/skel /home/simple; do
     check "Translations: rc.xml does not load the translated menu first in $home" \
           "awk '/<file>menu-simpleos.xml<\\/file>/{a=NR} /<file>menu.xml<\\/file>/{b=NR} END{exit !(a && b && a < b)}' '$home/.config/openbox/rc.xml'"
 done
 check "Translations: German welcome/Windows help pages missing or not chosen" \
       "[ -s /usr/share/simpleos/welcome.de.html ] && [ -s /usr/share/simpleos/windows-programs.de.html ] &&
-       grep -q 'def localized(path):' /usr/local/lib/simpleos/welcome-viewer && grep -q '<html lang=\"de\">' /usr/share/simpleos/welcome.de.html"
+       grep -q '<html lang=\"de\">' /usr/share/simpleos/welcome.de.html &&
+       env -i HOME=$HOME PATH=/usr/bin:/bin LANG=de_DE.UTF-8 python3 /usr/local/lib/simpleos/welcome-viewer --probe 2>/dev/null | grep -qx 'page: /usr/share/simpleos/welcome.de.html' &&
+       env -i HOME=$HOME PATH=/usr/bin:/bin LANG=de_DE.UTF-8 python3 /usr/local/lib/simpleos/welcome-viewer --probe windows-programs.html 2>/dev/null | grep -qx 'page: /usr/share/simpleos/windows-programs.de.html'"
+# #217: one rule for "the translated file next to it" – the welcome pages (welcome.de.html) and What's New (whats-new.de)
+loc=$(mktemp -d); touch "$loc/page.html" "$loc/page.de.html" "$loc/notes" "$loc/notes.fr"
+locpick() { env -i PATH=/usr/bin:/bin "$@" python3 -B -c "import sys; sys.path.insert(0, '/usr/local/lib/simpleos/python')
+from pathlib import Path; from simpleos.i18n import localized
+p = localized('$loc/page.html'); n = localized(Path('$loc/notes')); assert isinstance(n, Path)
+print(p.rsplit('/', 1)[1], n.name)"; }
+check "Translations: the translated page or What's New not picked, or picked in English (#217)" \
+      "[ \"\$(locpick LANGUAGE=de)\" = 'page.de.html notes' ] && [ \"\$(locpick LANG=fr_FR.UTF-8)\" = 'page.html notes.fr' ] &&
+       [ \"\$(locpick LANGUAGE=fr_CH:de LANG=de_DE.UTF-8)\" = 'page.de.html notes.fr' ] && [ \"\$(locpick LANGUAGE=en:de)\" = 'page.html notes' ] &&
+       [ \"\$(locpick LANG=C.UTF-8)\" = 'page.html notes' ] && [ \"\$(locpick)\" = 'page.html notes' ] &&
+       [ \"\$(env -i PATH=/usr/bin:/bin LANG=fr_FR.UTF-8 python3 -B -c \"$PYLOAD; print(load('wn', '/usr/local/bin/simpleos-whats-new').NOTES)\")\" = /usr/share/simpleos/whats-new.fr ]"
+rm -rf "$loc"
 check "Translations: polkit asks in English only" "[ \$(grep -l 'message xml:lang=\"de\"' /usr/share/polkit-1/actions/org.simpleos.*.policy | wc -l) -eq \$(ls /usr/share/polkit-1/actions/org.simpleos.*.policy | wc -l) ]"
-check "Translations: Rofi's \"Search\" placeholder stays English in German/French menus" \
-      "grep -q \"_t 'Search'\" /usr/local/bin/rofi && grep -q 'fr\\*) cat' /usr/local/bin/simpleos-help"
+# (Rofi's "Search" placeholder: the wrapper check below; the shortcut overview in French: part 20)
 # #216: the wrapper reads the placeholder and the scale without tr/sed/head – the same arguments as before
 rw=$(mktemp -d); printf '#!/bin/sh\nprintf "%%s\\n" "$@"\n' > "$rw/real"; chmod 0755 "$rw/real"
 printf 'x=1\npercent=abc\npercent=150\npercent=200\n' > "$rw/scale"

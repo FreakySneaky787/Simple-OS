@@ -55,6 +55,9 @@ Last results: 1.0 is installed and in daily use on the ThinkPad E16 (UEFI).
       **and** Windows, and Windows still starts. Make a Windows backup first or use a computer where nothing can be lost.
 - [ ] **NVIDIA computer:** Control Center → System & Updates → Hardware & Drivers suggests the driver. Install it with Secure Boot
       **off**, restart, then check that `glxinfo -B` shows "NVIDIA" as the renderer.
+- [ ] **NVIDIA computer with Secure Boot on** (#248): Hardware & Drivers does **not** suggest the NVIDIA driver, the card
+      says "the NVIDIA driver needs Secure Boot turned off", and the note explains how; "Install Recommended Drivers"
+      leaves `nvidia-driver` out.
 - [ ] **AMD computer:** graphics, Wi-Fi and sound work. Hardware & Drivers reports nothing missing.
 
 ## 3. Report a Problem

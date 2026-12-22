@@ -15,6 +15,8 @@ if [ -r "${SIMPLEOS_I18N:-/usr/local/lib/simpleos/i18n.sh}" ]; then
     . "${SIMPLEOS_I18N:-/usr/local/lib/simpleos/i18n.sh}"
 else
     _t() { printf '%s' "$1"; }
+    sos_esc() { printf '%s' "$1"; }
+    c_run() { (unset LANGUAGE; LC_ALL=C.UTF-8; export LC_ALL; "$@"); }
 fi
 # The tool's name in notifications and window titles (SOS_TITLE=Power …; the texts are in config/i18n/extra.txt)
 SOS_TITLE=$(_t "$SOS_TITLE")
@@ -69,8 +71,8 @@ sos_panel_guard() {
 # state, and one step with the one rule – never above 100 % (distorts otherwise), never below 0 %, and "up" keeps a
 # value already above 100 % (set in pavucontrol) instead of lowering it. sos_volume_step ±N unmutes, prints the new
 # value (the caller needs not ask pactl again) and sets it; exit code that of pactl.
-sos_volume() { LC_ALL=C pactl get-sink-volume @DEFAULT_SINK@ 2>/dev/null | sed -n 's/^[^/]*\/ *\([0-9]*\)%.*/\1/p' | head -n 1; }
-sos_muted() { LC_ALL=C pactl get-sink-mute @DEFAULT_SINK@ 2>/dev/null | grep -q yes; }
+sos_volume() { c_run pactl get-sink-volume @DEFAULT_SINK@ 2>/dev/null | sed -n 's/^[^/]*\/ *\([0-9]*\)%.*/\1/p' | head -n 1; }
+sos_muted() { c_run pactl get-sink-mute @DEFAULT_SINK@ 2>/dev/null | grep -q yes; }
 sos_volume_step() {
     _sos_old=$(sos_volume); sos_is_num "$_sos_old" || _sos_old=0
     _sos_v=$((_sos_old + $1))
@@ -113,28 +115,24 @@ sos_progress_run() {
     return "$_sp_rc"
 }
 # sos_notify "text" [low|normal|critical]
+# The text is plain text: dunst renders the body as markup (markup = full), so "&", "<", ">" are escaped here – names
+# from outside (Wi-Fi, Bluetooth device, USB label, file names) could otherwise break or style the text (#246). The
+# summary needs nothing: dunst quotes it itself.
 # Category x-simpleos: the dunst battery filter (simpleos-dunst) lets our own notifications like "Power" through
 sos_notify() {
     sos_log "notify: $1"
-    command -v notify-send >/dev/null && notify-send -u "${2:-normal}" -c x-simpleos -a "$SOS_TITLE" -i "$SOS_ICON" "$SOS_TITLE" "$1" || true
+    command -v notify-send >/dev/null && notify-send -u "${2:-normal}" -c x-simpleos -a "$SOS_TITLE" -i "$SOS_ICON" "$SOS_TITLE" "$(sos_esc "$1")" || true
 }
 # sos_ask "title" "text" "button" -> exit 0 if the button (or the notification itself) was clicked.
 # notify-send -A waits for the click; without notify-send or without a click -> 1.
 sos_ask() {
     command -v notify-send >/dev/null || return 1
     sos_log "ask: $1 – $2"
-    answer=$(notify-send -c x-simpleos -a "$SOS_TITLE" -i "$SOS_ICON" -A "yes=$3" -A "default=$3" "$1" "$2" 2>/dev/null)
+    answer=$(notify-send -c x-simpleos -a "$SOS_TITLE" -i "$SOS_ICON" -A "yes=$3" -A "default=$3" "$1" "$(sos_esc "$2")" 2>/dev/null)
     case "$answer" in yes|default) return 0 ;; esac
     return 1
 }
 
-# sed only when there is something to escape (#216: one sed per row – ~160 processes for a Wi-Fi list of 20 networks)
-sos_esc() {
-    case "$1" in
-        *[\&\<\>]*) printf '%s' "$1" | sed 's/&/\&amp;/g; s/</\&lt;/g; s/>/\&gt;/g' ;;
-        *) printf '%s' "$1" ;;
-    esac
-}
 # Live session (started from the USB stick or ISO)? The one rule is simpleos-live --check: boot=live or a mounted live
 # medium (#214: five tools spelled it themselves). Same package, so no "is it there" test.
 sos_is_live() { /usr/local/bin/simpleos-live --check >/dev/null 2>&1; }
@@ -168,7 +166,9 @@ sos_rofi() {
     rc=1 out= try=0
     while [ "$try" -lt 40 ]; do
         try=$((try + 1))
-        out=$(rofi "$@" < "$rin" 2>"$rerr"); rc=$?
+        # SOS_ROFI_TIMEOUT=SECONDS: a question that answers itself (no answer = Esc, e.g. a display change reverts)
+        # shellcheck disable=SC2086
+        out=$(${SOS_ROFI_TIMEOUT:+timeout $SOS_ROFI_TIMEOUT} rofi "$@" < "$rin" 2>"$rerr"); rc=$?
         [ "$rc" -eq 0 ] && break
         [ -s "$rerr" ] || break                          # Esc: code 1 without a message
         cat "$rerr" >&2

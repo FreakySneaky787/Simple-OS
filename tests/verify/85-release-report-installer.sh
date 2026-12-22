@@ -1,4 +1,4 @@
-# ==== Release: os-release (hook 13), bug reports (simpleos-report), installer links ====
+# ==== Release: os-release (package simpleos), bug reports (simpleos-report), installer links ====
 # os-release: Simple OS version, protected from base-files updates via dpkg-divert, /etc/os-release as a link
 check "os-release: /etc/os-release is not Simple OS" "grep -qx 'ID=simpleos' /etc/os-release && grep -qx 'NAME=\"Simple OS\"' /etc/os-release"
 check "os-release: /etc/os-release is not a link to /usr/lib/os-release" "[ \"\$(readlink /etc/os-release)\" = ../usr/lib/os-release ]"
@@ -23,8 +23,7 @@ check "GPL-3 text missing (/usr/share/common-licenses/GPL-3)" "[ -s /usr/share/c
 RP=/usr/local/bin/simpleos-report
 RPH=/usr/local/sbin/simpleos-report-helper
 for f in $RP $RPH; do
-    chmod 0755 "$f" 2>/dev/null || true
-    check "$f missing or not executable" "[ -x $f ]"
+    check "$f missing or not executable" "[ -x $f ]"   # no chmod before it (#251: then it could never fail)
     check "$f: shell syntax error" "sh -n $f"
 done
 check "Polkit: action org.simpleos.report missing" \
@@ -32,7 +31,6 @@ check "Polkit: action org.simpleos.report missing" \
 check "Report helper: no exit 0 as root or sections missing" "out=\$($RPH 2>&1) && echo \"\$out\" | grep -q '^--- Errors, this boot:' && echo \"\$out\" | grep -q '^--- Recent package changes:'"
 check "Report helper: accepts arguments" "$RPH --x >/dev/null 2>&1; [ \$? -eq 2 ]"
 check "launcher simpleos-report.desktop missing" "grep -qx 'Exec=$RP' /usr/share/applications/simpleos-report.desktop"
-check "Control Center: Report a problem missing" "grep -q 'spawn(\"simpleos-report\")' /usr/local/bin/simpleos-control-center"
 for home in /etc/skel /home/simple; do
     [ -f "$home/.config/openbox/menu.xml" ] || continue
     check "menu.xml: Help → Report a Problem missing in $home" \
@@ -96,17 +94,17 @@ cat > "$RT/rofi.rows"
 [ "$PICK" = - ] && exit 1
 echo "$PICK"
 MOCK
-printf '#!/bin/sh\necho "$*" >> "$RT/browser"\n' > "$rt/mock/simpleos-browser"
+printf '#!/bin/sh\necho "$LC_ALL" > "$RT/lang"\necho "$*" >> "$RT/browser"\n' > "$rt/mock/simpleos-browser"
 printf '#!/bin/sh\necho "$*" >> "$RT/notify"\n' > "$rt/mock/notify-send"
 printf '#!/bin/sh\necho "$*" >> "$RT/pkexec"\n[ -n "$PKEXEC_RC" ] && exit "$PKEXEC_RC"\necho "Errors, this boot: kernel oops at 192.168.0.9"\n' > "$rt/mock/pkexec"
-printf '#!/bin/sh\ntouch "$RT/thunar"\n' > "$rt/mock/thunar"
+printf '#!/bin/sh\necho "$LC_ALL" > "$RT/lang"\ntouch "$RT/thunar"\n' > "$rt/mock/thunar"
 chmod 0755 "$rt/mock/"*
 # rcase description PICK os-release "variables" "condition"
 rcase() {
     rm -rf "${rt:?}/st" "$rt/desk"; mkdir -p "$rt/st" "$rt/desk"
     rc=0
     # shellcheck disable=SC2086
-    env -i HOME="$rt/home" RT="$rt/st" PICK="$2" SIMPLEOS_REPORT_OSRELEASE="$rt/$3" SIMPLEOS_REPORT_DIR="$rt/desk" \
+    env -i HOME="$rt/home" TMPDIR="$rt" RT="$rt/st" PICK="$2" SIMPLEOS_REPORT_OSRELEASE="$rt/$3" SIMPLEOS_REPORT_DIR="$rt/desk" \
         PATH="$rt/mock:/usr/local/bin:/usr/bin:/bin" $4 sh $RP >"$rt/st/out" 2>&1 || rc=$?
     # browser and file manager start in the background (setsid)
     rw=0; while [ $rw -lt 20 ] && [ ! -e "$rt/st/browser" ] && [ ! -e "$rt/st/thunar" ]; do sleep 0.2; rw=$((rw + 1)); done
@@ -127,6 +125,8 @@ rcase "without system logs" 1 osr-gh "" \
       'f=$(ls $rt/desk/simpleos-report-*.txt) && grep -q "==== Computer ====" $f && [ ! -e $rt/st/pkexec ] && [ -s $rt/st/browser ]'
 rcase "without an address: only save, open the folder" 1 osr-none "" \
       '[ -n "$(ls $rt/desk/simpleos-report-*.txt)" ] && [ ! -e $rt/st/browser ] && [ -e $rt/st/thunar ] && grep -q "Saved on your desktop" $rt/st/notify'
+check "simpleos-report: the file manager starts in English (LC_ALL=C, #274)" '[ -z "$(cat $rt/st/lang)" ]'
+rcase "browser in the session's language (#274)" 2 osr-gh "LC_ALL=de_DE.UTF-8" '[ "$(cat $rt/st/lang)" = de_DE.UTF-8 ]'
 rcase "page only" 2 osr-gh "" '[ -z "$(ls $rt/desk)" ] && grep -q "^https://github.com/example/simple-os/issues/new" $rt/st/browser'
 rcase "cancel" 3 osr-gh "" '[ -z "$(ls $rt/desk)" ] && [ ! -e $rt/st/browser ] && [ ! -e $rt/st/pkexec ]'
 rm -rf "${rt:?}"

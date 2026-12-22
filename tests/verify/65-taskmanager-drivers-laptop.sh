@@ -3,8 +3,8 @@ new_sandbox; helper_mocks   # this part's own $wt and dummies (01-sandbox.sh, #2
 #      protection against reused PIDs; the GUI self-test (one click, the list follows) runs below with Broadway
 TM=/usr/local/bin/simpleos-taskmanager
 TMH=/usr/local/sbin/simpleos-taskmanager-helper
-check "simpleos-taskmanager: Python syntax error" "python3 -m py_compile $TM"
-check "simpleos-taskmanager: start time in a 32-bit column (overflow after ~248 days of uptime)" "grep -q 'GObject.TYPE_INT64, int)' $TM"
+check "simpleos-taskmanager: Python syntax error" "$PYSYNTAX $TM"
+# (start time in a 64-bit column, overflow after ~248 days of uptime: the GUI self-test in part 45 stores one)
 cat > "$wt/tmtest.py" <<'TMTEST'
 import importlib.machinery, importlib.util, signal, subprocess, sys, time
 ld = importlib.machinery.SourceFileLoader("tm", sys.argv[1])
@@ -40,6 +40,36 @@ p.kill(); p.wait()
 names = {x["pid"] for x in tm.processes()}
 import os
 assert os.getpid() in names, "own process missing"
+# 6. #217: what stays the same while a process lives is read once – but an exec (same PID and start time) gives the
+# new name; the user's name is looked up once
+opened, real_open = [], open
+def counting(path, *a, **k):
+    opened.append(str(path)); return real_open(path, *a, **k)
+tm.open = counting
+p = subprocess.Popen(["sh", "-c", "sleep 0.5; exec sleep 60"]); time.sleep(0.2)
+tm._known.clear(); first = {x["pid"]: x["name"] for x in tm.processes()}
+n_first = sum(x.endswith("/cmdline") for x in opened); opened.clear()
+second = {x["pid"]: x["name"] for x in tm.processes()}
+n_second = sum(x.endswith("/cmdline") for x in opened)
+assert first[os.getpid()] == second[os.getpid()] and first[p.pid] == second[p.pid] == "sh", (first.get(p.pid), second.get(p.pid))
+assert n_first >= 2 and n_second < n_first and n_second <= 2, (n_first, n_second)
+time.sleep(0.8)
+assert {x["pid"]: x["name"] for x in tm.processes()}[p.pid] == "sleep", "the name after exec"
+p.kill(); p.wait()
+# a process that changes its owner while it lives (sudo, a service that gives up root) is shown as the new one's
+if os.geteuid() == 0:
+    p = subprocess.Popen(["python3", "-c", "import os, time; time.sleep(0.6); os.setuid(65534); time.sleep(60)"]); time.sleep(0.2)
+    uid = lambda: {x["pid"]: x["uid"] for x in tm.processes(all_users=True)}[p.pid]
+    before = uid(); time.sleep(0.9); after = uid()
+    p.kill(); p.wait()
+    assert (before, after) == (0, 65534), (before, after)
+looked = []
+def fake_getpwuid(uid):
+    looked.append(uid)
+    return type("P", (), {"pw_name": f"u{uid}"})()
+tm.pwd.getpwuid = fake_getpwuid
+tm._users.clear(); tm.processes(); tm.processes()
+assert looked and len(looked) == len(set(looked)), looked
 TMTEST
 check "simpleos-taskmanager: ending (SIGTERM, SIGKILL after 1.5 s, PID protection, pkexec) wrong" "python3 $wt/tmtest.py $TM"
 rm -f "$wt/tmtest.py"
@@ -61,12 +91,12 @@ check "Task Manager: polkit action for the helper missing (password)" \
 a = {x.get(\"id\"): x for x in E.parse(sys.argv[1]).getroot().findall(\"action\")}[\"org.simpleos.taskmanager\"]
 assert a.find(\"annotate\").text == \"/usr/local/sbin/simpleos-taskmanager-helper\" and a.find(\"defaults\").findtext(\"allow_active\") == \"auth_admin_keep\"' /usr/share/polkit-1/actions/org.simpleos.power-tools.policy"
 check "Task Manager: lxtask still wired up or launcher missing" \
-      "! grep -rqs 'lxtask' /etc/skel/.config/openbox /usr/local/bin/simpleos-control-center &&
+      "! grep -rqs 'lxtask' /etc/skel/.config/openbox /usr/local/bin/simpleos-control-center $CCUI &&
        grep -qx 'Exec=/usr/local/bin/simpleos-taskmanager' /usr/share/applications/simpleos-taskmanager.desktop"
 
 # ---- Drivers & Hardware (simpleos-drivers): detection as a pure function with typical devices
 DRV=/usr/local/bin/simpleos-drivers
-check "simpleos-drivers: Python syntax error" "python3 -m py_compile $DRV"
+check "simpleos-drivers: Python syntax error" "$PYSYNTAX $DRV"
 cat > "$wt/drvtest.py" <<'DRVTEST'
 import importlib.machinery, importlib.util, re, sys
 ld = importlib.machinery.SourceFileLoader("d", sys.argv[1])
@@ -91,9 +121,23 @@ r = run(pci(("00:02.0", "VGA compatible controller", "0300", "Intel Corporation 
             ("01:00.0", "3D controller", "0302", "NVIDIA Corporation GA107M [GeForce RTX 3050 Mobile]", "10de", "25a2", "nouveau"),
             ("02:00.0", "Network controller", "0280", "Broadcom Inc. and subsidiaries BCM4360 802.11ac Wireless Network Adapter", "14e4", "43a0", "")),
         installed=BASE, secureboot="1")
-assert r["recommended"] == ["nvidia-driver", "linux-headers-amd64", "broadcom-sta-dkms", "intel-microcode"], r["recommended"]
+# #248: with Secure Boot on the NVIDIA driver is not recommended (the kernel would refuse the module), the card says why
+assert r["recommended"] == ["broadcom-sta-dkms", "linux-headers-amd64", "intel-microcode"], r["recommended"]
 assert r["gpu"][0]["name"] == "Intel Iris Xe Graphics (Alder Lake)" and r["gpu"][0]["status"] == "Working (i915)", r["gpu"][0]
+assert "Secure Boot" in r["gpu"][1]["status"] and r["gpu"][1]["packages"] == [], r["gpu"][1]
 assert r["wifi"][0]["status"] == "Driver missing" and any("Secure Boot" in n for n in r["notes"]), r
+# the same laptop with Secure Boot off -> the NVIDIA driver is recommended
+r = run(pci(("01:00.0", "3D controller", "0302", "NVIDIA Corporation GA107M [GeForce RTX 3050 Mobile]", "10de", "25a2", "nouveau")),
+        installed=BASE + " intel-microcode")
+assert r["recommended"] == ["nvidia-driver", "linux-headers-amd64"] and not r["notes"], r
+# Kepler with Secure Boot on: not recommended either; NVIDIA driver installed but not loaded with Secure Boot on -> the note
+r = run(pci(("01:00.0", "VGA compatible controller", "0300", "NVIDIA Corporation GK104 [GeForce GTX 770]", "10de", "1184", "nouveau")),
+        installed=BASE + " intel-microcode", secureboot="1")
+assert r["recommended"] == [] and "Secure Boot" in r["gpu"][0]["status"], r
+r = run(pci(("01:00.0", "3D controller", "0302", "NVIDIA Corporation GA107M [GeForce RTX 3050 Mobile]", "10de", "25a2", "nouveau")),
+        installed=BASE + " intel-microcode nvidia-driver linux-headers-amd64", secureboot="1")
+assert r["recommended"] == [] and r["gpu"][0]["status"].startswith("NVIDIA driver installed") and \
+    any(n.startswith("Secure Boot is on: the NVIDIA driver only works") for n in r["notes"]), r
 # Kepler (GTX 770) -> 470 driver; Fermi (GTX 580) -> stays with nouveau; NVIDIA driver active -> nothing
 r = run(pci(("01:00.0", "VGA compatible controller", "0300", "NVIDIA Corporation GK104 [GeForce GTX 770]", "10de", "1184", "nouveau")), installed=BASE + " intel-microcode")
 assert r["recommended"] == ["nvidia-tesla-470-driver", "linux-headers-amd64"], r["recommended"]
@@ -160,9 +204,6 @@ check "Driver installation: foreign package / combination accepted" \
       "SIMPLEOS_SETUP_DRYRUN=1 $SSU --drivers intel-microcode sudo >/dev/null 2>&1; a=\$?;
        SIMPLEOS_SETUP_DRYRUN=1 $SSU --drivers 'nvidia-driver;id' >/dev/null 2>&1; b=\$?;
        SIMPLEOS_SETUP_DRYRUN=1 $SSU --gaming --drivers intel-microcode >/dev/null 2>&1; c=\$?; [ \$a -eq 2 ] && [ \$b -eq 2 ] && [ \$c -eq 2 ]"
-check "Control Center: tile 'Hardware & Drivers' / button missing" \
-      "grep -qF 'Hardware &amp; Drivers' /usr/local/bin/simpleos-control-center && grep -qF 'Install Recommended Drivers' /usr/local/bin/simpleos-control-center &&
-       grep -qF 'spawn(\"simpleos-drivers\", \"--install\")' /usr/local/bin/simpleos-control-center"
 check "Drivers: launcher missing" "grep -qx 'Exec=/usr/local/bin/simpleos-drivers' /usr/share/applications/simpleos-drivers.desktop"
 
 # ---- Laptop: touchpad (tap = click, natural scrolling only for the touchpad), lid = sleep
@@ -206,9 +247,11 @@ cat > "$lk/loginctl" <<'MOCK'
 #!/bin/sh
 echo "loginctl $*" >> "$LK/calls"
 case "$*" in
-    # NOVT: logind does not answer, so the hook knows no user and no VT
-    "list-sessions --no-legend") [ -n "$NOVT" ] || { echo "  3 1000 simple seat0 tty7"; echo " c1  110 lightdm seat0 tty8"; } ;;
+    # NOVT: logind does not answer, so the hook knows no user and no VT; GREETER: only the login screen's session
+    "list-sessions --no-legend") [ -n "$NOVT" ] || { [ -n "$GREETER" ] || echo "  3 1000 simple seat0 tty7"; echo " c1  110 lightdm seat0 tty8"; } ;;
     "show-session 3 -p VTNr --value") echo 7 ;;
+    "show-session 3 -p Class --value") echo user ;;
+    "show-session c1 -p Class --value") echo greeter ;;
 esac
 exit 0
 MOCK
@@ -364,6 +407,10 @@ lockrun "SIMPLEOS_LIVE=0 NOSESS=1" pre
 check "Lock before sleep: without a LightDM session no fallback to loginctl lock-sessions" \
       "grep -qx 'loginctl lock-sessions' $lk/calls && set -- \$(cat $lk/t) && [ \$1 -eq 0 ]"
 check "Lock before sleep: without a LightDM session no marker to lock again after waking up (#247)" "[ \"\$(cat $lk/relock)\" = nosessions ]"
+rm -f "$lk/relock"
+lockrun "SIMPLEOS_LIVE=0 NOSESS=1 GREETER=1" pre
+check "Lock before sleep: the login screen alone (nobody signed in) leaves a marker to lock again after waking up (#265)" \
+      "[ ! -e $lk/relock ] && grep -qx 'loginctl show-session c1 -p Class --value' $lk/calls"
 rm -rf "${lk:?}"
 # #97: power button on the lock screen = sleep (before: logind shut down at once – the session's inhibitor only counts
 # while it is the active one), at the login screen with nobody signed in = shut down, on the desktop = the power menu
@@ -398,7 +445,16 @@ case "$*" in
 esac
 MOCK
 printf '#!/bin/sh\necho "systemctl $*" >> "$PKOUT"\n' > "$pk/systemctl"
-chmod 0755 "$pk/loginctl" "$pk/systemctl"
+# the inhibitors (#249, #271): its own, Simple OS's helpers (PKBUSY=upd), the installer (PKBUSY=inst)
+cat > "$pk/inhibit" <<'MOCK'
+#!/bin/sh
+[ "$*" = "--list --no-legend --no-pager" ] || exit 1
+echo 'Simple OS      0    root  812  systemd-inhibit handle-power-key                   Power button: sleep on the lock screen block'
+[ "$PKBUSY" = upd ] && echo 'Simple OS      0    root  4242 systemd-inhibit shutdown:sleep:handle-lid-switch   Installing software                    block'
+[ "$PKBUSY" = inst ] && echo 'Simple OS installer 1000 simple 900 systemd-inhibit shutdown:sleep:idle:handle-power-key Installing Simple OS – switching off now can leave the disk unable to start block'
+exit 0
+MOCK
+chmod 0755 "$pk/loginctl" "$pk/systemctl" "$pk/inhibit"
 # one struct input_event (64 bit): 16 bytes time, type, code, value
 pkev() { printf '\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0'; printf "\\$(printf %03o "$1")\\000\\$(printf %03o "$2")\\000\\$(printf %03o "$3")\\000\\000\\000"; }
 # power button pressed + released (with SYN), then the press that wakes the computer
@@ -408,12 +464,19 @@ pkev() { printf '\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0'; printf "\\$(printf %03o "$1"
 pkrun() {   # mode events
     : > "$pk/out"
     $ENV -i PKMODE="$1" PKOUT="$pk/out" SIMPLEOS_LOGINCTL="$pk/loginctl" SIMPLEOS_SYSTEMCTL="$pk/systemctl" \
-        SIMPLEOS_POWER_KEY_PAUSE=0 timeout 10 sh $PK "$pk/$2" > "$pk/log" 2>&1
+        SIMPLEOS_POWER_KEY_PAUSE=0 SIMPLEOS_INHIBIT="$pk/inhibit" PKBUSY="${PKBUSY:-}" timeout 10 sh $PK "$pk/$2" > "$pk/log" 2>&1
     echo $? > "$pk/rc"
 }
 pkrun locked press
 check "Power button on the lock screen: not sleep (#97), or the wake-up press slept again" \
       "[ \"\$(cat $pk/out)\" = 'systemctl suspend' ] && [ \$(cat $pk/rc) -eq 0 ]"
+PKBUSY=upd pkrun locked press
+check "Power button on the lock screen while Simple OS installs updates: sleeps anyway (#249: root ignores the inhibitor)" \
+      "[ ! -s $pk/out ] && grep -q 'installing or restoring' $pk/log"
+PKBUSY=upd pkrun nobody press
+check "Power button at the login screen while Simple OS installs updates: shuts down anyway (#249)" "[ ! -s $pk/out ]"
+PKBUSY=inst pkrun locked press
+check "Power button: the installer's inhibitor taken for an update (#271)" "[ \"\$(cat $pk/out)\" = 'systemctl suspend' ]"
 pkrun nobody press
 check "Power button at the login screen with nobody signed in (a signed-out session closing): not shut down" \
       "grep -qx 'systemctl poweroff' $pk/out && ! grep -q suspend $pk/out"
@@ -443,7 +506,7 @@ hcase "$PC --start" "software configuration fails -> xrender without VSync" "" "
 hcase "$PC --mode" "llvmpipe detected as software" "" "GL_RENDERER=llvmpipe" "" 'grep -qx "software llvmpipe" $S/out'
 hcase "$PC --start" "without VSync support -> fallback" "" "PICOM_FAIL=1 GL_RENDERER=AMD_Radeon" "" 'sed -n 2p $S/picomcalls | grep -qx "picom -b --unredir-if-possible --no-vsync"'
 hcase "$PC --start" "already running -> no second one" "" "PGREP_RC=0" "" '[ ! -e $S/picomcalls ]'
-hcase "$PC --stop" "stop" "" "PGREP_RC=0" "" 'grep -qx "pkill -x picom" $S/pkill'
+hcase "$PC --stop" "stop (only this account'"'"'s picom, #274)" "" "PGREP_RC=0" "" 'grep -qx "pkill -u $(id -u) -x picom" $S/pkill'
 rm -f "$wt/mock/pgrep" "$wt/mock/pkill" "$wt/mock/glxinfo"
 for home in /etc/skel /home/simple; do
     check "autostart: picom not via simpleos-picom in $home" \

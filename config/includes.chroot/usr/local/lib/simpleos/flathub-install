@@ -15,11 +15,12 @@
 #                                         on failure a last stdout line "REASON: <space|network|auth|lock|flathub>"
 #                                         (simpleos/failure.py) when the cause is known – not with --no-reason (the
 #                                         Setup Wizard shows every line of its helper).
-# Each tool says it in its own sentences. Flatpak runs in English (LANGUAGE= LC_ALL=C.UTF-8): progress-filter and
+# Each tool says it in its own sentences. Flatpak runs in English (i18n.sh c_run): progress-filter and
 # the reason list read its English lines – in German there were no percentages at all.
 # Tests: SIMPLEOS_FLATHUB_FREE_MB (free space), SIMPLEOS_FLATHUB_NET=0/1 (reachable), SIMPLEOS_FLATHUB_APPS (table).
 
 LIBDIR=/usr/local/lib/simpleos
+if [ -r "$LIBDIR/i18n.sh" ]; then . "$LIBDIR/i18n.sh"; else c_run() { (unset LANGUAGE; LC_ALL=C.UTF-8; export LC_ALL; "$@"); }; fi
 TABLE=${SIMPLEOS_FLATHUB_APPS:-$LIBDIR/flathub-apps}
 FP_PROGRESS=$LIBDIR/progress-filter
 
@@ -85,7 +86,7 @@ rcf=$(mktemp) || exit 1
 # flatpak through $rcf (it is in a pipe)
 install_app() {
     [ -n "$step" ] && echo "STEP: $step"
-    { LANGUAGE= LC_ALL=C.UTF-8 flatpak install --system -y flathub "$app" </dev/null 2>&1; echo $? > "$rcf"; } | filter
+    { c_run flatpak install --system -y flathub "$app" </dev/null 2>&1; echo $? > "$rcf"; } | filter
     _rc=$(cat "$rcf" 2>/dev/null)
     return "${_rc:-1}"
 }

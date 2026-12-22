@@ -1,0 +1,44 @@
+# Simple OS – the apps and components it offers (#207): one list for the Software Center, the Setup Wizard, SOS Bridge
+# and the office menu (simpleos.components reads it; their names and descriptions, translated, are there too).
+# Tab-separated; "-" = none. The root helper simpleos-system-setup keeps its own package lists – the verify hook
+# checks that every helper argument and every "system" row's packages are in it.
+#
+# key        the Software Center's key (also simpleos-software-center --search KEY)
+# category   its filter (English: Games, Office, Internet, Media, Graphics, Development, Utilities)
+# kind       system (Debian packages through the root helper) | flatpak (from Flathub)
+# id         the app's icon / Flatpak ID
+# needs      what must be there for "installed": pkg+pkg2+flatpak:ID (all of them)
+# helper     the root helper's argument that installs it (system; SOS Bridge: the Setup Wizard's way)
+# launch     system: the command that opens it
+# desktop    the launcher the Setup Wizard looks for (office suites)
+# wizard     the Setup Wizard's key for an optional component (#126)
+# program    SOS Bridge: the program's own name, when a Windows installer of it is opened
+# windows    SOS Bridge: the Windows installer's file name (regular expression, lower case) – points here instead
+steam	Games	system	steam	steam-installer	--gaming	steam	-	gaming	Steam	^steam(setup|_?installer)
+libreoffice	Office	system	libreoffice-startcenter	libreoffice-writer	--office libreoffice	libreoffice	libreoffice-writer.desktop	-	LibreOffice	^libreoffice_
+discord	Internet	flatpak	com.discordapp.Discord	flatpak:com.discordapp.Discord	-	-	-	-	Discord	^discord(setup|.*installer)
+spotify	Media	flatpak	com.spotify.Client	flatpak:com.spotify.Client	-	-	-	-	Spotify	^spotify(full)?(setup|installer)
+vlc	Media	flatpak	org.videolan.VLC	flatpak:org.videolan.VLC	-	-	-	-	VLC	^vlc-.*win(32|64)
+onlyoffice	Office	flatpak	org.onlyoffice.desktopeditors	flatpak:org.onlyoffice.desktopeditors	-	-	org.onlyoffice.desktopeditors.desktop	-	ONLYOFFICE	^(desktopeditors_|onlyoffice)
+thunderbird	Internet	flatpak	org.mozilla.Thunderbird	flatpak:org.mozilla.Thunderbird	-	-	-	-	Thunderbird	^thunderbird
+telegram	Internet	flatpak	org.telegram.desktop	flatpak:org.telegram.desktop	-	-	-	-	Telegram	^tsetup
+signal	Internet	flatpak	org.signal.Signal	flatpak:org.signal.Signal	-	-	-	-	Signal	^signal-(desktop-)?.*(setup|win)
+zoom	Internet	flatpak	us.zoom.Zoom	flatpak:us.zoom.Zoom	-	-	-	-	Zoom	^zoom.*installer
+gimp	Graphics	flatpak	org.gimp.GIMP	flatpak:org.gimp.GIMP	-	-	-	-	GIMP	^gimp-.*setup
+krita	Graphics	flatpak	org.kde.krita	flatpak:org.kde.krita	-	-	-	-	Krita	^krita-
+inkscape	Graphics	flatpak	org.inkscape.Inkscape	flatpak:org.inkscape.Inkscape	-	-	-	-	Inkscape	^inkscape-
+obs	Media	flatpak	com.obsproject.Studio	flatpak:com.obsproject.Studio	-	-	-	-	OBS Studio	^obs-studio-
+kdenlive	Media	flatpak	org.kde.kdenlive	flatpak:org.kde.kdenlive	-	-	-	-	Kdenlive	^kdenlive-
+audacity	Media	flatpak	org.audacityteam.Audacity	flatpak:org.audacityteam.Audacity	-	-	-	-	Audacity	^audacity-win
+handbrake	Media	flatpak	fr.handbrake.ghb	flatpak:fr.handbrake.ghb	-	-	-	-	HandBrake	^handbrake-
+anki	Office	flatpak	net.ankiweb.Anki	flatpak:net.ankiweb.Anki	-	-	-	-	Anki	^anki-
+calibre	Office	flatpak	com.calibre_ebook.calibre	flatpak:com.calibre_ebook.calibre	-	-	-	-	Calibre	^calibre-
+geogebra	Office	flatpak	org.geogebra.GeoGebra	flatpak:org.geogebra.GeoGebra	-	-	-	-	GeoGebra	^geogebra
+filezilla	Internet	flatpak	org.filezillaproject.Filezilla	flatpak:org.filezillaproject.Filezilla	-	-	-	-	FileZilla	^filezilla_
+heroic	Games	flatpak	com.heroicgameslauncher.hgl	flatpak:com.heroicgameslauncher.hgl	-	-	-	-	Heroic Games Launcher	^(heroic.*setup|epicinstaller|epicgameslauncherinstaller)
+prism	Games	flatpak	org.prismlauncher.PrismLauncher	flatpak:org.prismlauncher.PrismLauncher	-	-	-	-	Prism Launcher	^(prismlauncher|minecraftinstaller)
+bottles	Utilities	flatpak	com.usebottles.bottles	flatpak:com.usebottles.bottles	--bridge	-	-	bridge	-	-
+devtools	Development	system	com.vscodium.codium	build-essential+flatpak:com.vscodium.codium	--devtools	flatpak run com.vscodium.codium	-	devtools	-	-
+vscode	Development	flatpak	com.visualstudio.code	flatpak:com.visualstudio.code	-	-	-	-	Visual Studio Code	^vscode(user)?setup
+bitwarden	Utilities	flatpak	com.bitwarden.desktop	flatpak:com.bitwarden.desktop	-	-	-	-	Bitwarden	^bitwarden-
+kodi	Media	flatpak	tv.kodi.Kodi	flatpak:tv.kodi.Kodi	-	-	-	-	Kodi	^kodi-

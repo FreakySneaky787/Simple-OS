@@ -5,6 +5,311 @@ system requirements and known issues – are in [RELEASE_NOTES.md](RELEASE_NOTES
 [releases page](https://github.com/FreakySneaky787/Simple-OS/releases), which also has the notes of versions before
 1.1.
 
+## 1.2.4 – not released yet
+
+The second part of the cleanup before Simple OS 2.0, and fixes for what the code reviews of 1.2.3 found.
+
+### Fixed
+
+- **Shutting down is quick again** (issue #266). Programs started in your session – apps, Windows programs run
+  through SOS Bridge, Flatpak apps – got up to 90 seconds to close when the computer shut down, because the 5-second
+  limit Simple OS sets since 1.0 only applied to system services. Now they get 10 seconds, enough to save their state,
+  before Simple OS ends them and switches off. Takes effect after the next sign-in.
+- **Names with "&" or "<" show up correctly in notifications** (issue #246). Notifications can show bold and other
+  styles, and Simple OS put names it doesn't control into them as they were: a Wi-Fi network, a Bluetooth device, a
+  USB stick's label, a file name. A name with "&" – "AT&T Wi-Fi", a stick called "A&B" – made the whole message show
+  up garbled, and a nearby device could pick a name that changed how the message looked. Every Simple OS
+  notification now shows such names as plain text.
+- **The search copes with unusual file names** (issue #245). A file whose name isn't valid UTF-8 – common on old FAT
+  USB sticks and in ZIP archives made on Windows ("M?nchen.zip") – ended the file search with an error, cutting the
+  list off at that file and losing the "Back" row. Such names now show with a "�" and still open. Typing "R&D" or
+  "a<b" no longer blanks the line above the list. The file search stops after 3 seconds or 180 hits; it used to say
+  "Nothing found" even when it hadn't reached every folder, and now says that it stopped early.
+- **No NVIDIA driver while Secure Boot is on** (issue #248). Hardware & Drivers recommended the NVIDIA driver also
+  when Secure Boot was on, and "Install Recommended Drivers" installed it with one click. The computer then refuses
+  to load it, and since the driver turns off the open-source one, the screen could stay at a basic picture after the
+  restart. Now the card says the NVIDIA driver needs Secure Boot turned off and explains how; the driver is no longer
+  part of the recommended ones until then.
+- **Shut down no longer cuts off updates** (issue #249). While Simple OS installed updates or drivers, set up what you
+  chose in the Setup Wizard, or created or restored a restore point, nothing stopped Shut down, Restart, Sleep or the
+  laptop lid – the update was ended after 5 seconds, which can leave half-installed packages or a system half old and
+  half restored. Now these steps hold Shut down, Restart, Sleep and the lid until they are done. The power menu says
+  "Simple OS is installing updates or software" and lets you wait or go ahead anyway; the power button on the lock
+  screen does nothing meanwhile (holding it for 4 seconds still switches off).
+- **The Setup Wizard keeps Firefox unless you pick a new browser** (issue #250). Someone whose default browser was
+  already Chromium or Mullvad, and who opened the wizard again to change the accent color, lost Firefox – and
+  everything apt considered unused, with its settings – by clicking through to Finish. Now Firefox is removed only
+  when you choose another browser in this run, the wizard asks once before it does, and the cleanup after it keeps
+  the settings of other programs.
+- **Installs from the Setup Wizard and the Software Center finish even if the window ends** (issue #250). Their
+  output came through a pipe: if the window ended mid-install (signing out, a crash), the installer stopped at its
+  next line and could leave a program half installed. Now it writes to a file and finishes on its own.
+- **"Next" after a wrong Wi-Fi password goes on** (issue #250). With a password typed, "Next" connects first – also
+  with the password that had just failed, again and again, although the page says "Not now? Just click Next".
+- **Gaming Support from the Software Center asks first** (issue #250), naming the Steam license agreement, like the
+  Setup Wizard does.
+- **The Browser Selector writes the default browser into the right place** (issue #250). If your own `defaults.list`
+  had a second section, the new browser landed in it and was ignored.
+- **Choosing a Wi-Fi band can't leave you offline** (issue #243). In Control Center → Wi-Fi, picking "5 GHz only" at a
+  router without 5 GHz (or out of its range) changed the saved network for good: the computer went offline, and the
+  band chooser – only shown while connected – was gone. Now the previous setting comes back when the network
+  doesn't connect with the new band. A network called "id", "uuid" or "path" no longer confuses the setting either.
+- **SOS Bridge is more careful** (issue #244):
+  - A Windows program in a folder with ":" in its name (`Game: Deluxe`) did not see its own files and did not start.
+  - If SOS Bridge's Windows setup lost its settings file while programs were installed in it, the next double-click
+    on an `.exe` deleted it with every program and its saved games. Now it is only replaced when nothing is in it.
+  - Its log kept every line Wine printed; it now keeps the newest part once it passes 2 MB.
+  - A start menu shortcut whose name has a line break no longer becomes a menu entry, and the install window can no
+    longer get stuck greyed out after an unexpected error.
+  - "Did the program open?" no longer counts an editor or a second SOS Bridge window that happens to name an `.exe`.
+  - If that settings file is missing and no program is installed, but there are files that Windows didn't put there (a
+    game without an installer, saved games), the old setup moves to a folder `kept` next to the new one instead of
+    being deleted.
+- **A monitor plugged in or out while the screen is locked** is set up once you unlock. Before, the desktop could stay
+  black after unlocking: a monitor that came while the screen was locked stayed dark, and when the only active one was
+  pulled out, none was on. A mouse or touchpad plugged in while the screen is locked gets its settings then too.
+- **"Your system is up to date" is only said when it is true:**
+  - Behind the login page of a hotel, train or café Wi-Fi, every address answers with a web page. Software Updates
+    took that for package sources that are gone for good, said "up to date" and did not look again for 30 minutes. Now it
+    says that the check wasn't possible.
+  - After a power cut in the middle of an update, packages can be half installed. Software Updates said "up to date";
+    now it offers "Repair the software installation". That repair no longer fails when you changed one of a program's
+    settings files (yours is kept).
+- **Encrypted USB drives open.** A part of Debian's disk service was missing in Simple OS, so the right password was refused
+  too. Existing systems get it with this update.
+- **The Task Manager calms down after "End task".** It read all processes again and again without a pause and used most of
+  a processor core until it was closed.
+- **You can sign in when the disk is full.** With no space left, the password was accepted and the login screen came right
+  back, without a word – Debian's session start ends when it can't write its log. Now the log and the session's
+  temporary files go to memory in that case, so you can sign in and make room. Removing an app in the Software Center
+  works on a full disk too.
+- **GRUB updates on older computers (BIOS) after moving to another disk:** if the disk GRUB was installed on no longer
+  exists – the system was copied to an SSD –, every GRUB update failed from then on. Simple OS now finds the new disk.
+- **Boot files on a full EFI partition:** Simple OS replaces GRUB first and the Secure Boot loader ("shim") only when
+  that worked. A new shim with an old GRUB may refuse to start.
+- **Computers with 32-bit UEFI** (some tablets and small laptops): the installer says at once that Simple OS can't be
+  installed there. Before, it failed after the disk had been erased.
+- **Two-line messages are translated** in the power menu: "Wait until the installer is finished" now shows in
+  German and French too.
+- **A Debian update no longer undoes Simple OS's changes to other programs** (issue #224, part 1): when an app's
+  launcher, an autostart entry or the Papirus icons are updated, the settings Simple OS derives from them (hidden
+  launchers, the battery guard, menu icons) are made again right away instead of at the next Simple OS update.
+- **Smaller fixes from the second review of 1.2.3** (issue #265):
+  - The Sound menu showed an output without ports ("Dummy Output" in a virtual machine) as a row called "1".
+  - Changing the display scale switched Do Not Disturb off without a word.
+  - "Add device…" in the Bluetooth menu asks for details only of new devices with a name again (slow in a room with
+    many Bluetooth devices).
+  - The clipboard history's header line is translated.
+  - "Install now" in Software Updates said "up to date" when a package source could not be reached; it now says the
+    check was not complete, also when it installed updates from the other sources.
+  - The menu's translation is made again after every Simple OS update (an update that only changed a menu text could
+    be missed), and not marked as done when it failed.
+  - Shared code: program output that is not UTF-8 no longer stops a tool; "Couldn't resolve host name" counts as "no
+    internet"; `i18n.sh` no longer ends a script with `set -e` when no language is set.
+  - The installer's translations and settings (about 325 KB) are removed from the installed system together with the
+    installer.
+  - Sleeping at the login screen with nobody signed in no longer leaves a note to lock the screen again after waking
+    up (the login screen's own session counted as a signed-in person).
+
+### For testers and developers
+
+- The verify hook's checks that could never fail now can (issue #251): a "chmod" right before "is it executable?",
+  a restart-marker check whose first half was thrown away by a `;`, loops over a list that might be empty, and
+  "is this rejected?" checks that ran the real helper. Python syntax is checked without leaving `__pycache__` behind.
+- Cleanup (issue #200, step 1): the Control Center's window – 17 pages, the dialogs, the window and the application,
+  about 1600 lines – moved out of `main()` (where it was defined two indent levels deep) into the module
+  `simpleos/cc/`. The program keeps the logic without GTK; the window reaches it as `c.`. No behavior change:
+  every reference was resolved with Python's scope rules, pyflakes finds no undefined name, all translations stay,
+  and the GUI self-tests open every page (they fail when a reference is broken – tried).
+- Cleanup (issue #202, part 1): the Setup Wizard and the Software Center read the helpers' `PROGRESS:` lines and
+  write "about 4 min left" with the same code (`simpleos.progress_protocol.State`, `time_left`) instead
+  of two copies each.
+- Setup Wizard (issue #202, part 2): clicking an accent color or light/dark no longer freezes the window for a moment.
+  The accent of check boxes and switches (Arc's images recolored, up to 1.5 seconds on old computers) is made once per
+  accent and mode, and after a click in the background; `gtk-accent` uses images it made before for the same Arc
+  theme files again instead of recoloring them for every choice.
+- Cleanup (issue #260): the root helpers no longer export `LANGUAGE` to get their progress texts translated –
+  apt, flatpak and every other program read it too, so each call whose output is parsed had to clear it again. The
+  language goes to Simple OS's own Python filters as `SIMPLEOS_LANG`, and one wrapper, `c_run` (shell) and
+  `simpleos.run.c_run` (Python), runs a program for parseable English output everywhere: apt, flatpak, fwupdmgr,
+  timeshift, nmcli, xrandr, pactl.
+- Cleanup (issue #211): one implementation of the display settings. The Control Center's Display page read xrandr,
+  named the screens, grouped the refresh rates and built the Duplicate/Extend layouts itself – a second copy of
+  what `simpleos-display` (Super+P) does, and the two had already drifted apart once (#210). The page now asks
+  `simpleos-display --status`, `--layout`, `--snapshot` and `--save` and keeps only its own dialog.
+- Tests (issue #259, rest): the other tools' checks run them instead of grepping their code – the task manager,
+  progress window, Software Center and camera (self-tests, Broadway), the shortcut overview in three languages,
+  picom's start options, migration 160, network info → Wi-Fi menu, the "Rofi already running" retries, the welcome
+  viewer's page and title (`--probe`). The Setup Wizard's "pipe or file" dummy could never fail (it tested stdout
+  inside its own redirection) – fixed. Text checks stay for root helpers, configuration files and "must never
+  contain" rules (see the top of `tests/verify/00-head.sh`).
+- Cleanup (issue #211, rest): the display question after a change ("Keep these display settings?") goes through
+  the shared `sos_rofi` like every other menu: a grab error right after the mode change asks again, the 15 s time
+  limit stays (`SOS_ROFI_TIMEOUT`), and a Rofi that cannot open reverts the change instead of opening the advanced
+  settings. The verify hook's Rofi mock can fail one question (`ROFI_AT=TEXT:grab|hang|broken`).
+- Cleanup (issue #261, part 2): SOS Bridge decides which start-menu shortcuts become menu entries by what they
+  start, in every language: no uninstaller, document, web link or help file, not Windows' own viewer, and one entry
+  per program and arguments ([MS-SHLLINK] string data). The en/de/fr word list only decides when the target can't be
+  read, or when one program has several shortcuts with other arguments ("Safe mode"). Its two windows share one
+  `windows_dialog()`; a Broadway check looks at both and a check with synthetic shortcuts at the filter.
+- Cleanup (issue #261, part 1): while a Windows program runs, SOS Bridge makes the menu entries again only when a
+  start menu folder in the bottle changed – before, it read the whole start menu every 15 seconds for up to three
+  hours. Its three waits (the program start, Wine's end, the first setup) use one helper, and the command-line option
+  `--anyway` is documented.
+- Cleanup (issue #207, part 1): the accent colors are one list, `/usr/share/simpleos/palette`, read by
+  `simpleos-theme`, the Setup Wizard, the Control Center and the progress window – before, five copies (the values
+  are exactly the same). GTK apps keep their own, deliberately different shades in `gtk-accent`.
+- Cleanup (issue #207, part 2): one reader of the chosen mode and accent (`simpleos.palette.theme_state`) – the
+  Control Center and the Setup Wizard started `simpleos-theme --show` for it, the progress window read the file its own
+  way; an unknown value now gives the default everywhere.
+- Cleanup (issue #207, part 3): one writer of default apps (`simpleos.defaults`, for shell tools
+  `lib/simpleos/set-default`) – the Browser Selector wrote with `xdg-mime` and its own awk, the Control Center with
+  its own Python; both write the same lines now. The Browser Selector also sets XHTML pages
+  (`application/xhtml+xml`) when the browser opens them, as the Control Center did.
+- Fixed (issue #207): the Setup Wizard and the Software Center could disagree whether Gaming Support, Developer
+  Tools or SOS Bridge is installed – the wizard looked for files (a `gcc` from elsewhere counted), the Software
+  Center for packages. Both ask the packages and Flatpak apps now (`simpleos.components`).
+- Cleanup (issue #262, rest): the update window and the root helper read `fwupdmgr get-updates --json` with one
+  parser, `sos_fw_devices` in `lib/simpleos/apt-sim.sh` – the window listed devices with awk, the helper only grepped.
+- Verify hook (issue #259, part 1): the Control Center's self-test writes down what every page shows
+  (`SIMPLEOS_CC_SELFTEST_DUMP`); eight checks that grepped its code for a row (lock switch, keyboard layout, Do Not
+  Disturb, dynamic wallpaper, Date & Time, Wi-Fi band, Report a problem) check the page instead – they survive the
+  split of #200. A mutation run (two rows renamed) failed exactly those checks.
+- Verify hook (issue #259, part 2): no check greps the Control Center's code any more. The self-test also runs on
+  a "laptop" (battery, backlight, power profiles, a screen, a recommended driver, Windows in GRUB, two office
+  suites) and in a live session, writes down which program each button starts, and flips every switch once while
+  dummies write down the commands (`SIMPLEOS_CC_SELFTEST_ACT`); logic moved out of the window where a check needed
+  it (`locale_args`, `display_applied`); two GTK rules (no widget read in a background job, none after
+  `destroy()`) are checked over every module.
+- Cleanup (issue #200, step 2): `simpleos.gtkui` holds the GTK building blocks the Control Center and the Software
+  Center repeated – background work (`bg`), label, framed rows, button, a slider that applies when it rests
+  (`debounce`, four hand-written copies before), a two-button question (both "Sign out?" dialogs) and the error
+  message. The Software Center's background jobs no longer hang the window silently when one fails.
+- Cleanup (issue #200, step 3): the Control Center's window is the package `simpleos/cc` instead of one file of
+  1,700 lines – `base` (the page), `pages/` (one module per group of the sidebar: connections, screen & sound,
+  devices, apps & system) and `window` (window, application, self-test). No behavior changes.
+- Cleanup (issue #200, step 4): the Control Center's logic – 1,000 lines of tool calls, settings files and lists –
+  is `simpleos/cc/logic/` (sound & display, connections, desktop, region, apps, users); the program is the page
+  list, the old page names and the start. The accent colors' names are one list (`palette.name`), shared with the
+  Setup Wizard. No behavior changes.
+- Cleanup (issue #202, rest): the Setup Wizard is `simpleos/wizard` – `state` (what it offers and what is there,
+  the helper's arguments as a function of the choices, no GTK) and `window` (its pages); one row for "name ·
+  status + description" (browsers, office suites, extras). The helpers' progress lines are read by one class
+  (`simpleos.progress_protocol.State`) in the progress window, the Setup Wizard and the Software Center; a time
+  left like "???" is no longer shown. The Setup Wizard has a self-test (every page, Next, an extra on, Finish
+  with a dummy helper, Close) whose page list the verify hook checks instead of lines of its code (#259).
+- Cleanup (issue #217, rest): the windows of the Software Center, the camera, the Task Manager and the progress
+  window were classes defined inside a function; they are modules of their own now (`simpleos/*_window.py`),
+  loaded only when a window opens. A check makes sure loading the tools and the Software Center's `--list` need
+  no GTK.
+- Cleanup (issue #207, rest): what Simple OS offers is one list, `/usr/share/simpleos/components` – the Software
+  Center's catalog, the Setup Wizard's optional components and office launchers, SOS Bridge's "there is a
+  version for Simple OS" installers and the office menu's ONLYOFFICE launcher read it. The root helper keeps its
+  own package lists; the verify hook checks that every helper argument and package of the list is in it.
+- Fixed (issue #257): six switches of the Control Center (Wi-Fi radio, Bluetooth, dynamic wallpaper and theme, Do
+  Not Disturb, keyboard layout) read their state in the background thread – GTK is not thread-safe; they read it
+  before the job starts now.
+- Cleanup (issue #217, part 1): the clipboard service keeps the history in memory and reads the file again only when
+  the Super+V window or `--clear` changed it, instead of parsing it on every copy.
+- Cleanup (issue #217): "the translated file next to it" – the welcome pages and What's New – is one function,
+  `simpleos.i18n.localized()`, instead of two copies.
+- Cleanup (issue #217): the search's list of Control Center pages is the Control Center's own
+  (`simpleos/cc_pages.py`) instead of a copy – a new or renamed page can no longer drop out of the search. The
+  search finds the settings by French words too ("affichage", "clavier", "paramètres").
+- Cleanup (issue #217): the Task Manager reads what stays the same while a process lives (its command line, its
+  owner's name) once instead of every 2 seconds – with "all users" that was about 750 file reads per refresh – and
+  does not read at all while it is minimized.
+- Cleanup (issue #217): the progress window of updates and installs redrew itself completely 30 times a second for
+  the whole update, laying out every text again each time, while apt and dpkg needed the same CPU. It now redraws
+  only the turning circle (and the swinging bar while there is no percentage) until a text or the bar changes, and
+  lays out each text once. Its "… left" is translated (it was English in German and French windows).
+- Cleanup (issue #262): `simpleos-taskbar-select` reads the Do Not Disturb, Sound and live badge blocks from
+  `/usr/share/simpleos/tint2/` instead of printing a second copy line by line, and its `apply()` is split into
+  colors, sizes, items, settings and rewrite (the result is byte for byte the same – compared in 72 combinations of
+  old and new tint2rc files, settings, languages and live mode). Software Updates says so when it cannot make a temp
+  file instead of losing apt's error lines.
+- New verify part `88-security.sh` (issue #252): the update package must not carry the live session's passwordless
+  sudo, autologin or polkit rule, nor re-run hooks 01/16; every Simple OS polkit action needs the admin password for
+  all three defaults; `/etc/polkit-1/rules.d` holds only known files, is polkitd's with 0700, and each rule's
+  brackets and quotes are balanced; no APT source or option allows unsigned packages, and Simple OS's key has the
+  published fingerprint; what runs as root is root's and not group/world-writable; sudoers files are 0440 and parse.
+  The GUI self-tests' Broadway server listens on 127.0.0.1 only.
+- `build_iso.sh` only accepts an ISO whose build log ends the verify hook with "Simple OS verify: OK";
+  `tools/release.sh` stops when it cannot read the latest release instead of skipping two checks;
+  `tools/calamares-l10n.sh` uses Debian's image by its full name and mounts the project read-only (#265).
+- What the cleanup itself had broken (never released, found in the code review of 20 December):
+  - Control Center → Sound did not switch to another output, and Connect/Disconnect of a paired Bluetooth device did
+    nothing: a combo box and a flag were called `c`, like the logic module they then used (issue #268). A new check
+    finds such names in every page, the Control Center's self-test now chooses an output and clicks
+    Connect/Disconnect, and an error in a background job fails it.
+  - The Setup Wizard and the Software Center lost the lines after a Flatpak app, also "could not be installed", and
+    the wizard could wait for the password forever on a full disk; "Temporary failure in name resolution" counts as
+    "no internet" again (issue #269).
+  - SOS Bridge read a shortcut's program by searching for the first text that looks like a path: programs in folders
+    like `jdk-17.0.12+7` or `MyApp-1.10-x64` got no menu entry, two programs that both have a `Launcher.exe` shared
+    one, and uninstallers with unusual file names were back in the menu (issue #270). It now reads the full path from
+    the shortcut's own structure. If SOS Bridge lost its settings file, it says so and names the folder instead of
+    blaming the internet connection, and its log stays small while one program runs for hours.
+  - The new "Simple OS is installing updates" question (issue #271) also came for the installer, right after the
+    installer's own question; "Sleep anyway" locked the screen in front of the password window it needs, so the
+    computer stayed awake; and a cancelled password window opened a second time. If the system can't hold Shut down
+    back, updates and restore points now run without that instead of failing.
+- The ISO no longer contains what the build's own checks left behind (issue #272): a file `/comp-words` in the root
+  folder, logs, caches and pictures in `/root` and `/tmp`, and a Python package (pyflakes) in `/usr/local/bin`. The
+  checks now work in one temporary folder and fail if anything is left. The same goes for `/run` and `/dev/shm`, where
+  the window self-tests left 47 MB of picture buffers.
+- Stricter checks (issue #273): a background job that reads a window's fields is found in every thread and in the
+  functions it calls; dialogs and the restart from the search are run instead of searched for in the code; `.list`
+  package sources, Debian's key folder and a second key in Simple OS's keyring are looked at.
+  `tools/verify-local.sh` names what it expects to fail, runs with `set -e` like the build, says when its image is
+  older than the last build, and removes what that build's checks left behind (only the ISO build saw new leftovers). The boot test (`tools/qemu-test.sh`) also fails on a failed service of the user's
+  session, a desktop program that crashes and restarts, or a screen of one color. An ISO built with uncommitted
+  changes in `tests/` can't be published.
+- Build side tidied up (issue #223): the version's reading and comparing, the list of what an ISO is built from and the
+  "Install Simple OS" block of the menu are defined once (`tools/lib.sh`, `no-installer-entry.sed`). The backports
+  pinning of the build is the installed system's file. `/usr/share/applications/defaults.list` is a link to
+  `/etc/xdg/mimeapps.list`. Hooks 02 and 05 are one, hook 13 is a check, hook 01 stops the build at the first error.
+  The build also looks at apt's package lists in the image itself.
+- The boot splash is a theme of its own (`simpleos`) instead of changed files in Debian's "spinner" (issue #224): an
+  update of Debian's `plymouth-themes` no longer brings back Debian's colors. Existing systems change over with the
+  update, unless you chose another theme yourself.
+- LibreOffice in dark mode: bold, italic, the alignment and many other buttons were dark on dark (LibreOffice 7.4 always
+  takes the icons for light windows). They now follow the look, unless you chose an icon set yourself (issue #194).
+- Opening the Epic Games Launcher's installer: the window says what Heroic is, instead of calling it Epic's own launcher
+  for Simple OS (issue #185).
+- Older faults the same review found (issue #274; all of them are in 1.2.3 too):
+  - Docks with two monitors: when only one of the two saved monitors is plugged in, it is switched on (it stayed dark).
+  - "Switch user": the second account gets its window effects, and a new look or taskbar setting no longer reaches into
+    the other account's session.
+  - Computers without Bluetooth: the Bluetooth menu and the Control Center page say so at once, not after 15 seconds.
+  - A USB stick that can't be opened now says so. udiskie, the program that opens drives, stopped with an error of its
+    own instead.
+  - Restore points keep umlauts and accents in their names; one without a name is named in the system language.
+  - Restore points: the space check counts apps from Flathub in full. With several of them the first point needed more
+    than it said and could fill the disk.
+  - Search: more than 60 files found are counted right, with a note that only the best 60 are shown; a file with a line
+    break in its name can be opened.
+  - Setup Wizard: another default browser (Brave, Chrome) is shown as chosen, not Firefox ESR.
+  - Control Center → Apps: the apps' names are in the system language ("Atril-Dokumentenbetrachter").
+  - Control Center → Language & Region: the progress window no longer shows English lines of `locale-gen`.
+  - Report a Problem: the browser and the file manager it opens are in your language.
+  - German and French: volume, brightness, night light, the taskbar button of Live Mode, the current look in the
+    Appearance menu; "Working" as a driver's status. The heading "Network & clock" in the taskbar settings shows again.
+  - System Cleaner in French: unused Flatpak runtimes are shown with their real size.
+  - Updates and installations wait only for a running installation of the system, not for any program named "apt".
+  - The Openbox menu is translated again at the next sign-in if it could not be written.
+  - Menus with a longer text above their rows (most often in German and French): the text covered the first row and the
+    last one was cut off, such as "Shut down anyway" while updates are installed; Report a Problem had it in 1.2.3 too.
+  - The password window opens in front of an update's progress window instead of behind it.
+  - Two screens: after signing in the second one was black and showed the trash and the desktop icons once more; a new
+    wallpaper only reached the first screen, and on a larger or newly connected one the picture repeated itself. Now
+    every screen shows the wallpaper, and the icons are on the first one only.
+  - A USB stick pulled out without "Safely remove": the message "is ready" with its buttons stayed. Now it says that the
+    stick was unplugged.
+  - Build and release: an ISO is refused when the package lists could not be downloaded because of a server error;
+    `tools/release.sh publish` looks at the committed texts, wants the commit on `main`, and goes on with the draft of
+    an interrupted run.
+
 ## 1.2.3 – 19 December 2026
 
 A cleanup release before Simple OS 2.0. We went through Simple OS's own code three times, made it simpler, and fixed

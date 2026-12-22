@@ -32,10 +32,18 @@ check "edition: state of the image missing (new packages/migrations would run on
       "[ -s /var/lib/simpleos/edition/packages ] && [ -e /var/lib/simpleos/edition/migrations ] && [ -z \"\$(/usr/local/lib/simpleos/edition --todo-packages)\" ]"
 check "edition: sign-in step missing" "grep -q '/usr/local/lib/simpleos/edition --user' /etc/X11/Xsession.d/80simpleos-edition"
 # Every /etc/skel file of the package in its current version in the history (otherwise homes never get it)
-for f in $(dpkg -L simpleos | grep '^/etc/skel/' | grep -v ' '); do
+# (#251: read first – a failed dpkg -L checked nothing; and a while loop, so names with spaces are checked too.
+# The loop reads a file, not a pipe: a pipe would run it in a subshell and lose check()'s fail=1)
+skelfiles=$(mktemp)
+dpkg -L simpleos 2>/dev/null | grep '^/etc/skel/' > "$skelfiles"
+check "edition: dpkg -L simpleos lists no /etc/skel files" "[ -s $skelfiles ]"
+check "edition: the 10-second limit for the session's programs is not in the update package (#266)" \
+      "dpkg -L simpleos | grep -qx /etc/systemd/user.conf.d/10-simpleos-timeout.conf"
+while IFS= read -r f; do
     [ -f "$f" ] && [ ! -L "$f" ] || continue
-    check "edition: $f not in skel.history" "grep -qxF \"\$(sha256sum < '$f' | cut -c1-64)  ${f#/etc/skel/}\" $ED/skel.history"
-done
+    check "edition: $f not in skel.history" "grep -qxF \"\$(sha256sum < \"\$f\" | cut -c1-64)  \${f#/etc/skel/}\" $ED/skel.history"
+done < "$skelfiles"
+rm -f "$skelfiles"
 check "helper: new packages of an edition not installed after the upgrade" \
       "grep -q '^            install_edition_pkgs\$' /usr/local/sbin/simpleos-system-setup && grep -q 'edition_todo)\" ] && apt_pending=1' /usr/local/sbin/simpleos-system-setup"
 # A failing Simple OS source (GitHub) must not stop Debian's updates; any other error still counts
@@ -141,6 +149,30 @@ W: Failed to fetch http://repo.dead-host.invalid/apt/dists/stable/InRelease  Tem
 W: Some index files failed to download. They have been ignored, or old ones used instead.
 OUT
     exit 0 ;;
+portal) cat <<'OUT'
+Get:1 http://deb.debian.org/debian bookworm InRelease [80 B]
+Get:2 http://repo.dead-host.invalid/apt stable InRelease [80 B]
+Err:1 http://deb.debian.org/debian bookworm InRelease
+  Clearsigned file isn't valid, got 'NOSPLIT' (does the network require authentication?)
+Err:2 http://repo.dead-host.invalid/apt stable InRelease
+  Clearsigned file isn't valid, got 'NOSPLIT' (does the network require authentication?)
+Reading package lists...
+E: Failed to fetch http://deb.debian.org/debian/dists/bookworm/InRelease  Clearsigned file isn't valid, got 'NOSPLIT' (does the network require authentication?)
+E: The repository 'http://deb.debian.org/debian bookworm InRelease' is no longer signed.
+E: Failed to fetch http://repo.dead-host.invalid/apt/dists/stable/InRelease  Clearsigned file isn't valid, got 'NOSPLIT' (does the network require authentication?)
+E: The repository 'http://repo.dead-host.invalid/apt stable InRelease' is not signed.
+OUT
+    exit 100 ;;
+thirdparked) cat <<'OUT'
+Hit:1 http://deb.debian.org/debian bookworm InRelease
+Get:2 http://repo.dead-host.invalid/apt stable InRelease [80 B]
+Err:2 http://repo.dead-host.invalid/apt stable InRelease
+  Clearsigned file isn't valid, got 'NOSPLIT' (does the network require authentication?)
+Reading package lists...
+E: Failed to fetch http://repo.dead-host.invalid/apt/dists/stable/InRelease  Clearsigned file isn't valid, got 'NOSPLIT' (does the network require authentication?)
+E: The repository 'http://repo.dead-host.invalid/apt stable InRelease' is not signed.
+OUT
+    exit 100 ;;
 lock) echo "E: Could not get lock /var/lib/apt/lists/lock. It is held by process 4711 (apt-get)"
     exit 100 ;;
 esac
@@ -184,6 +216,10 @@ agu() { M=$1 PATH="$ew/bin:$PATH" sh -c ". $ew/fn.sh; apt_wait() { :; }; SOS_SOU
 check "helper: a removed suite stops the update or leaves no time stamp (#226)" "[ \"\$(agu gone)\" = '0 1' ] && [ -e $ew/stamp.gone ]"
 check "helper: a dead third-party source leaves no time stamp (two apt-get update at every opening)" "[ \"\$(agu third)\" = '0 1' ] && [ -e $ew/stamp.third ]"
 check "helper: time stamp without network – no new check for 30 minutes (#227)" "[ \"\$(agu offline)\" = '0 0' ] && [ ! -e $ew/stamp.offline ]"
+# apt's own lines behind the login page of a hotel or train Wi-Fi: every address answers with a web page
+check "helper: the login page of a Wi-Fi hotspot counts as a removed Debian source – 'Your system is up to date' without a check" \
+      "auo portal; [ \$? -eq 1 ] && grep -q 'not reached this time: http://deb.debian.org/debian bookworm' $ew/log.portal && [ \"\$(agu portal)\" = '0 0' ] && [ ! -e $ew/stamp.portal ]"
+check "helper: a third-party source that answers with a web page stops the Debian updates" "auo thirdparked && grep -q 'not a Debian' $ew/log.thirdparked"
 check "helper: --refresh reports success although not every source was reached (#227)" \
       "sed -n '/^if \[ \"\$refresh\" -eq 1 \]; then/,/^fi/p' /usr/local/sbin/simpleos-system-setup | grep -q '\"\$APT_FRESH\" = 1 ] || '"
 rm -rf "${ew:?}"
@@ -232,3 +268,52 @@ check "edition: a new migration did not run exactly once" "[ \"\$(cat $et/ran)\"
 check "edition: a failed migration counts as done" "! grep -qx 030-fails $et/done && ! emig"
 rm -rf "${et:?}"
 
+# #224: a Debian update of a launcher, autostart entry or Papirus fires a dpkg trigger -> edition --hooks runs the
+# re-run hooks again (only them – no files, no migrations)
+eh=$(mktemp -d); mkdir -p "$eh/hooks" "$eh/migrations/system"
+printf '1.2.4\n' > "$eh/version"
+printf '#!/bin/sh\necho ran >> %s/hook.out\n' "$eh" > "$eh/hooks/07_x.hook.chroot"
+printf '#!/bin/sh\necho ran >> %s/mig.out\n' "$eh" > "$eh/migrations/system/010-x"; chmod 0755 "$eh/migrations/system/010-x"
+check "edition --hooks does not run the re-run hooks (alone) for a dpkg trigger (#224)" \
+      "SIMPLEOS_EDITION_SHARE=$eh SIMPLEOS_EDITION_LOG=$eh/log /usr/local/lib/simpleos/edition --hooks /usr/share/applications &&
+       [ \"\$(cat $eh/hook.out)\" = ran ] && [ ! -e $eh/mig.out ] && grep -q 'hook 07_x.hook.chroot: ok' $eh/log &&
+       grep -q 'dpkg trigger: /usr/share/applications' $eh/log"
+rm -rf "${eh:?}"
+
+# #224: the boot splash is a theme of our own – Debian's "spinner" stays as it is, and its updates do not touch our colors
+pt=$(mktemp -d); mkdir -p "$pt/themes/spinner" "$pt/mock" "$pt/share/hooks" "$pt/state"
+h3=/usr/share/simpleos/edition/hooks/03_plymouth.hook.chroot
+cp /usr/share/plymouth/themes/spinner/animation-0001.png "$pt/themes/spinner/"
+sed 's/^\(Background[A-Za-z]*Color\)=.*/\1=0x000000/' /usr/share/plymouth/themes/spinner/spinner.plymouth > "$pt/themes/spinner/spinner.plymouth"
+echo debian > "$pt/themes/spinner/watermark.png"
+printf '#!/bin/sh\necho "$*" >> %s/chosen\nprintf "[Daemon]\\nTheme=%%s\\n" "$1" > %s/conf\n' "$pt" "$pt" > "$pt/mock/plymouth-set-default-theme"
+printf '#!/bin/sh\necho "$*" >> %s/initramfs\n[ ! -e %s/fail ]\n' "$pt" "$pt" > "$pt/mock/update-initramfs"; chmod 0755 "$pt"/mock/*
+splash() { PATH="$pt/mock:$PATH" SIMPLEOS_PLYMOUTH_THEMES="$pt/themes" SIMPLEOS_PLYMOUTH_CONF="$pt/conf" "$@"; }
+before=$(cat "$pt"/themes/spinner/* | sha256sum)
+check "boot splash: no theme of its own with our colors, logo and pictures, or Debian's folder changed (#224)" \
+      "splash sh $h3 && grep -qx 'BackgroundStartColor=0x1e1e2e' $pt/themes/simpleos/simpleos.plymouth &&
+       grep -qx 'BackgroundEndColor=0x1e1e2e' $pt/themes/simpleos/simpleos.plymouth &&
+       grep -qx 'ImageDir=$pt/themes/simpleos' $pt/themes/simpleos/simpleos.plymouth &&
+       cmp -s /usr/share/simpleos/plymouth/watermark.png $pt/themes/simpleos/watermark.png &&
+       [ -s $pt/themes/simpleos/animation-0001.png ] && [ \"\$(cat $pt/themes/spinner/* | sha256sum)\" = '$before' ] &&
+       [ \"\$(cat $pt/chosen)\" = simpleos ]"
+printf '[Daemon]\nTheme=spinner\n' > "$pt/conf"; rm -f "$pt/chosen"
+check "boot splash: a system with 'spinner' (up to 1.2.3) does not change over, or a theme the user chose is replaced (#224)" \
+      "splash sh $h3 && [ \"\$(cat $pt/chosen)\" = simpleos ] && rm $pt/chosen &&
+       splash sh $h3 && [ ! -e $pt/chosen ] &&
+       printf '[Daemon]\nTheme=solar\n' > $pt/conf && splash sh $h3 && [ ! -e $pt/chosen ]"
+printf '1.2.4\n' > "$pt/share/version"; cp "$h3" "$pt/share/hooks/"
+trig() { SIMPLEOS_EDITION_SHARE="$pt/share" SIMPLEOS_EDITION_STATE="$pt/state" SIMPLEOS_EDITION_LOG="$pt/log" \
+    splash /usr/local/lib/simpleos/edition --hooks /usr/share/plymouth/themes/spinner; }
+check "boot splash: initramfs not renewed exactly when the splash changed, or not again after a failure (#224)" \
+      "touch $pt/fail && trig && [ ! -e $pt/state/plymouth ] && rm $pt/fail &&
+       trig && [ \"\$(wc -l < $pt/initramfs)\" = 2 ] && trig && [ \"\$(wc -l < $pt/initramfs)\" = 2 ] &&
+       cp $pt/themes/spinner/animation-0001.png $pt/themes/spinner/animation-0002.png &&
+       trig && [ \"\$(wc -l < $pt/initramfs)\" = 3 ] && [ -e $pt/themes/simpleos/animation-0002.png ]"
+rm -rf "${pt:?}"
+check "boot splash: the chosen theme of the image is not ours, or a picture of it is missing (#224)" \
+      "[ \"\$(plymouth-set-default-theme)\" = simpleos ] && grep -qx 'Name=Simple OS' /usr/share/plymouth/themes/simpleos/simpleos.plymouth &&
+       cmp -s /usr/share/simpleos/plymouth/watermark.png /usr/share/plymouth/themes/simpleos/watermark.png &&
+       [ -s /usr/share/fonts/truetype/dejavu/DejaVuSans.ttf ] && [ -s /usr/share/fonts/truetype/dejavu/DejaVuSerif.ttf ]"
+check "package simpleos: no trigger for an update of Debian's splash pictures (#224)" \
+      "grep -qx 'interest-noawait /usr/share/plymouth/themes/spinner' /var/lib/dpkg/info/simpleos.triggers"

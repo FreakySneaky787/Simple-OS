@@ -1,0 +1,13 @@
+#!/usr/bin/python3 -I
+"""set-default APP_ID TYPE… – make APP_ID the default for the types, the way the Control Center does it (#207, see
+simpleos/defaults.py). For the shell tools (Browser Selector). Exit 1 if a file could not be written, 2 on bad usage."""
+import sys
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, "/usr/local/lib/simpleos/python")
+from simpleos.defaults import set_default  # noqa: E402
+
+if len(sys.argv) < 3 or not sys.argv[1].endswith(".desktop") or any("=" in a or "\n" in a for a in sys.argv[1:]):
+    print("Usage: set-default APP_ID.desktop TYPE…", file=sys.stderr)
+    sys.exit(2)
+sys.exit(0 if set_default(sys.argv[1], sys.argv[2:]) else 1)

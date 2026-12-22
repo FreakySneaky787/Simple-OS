@@ -1,21 +1,36 @@
-# Simple OS 1.2.3
-## Fixed in 1.2.3
-- **Updates no longer get stuck.** A software source that is gone for good no longer stops every update – also the
-  Simple OS update that could fix it. Without internet, Software Updates says the updates could not be checked
-  instead of "Your system is up to date".
-- **A wrong Wi-Fi password no longer deletes the network.** The saved password and settings stay until a new one
-  really works. An open network that doesn't connect says so – the Setup Wizard no longer hangs on "Connecting …".
-- **The computer always wakes up locked.** If the screen could not be locked before sleep, Simple OS locks it again
-  at once and right after waking up.
-- **"Files" finds the file manager** in the Apps launcher, and Enter on a word that matches no app opens the search
-  instead of an error.
-- **The installer in German and French** shows "Europe/Berlin" and a translated summary, and suggests your first
-  name plus "-pc" as the computer name.
-- **Only Windows programs** offer "Run with SOS Bridge" – no longer the Linux kernel or other system files.
-- **Control Center → Users → "Change…"** saves the full name again.
-- **Restarting from the search or the Control Center** asks first when someone else is signed in or the installer
-  is running, like the power menu.
-## Changed in 1.2.3
-- **Tidier and quicker inside.** Simple OS's own code was simplified to get ready for Simple OS 2.0 on Debian 13. The
-  Control Center opens its window at once, signing in and the menus do less work on old computers, and the Wi-Fi
-  menu shows the networks at once – "Search again" looks for new ones.
+# Simple OS 1.2.4
+## Fixed in 1.2.4
+- **Shutting down is quick again.** A program that doesn't close – we saw it with Windows programs run
+  through SOS Bridge – now gets 10 seconds instead of 1½ minutes before Simple OS ends it and switches off.
+- **Names with "&" show up in messages.** A Wi-Fi network, headset, USB stick or file called "AT&T" or "A&B" no
+  longer garbles the notification, and a name can no longer change how a message looks.
+- **The search copes with unusual file names.** A file from an old USB stick or ZIP archive whose name has odd
+  characters no longer cuts the list off, "&" in what you type no longer blanks the line above the list, and when
+  the search stops early in a big home folder it says so instead of "Nothing found".
+- **No NVIDIA driver while Secure Boot is on.** Hardware & Drivers no longer installs a driver your computer would
+  refuse to load – it tells you to turn Secure Boot off first.
+- **Updates are no longer cut off by Shut down.** While Simple OS installs updates, drivers or software, or works on
+  a restore point, Shut down, Restart, Sleep and closing the lid wait – the power menu tells you what is going on.
+- **The Setup Wizard keeps Firefox unless you ask.** Opening the wizard again no longer removes Firefox just because
+  another browser is your default – it only does so when you pick a new browser, and asks first. "Next" after a
+  wrong Wi-Fi password now goes on instead of trying the same password again.
+- **Installs keep going when the window closes.** If the Setup Wizard or the Software Center ends during an
+  install, the install still finishes.
+- **Choosing a Wi-Fi band can't leave you offline.** If your network doesn't connect with "5 GHz only" or "2.4 GHz
+  only", Control Center → Wi-Fi puts the previous setting back.
+- **SOS Bridge is more careful.** Windows programs in a folder with ":" in its name start, a damaged SOS Bridge
+  setup with programs in it is never deleted, and its log no longer grows without end.
+- **LibreOffice is easy to read in dark mode.** Bold, italic and many other buttons were dark on dark. The icons now
+  follow light and dark mode, unless you picked an icon set yourself.
+- **Docks with two monitors.** If only one of your two saved monitors is plugged in, it turns on instead of staying dark.
+- **"Up to date" only when it is true.** Software Updates no longer mistakes the login page of a hotel or train Wi-Fi
+  for a finished check, and after a power cut in the middle of an update it offers to repair the installation.
+- **You can sign in when the disk is full.** Before, the login screen came right back, without a word.
+- **Monitors plugged in or out while the screen is locked** work after unlocking. Before, the desktop could stay black.
+- **Small things:** a USB stick that can't be opened now says so, restore points keep umlauts and accents in their
+  names, computers without Bluetooth say so at once, the Sound menu shows outputs without ports by name, a new display
+  scale keeps Do Not Disturb on, and "Install now" no longer says "up to date" when it could not reach every update
+  source.
+## Changed in 1.2.4
+- **Tidier inside, part 2.** The second half of the cleanup before Simple OS 2.0 on Debian 13 – your desktop works
+  as before.

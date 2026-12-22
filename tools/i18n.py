@@ -79,14 +79,19 @@ def shell_unescape(text):
 
 
 def shell_texts(path):
+    """The whole file at once, not line by line: a text over two lines (_t 'Wait …\n… start.' for a Rofi message)
+    was never collected and stayed English. A match that starts on a comment line or in _t() itself is skipped."""
+    content = path.read_text(encoding="utf-8", errors="replace")
+    lines = content.splitlines()
     out = []
-    for no, line in enumerate(path.read_text(encoding="utf-8", errors="replace").splitlines(), 1):
-        if line.lstrip().startswith("#") or line.lstrip().startswith("_t()"):
+    for m in SHELL_RE.finditer(content):
+        no = content.count("\n", 0, m.start()) + 1
+        line = lines[no - 1].lstrip()
+        if line.startswith("#") or line.startswith("_t()"):
             continue
-        for m in SHELL_RE.finditer(line):
-            text = shell_unescape(m.group(1)) if m.group(1) is not None else m.group(2) or m.group(3)
-            if text:
-                out.append((no, text))
+        text = shell_unescape(m.group(1)) if m.group(1) is not None else m.group(2) or m.group(3)
+        if text:
+            out.append((no, text))
     return out
 
 

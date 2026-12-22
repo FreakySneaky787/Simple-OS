@@ -20,7 +20,7 @@
 #                               Waits for udev's DRM events, uses no CPU in between.
 #   simpleos-display --hotplug  one such check against the outputs remembered last (what --watch does per event)
 # After every change of the resolution (restore, menu, hotplug): simpleos-scale --refresh, so that the taskbar keeps the
-# display scale (#41; tint2 scales by the monitor's dpi, which changes with the resolution).
+# display scale (#41; tint2 scales by the monitor's dpi, which changes with the resolution), and simpleos-wallpaper.
 # Tests: SIMPLEOS_DISPLAY_TIMEOUT = seconds until the automatic revert, SIMPLEOS_DISPLAY_STATE = file with the outputs.
 
 SOS_NAME=simpleos-display SOS_TITLE=Display SOS_ICON=video-display SOS_PROMPT=Display
@@ -32,6 +32,7 @@ LIB=/usr/local/lib/simpleos/common.sh
 # "." on a missing file would end dash immediately -> check first
 [ -r "$LIB" ] || { notify-send "Display" "Simple OS is incomplete (missing $LIB)." 2>/dev/null; exit 0; }
 . "$LIB"
+. /usr/local/lib/simpleos/lock.sh   # sos_wait_front
 sos_log_init "$@"
 
 advanced() {
@@ -42,17 +43,19 @@ advanced() {
     exit 0
 }
 sos_rofi_failed() {
+    # in the question after a change (confirm): no answer – it is reverted, nothing else opens
+    [ "${CONFIRMING:-0}" = 1 ] && { sos_log "confirmation could not open"; return 0; }
     sos_notify "$(_t 'The display menu could not open. Opening the advanced display settings instead.')"
     advanced
 }
 
 case "${1:-}" in
-    --restore|--best|--watch|--hotplug) command -v xrandr >/dev/null || exit 0 ;;
+    --restore|--best|--watch|--hotplug|--status|--layout|--snapshot|--save) command -v xrandr >/dev/null || exit 0 ;;
     *) command -v xrandr >/dev/null || { sos_notify "$(_t 'Display settings are not available (xrandr missing).')" critical; exit 0; } ;;
 esac
 
 # ---- Read xrandr. Q = output of "xrandr --query" (once per menu round)
-query() { Q=$(LC_ALL=C xrandr --query 2>/dev/null); }
+query() { Q=$(c_run xrandr --query 2>/dev/null); }
 connected() { printf '%s\n' "$Q" | awk '$2 == "connected" { print $1 }'; }
 # Output active (has a geometry WxH+X+Y)?
 is_on() { printf '%s\n' "$Q" | awk -v o="$1" '$1 == o { for (i = 3; i <= NF; i++) if ($i ~ /^[0-9]+x[0-9]+\+/) f = 1 } END { exit !f }'; }
@@ -104,13 +107,18 @@ best() {
 hz() { [ -n "$1" ] && awk -v r="$1" 'BEGIN { printf "%d Hz", r + 0.5 }'; }
 # hz of the current rate of an output
 cur_hz() { hz "$(cur_rate "$1")"; }
-# One rate per whole Hz: panels offer 60.00 next to 59.95/59.97 – for the user the same "60 Hz" (#78, ThinkPad E16).
-# The current rate stands for its group, otherwise the first one xrandr lists (the preferred one comes first).
-# rate_choices CURRENT RATE…
-rate_choices() {
-    printf '%s\n' "$@" | awk 'NR == 1 { cur = $1; next } { w = int($1 + 0.5) }
-        !(w in pick) { order[++n] = w; pick[w] = $1 } $1 == cur { pick[w] = $1 }
-        END { for (i = 1; i <= n; i++) print pick[order[i]] }'
+# The rates of each resolution, one per whole Hz: panels offer 60.00 next to 59.95/59.97 – for the user the same
+# "60 Hz" (#78, ThinkPad E16). The current rate stands for its group, otherwise the first one xrandr lists (the
+# preferred one comes first). One line per resolution: "MODE<TAB>RATE,RATE…" – xrandr's own text, so it is exactly the
+# rate that is set. A resolution xrandr lists on several lines (59.95 on one, 143.97 120.00 on the next) is one.
+rate_groups() {
+    mode_lines "$1" | awk -F'\t' -v cur="$(cur_rate "$1")" '
+        !($1 in seen) { seen[$1] = 1; order[++n] = $1 }
+        { w = int($2 + 0.5); k = $1 SUBSEP w
+          if (!(k in pick)) { c[$1]++; g[$1, c[$1]] = w; pick[k] = $2 } else if ($2 == cur) pick[k] = $2 }
+        END { for (i = 1; i <= n; i++) { m = order[i]; line = m "\t"
+                  for (j = 1; j <= c[m]; j++) line = line (j > 1 ? "," : "") pick[m SUBSEP g[m, j]]
+                  print line } }'
 }
 # Display name instead of the output name
 pretty() {
@@ -132,6 +140,28 @@ pretty() {
 # to the right of an active screen (the same as "Extend right" in the menu), several new ones next to each other.
 # Gone: release the output. Nothing active afterwards (e.g. only the external screen was on and was unplugged): all on.
 # The hint only for an output not seen before in this session.
+# The saved layout for the monitors that are connected (query first): one that is missing makes xrandr refuse the whole
+# line – with two saved monitors and only one plugged in, that one stayed dark (#274). Nothing if no screen would be on.
+# Without the saved main screen the first one that is on becomes it; xrandr moves the rest to the top left itself.
+# Nothing either if a missing screen was at the place of one that is here ("Duplicate"): the saved resolution is the one
+# both could show – the laptop stayed at the projector's low one at every sign-in.
+saved_layout() {
+    [ -s "$SAVED" ] || return 0
+    head -n 1 "$SAVED" | awk -v now=" $(connected | tr '\n' ' ') " '
+        { for (i = 1; i <= NF; i++) {
+              if ($i == "--output") { use = index(now, " " $(i + 1) " ") > 0; if (use) n++; else gone = 1 }
+              if ($i == "--pos") { if (use) here[$(i + 1)] = 1; else away[$(i + 1)] = 1 }
+              if (!use) continue
+              out[n] = out[n] (out[n] == "" ? "" : " ") $i
+              if ($i == "--mode" && !first) first = n
+              if ($i == "--primary") primary = 1
+          } }
+        END { for (p in away) if (p in here) exit
+              if (!first) exit
+              if (gone && !primary) out[first] = out[first] " --primary"
+              for (i = 1; i <= n; i++) printf "%s%s", (i > 1 ? " " : ""), out[i]
+              print "" }'
+}
 hotplug() {
     query
     now=$(connected | tr '\n' ' ')
@@ -159,7 +189,7 @@ hotplug() {
         case " $prev " in *" $o "*) continue ;; esac
         added="$added $o"
         if [ -s "$SAVED" ] && head -n 1 "$SAVED" | grep -q -- "--output $o " && ! head -n 1 "$SAVED" | grep -q -- "--output $o --off"; then
-            known=1
+            known="$known $o"
             continue
         fi
         if [ -n "$anchor" ]; then args="$args --output $o --auto --right-of $anchor"
@@ -169,8 +199,18 @@ hotplug() {
     # shellcheck disable=SC2086
     [ -n "$args" ] && { xrandr $args >&2 2>&1 || sos_log "hotplug: xrandr rejected: $args"; }
     if [ -n "$known" ]; then
-        # shellcheck disable=SC2046
-        xrandr $(head -n 1 "$SAVED") >&2 2>&1 || sos_log "hotplug: saved layout rejected"
+        # shellcheck disable=SC2086
+        if layout=$(saved_layout) && [ -n "$layout" ] && xrandr $layout >&2 2>&1; then :
+        else   # e.g. another monitor on this port, without the saved resolution: like a new one
+            sos_log "hotplug: saved layout rejected: $layout"
+            args=
+            for o in $known; do
+                if [ -n "$anchor" ]; then args="$args --output $o --auto --right-of $anchor"
+                else args="$args --output $o --auto --pos 0x0"; fi
+                anchor=$o
+            done
+            xrandr $args >&2 2>&1 || sos_log "hotplug: xrandr rejected: $args"
+        fi
     fi
     query
     on=0
@@ -189,7 +229,7 @@ hotplug() {
     for o in $added; do
         case " $seen " in *" $o "*) ;; *) fresh="$fresh $o"; seen="$seen $o " ;; esac
     done
-    Q=$(LC_ALL=C xrandr --current 2>/dev/null)   # the geometry after the changes above, without probing again
+    Q=$(c_run xrandr --current 2>/dev/null)   # the geometry after the changes above, without probing again
     printf '%s\n%s\n%s\n' "$now" "$seen" "$(geometry)" > "$HP_STATE"
     if [ -n "$fresh" ]; then
         names=
@@ -199,27 +239,32 @@ hotplug() {
     return 0
 }
 scale_refresh() { [ -x /usr/local/bin/simpleos-scale ] && /usr/local/bin/simpleos-scale --refresh >/dev/null 2>&1; }
+# The screens changed while the desktop runs: also draw the wallpaper again (it repeated itself on a larger or new screen)
+screens_changed() { scale_refresh; /usr/local/bin/simpleos-wallpaper --redraw >/dev/null 2>&1; }
 watch_displays() {
     command -v udevadm >/dev/null || { sos_log "udevadm missing"; return 0; }
     # the start state without probing every connector again (#211: --restore probed a moment ago; xrandr --query takes
     # 100 ms to over a second on old laptops with VGA/DVI)
-    Q=$(LC_ALL=C xrandr --current 2>/dev/null)
+    Q=$(c_run xrandr --current 2>/dev/null)
     now=$(connected | tr '\n' ' ')
     printf '%s\n%s\n%s\n' "$now" "$now" "$(geometry)" > "$HP_STATE"
     udevadm monitor --udev --subsystem-match=drm 2>/dev/null | while read -r _ _ ev _; do
         [ "$ev" = change ] || continue
         sos_session_alive || exit 0   # signed out: this session's X server is gone (ends the udevadm pipe too)
         sleep 1
-        hotplug && scale_refresh     # only when a screen came or went or its resolution changed (#211, #235)
+        sos_wait_front || exit 0      # locked: not before the unlock (lock.sh)
+        hotplug && screens_changed   # only when a screen came or went or its resolution changed (#211, #235)
     done
 }
 case "${1:-}" in
     --restore)
         if [ -s "$SAVED" ]; then
-            # Saved outputs that no longer exist (monitor unplugged) -> xrandr fails, everything stays;
-            # then at least the highest refresh rate as without a saved setting (otherwise often 60 Hz)
-            # shellcheck disable=SC2046
-            if ! xrandr $(head -n 1 "$SAVED") >&2 2>&1; then
+            # Only for the monitors that are connected (saved_layout). None of them, or xrandr refuses it: everything
+            # stays, but at least the highest refresh rate as without a saved setting (otherwise often 60 Hz)
+            query
+            layout=$(saved_layout)
+            # shellcheck disable=SC2086
+            if [ -z "$layout" ] || ! xrandr $layout >&2 2>&1; then
                 sos_log "restore failed: $(head -n 1 "$SAVED")"
                 best
             fi
@@ -227,20 +272,23 @@ case "${1:-}" in
             best
         fi
         scale_refresh
+        # before the desktop starts (Xsession.d/82): pcmanfm's settings for every screen
+        /usr/local/bin/simpleos-wallpaper --screens >/dev/null 2>&1
         exit 0 ;;
-    --best) best; scale_refresh; exit 0 ;;
-    --hotplug) hotplug && scale_refresh; exit 0 ;;
+    --best) best; screens_changed; exit 0 ;;
+    --hotplug) hotplug && screens_changed; exit 0 ;;
     --watch)   # one per session; a watcher of a signed-out session is ended (common.sh)
         sos_single_instance "${XDG_RUNTIME_DIR:-$SOS_LOG_DIR}/simpleos-display-watch.pid" || exit 0
         watch_displays; exit 0 ;;
 esac
-command -v rofi >/dev/null || { sos_log "rofi missing"; sos_rofi_failed; }
+# Position of an active output ("1920x0"), empty when it is off
+position() { printf '%s\n' "$Q" | awk -v o="$1" '$1 == o { for (i = 3; i <= NF; i++) if ($i ~ /^[0-9]+x[0-9]+\+/) { split($i, a, "+"); print a[2] "x" a[3]; exit } }'; }
 # Current state of all connected outputs as xrandr arguments (for reverting/saving)
 snapshot() {
     args=
     for o in $(connected); do
         if is_on "$o"; then
-            pos=$(printf '%s\n' "$Q" | awk -v o="$o" '$1 == o { for (i = 3; i <= NF; i++) if ($i ~ /^[0-9]+x[0-9]+\+/) { split($i, a, "+"); print a[2] "x" a[3]; exit } }')
+            pos=$(position "$o")
             args="$args --output $o --mode $(cur_mode "$o") --rate $(cur_rate "$o") --pos ${pos:-0x0}"
             is_primary "$o" && args="$args --primary"
         else
@@ -250,23 +298,14 @@ snapshot() {
     printf '%s' "${args# }"
 }
 
-# Question with a time limit: exit 0 only on "Keep changes". Grab errors right after the mode change
-# -> new attempt; no Rofi, Esc or time is up -> revert.
+# Question with a time limit: exit 0 only on "Keep changes". sos_rofi (common.sh, #211): a grab error right after
+# the mode change -> new attempt; no Rofi, Esc or time is up -> revert.
 confirm() {
-    try=0
-    while [ "$try" -lt 20 ]; do
-        try=$((try + 1))
-        err=$(mktemp 2>/dev/null) || err=/dev/null
-        answer=$(printf '%s\n%s\n' "$(_t 'Keep changes')" "$(_t 'Revert')" | timeout "$TIMEOUT" rofi -dmenu -i -no-custom -format i -p "$SOS_TITLE" \
-            -mesg "<b>$(_t 'Keep these display settings?')</b>   $(printf "$(_t 'Reverting in %s seconds…')" "$TIMEOUT")" -markup \
-            -theme-str 'window { width: 420px; location: center; anchor: center; } mainbox { children: [ message, listview ]; }
-                        listview { lines: 2; } element-icon { enabled: false; }' 2>"$err")
-        rc=$?
-        grab=0; [ "$err" != /dev/null ] && grep -qi grab "$err" && grab=1
-        [ "$err" != /dev/null ] && { cat "$err" >&2; rm -f "$err"; }
-        [ "$rc" -ne 0 ] && [ "$grab" = 1 ] && { sleep 0.05; continue; }
-        break
-    done
+    answer=$(printf '%s\n%s\n' "$(_t 'Keep changes')" "$(_t 'Revert')" | CONFIRMING=1 SOS_ROFI_TIMEOUT=$TIMEOUT sos_rofi \
+        -dmenu -i -no-custom -format i -p "$SOS_TITLE" \
+        -mesg "<b>$(_t 'Keep these display settings?')</b>   $(printf "$(_t 'Reverting in %s seconds…')" "$TIMEOUT")" -markup \
+        -theme-str 'window { width: 420px; location: center; anchor: center; } mainbox { children: [ message, listview ]; }
+                    listview { lines: 2; } element-icon { enabled: false; }')
     [ "$answer" = 0 ]          # row 0 = "Keep changes"
 }
 # apply "xrandr arguments": apply, let the user confirm, otherwise revert; confirmed -> save
@@ -279,15 +318,14 @@ apply() {
         return
     fi
     if confirm; then
-        query
-        mkdir -p "${SAVED%/*}" 2>/dev/null && snapshot > "$SAVED" 2>/dev/null && echo >> "$SAVED"
+        save
         sos_notify "$(_t 'Display settings saved.')" low
     else
         # shellcheck disable=SC2086
         xrandr $prev >&2 2>&1 || sos_log "revert failed"
         sos_notify "$(_t 'Display settings restored.')" low
     fi
-    scale_refresh
+    screens_changed
 }
 
 # FontAwesome 4: desktop U+F108, expand U+F065, refresh U+F021, clone U+F24D, arrow-right U+F061,
@@ -307,8 +345,7 @@ pick_resolution() {
 pick_rate() {
     cur=$(cur_mode "$1") rate=$(cur_rate "$1")
     [ -n "$cur" ] || { sos_notify "$(_t 'This display is off.')"; return; }
-    # shellcheck disable=SC2046 # the rates as separate arguments
-    for r in $(rate_choices "$rate" $(rates "$1" "$cur")); do
+    for r in $(rate_groups "$1" | awk -F'\t' -v m="$cur" '$1 == m { gsub(/,/, " ", $2); print $2 }'); do
         if [ "$r" = "$rate" ]; then sos_add "$(sos_fa "$I_CHECK")  $(hz "$r")  $(sos_dim "$(_t 'Current')")" "noop"
         else sos_add "      $(hz "$r")" "set$TAB$r"; fi
     done
@@ -341,7 +378,9 @@ common_mode() {
     done
     printf '%s\n' "$list" | awk -Fx 'NF == 2 { p = $1 * $2; if (p > best) { best = p; m = $0 } } END { print m }'
 }
-layout() {
+# layout_args MAIN dup|right|left|only: the xrandr arguments of a layout of all connected screens (Super+P and the
+# Control Center through --layout)
+layout_args() {
     main=$1 prevo=$1 m=
     # The main display keeps its resolution; if it is off, it takes its preferred mode
     if is_on "$1"; then args="--output $1 --primary"; else args="--output $1 --auto --primary --pos 0x0"; fi
@@ -360,9 +399,43 @@ layout() {
     if [ "$2" = dup ] && [ -n "$m" ]; then
         for o in $(connected); do [ "$o" = "$main" ] || args="$args --output $o --mode $m --same-as $main"; done
     fi
-    apply "$args"
+    printf '%s\n' "$args"
 }
+layout() { apply "$(layout_args "$@")"; }
 
+# The current state as the saved setting (--restore at sign-in, hotplug of a known screen); xrandr --current: right
+# after our own change, no probing
+save() {
+    Q=$(c_run xrandr --current 2>/dev/null)
+    mkdir -p "${SAVED%/*}" 2>/dev/null && snapshot > "$SAVED" 2>/dev/null && echo >> "$SAVED"
+}
+# Every connected output for the Control Center's Display page, one line each, tab-separated:
+#   NAME  ON(1|0)  PRIMARY(1|0)  POSITION  MODE  RATE  LABEL  "MODE=RATE,RATE MODE=RATE …" (rate_groups)
+status() {
+    query
+    for o in $(connected); do
+        on=0 pr=0
+        is_on "$o" && on=1
+        is_primary "$o" && pr=1
+        pos=$(position "$o")
+        printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$o" "$on" "$pr" "${pos:-0x0}" "$(cur_mode "$o")" "$(cur_rate "$o")" \
+            "$(pretty "$o")" "$(rate_groups "$o" | awk -F'\t' '{ printf "%s%s=%s", (NR > 1 ? " " : ""), $1, $2 }')"
+    done
+}
+# ---- Machine interface (#211): the Control Center's Display page reads, names, groups and lays out the screens
+# through these instead of a second implementation in Python (the two had drifted: #210). It keeps its dialog.
+case "${1:-}" in
+    --status)   status; exit 0 ;;
+    --layout)   # --layout dup|right|left|only MAIN: the arguments, nothing applied (the caller asks Keep/Revert)
+        case "${2:-}" in dup|right|left|only) ;; *) echo "Usage: simpleos-display --layout dup|right|left|only OUTPUT" >&2; exit 2 ;; esac
+        Q=$(c_run xrandr --current 2>/dev/null)
+        connected | grep -qxF -- "${3:-}" || { echo "simpleos-display: ${3:-} is not connected" >&2; exit 1; }
+        layout_args "$3" "$2"; exit 0 ;;
+    --snapshot) Q=$(c_run xrandr --current 2>/dev/null); snapshot; echo; exit 0 ;;
+    --save)     save || exit 1; exit 0 ;;
+esac
+
+command -v rofi >/dev/null || { sos_log "rofi missing"; sos_rofi_failed; }
 while :; do
     query
     outs=$(connected)

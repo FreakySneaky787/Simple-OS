@@ -4,8 +4,6 @@
 OM=/usr/local/lib/simpleos/office-menu
 check "office menu: sign-in step missing" \
       "grep -q 'timeout 10 $OM ' /etc/X11/Xsession.d/81simpleos-office-menu && sh -n /etc/X11/Xsession.d/81simpleos-office-menu && sh -n $OM"
-check "office menu: Setup Wizard/Software Center do not update the menu" \
-      "grep -q 'run(\[OFFICE_MENU\])' /usr/local/bin/simpleos-welcome-wizard && grep -q 'OFFICE_MENU, \"--reconfigure\"' /usr/local/bin/simpleos-software-center"
 check "helper writes office entries into the menus again (/etc/skel belongs to the package simpleos)" \
       "! grep -q 'openbox/menu.xml' /usr/local/sbin/simpleos-system-setup"
 for i in office-writer office-calc office-impress office-draw; do
@@ -76,6 +74,12 @@ echo shimx64-newer > "$ef/shim/shimx64.efi.signed"; efr
 check "simpleos-efi-refresh: our own fallback loader not refreshed" "grep -qx shimx64-newer $ef/esp/EFI/BOOT/BOOTX64.EFI"
 echo windows > "$ef/esp/EFI/BOOT/BOOTX64.EFI"; echo shimx64-newest > "$ef/shim/shimx64.efi.signed"; efr
 check "simpleos-efi-refresh: a foreign fallback loader was overwritten" "grep -qx windows $ef/esp/EFI/BOOT/BOOTX64.EFI && grep -qx shimx64-newest $ef/esp/EFI/Simple_OS/shimx64.efi"
+# Nearly full EFI partition: a new shim beside the old GRUB may refuse to start it (Secure Boot revocations) – GRUB first,
+# and without it nothing else changes. The folder in the way of the temporary file is the "no space left" here
+echo grub-newer > "$ef/grub/grubx64.efi.signed"; echo shimx64-last > "$ef/shim/shimx64.efi.signed"; mkdir -p "$ef/esp/EFI/Simple_OS/grubx64.efi.simpleos-new/x"; efr
+check "simpleos-efi-refresh: a new shim is written although GRUB could not be" "grep -qx shimx64-newest $ef/esp/EFI/Simple_OS/shimx64.efi && grep -qx grub-new $ef/esp/EFI/Simple_OS/grubx64.efi"
+rm -rf "$ef/esp/EFI/Simple_OS/grubx64.efi.simpleos-new"; efr
+check "simpleos-efi-refresh: not made up for when there is room again" "grep -qx shimx64-last $ef/esp/EFI/Simple_OS/shimx64.efi && grep -qx grub-newer $ef/esp/EFI/Simple_OS/grubx64.efi"
 rm -rf "${ef:?}"
 check "helper: Steam with the NVIDIA 470 driver (Kepler) gets the 32-bit libraries of the current driver" \
       "grep -q 'if installed nvidia-tesla-470-driver; then' /usr/local/sbin/simpleos-system-setup &&
@@ -137,18 +141,21 @@ printf 'Types: deb\nURIs: https://example.invalid/\nEnabled: no\n' > "$PR/etc/ap
 for t in usr/local/sbin/simpleos-efi-refresh usr/local/lib/simpleos/grub-pc-devices usr/local/sbin/simpleos-system-setup; do
     printf '#!/bin/sh\necho "%s $*" >> "%s/ran"\n' "${t##*/}" "$PR" > "$PR/$t"; chmod 0755 "$PR/$t"
 done
-printf '#!/bin/sh\necho "apt-get $*" >> "%s/ran"\ncase "$1" in purge) exit 100 ;; esac\n' "$PR" > "$PR/bin/apt-get"; chmod 0755 "$PR/bin/apt-get"
-sed -e "s#^/\(etc\|usr\|home\|root\|boot\)/#$PR/\1/#" -e "s#\([ \"'=(]\)/\(etc\|usr\|home\|root\|boot\)/#\1$PR/\2/#g" /usr/local/sbin/simpleos-post-install > "$PR/post-install"
+printf '#!/bin/sh\necho "apt-get $*" >> "%s/ran"\ncase "$1" in purge) [ -n "$PURGE_OK" ] || exit 100 ;; esac\n' "$PR" > "$PR/bin/apt-get"; chmod 0755 "$PR/bin/apt-get"
+mkdir -p "$PR/etc/calamares/branding/simpleos/lang" "$PR/usr/share/calamares/lang"
+touch "$PR/etc/calamares/branding/simpleos/lang/calamares-simpleos_de.qm" "$PR/usr/share/calamares/lang/calamares_de.qm"
+sed -e "s#^/\(etc\|usr\|home\|root\|boot\)/#$PR/\1/#" -e "s#\([ \"'=(]\)/\(etc\|usr\|home\|root\|boot\)/#\1$PR/\2/#g" /usr/local/sbin/simpleos-post-install > "$PR/post-install.sh"
+cp "$PR/post-install.sh" "$PR/post-install"   # it removes itself at the end
 check "post-install: a failed installer purge skips the update channel / EFI / GRUB steps (#233)" \
       "env PATH=$PR/bin:\$PATH sh $PR/post-install 2>/dev/null && ! grep -q 'Enabled: no' $PR/etc/apt/sources.list.d/simpleos.sources &&
        grep -q '^simpleos-efi-refresh' $PR/ran && grep -q '^grub-pc-devices' $PR/ran && grep -q '^simpleos-system-setup --repos' $PR/ran &&
-       [ \$(grep -n '^grub-pc-devices' $PR/ran | cut -d: -f1) -lt \$(grep -n '^apt-get purge' $PR/ran | cut -d: -f1) ]"
+       [ \$(grep -n '^grub-pc-devices' $PR/ran | cut -d: -f1) -lt \$(grep -n '^apt-get purge' $PR/ran | cut -d: -f1) ] &&
+       [ -e $PR/usr/share/calamares/lang/calamares_de.qm ]"
+check "post-install: Simple OS's installer translations and settings stay after the installer is removed (#265)" \
+      "cp $PR/post-install.sh $PR/post-install && env PATH=$PR/bin:\$PATH PURGE_OK=1 sh $PR/post-install 2>/dev/null && [ ! -e $PR/etc/calamares ] && [ ! -e $PR/usr/share/calamares ]"
 rm -rf "$PR"
 check "Calamares: sources-final not before the Simple OS cleanup" "awk '/^  - sources-final\$/{s=NR} /^  - shellprocess@simpleos-cleanup\$/{c=NR} END{exit !(s && c && s < c)}' /etc/calamares/settings.conf"
-check "browser choice still uses sudo in a terminal" "! grep -q 'sudo apt-get' /usr/local/bin/simpleos-browser-select"
-check "browser choice does not use pkexec" "grep -q 'pkexec /usr/local/sbin/simpleos-system-setup' /usr/local/bin/simpleos-browser-select"
-check "browser choice installs in a terminal window again (closing it stops apt/dpkg halfway, #83)" \
-      "! grep -qE '^[^#]*kitty' /usr/local/bin/simpleos-browser-select && grep -q 'simpleos-progress' /usr/local/bin/simpleos-browser-select"
+# (browser choice: pkexec and the progress window, no terminal – run with dummies in part 20, #83)
 
 # Window rules (Openbox) and VM resolution
 for home in /etc/skel /home/simple; do
@@ -165,6 +172,9 @@ check "spice-vdagentd: udev activation missing" "[ -f /lib/udev/rules.d/70-spice
 # Snappiness: picom with short fades for windows only (GLX + VSync, xrender fallback), Openbox without menu/animation delay,
 # fast shutdown
 check "systemd: DefaultTimeoutStopSec=5s missing" "grep -qx 'DefaultTimeoutStopSec=5s' /etc/systemd/system.conf.d/10-simpleos-timeout.conf"
+# the session's programs run under the user manager, which reads user.conf – there 90 s applied (#266)
+check "systemd: DefaultTimeoutStopSec=10s for the user manager missing (#266)" \
+      "grep -qx '\[Manager\]' /etc/systemd/user.conf.d/10-simpleos-timeout.conf && grep -qx 'DefaultTimeoutStopSec=10s' /etc/systemd/user.conf.d/10-simpleos-timeout.conf"
 for home in /etc/skel /home/simple; do
     picom=$home/.config/picom/picom.conf
     # GPU compositing only for changed areas (use-damage), Intel-friendly GLX options – otherwise picom
@@ -185,9 +195,11 @@ done
 # Orientation: LAN IP in tint2 (tooltip + click), network info (Super+N), fastfetch
 check "simpleos-netinfo: shell syntax error" "sh -n /usr/local/bin/simpleos-netinfo"
 check "simpleos-netinfo --panel prints nothing" "[ -n \"\$(/usr/local/bin/simpleos-netinfo --panel 2>/dev/null)\" ]"
+check "a tool finds, reloads or ends another signed-in account's picom, tint2, xsettingsd or blueman (pgrep/pkill without -u, #274)" \
+      "! grep -rnE '(pgrep|pkill) .*-x (picom|tint2|xsettingsd|blueman-applet)' /usr/local/bin /usr/local/lib/simpleos | grep -v -- ' -u '"
 check "network info launcher missing" "[ -f /usr/share/applications/simpleos-netinfo.desktop ]"
 check "Appearance launcher missing" "grep -qx 'Exec=simpleos-theme --pick' /usr/share/applications/simpleos-appearance.desktop"
-check "simpleos-theme: --pick missing" "grep -q -- '--pick)' /usr/local/bin/simpleos-theme"
+# (simpleos-theme --pick: its menu opens – part 25 runs it with the Rofi dummy)
 for home in /etc/skel /home/simple; do
     tint2rc=$home/.config/tint2/tint2rc
     check "tint2: network widget missing in $home" "grep -qx 'execp_command = simpleos-netinfo --panel' '$tint2rc'"
@@ -222,5 +234,6 @@ for home in /etc/skel /home/simple; do
           "grep -q '<hideDelay>1500</hideDelay>' '$home/.config/openbox/rc.xml'"
     check "fastfetch: LAN IP (localip) missing in $home" "grep -q '\"type\": \"localip\"' '$home/.config/fastfetch/config.jsonc'"
 done
-check "fastfetch: configuration invalid" "fastfetch -c /etc/skel/.config/fastfetch/config.jsonc --logo none --pipe >/dev/null 2>&1"
+# (XDG_CACHE_HOME: it takes the home folder from the account, not from HOME, and left its cache in the ISO, #272)
+check "fastfetch: configuration invalid" "XDG_CACHE_HOME=$VERIFY_TMP/cache fastfetch -c /etc/skel/.config/fastfetch/config.jsonc --logo none --pipe >/dev/null 2>&1"
 

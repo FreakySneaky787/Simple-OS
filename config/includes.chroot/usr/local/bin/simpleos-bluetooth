@@ -43,7 +43,13 @@ case "${1:-}" in
 esac
 
 bt() { timeout "${BT_TIMEOUT:-15}" bluetoothctl "$@" 2>&1; }
-has_adapter() { bt list | grep -q '^Controller '; }
+# The kernel's list first: without an adapter bluetoothd does not run and bluetoothctl waits for it, 15 s (#274).
+# Test: SIMPLEOS_BT_SYS
+kernel_adapter() {
+    for _h in "${SIMPLEOS_BT_SYS:-/sys/class/bluetooth}"/hci*; do [ -e "$_h" ] && return 0; done
+    return 1
+}
+has_adapter() { kernel_adapter && bt list | grep -q '^Controller '; }
 powered() { bt show | grep -q 'Powered: yes'; }
 # "MAC<TAB>name" per device; $1 = Paired (paired) or empty (all known)
 devices() {
@@ -56,8 +62,10 @@ field() { printf '%s\n' "$1" | sed -n "s/^[[:space:]]*$2: //p" | head -n 1; }
 battery() { [ -n "$1" ] && printf "$(_t ' · Battery %s %%')" "$1"; }
 # Device list with one "bluetoothctl info" per device (#212: three before – connected, type, battery – about 15
 # bluetoothctl starts with 4 devices before the menu showed). $1 = Paired or empty; columns: see --devices above
-device_list() {
-    devices "$1" | while IFS="$TAB" read -r _mac _name; do
+device_list() { devices "$1" | device_rows; }
+# The rows of device_list for "MAC<TAB>name" lines on stdin
+device_rows() {
+    while IFS="$TAB" read -r _mac _name; do
         [ -n "$_mac" ] || continue
         _info=$(bt info "$_mac")
         _c=0; [ "$(field "$_info" Connected)" = yes ] && _c=1
@@ -107,7 +115,7 @@ agent_pair() {
 }
 # Pair (BlueZ agent if blueman-applet runs, otherwise bluetoothctl) and trust; 0 = paired
 pair_trust() {
-    if command -v busctl >/dev/null && pgrep -x blueman-applet >/dev/null 2>&1; then
+    if command -v busctl >/dev/null && pgrep -u "$(id -u)" -x blueman-applet >/dev/null 2>&1; then
         agent_pair "$1" || return 1
     elif ! BT_TIMEOUT=40 bt pair "$1" | grep -qiE 'successful|AlreadyExists'; then
         return 1
@@ -116,7 +124,7 @@ pair_trust() {
 }
 pair_new() {
     sos_notify "$(printf "$(_t 'Pairing with %s…')" "$2")" low
-    if command -v busctl >/dev/null && pgrep -x blueman-applet >/dev/null 2>&1; then
+    if command -v busctl >/dev/null && pgrep -u "$(id -u)" -x blueman-applet >/dev/null 2>&1; then
         sos_notify "$(printf "$(_t 'If %s asks for a code, a window with the code or a field for it opens.')" "$2")" low
     fi
     if ! pair_trust "$1"; then
@@ -127,9 +135,13 @@ pair_new() {
 }
 # Search: SCAN seconds (or $1), then the found devices with a real name that are not paired yet (device_list columns;
 # a device without a name shows its address with hyphens)
+# The nameless and the paired ones are dropped before the one "bluetoothctl info" per device (#265: since 1.2.3 every
+# known device got one first – slow in a room full of BLE devices); the paired test after it stays as a guard
 scan_list() {
     BT_TIMEOUT=$((${1:-$SCAN} + 5)) bt --timeout "${1:-$SCAN}" scan on >&2
-    device_list | awk -F'\t' '$5 == 0 { m = $1; gsub(":", "-", m); if ($2 != m) print }'
+    devices | awk -F'\t' -v paired=" $(devices Paired | cut -f1 | tr '\n' ' ')" \
+        '{ m = $1; gsub(":", "-", m); if ($2 != m && index(paired, " " $1 " ") == 0) print }' |
+        device_rows | awk -F'\t' '$5 == 0'
 }
 # Search: SCAN seconds, then all known devices with a name that are not paired yet
 scan_menu() {
@@ -173,8 +185,8 @@ I_BT='\357\212\223' I_POWER='\357\200\221' I_SEARCH='\357\200\202' I_COG='\357\2
 I_UNLINK='\357\204\247' I_TRASH='\357\207\270' I_BACK='\357\201\240' I_CHECK='\357\200\214'
 
 case "${1:-}" in
-    --devices) device_list Paired; exit 0 ;;
-    --scan)    scan_list "${2:-$SCAN}"; exit 0 ;;
+    --devices) kernel_adapter && device_list Paired; exit 0 ;;
+    --scan)    kernel_adapter && scan_list "${2:-$SCAN}"; exit 0 ;;
     --pair)    pair_trust "${2:-}" && BT_TIMEOUT=30 bt connect "$2" | grep -qi 'successful'; exit $? ;;
 esac
 

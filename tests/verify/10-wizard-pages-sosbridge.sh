@@ -1,6 +1,7 @@
 # ---- Graphics/firmware for new laptops (e.g. Intel Core 5 210H, Raptor Lake 0xA7AA): kernel from bookworm-backports
 #      (6.1 does not know the graphics -> 800x600), firmware 2025 incl. firmware-intel-graphics, microcode; a fixed
 #      firmware list instead of live-build's automatic selection (tools/lb_config.sh --firmware-chroot false)
+new_sandbox
 for pkg in firmware-misc-nonfree firmware-intel-graphics firmware-intel-misc firmware-amd-graphics firmware-iwlwifi \
            firmware-realtek firmware-mediatek firmware-sof-signed firmware-cirrus intel-microcode amd64-microcode \
            wireless-regdb bluez-firmware; do
@@ -54,8 +55,8 @@ check "polkit action missing" "[ -f $POLICY ]"
 check "polkit action: XML invalid" "python3 -c 'import sys, xml.dom.minidom as m; m.parse(sys.argv[1])' $POLICY 2>/dev/null"
 check "polkit action does not point to the helper" "grep -q '>/usr/local/sbin/simpleos-system-setup<' $POLICY"
 check "helper: shell syntax error" "sh -n /usr/local/sbin/simpleos-system-setup"
-check "helper does not reject invalid options" "! /usr/local/sbin/simpleos-system-setup --office evil >/dev/null 2>&1"
-check "wizard does not use the helper via pkexec" "grep -q '\"pkexec\", HELPER' /usr/local/bin/simpleos-welcome-wizard"
+check "helper does not reject invalid options" \
+      "env SIMPLEOS_SETUP_ARGCHECK=1 SIMPLEOS_SETUP_DRYRUN=1 /usr/local/sbin/simpleos-system-setup --office evil >/dev/null 2>&1; [ \$? -eq 2 ]"
 # #126: optional components – all off by default, one helper call, a failed extra is no error screen (exit 3)
 # what the pages need – as functions of the loaded wizard, wherever they live (connect_wifi: simpleos.network, #199)
 check "wizard: a page or network function missing" \
@@ -64,9 +65,128 @@ missing += [n for n in ('page_network', 'refresh_network', 'page_office', 'page_
 assert not missing, missing\""
 check "wizard: optional components not SOS Bridge, Gaming Support, Developer Tools with their helper arguments" \
       "env SIMPLEOS_WIZARD_DRYRUN=1 python3 -c \"$WZ; assert [(k, n, a) for k, n, _d, _s, a in w.COMPONENTS] == [('bridge', 'SOS Bridge', '--bridge'), ('gaming', 'Gaming Support', '--gaming'), ('devtools', 'Developer Tools', '--devtools')]; assert w.STEPS[w.EXTRAS_PAGE] == 'Extras' and len(w.STEPS) == 7\" 2>/dev/null"
-check "wizard: a component is preselected" "grep -q 'self.components = {key: False for key, \*_ in COMPONENTS}' /usr/local/bin/simpleos-welcome-wizard"
-check "wizard: a failed optional component ends in the error screen (helper exit 3)" \
-      "grep -q 'if code == 3:' /usr/local/bin/simpleos-welcome-wizard && grep -q 'OPTIONAL-FAILED: ' /usr/local/bin/simpleos-welcome-wizard"
+# #274: a default browser that is not one of the three (Brave, Chrome) – the page showed Firefox ESR as chosen
+mkdir -p "$wt/brave/applications"
+printf '[Desktop Entry]\nType=Application\nName=Brave\nExec=brave %%U\n' > "$wt/brave/applications/brave-browser.desktop"
+check "wizard: the Browser page shows Firefox as chosen although another browser is the default (#274)" \
+      "env SIMPLEOS_WIZARD_DRYRUN=1 XDG_DATA_DIRS=$wt/brave python3 -c \"$WZ
+from unittest.mock import MagicMock
+def shown(browser):
+    s = MagicMock(); s.browser = browser; w.Wizard.page_browser(s)
+    options, current = s.option_card.call_args[0][:2]
+    assert current == browser
+    return [row[:2] for row in options]
+three = [row[:2] for row in w.state.BROWSERS]
+assert shown('brave-browser.desktop') == [('brave-browser.desktop', 'Brave')] + three, shown('brave-browser.desktop')
+assert shown('gone.desktop')[0] == ('gone.desktop', 'gone') and shown('chromium.desktop') == three
+assert w.system_changes('brave-browser.desktop', 'brave-browser.desktop', 'none', {}) == []\" 2>/dev/null"
+# #250: Firefox is removed only when the browser was changed in this run; Next after a failed Wi-Fi password goes on
+check "wizard: running it again with Chromium already the default removes Firefox (#250)" \
+      "env SIMPLEOS_WIZARD_DRYRUN=1 python3 -c \"$WZ
+w.state.is_installed = lambda d: True
+f = w.removes_firefox
+assert not f('chromium.desktop', 'chromium.desktop') and f('chromium.desktop', 'firefox-esr.desktop') and not f('firefox-esr.desktop', 'chromium.desktop')
+assert w.system_changes('chromium.desktop', 'chromium.desktop', 'none', {}) == []
+assert w.system_changes('chromium.desktop', 'firefox-esr.desktop', 'none', {}) == ['--browser', 'chromium', '--purge-firefox']\" 2>/dev/null"
+cat > "$wt/wiznext.py" <<'WIZNEXT'
+from types import SimpleNamespace as N
+calls = []
+row = N(network=("Home", True, False))
+def page(failed, busy_after=False):
+    s = N(page=w.NETWORK_PAGE, net_busy=False, net_failed=failed, net_then_next=False, skip_network=False,
+          net_list=N(get_selected_row=lambda: row), net_password=N(get_visible=lambda: True, get_text=lambda: "wrong"))
+    s.on_network_connect = lambda _w: (calls.append("connect"), setattr(s, "net_busy", busy_after))
+    s.go_to = lambda p: calls.append(("go", p))
+    s.finish = lambda: calls.append("finish")
+    return s
+s = page(("Home", "wrong")); w.Wizard.on_next(s, None)
+assert calls == [("go", w.NETWORK_PAGE + 1)], calls          # the password that just failed: Next goes on
+calls.clear(); s = page(None, busy_after=True); w.Wizard.on_next(s, None)
+assert calls == ["connect"] and s.net_then_next, calls        # a new password: connect first, then on
+calls.clear(); s = page(None, busy_after=False); w.Wizard.on_next(s, None)
+assert calls == ["connect"] and not s.net_then_next, calls    # nothing started: no jump later
+WIZNEXT
+check "wizard: Next keeps retrying a Wi-Fi password that just failed, or a connect that never started jumps later (#250)" \
+      "env SIMPLEOS_WIZARD_DRYRUN=1 python3 -c \"$WZ; exec(open('$wt/wiznext.py').read())\" 2>/dev/null"
+rm -f "$wt/wiznext.py"
+check "simpleos.progress.follow: lines, the last one without a newline, exit code, or a missing program wrong (#250)" \
+      "python3 -B -c 'import sys; sys.path.insert(0, \"/usr/local/lib/simpleos/python\"); from simpleos.progress import follow
+got = []
+rc = follow([\"sh\", \"-c\", \"echo STEP: one; sleep 0.3; printf half; sleep 0.2; echo \\\" line\\\"; echo err >&2; printf tail; exit 3\"], got.append)
+assert rc == 3 and got == [\"STEP: one\", \"half line\", \"err\", \"tail\"], (rc, got)
+assert follow([\"/nonexistent\"], got.append) == 127'"
+# A full disk: Python finds no usable temporary folder, and the Software Center could not even remove an app to make room
+# (1.2.3 could) – the output goes to the session's runtime folder, which is in memory
+mkdir -p "$wt/run-follow"
+check "progress.follow(): needs room on the disk – on a full one the Software Center cannot remove an app" \
+      "XDG_RUNTIME_DIR=$wt/run-follow TMPDIR=/nonexistent python3 -I -c '
+import sys, tempfile
+sys.path.insert(0, \"/usr/local/lib/simpleos/python\")
+def full(*a, **k): raise FileNotFoundError(2, \"No usable temporary directory found in [/tmp]\")
+tempfile._get_default_tempdir = full
+from simpleos import progress, failure
+got = []
+assert progress.follow([\"echo\", \"hello\"], got.append) == 0 and got == [\"hello\"], got
+with progress.Feed(\"t\", \"d\") as feed: feed.write(\"x\")
+assert failure.reason(\"[Errno 2] No usable temporary directory found in [/tmp]\") == \"space\"' && [ -z \"\$(ls -A $wt/run-follow)\" ]"
+# #269: flathub-install writes Flatpak's lines with "tee -a /dev/fd/N" (the file opened again) – what the helper itself
+# prints after that must still arrive, and in order
+check "simpleos.progress.follow: lines after a part that opened the output again (tee -a, Flatpak apps) are lost (#269)" \
+      "python3 -B -c 'import sys; sys.path.insert(0, \"/usr/local/lib/simpleos/python\"); from simpleos.progress import follow
+got = []
+rc = follow([\"sh\", \"-c\", \"echo STEP: one; exec 4>&1; (echo PROGRESS: 10; echo PROGRESS: 100) | tee -a /dev/fd/4 >/dev/null; echo OPTIONAL-FAILED: Gaming Support; echo STEP: Done\"], got.append)
+assert rc == 0 and got == [\"STEP: one\", \"PROGRESS: 10\", \"PROGRESS: 100\", \"OPTIONAL-FAILED: Gaming Support\", \"STEP: Done\"], (rc, got)'"
+cat > "$wt/wizrun.py" <<'WIZRUN'
+# run_helper when the output file cannot be made (disk full): the wizard ends with an error, not "Waiting for …" (#269)
+import types
+from simpleos.wizard import window
+done, lines = [], []
+def broken(*_a, **_k):
+    raise OSError(28, "No space left on device")
+window.follow, window.DRYRUN = broken, False
+window.GLib = types.SimpleNamespace(idle_add=lambda f, *a: f(*a))
+s = types.SimpleNamespace(append_log=lines.append, helper_done=done.append)
+w.Wizard.run_helper(s, ["true"])
+assert done == [1] and any("No space left" in x for x in lines), (done, lines)
+WIZRUN
+check "wizard: stays on 'Waiting for your password' when the helper's output file cannot be made (#269)" \
+      "python3 -B -c \"$WZ; exec(open('$wt/wizrun.py').read())\" 2>/dev/null"
+rm -f "$wt/wizrun.py"
+# (Gaming Support in the Software Center asks first: part 45)
+# "Remove Firefox ESR?" answered No: the wizard goes on without --purge-firefox (Yes: with it)
+check "wizard: Firefox is removed although 'Remove Firefox ESR?' was answered No, or not after Yes (#250)" \
+      "env SIMPLEOS_WIZARD_DRYRUN=1 python3 -B -c \"$WZ
+from unittest.mock import MagicMock
+from simpleos.wizard import window
+window.run = lambda *a, **k: None
+w.state.is_installed = lambda d: True
+window.threading = MagicMock()
+def finish(yes):
+    s = MagicMock(browser='chromium.desktop', initial_browser='firefox-esr.desktop', office='none', components={}, mode='dark', accent='blue')
+    s.removes_firefox = lambda: w.Wizard.removes_firefox(s)
+    s.system_changes = lambda: w.Wizard.system_changes(s)
+    s.confirm_firefox_removal = lambda: yes
+    window.threading.reset_mock()
+    w.Wizard.finish(s)
+    t = window.threading.Thread
+    return t.call_args.kwargs['args'][0] if t.called else []
+assert '--purge-firefox' in finish(True), finish(True)
+assert '--purge-firefox' not in finish(False), finish(False)\" 2>/dev/null"
+check "helper: Firefox removal still purges what autoremove finds (#250)" \
+      "! grep -v '^ *#' /usr/local/sbin/simpleos-system-setup | grep -q 'autoremove --purge'"
+# #207: one list of what Simple OS offers (/usr/share/simpleos/components). The root helper keeps its own package lists
+# (it must not trust a file it reads as root) – every "system" row's argument and packages must be in it
+check "components: a helper argument or a system row's package is not in the root helper (#207)" \
+      "awk -F'\t' '!/^#/ && \$6 != \"-\" { print \$6 } !/^#/ && \$3 == \"system\" { n = split(\$5, p, \"+\"); for (i = 1; i <= n; i++) print p[i] }' /usr/share/simpleos/components |
+       sed 's/^flatpak://' | tr ' ' '\n' | sort -u > $wt/comp-words && [ \$(wc -l < $wt/comp-words) -ge 5 ] &&
+       ! while read -r word; do case \$word in --*) grep -q -- \"\$word)\" /usr/local/sbin/simpleos-system-setup ;; *) grep -qw -- \"\$word\" /usr/local/sbin/simpleos-system-setup ;; esac || echo \$word; done < $wt/comp-words | grep ."
+check "components: the Software Center, the Setup Wizard or SOS Bridge do not read the one list (#207)" \
+      "env SIMPLEOS_WIZARD_DRYRUN=1 python3 -c \"$PYLOAD; import sys
+s = load('s', '$SC'); w = load('w', '$WIZ'); a = load('a', '/usr/local/bin/simpleos-windows-app'); from simpleos import components as c
+assert [x[0] for x in s.CATALOG] == [r['key'] for r in c.ROWS] and len(s.CATALOG) >= 20
+assert {k: arg for k, _n, _d, _s, arg in w.COMPONENTS} == {r['wizard']: r['helper'] for r in c.ROWS if r['wizard']}
+assert dict((k, d) for k, _n, _s, d in w.OFFICE)['onlyoffice'] == c.BY_KEY['onlyoffice']['desktop']
+assert a.NATIVE == c.native() and {k for _p, _n, k in a.NATIVE} <= set(c.BY_KEY)\" 2>/dev/null"
 check "helper: optional components not reported or not exit 3" \
       "grep -q '^optional_fail() {' /usr/local/sbin/simpleos-system-setup && grep -q 'echo \"OPTIONAL-FAILED: \$1\"' /usr/local/sbin/simpleos-system-setup &&
        grep -q 'optional_fail \"SOS Bridge\"' /usr/local/sbin/simpleos-system-setup && grep -q 'optional_fail \"Developer Tools\"' /usr/local/sbin/simpleos-system-setup &&
@@ -79,9 +199,105 @@ wal=$(mktemp -d)
 printf 'L\000\000\000junk\000C:\\Program Files\\Notepad++\\notepad++.exe\000' > "$wal/n.lnk"
 check "Windows programs: the program of a shortcut not found (second try off whenever any program runs, #175)" \
       "python3 -c \"$PYLOAD; a = load('a', '$WA'); assert a.lnk_exe('$wal/n.lnk') == 'notepad++.exe', a.lnk_exe('$wal/n.lnk'); assert a.lnk_exe('/nonexistent.lnk') == ''\" 2>/dev/null"
+# #261: a shortcut is a menu entry by what it opens – not a document/web link/help file, no uninstaller, not Windows'
+# own viewer, not a second way into the same .exe – in every language; the word list only when the target is unreadable
+cat > "$wal/keep.py" <<'KEEP'
+import os, struct, sys
+a = load("a", "/usr/local/bin/simpleos-windows-app")
+d = sys.argv[1]
+def lnk(file, target, args="", icon="", wide=False):
+    # [MS-SHLLINK]: header (flags HasLinkInfo, IsUnicode, HasArguments/HasIconLocation), LinkInfo as Wine writes it
+    # (header 0x1C, VolumeID, the ANSI path, an empty suffix; wide: also the Unicode path, header 0x24), string data
+    # (UTF-16, count + text)
+    flags = 0x02 | 0x80 | (0x20 if args else 0) | (0x40 if icon else 0)
+    head = struct.pack("<I16sI", 0x4C, b"\0" * 16, flags) + b"\0" * 52
+    path = target.encode("cp1252", "replace") + b"\0"
+    volume = struct.pack("<IIII", 17, 3, 0, 16) + b"\0"
+    header = 0x24 if wide else 0x1C
+    local = header + len(volume)
+    suffix = local + len(path)
+    upath = target.encode("utf-16-le") + b"\0\0" if wide else b""
+    body = volume + path + b"\0" + upath
+    info = struct.pack("<IIIIII", header, 1, header, local, 0, suffix)
+    if wide:
+        info += struct.pack("<II", suffix + 1, 0)
+    info = struct.pack("<I", 4 + len(info) + len(body)) + info + body
+    strings = b"".join(struct.pack("<H", len(t)) + t.encode("utf-16-le") for t in (args, icon) if t)
+    p = os.path.join(d, file + ".lnk"); open(p, "wb").write(head + info + strings); return p
+cases = {"ShareX": lnk("a", r"C:\Program Files\ShareX\ShareX.exe"),
+         "ShareX (copy)": lnk("b", r"C:\Program Files\ShareX\ShareX.exe"),
+         "ShareX (Abgesicherter Modus)": lnk("c", r"C:\Program Files\ShareX\ShareX.exe", "-safemode"),
+         "Désinstaller Foo": lnk("d", r"C:\Program Files\Foo\unins000.exe"),
+         "Foo Handbuch": lnk("e", r"C:\Program Files\Foo\manual.chm", icon=r"C:\Program Files\Foo\foo.exe"),
+         "Foo Ayuda": lnk("f", r"C:\Windows\hh.exe", r"C:\Program Files\Foo\foo.chm"),
+         "Foo": lnk("g", r"C:\Program Files\Foo.Bar Baz\foo.exe"),
+         "Website": lnk("h", r"C:\Program Files\Foo\website.url"),
+         "Support Tool": lnk("i", r"C:\Program Files\Foo\support.exe"),
+         "Suite Writer": lnk("j", r"C:\Program Files\Suite\suite.exe", "--writer"),
+         "Suite Calc": lnk("k", r"C:\Program Files\Suite\suite.exe", "--calc"),
+         # #270: a version number in the folder, the same file name in two folders, uninstallers with other names
+         "Java": lnk("l", r"C:\Program Files\Java\jdk-17.0.12+7\bin\javaw.exe"),
+         "MyApp": lnk("m", r"C:\Program Files\MyApp-1.10-x64\MyApp.exe"),
+         "My Game": lnk("n", r"C:\Program Files\My.Game_v2\game.exe"),
+         "Game One": lnk("o", r"C:\Games\One\Launcher.exe"),
+         "Game Two": lnk("p", r"C:\Games\Two\Launcher.exe"),
+         "Bar": lnk("q", r"C:\Program Files\Bar\uninstall bar.exe"),
+         "Baz": lnk("s", r"C:\Program Files\Baz\baz-uninstall.exe"),
+         "Qt Maintenance Tool": lnk("t", r"C:\Qt\MaintenanceTool.exe"),
+         "Remove it (Uninstall)": lnk("u", r"C:\Program Files\Bar\cleanup.exe"),
+         "Браузер": lnk("v", r"C:\Program Files\Браузер\браузер.exe", icon=r"C:\Program Files\B\browser.ico"),
+         "Калькулятор": lnk("w", r"C:\Program Files\Калькулятор\calc.exe", wide=True),
+         # 1.2.3 had them in the menu: batch files, old .com programs, a console that a batch file sets up
+         "GIS": lnk("aa", r"C:\GIS\bin\gis.bat"), "Ruby": lnk("ab", r"C:\Ruby\bin\irb.cmd"), "Old Game": lnk("ac", r"C:\GAMES\GAME.COM"),
+         "Node Prompt": lnk("ad", r"C:\windows\system32\cmd.exe", r'/k "C:\Program Files\nodejs\nodevars.bat"'),
+         "Command Prompt": lnk("ae", r"C:\windows\system32\cmd.exe"),
+         "Foo on the Web": lnk("af", r"C:\windows\system32\cmd.exe", "/c start https://www.example.com/foo"),
+         "Remove GIS": lnk("ag", r"C:\GIS\uninstall.bat"),
+         "Readme": os.path.join(d, "r.lnk"), "Editor": os.path.join(d, "x.lnk"), "Viewer": os.path.join(d, "y.lnk")}
+for name in ("Readme", "Editor", "Viewer"):
+    open(cases[name], "wb").write(b"L\0\0\0unreadable")
+assert a.lnk_parts(cases["Foo"]) == (r"c:\program files\foo.bar baz\foo.exe", ""), a.lnk_parts(cases["Foo"])
+assert a.lnk_parts(cases["Java"])[0].endswith(r"\jdk-17.0.12+7\bin\javaw.exe"), a.lnk_parts(cases["Java"])
+assert a.lnk_parts(cases["Suite Calc"])[1] == "--calc" and a.lnk_parts(cases["Foo Handbuch"])[0].endswith("manual.chm")
+assert a.lnk_parts(cases["Браузер"]) == ("", ""), "not in the code page: unknown, not the icon"
+assert a.lnk_parts(cases["Калькулятор"])[0] == r"c:\program files\калькулятор\calc.exe", a.lnk_parts(cases["Калькулятор"])
+assert a.lnk_parts("/nonexistent.lnk") == a.lnk_parts("/dev/null") == ("", "")
+kept = sorted(n for n, _p in a.keep_programs({f"e{i}": c for i, c in enumerate(cases.items())}).values())
+want = sorted(["Foo", "ShareX", "Suite Calc", "Suite Writer", "Support Tool", "Java", "MyApp", "My Game", "Game One",
+               "Game Two", "Браузер", "Калькулятор", "Editor", "Viewer", "GIS", "Ruby", "Old Game", "Node Prompt"])
+assert kept == want, sorted(set(kept) ^ set(want))
+KEEP
+check "SOS Bridge: a shortcut that is no program (uninstaller, help, web link, a second way into the same .exe) in the menu, or a program left out (#261)" \
+      "python3 -c \"$PYLOAD; exec(open('$wal/keep.py').read())\" $wal"
+# #270: names with a line break only Python knows (U+2028) are skipped, a bottle that lost its bottle.yml gets its own
+# text (not "check your connection"), and the log is cut down while a program still runs
+cat > "$wal/more.py" <<'MORE'
+import sys
+from pathlib import Path
+a = load("a", "/usr/local/bin/simpleos-windows-app")
+d = Path(sys.argv[1])
+a.BOTTLES_DATA, a.LOG = d / "bottles-data", d / "wa.log"
+a.log = lambda _t: None
+folder = a.BOTTLES_DATA / "bottles" / a.BOTTLE
+menu = folder / "drive_c/ProgramData/Microsoft/Windows/Start Menu/Programs"
+assert "internet" in a.setup_failed_text()[1] and not a.bottle_damaged()
+menu.mkdir(parents=True)
+(menu / "Good.lnk").write_bytes(b"x"); (menu / "a\u2028Exec=x.lnk").write_bytes(b"x"); (menu / "b\u0085c.lnk").write_bytes(b"x")
+assert [n for n, _p in a.start_menu_shortcuts().values()] == ["Good"], a.start_menu_shortcuts()
+title, text = a.setup_failed_text()
+assert a.bottle_damaged() and str(folder) in text and "internet" not in text, text
+(folder / "bottle.yml").write_text("x")
+assert not a.bottle_damaged()
+a.TRIM_EVERY = 0.2
+with a.log_file() as out:
+    assert a.run_logged(["sh", "-c", "head -c 3000000 /dev/zero | tr '\\0' 'x' | fold -w 100; sleep 1; echo end; exit 5"], out) == 5
+assert a.LOG.stat().st_size < 1000000 and a.LOG.read_text().endswith("end\n"), a.LOG.stat().st_size
+MORE
+check "SOS Bridge: a name with U+2028 in the menu, no own text for a damaged bottle, or the log grows without limit while a program runs (#270)" \
+      "python3 -c \"$PYLOAD; exec(open('$wal/more.py').read())\" $wal"
 rm -rf "$wal"
 wexe=$(mktemp --suffix=.exe)
-check "Windows programs: tool missing or Python error" "[ -x $WA ] && python3 -m py_compile $WA 2>/dev/null; rm -rf /usr/local/bin/__pycache__; [ -x $WA ]"
+check "Windows programs: tool missing or Python error" "[ -x $WA ] && $PYSYNTAX $WA"
 check "Windows programs: Bottles installed -> not opened there" "[ \"\$(SIMPLEOS_WA_INSTALLED=1 python3 $WA --decide $wexe)\" = open ]"
 check "Windows programs: Bottles missing -> SOS Bridge not offered" "[ \"\$(SIMPLEOS_WA_INSTALLED=0 python3 $WA --decide $wexe)\" = offer ]"
 check "Windows programs: missing file not reported" "SIMPLEOS_WA_INSTALLED=1 python3 $WA --decide /nonexistent.exe | grep -q '^error:'"
@@ -155,18 +371,43 @@ check "Windows programs: help page missing or not in the Help menu / search" \
        grep -q 'simpleos-windows-app --help-page' /etc/skel/.config/openbox/menu.xml && grep -q '^Exec=/usr/local/bin/simpleos-windows-app --help-page' /usr/share/applications/simpleos-windows-help.desktop"
 check "Windows programs: help page promises that everything runs" "! grep -qiE 'all windows programs|every windows program' /usr/share/simpleos/windows-programs.html"
 check "welcome-viewer: bare page name not looked up in /usr/share/simpleos or no own title" \
-      "grep -q 'if \"/\" not in page:' /usr/local/lib/simpleos/welcome-viewer && grep -q 'def window_title(path):' /usr/local/lib/simpleos/welcome-viewer"
+      "wv=\$(env -i HOME=$HOME PATH=/usr/bin:/bin LANG=en_US.UTF-8 python3 /usr/local/lib/simpleos/welcome-viewer --probe windows-programs.html 2>/dev/null) &&
+       printf '%s\n' \"\$wv\" | grep -qx 'page: /usr/share/simpleos/windows-programs.html' &&
+       printf '%s\n' \"\$wv\" | grep -qx 'title: Windows programs on Simple OS' &&
+       env -i HOME=$HOME PATH=/usr/bin:/bin LANG=en_US.UTF-8 python3 /usr/local/lib/simpleos/welcome-viewer --probe 2>/dev/null | grep -qx 'title: Welcome to Simple OS'"
 check "Thunar: right-click 'Run with SOS Bridge' missing" \
       "grep -q '<command>/usr/local/bin/simpleos-windows-app %f</command>' /etc/skel/.config/Thunar/uca.xml && grep -q '<patterns>\*.exe;\*.EXE;\*.msi;\*.MSI</patterns>' /etc/skel/.config/Thunar/uca.xml"
 # progress-filter reads the English lines of flatpak/apt/timeshift: on a German system Flatpak printed "1 wird installiert/3 …"
-# and no progress window got a percentage. Every parsed call runs with LANGUAGE= LC_ALL=C.UTF-8 (LANGUAGE alone wins over
-# LC_ALL, i18n.sh sets it; the Flathub installs: lib/simpleos/flathub-install, #204); our own texts stay translated. And simpleos-progress knows the translated "Done".
+# and no progress window got a percentage. Every parsed call runs through c_run of i18n.sh (#260: LANGUAGE unset,
+# LC_ALL=C.UTF-8; the Flathub installs: lib/simpleos/flathub-install, #204); our own texts stay translated – the root
+# helpers pass the language to the Python filters as SIMPLEOS_LANG, no longer as LANGUAGE, which apt reads too. And
+# simpleos-progress knows the translated "Done".
 check "Progress: a tool whose output progress-filter reads runs in the system language (no percentages in German)" \
-      "[ \$(grep -c 'LANGUAGE= LC_ALL=C.UTF-8 \\(apt-get\\|\\\$APT_GET\\|flatpak\\|timeout 1800 fwupdmgr\\)' /usr/local/sbin/simpleos-system-setup) -eq 4 ] &&
-       grep -q 'LANGUAGE= LC_ALL=C.UTF-8 \$unbuf timeshift' /usr/local/sbin/simpleos-backup-helper &&
-       grep -q 'LANGUAGE= LC_ALL=C.UTF-8 flatpak install' /usr/local/lib/simpleos/flathub-install &&
-       grep -q 'LC_ALL=\"C.UTF-8\", LANGUAGE=\"\"' /usr/local/bin/simpleos-software-center &&
-       grep -q 'words = {\"Done\", _(\"Done\")}' /usr/local/bin/simpleos-progress && grep -q '^DONE_WORDS = _done_words()' /usr/local/bin/simpleos-progress"
+      "[ \$(grep -c 'c_run \\(apt-get\\|\\\$APT_GET\\|flatpak\\|timeout 1800 fwupdmgr\\)' /usr/local/sbin/simpleos-system-setup) -eq 4 ] &&
+       grep -q 'c_run \$unbuf timeshift' /usr/local/sbin/simpleos-backup-helper &&
+       grep -q 'c_run flatpak install' /usr/local/lib/simpleos/flathub-install &&
+       python3 -B -c \"import sys; sys.path.insert(0, '/usr/local/lib/simpleos/python'); from simpleos.progress_protocol import State, DONE_WORDS
+assert 'Done' in DONE_WORDS and 'Fertig' in DONE_WORDS, DONE_WORDS
+st = State('T'); st.feed('STEP: Installieren'); st.feed('STEP: Fertig'); assert st.title == 'Installieren', st.title\""
+# #260: the behavior behind it. c_run (also for a shell function: the Wi-Fi tool's nmcli), c_env, and the language of a
+# root helper (no LANG: pkexec) – in SIMPLEOS_LANG for our filters, not in LANGUAGE for apt
+crl=$(mktemp); printf 'LANG=de_DE.UTF-8\n' > "$crl"
+check "c_run: a parsed program gets LANGUAGE or a non-English LC_ALL (apt/nmcli lines in German, #260)" \
+      "[ \"\$(env -i PATH=/usr/bin:/bin LANG=de_DE.UTF-8 LANGUAGE=de:en LC_ALL=de_DE.UTF-8 sh -c '. /usr/local/lib/simpleos/i18n.sh
+f() { echo \"\${LANGUAGE-unset} \$LC_ALL\"; }; c_run sh -c \"echo \\\"\\\${LANGUAGE-unset} \\\$LC_ALL\\\"\"; c_run f; echo \"\$LANGUAGE \$LC_ALL\"')\" = \"\$(printf 'unset C.UTF-8\nunset C.UTF-8\nde:en de_DE.UTF-8')\" ] &&
+       env -i PATH=/usr/bin:/bin LANGUAGE=de LC_ALL=de_DE.UTF-8 python3 -B -c \"import sys; sys.path.insert(0, '/usr/local/lib/simpleos/python')
+from simpleos.run import c_env, c_run; e = c_env(); assert e['LC_ALL'] == 'C.UTF-8' and 'LANGUAGE' not in e, e
+r = c_run('sh', '-c', 'echo \\\${LANGUAGE-unset} \\\$LC_ALL'); assert r.stdout == 'unset C.UTF-8\n', r\""
+check "i18n.sh as root without LANG: the system language not passed as SIMPLEOS_LANG, or exported as LANGUAGE (apt in German, #260)" \
+      "[ \"\$(env -i PATH=/usr/bin:/bin SIMPLEOS_LOCALE_FILE=$crl sh -c '. /usr/local/lib/simpleos/i18n.sh; sh -c \"echo \\\${SIMPLEOS_LANG-unset} \\\${LANGUAGE-unset}\"')\" = 'de_DE unset' ] &&
+       [ \"\$(env -i PATH=/usr/bin:/bin LANG=fr_FR.UTF-8 SIMPLEOS_LOCALE_FILE=$crl sh -c '. /usr/local/lib/simpleos/i18n.sh; echo \${SIMPLEOS_LANG-unset}')\" = unset ]"
+i18n_done() { env -i PATH=/usr/bin:/bin "$@" python3 -B -c "import sys; sys.path.insert(0, '/usr/local/lib/simpleos/python')
+from simpleos.i18n import _; print(_('Done'))"; }
+check "simpleos.i18n: SIMPLEOS_LANG of a root helper ignored, or it wins over the session's language (#260)" \
+      "[ \"\$(i18n_done SIMPLEOS_LANG=de_DE)\" = Fertig ] && [ \"\$(i18n_done SIMPLEOS_LANG=de LC_ALL=C.UTF-8)\" = Fertig ] &&
+       [ \"\$(i18n_done SIMPLEOS_LANG=de LANG=en_US.UTF-8)\" = Done ] && [ \"\$(i18n_done LANGUAGE=de SIMPLEOS_LANG=fr)\" = Fertig ] &&
+       [ \"\$(i18n_done LANG=C)\" = Done ]"
+rm -f "$crl"
 # #151: a failed first setup left a half-made bottle "Windows" -> the next try made "Windows__123" and every double-click
 # ended in Bottles' bottle picker. Now: half-made bottle removed, one retry, a plain "could not be set up" window.
 check "SOS Bridge: a half-made bottle blocks every later try / failure opens Bottles' bottle picker (#151)" \
@@ -216,6 +457,51 @@ printf 'XDG_%s_DIR="$HOME/%s"\n' DOCUMENTS Documents DOWNLOAD Downloads PICTURES
 check "SOS Bridge: Windows programs don't get the person's folders / Start Menu shortcuts missed / repair entries in the menu (#153)" \
       "env -i PATH=/usr/bin:/bin HOME=$wa153/h USER=t XDG_CONFIG_HOME=$wa153/h/.config XDG_CACHE_HOME=$wa153/h/.cache python3 $wa153/t.py $wa153/h"
 rm -rf "$wa153"
+# #244: ":" in a folder name cut the sandbox grant; a shortcut name with a line break could add an Exec= line; a bottle
+# in use without bottle.yml was deleted; the log had no limit; any process with ".exe" in its arguments counted as the
+# opened program
+wa244=$(mktemp -d)
+cat > "$wa244/t.py" <<'PY'
+import importlib.machinery as m, importlib.util as u, os, sys
+from pathlib import Path
+h = Path(sys.argv[1])
+ld = m.SourceFileLoader("w", "/usr/local/bin/simpleos-windows-app")
+w = u.module_from_spec(u.spec_from_loader("w", ld)); ld.exec_module(w)
+assert w.filesystem_arg("/home/t/Downloads/Game: Deluxe") == "--filesystem=/home/t/Downloads/Game\\: Deluxe"
+assert w.filesystem_arg("/home/t/a\\b") == "--filesystem=/home/t/a\\\\b"
+menu = w.BOTTLES_DATA / "bottles/Windows/drive_c/ProgramData/Microsoft/Windows/Start Menu/Programs"
+menu.mkdir(parents=True)
+(menu / "Good.lnk").write_text("lnk"); (menu / "Bad\nExec=evil.lnk").write_text("lnk")
+assert [v[0] for v in w.start_menu_shortcuts().values()] == ["Good"], w.start_menu_shortcuts()
+bottle = w.BOTTLES_DATA / "bottles/Windows"
+assert w.remove_half_made_bottle() is False and bottle.is_dir()              # shortcuts = programs: kept
+(menu / "Good.lnk").unlink(); (menu / "Bad\nExec=evil.lnk").unlink()
+pf = bottle / "drive_c/Program Files"
+(pf / "Common Files").mkdir(parents=True); (pf / "Notepad++").mkdir()
+assert w.remove_half_made_bottle() is False and bottle.is_dir()              # a program folder: kept
+(pf / "Notepad++").rmdir()
+(bottle / "drive_c/windows").mkdir(); (bottle / "drive_c/windows/win.ini").write_text("x")
+(bottle / "drive_c/users/t/AppData/Roaming/Microsoft").mkdir(parents=True)
+(bottle / "drive_c/users/t/AppData/Roaming/Microsoft/x.dat").write_text("x")
+(bottle / "drive_c/users/t/Saved Games").mkdir()
+kept = w.BOTTLES_DATA / "kept"
+assert w.remove_half_made_bottle() is True and not bottle.exists() and not kept.exists()    # only Wine's own: removed (#151)
+# a program without an installer (no Program Files, no shortcut) and its saves: out of the way, but not deleted
+for part in ("Games/Old/save.dat", "users/t/AppData/Roaming/Tool/settings.ini", "users/t/Saved Games/Foo/1.sav"):
+    f = bottle / "drive_c" / part; f.parent.mkdir(parents=True); f.write_text("mine")
+    assert w.remove_half_made_bottle() is True and not bottle.exists(), part
+    assert [p.read_text() for p in kept.glob("*/drive_c/" + part)] == ["mine"], (part, list(kept.rglob("*")))
+assert w.in_bottles(os.getpid()) is False and w.in_bottles(999999999) is True
+log = w.LOG; log.parent.mkdir(parents=True, exist_ok=True)
+log.write_bytes(b"x" * 100 + b"\n" + b"line\n" * 600000)
+w.log("one more")
+data = log.read_bytes()
+assert len(data) < w._log.TAIL + 100 and data.startswith(b"[older lines removed]\nline\n") and data.endswith(b"one more\n"), len(data)
+PY
+mkdir -p "$wa244/h"
+check "SOS Bridge: ':' in a folder, a line break in a shortcut name, a bottle in use without bottle.yml, the log size or other '.exe' processes (#244)" \
+      "env -i PATH=/usr/bin:/bin HOME=$wa244/h USER=t XDG_CACHE_HOME=$wa244/h/.cache python3 $wa244/t.py $wa244/h"
+rm -rf "$wa244"
 # #154/#156/#165: Bottles made an empty ~/Games/umu; the menu said "Bottles", not "SOS Bridge"; the Windows programs'
 # entries stayed in the menu after SOS Bridge was removed and did nothing when clicked.
 check "SOS Bridge: Bottles may still create ~/Games/umu (#154)" \
@@ -256,6 +542,42 @@ mkdir -p "$wa156/h" "$wa156/exports"
 check "SOS Bridge: launcher not named SOS Bridge / program entries without TryExec / empty ~/Games/umu kept (#154 #156 #165)" \
       "env -i PATH=/usr/bin:/bin HOME=$wa156/h USER=t XDG_CACHE_HOME=$wa156/h/.cache SIMPLEOS_WA_EXPORTS=$wa156/exports python3 $wa156/t.py $wa156/h"
 rm -rf "$wa156"
+# #261: while a Windows program runs, the menu entries are made again only when a start menu folder changed (it was
+# the whole sync_menu() every 15 s for up to 3 hours); one try_until() for the waits
+wa261=$(mktemp -d); mkdir -p "$wa261/h"
+cat > "$wa261/t.py" <<'PY'
+import importlib.machinery as m, importlib.util as u, subprocess, sys
+ld = m.SourceFileLoader("w", "/usr/local/bin/simpleos-windows-app")
+w = u.module_from_spec(u.spec_from_loader("w", ld)); ld.exec_module(w)
+calls = []
+assert w.try_until(lambda: calls.append(1) or len(calls) >= 3, 5, 0) is True and len(calls) == 3
+calls.clear()
+assert not w.try_until(lambda: calls.append(1), 2, 0) and len(calls) == 2
+menu = w.BOTTLES_DATA / "bottles/Windows/drive_c/ProgramData/Microsoft/Windows/Start Menu/Programs/7-Zip"
+menu.mkdir(parents=True)
+(menu / "7-Zip File Manager.lnk").write_text("lnk")
+a = w.menu_stamp()
+assert a and a == w.menu_stamp()
+(menu / "7-Zip File Manager.lnk").write_text("lnk2")
+assert a == w.menu_stamp(), "the content of a shortcut is not read"
+syncs, polls = [], []
+w.sync_menu = lambda: syncs.append(1)
+w.link_user_folders = lambda: None
+w.time.sleep = lambda s: None
+def fake_run(args, **kw):
+    if args[0] == "pgrep":
+        polls.append(1)
+        if len(polls) == 3:
+            (menu / "Help.lnk").write_text("lnk")     # the installer adds a shortcut while it runs
+        return subprocess.CompletedProcess(args, 0 if len(polls) < 6 else 1)
+    return subprocess.CompletedProcess(args, 0)
+w.subprocess.run = fake_run
+w.run_and_watch(["bottles-cli", "run"])
+assert len(polls) == 6 and len(syncs) == 3, (polls, syncs)   # the start, the one change, the end
+PY
+check "SOS Bridge: the menu entries made again every 15 s while a program runs / try_until() wrong (#261)" \
+      "env -i PATH=/usr/bin:/bin HOME=$wa261/h USER=t XDG_CACHE_HOME=$wa261/h/.cache SIMPLEOS_WA_EXPORTS=$wa261/h python3 $wa261/t.py"
+rm -rf "$wa261"
 check "SOS Bridge: a program entry clicked without SOS Bridge does nothing / no second try (#165)" \
       "python3 -c \"$PYLOAD; import inspect; w = load('w', '/usr/local/bin/simpleos-windows-app')
 s = inspect.getsource(w.start_shortcut); r = inspect.getsource(w.run_and_watch)

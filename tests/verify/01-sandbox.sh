@@ -7,7 +7,9 @@
 #   eth (cable connected) | eth-down (cable unplugged, connecting works) | eth-fail (connecting fails)
 #   offline (no network hardware) | wifi (connected to "Home"; "Office" WPA2, "Cafe" open)
 #   wifi-down (Wi-Fi present, not connected) | wifi-eth (online via cable, Wi-Fi free) | wifi-off | wifi-empty
-# ROFI=broken (never starts) | grab (first start: keyboard cannot be grabbed). PICKS = Rofi answers in
+# ROFI=broken (never starts) | grab (first start: keyboard cannot be grabbed). ROFI_AT="TEXT:grab|running|hang|broken|
+# last": only the start whose arguments contain TEXT (grab, running – "Rofi is already running": once; hang: answers the
+# first row after 30 s; last: answers its last row, the text – for rows PICKS can't name). PICKS = Rofi answers in
 # order ("-" = Esc). Results in $S: calls (nmcli calls), notify, rofi.N (menu rows), out, editor
 # Programs and loaders that several parts test
 P=/usr/local/bin/simpleos-powermenu
@@ -18,13 +20,16 @@ WZ="$PYLOAD; w = load('w', '$WIZ')"
 NL=/usr/local/bin/simpleos-nightlight
 SNAP="--output Virtual-1 --mode 1920x1080 --rate 60.00 --pos 0x0 --primary"
 CC=/usr/local/bin/simpleos-control-center
+# its window (GTK), moved out of main() (#200): every module of simpleos/cc – a list of files, used unquoted
+CCUI="$(echo /usr/local/lib/simpleos/python/simpleos/cc/*.py /usr/local/lib/simpleos/python/simpleos/cc/pages/*.py)"
 SC=/usr/local/bin/simpleos-software-center
+SCW=/usr/local/lib/simpleos/python/simpleos/sc_window.py   # its window (GTK, #217)
 CCL="$PYLOAD; c = load('c', '$CC')"
 SSU=/usr/local/sbin/simpleos-system-setup
 XFPM=/etc/xdg/xfce4/xfconf/xfce-perchannel-xml/xfce4-power-manager.xml
 DW=/usr/local/bin/simpleos-wallpaper-schedule
 # A Control Center / Software Center function with the dummies (results in $S, errors in $S/err)
-ccpy() { rm -rf "${S:?}"; mkdir -p "$S"; $ENV -i HOME="$wt/home" WT="$S" PATH="$wt/mock:$wt/py:$wt/sys" "$@" 2>"$S/err"; }
+ccpy() { rm -rf "${S:?}"; mkdir -p "$S"; $ENV -i HOME="$wt/home" WT="$S" SIMPLEOS_BT_SYS="$wt/bt" PATH="$wt/mock:$wt/py:$wt/sys" "$@" 2>"$S/err"; }
 ENV=$(command -v env)
 new_sandbox() {
     wt=$(mktemp -d)
@@ -96,9 +101,19 @@ MOCK
 if [ "$ROFI" = grab ] && [ ! -e "$WT/grabbed" ]; then
     touch "$WT/grabbed"; echo "Failed to grab keyboard, even after 25 attempts." >&2; exit 1
 fi
+case "$*" in *"${ROFI_AT%:*}"*)
+    case "${ROFI_AT:+${ROFI_AT##*:}}" in
+        broken) echo "$*" >> "$WT/rofi.args"; echo "Cannot open display" >&2; exit 1 ;;
+        hang) echo "$*" >> "$WT/rofi.args"   # answers "row 0" only after 30 s: a time limit must have ended it
+              for s in /usr/bin/sleep /bin/sleep; do [ -x $s ] && { $s 30; echo 0; exit 0; }; done ;;
+        grab) [ -e "$WT/grabbed" ] || { touch "$WT/grabbed"; echo "Failed to grab keyboard, even after 25 attempts." >&2; exit 1; } ;;
+        running) [ -e "$WT/grabbed" ] || { touch "$WT/grabbed"; echo "Rofi is already running (lock file)." >&2; exit 1; } ;;
+    esac ;;
+esac
 n=$(cat "$WT/n" 2>/dev/null || echo 0); echo $((n + 1)) > "$WT/n"
 echo "$*" >> "$WT/rofi.args"
 cat > "$WT/rofi.$n"
+case "${ROFI_AT##*:}:$*" in "last:"*"${ROFI_AT%:*}"*) sed -n '$p' "$WT/rofi.$n"; exit 0 ;; esac   # (no tail in the sandbox)
 set -- $PICKS
 shift "$n" 2>/dev/null || exit 1
 [ $# -gt 0 ] && [ "$1" != "-" ] || exit 1
@@ -127,7 +142,7 @@ MOCK
     done
     printf '#!/bin/sh\necho "dm-tool $*" >> "$WT/power"\nexit ${DMTOOL_RC:-0}\n' > "$wt/mock/dm-tool"
     printf '#!/bin/sh\necho "openbox $*" >> "$WT/power"\n' > "$wt/mock/openbox"
-    printf '#!/bin/sh\necho "$*" >> "$WT/pkexec"\n[ -n "$PKEXEC_OUT" ] && echo "$PKEXEC_OUT" | tr _ " "\n[ -n "$PKEXEC_ERR" ] && echo "$PKEXEC_ERR" | tr _ " " >&2\nexit ${PKEXEC_RC:-0}\n' > "$wt/mock/pkexec"
+    printf '#!/bin/sh\necho "$*" >> "$WT/pkexec"\n[ -n "$PKEXEC_OUT" ] && echo "$PKEXEC_OUT" | tr "_|" " \\n"\n[ -n "$PKEXEC_ERR" ] && echo "$PKEXEC_ERR" | tr _ " " >&2\nexit ${PKEXEC_RC:-0}\n' > "$wt/mock/pkexec"
     printf '#!/bin/sh\necho "thunar $*" > "$WT/opened"\n' > "$wt/mock/thunar"
     printf '#!/bin/sh\necho "xdg-open $*" > "$WT/opened"\n' > "$wt/mock/xdg-open"
     # apt-get -s: UPDATES packages with a new version (+ a new kernel package that does not count); NEEDREMOVE=1: one
@@ -164,10 +179,22 @@ hcase() {
     done
     rc=0
     # shellcheck disable=SC2086
-    $ENV -i HOME="$wt/home" WT="$S" PATH="$wt/run:$wt/sys${HPY:+:$wt/py}" $4 PICKS="$5" "$wt/sys/sh" $1 >"$S/out" 2>&1 || rc=$?
+    $ENV -i HOME="$wt/home" WT="$S" SIMPLEOS_BT_SYS="$wt/bt" PATH="$wt/run:$wt/sys${HPY:+:$wt/py}" $4 PICKS="$5" "$wt/sys/sh" $1 >"$S/out" 2>&1 || rc=$?
     check "${1%% *} [$2]: exit code $rc instead of 0" "[ $rc -eq 0 ]"
     check "${1%% *} [$2]" "$6"
 }
+# The keyboard shortcut overview as it shows (#259): help_rows LANG FILE [PROGRAM] writes its Rofi rows to FILE and
+# the Rofi arguments to FILE.args – PROGRAM: simpleos-help (default) or its old name simpleos-keybindings
+help_rows() {
+    rm -rf "${S:?}"; mkdir -p "$S"
+    $ENV -i HOME="$wt/home" WT="$S" PATH="$wt/mock:$wt/sys" LANG="$1" PICKS=- \
+        "$wt/sys/sh" "${3:-/usr/local/bin/simpleos-help}" >/dev/null 2>&1
+    cat "$S/rofi.0" > "$2" 2>/dev/null || :; cat "$S/rofi.args" > "$2.args" 2>/dev/null || :
+}
+# de_mock: a gettext that marks the texts that go through it ("de:Volume") – for cases with $DE as variable: a fixed
+# English text shows up without the mark, whether or not the image has its translation. rm $wt/mock/gettext ends it
+DE="LANG=de_DE.UTF-8"
+de_mock() { printf '#!/bin/sh\nfor a; do t=$a; done\nprintf "de:%%s" "$t"\n' > "$wt/mock/gettext"; chmod 0755 "$wt/mock/gettext"; }
 # wait up to 2 s for file $1 (a dummy a script started in the background writes it)
 waitfor() { for _ in 1 2 3 4 5 6 7 8 9 10; do [ -e "$1" ] && return 0; sleep 0.2; done; return 1; }
 clip_mocks() {
@@ -214,7 +241,9 @@ case "$*" in
         printf '\tActive Port: analog-output-speaker\n\tFormats:\n\t\tpcm\n'
         printf 'Sink #52\n\tState: SUSPENDED\n\tName: alsa_output.pci.hdmi-stereo\n\tDescription: HDMI Audio\n'
         printf '\tPorts:\n\t\thdmi-output-0: HDMI / DisplayPort (type: HDMI, priority: 5900, availability unknown)\n'
-        printf '\tActive Port: hdmi-output-0\n' ;;
+        printf '\tActive Port: hdmi-output-0\n'
+        [ "$DUMMY" = 1 ] && printf 'Sink #60\n\tName: auto_null\n\tDescription: Dummy Output\n\tDriver: PipeWire\n'
+        ;;
     "list short sink-inputs") printf '12\tp\tq\n13\tp\tq\n' ;;
     "set-default-sink "*) echo "$2" > "$WT/default-sink" ;;
 esac
@@ -248,6 +277,7 @@ MOCK
     chmod 0755 "$wt/mock/xrandr" "$wt/mock/arandr"
 }
 bt_mocks() {
+    mkdir -p "$wt/bt/hci0"   # /sys/class/bluetooth (SIMPLEOS_BT_SYS, set by hcase and ccpy)
     cat > "$wt/mock/bluetoothctl" <<'MOCK'
 #!/bin/sh
 [ "$1" = --timeout ] && shift 2

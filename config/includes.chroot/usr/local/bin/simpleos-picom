@@ -13,7 +13,8 @@
 # picom 9.1 aborts if VSync or GLX is not available -> without VSync, if need be with xrender.
 # No set -e, exit 0 (except --running).
 SW_CONF=/usr/share/simpleos/picom-software.conf
-running() { pgrep -x picom >/dev/null 2>&1; }
+# -u: another signed-in account's picom is not ours (#274)
+running() { pgrep -u "$(id -u)" -x picom >/dev/null 2>&1; }
 is_vm() { command -v systemd-detect-virt >/dev/null && systemd-detect-virt -q --vm; }
 # prints "glx <renderer>" or "software <renderer>"
 gl_mode() {
@@ -48,7 +49,7 @@ case "${1:-}" in
         exit 0 ;;
     --stop)
         running || exit 0
-        pkill -x picom 2>/dev/null
+        pkill -u "$(id -u)" -x picom 2>/dev/null
         # wait up to 2 s, so an immediate --start does not hit the old process
         i=0; while running && [ "$i" -lt 20 ]; do sleep 0.1; i=$((i + 1)); done
         exit 0 ;;

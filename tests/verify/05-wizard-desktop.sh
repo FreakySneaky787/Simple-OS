@@ -1,7 +1,9 @@
 # Default applications: double click in the file manager / xdg-open opens the right GUI. Every default points to
 # an existing launcher; the most important types via xdg-mime in a clean environment (without user defaults)
 for f in /etc/xdg/mimeapps.list /usr/share/applications/defaults.list; do
-    for id in $(sed -n 's/^[^#[][^=]*=//p' "$f" | tr ';' '\n' | sort -u); do
+    ids=$(sed -n 's/^[^#[][^=]*=//p' "$f" | tr ';' '\n' | sort -u)
+    check "MIME: no launcher ids read from $f (#251: the loop below would check nothing)" "[ -n \"\$ids\" ]"
+    for id in $ids; do
         check "MIME: launcher $id from $f missing" "[ -f /usr/share/applications/$id ] || [ -f /usr/local/share/applications/$id ]"
     done
 done
@@ -43,6 +45,9 @@ done
 check "wizard: python3-gi/GTK3 cannot be imported" "python3 -c 'import gi; gi.require_version(\"Gtk\", \"3.0\"); from gi.repository import Gtk' 2>/dev/null"
 check "simpleos-progress: python3-gi-cairo missing (GTK cannot draw the progress window)" "python3 -c 'import cairo, gi; gi.require_version(\"Gtk\", \"3.0\"); from gi.repository import Gtk' 2>/dev/null"
 check "wizard: Python syntax error" "python3 -c 'import ast, sys; ast.parse(open(sys.argv[1]).read())' /usr/local/bin/simpleos-welcome-wizard 2>/dev/null"
+for f in /usr/local/lib/simpleos/python/simpleos/wizard/*.py /usr/local/lib/simpleos/python/simpleos/progress_protocol.py; do
+    check "$f: Python syntax error" "$PYSYNTAX $f"
+done
 check "wizard logo missing" "[ -s /usr/share/simpleos/logo.png ]"
 check "wizard launcher missing" "[ -f /usr/share/applications/simpleos-welcome-wizard.desktop ]"
 for home in /etc/skel /home/simple; do
@@ -123,6 +128,11 @@ check "simpleos-system-setup: apt_wait waits for apt-daily inside a chroot (lang
       "! LT_CHROOT=1 PATH=\"$LT/bin:\$PATH\" sh -c '. $LT/busy.sh; apt_busy'"
 check "simpleos-system-setup: apt_wait no longer waits for a running apt-daily" \
       "LT_CHROOT=0 PATH=\"$LT/bin:\$PATH\" sh -c '. $LT/busy.sh; apt_busy'"
+# #274: only root's apt counts – "apt list | less" in a terminal held up every installation for 10 minutes
+printf '#!/bin/sh\nexit 1\n' > "$LT/bin/systemctl"; rm -f "$LT/bin/pgrep"; cp "$(command -v sleep)" "$LT/apt"; chmod 0755 "$LT" "$LT/apt"
+check "simpleos-system-setup: another user's 'apt' counts as a running installation, or root's does not (#274)" \
+      "setpriv --reuid 65534 --clear-groups $LT/apt 20 & p=\$!; sleep 0.5; kill -0 \$p && ! LT_CHROOT=1 PATH=\"$LT/bin:\$PATH\" sh -c '. $LT/busy.sh; apt_busy'; a=\$?; kill \$p
+       $LT/apt 20 & p=\$!; sleep 0.5; LT_CHROOT=1 PATH=\"$LT/bin:\$PATH\" sh -c '. $LT/busy.sh; apt_busy'; b=\$?; kill \$p; [ \$a -eq 0 ] && [ \$b -eq 0 ]"
 rm -rf "$LT"
 # Locales: the installer (Calamares localecfg) can only switch on a locale listed in /etc/locale.gen – up to 1.0.3 it held
 # only en_US, every other language stayed "# Missing" and was never generated. Migration 040 repairs those systems.

@@ -88,7 +88,7 @@ APT_FILTER_ARGS=
 aptget() {
     _rcf=$(mktemp)
     # shellcheck disable=SC2086
-    { LANGUAGE= LC_ALL=C.UTF-8 apt-get -y -o DPkg::Lock::Timeout=300 -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold \
+    { c_run apt-get -y -o DPkg::Lock::Timeout=300 -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold \
           -o APT::Status-Fd=3 "$@" 3>&1 1>&2; echo $? > "$_rcf"; } | /usr/local/lib/simpleos/progress-filter apt $APT_FILTER_ARGS
     _rc=$(cat "$_rcf" 2>/dev/null); rm -f "$_rcf"
     return "${_rc:-1}"
@@ -100,10 +100,12 @@ aptget() {
 # In a chroot (simpleos-post-install during the installation) systemctl answers every "is-active" with success
 # ("Running in chroot, ignoring command") – asking it there waited until the installer's time limit and the language
 # packs were never installed
+# Only root's (-u 0): "apt list" in a terminal, or anybody's program with that name, holds no lock – and every update,
+# driver and wizard installation waited the 10 minutes for it (#274)
 apt_busy() {
     { ! systemd-detect-virt -q --chroot 2>/dev/null &&
       systemctl is-active --quiet apt-daily.service apt-daily-upgrade.service 2>/dev/null; } ||
-        pgrep -x 'apt-get|apt|dpkg' >/dev/null 2>&1
+        pgrep -u 0 -x 'apt-get|apt|dpkg' >/dev/null 2>&1
 }
 apt_wait() {
     _w=0
@@ -158,14 +160,14 @@ apt_get_update() {
 # In English like aptget(): the lines above have another text in German (and no URI).
 SOS_SOURCE=/etc/apt/sources.list.d/simpleos.sources
 apt_update_once() {
-    _out=$(LANGUAGE= LC_ALL=C.UTF-8 ${APT_GET:-apt-get} -o DPkg::Lock::Timeout=300 update 2>&1)
+    _out=$(c_run ${APT_GET:-apt-get} -o DPkg::Lock::Timeout=300 update 2>&1)
     _rc=$?
     [ -n "$_out" ] && printf '%s\n' "$_out" >&2
     _sos=$(sed -n 's/^URIs: *//p' "$SOS_SOURCE" 2>/dev/null | head -n 1)
     # URIs whose lists (the old ones stay when a download fails) say "Origin: Debian" – only looked up when a source failed
     _deb=
     if printf '%s\n' "$_out" | grep -q '^Err:\|^[WE]: '; then
-        _deb=$(LC_ALL=C ${APT_CACHE:-apt-cache} policy 2>/dev/null | awk '
+        _deb=$(c_run ${APT_CACHE:-apt-cache} policy 2>/dev/null | awk '
             $1 ~ /^-?[0-9]+$/ && $2 ~ /:\/\// { u = $2; sub(/\/+$/, "", u); next }
             $1 == "release" && /[ ,]o=Debian( Backports)?(,|$)/ && u != "" { print u }' | sort -u)
     fi
@@ -185,7 +187,9 @@ apt_update_once() {
             return (b in isdeb) || uri ~ /^[a-z+]+:\/\/([^\/@]*@)?([a-z0-9.-]+\.)?debian\.org(:[0-9]+)?(\/|$)/
         }
         /^(Hit|Get):/ { reached = 1; if (debian($2)) dreached = 1; next }
-        /^Err:/ { add(key($2, $3), $2 " " $3); if (debian($2)) isd[key($2, $3)] = 1; next }
+        /^Err:/ { last = key($2, $3); add(last, $2 " " $3); if (debian($2)) isd[last] = 1; next }
+        # the login page of a Wi-Fi hotspot instead of the list: apt calls the source "not signed" as if it were gone
+        /^ +Clearsigned file isn.t valid/ { page[last] = 1; next }
         /^[WE]: Failed to fetch / { url[++u] = $5; next }
         /^E: (The r|R)epository \047/ {
             split($0, q, "\047"); split(q[2], f, " ")
@@ -200,7 +204,7 @@ apt_update_once() {
             for (j = 1; j <= n; j++) {
                 k = ks[j]
                 if (sos != "" && index(k, sos "/") == 1) print "OURS " nm[k]
-                else if (k in gone) print "GONE " nm[k]
+                else if ((k in gone) && !(k in page)) print "GONE " nm[k]
                 else if (dreached && !(k in isd) && !debian(k)) print "OTHER " nm[k]
                 else print "FAILED " nm[k]
             }
@@ -312,7 +316,7 @@ install_drivers() {
         if [ "${dry:-0}" = 1 ]; then $APT_GET update >&2; else apt_wait; apt_get_update >&2; fi ||
             { echo "package lists could not be downloaded" >&2; exit 1; }
         echo "STAGE: $(_t 'Downloading drivers')" >&3
-        LANGUAGE= LC_ALL=C.UTF-8 $APT_GET -y -o DPkg::Lock::Timeout=300 -o Dpkg::Options::=--force-confdef \
+        c_run $APT_GET -y -o DPkg::Lock::Timeout=300 -o Dpkg::Options::=--force-confdef \
             -o Dpkg::Options::=--force-confold -o APT::Status-Fd=3 install "$@" >&2
         echo $? > "$_drc"
     } 3>&1 | /usr/local/lib/simpleos/progress-filter apt --dl 5 40 --inst 40 100
@@ -346,11 +350,11 @@ fw_refresh() {
 fw_pending() {
     fw_refresh || return 1
     # shellcheck disable=SC2086
-    timeout 60 fwupdmgr get-updates --json $FWUPD_OPTS 2>/dev/null | grep -q '"Releases"'
+    timeout 60 fwupdmgr get-updates --json $FWUPD_OPTS 2>/dev/null | sos_fw_devices | grep -q .   # apt-sim.sh (#262)
 }
 fw_update() {
     # shellcheck disable=SC2086
-    _fw=$(LANGUAGE= LC_ALL=C.UTF-8 timeout 1800 fwupdmgr update $FWUPD_OPTS 2>&1)   # English: "power"/"battery" below
+    _fw=$(c_run timeout 1800 fwupdmgr update $FWUPD_OPTS 2>&1)   # English: "power"/"battery" below
     _rc=$?
     printf '%s\n' "$_fw" >&2
     if [ "$_rc" -eq 0 ]; then
@@ -376,11 +380,12 @@ else
     sos_apt_sim() {
         # shellcheck disable=SC2034  # the same variables as apt-sim.sh sets (its contract, read by sos_apt_held)
         SOS_SIM_MODE=safe SOS_SIM_FULL='' SOS_SIM_FULL_RC=1
-        SOS_SIM=$(LC_ALL=C ${APT_GET:-apt-get} -s upgrade --with-new-pkgs 2>/dev/null)
+        SOS_SIM=$(c_run ${APT_GET:-apt-get} -s upgrade --with-new-pkgs 2>/dev/null)
         SOS_SIM_RC=$?
     }
     sos_apt_pending() { awk '$1 == "Inst" && $3 ~ /^\[/ { print $2 }'; }
     sos_apt_held() { :; }
+    sos_fw_devices() { grep '"Releases"'; }
 fi
 # After sos_apt_sim: what only "full-upgrade" would install – it would remove other packages -> "HELD: <count>"
 # (simpleos-update says so honestly instead of reporting "up to date" and offering the same updates again at the next
@@ -406,7 +411,7 @@ apt_need_mb() {  # $1 full|safe -> MB the update needs on "/" (empty = unknown)
     # "Need to get 51.2 MB of archives." / "Need to get 0 B/51.2 MB of archives." (the rest is downloaded already)
     # "After this operation, 120 MB of additional disk space will be used." / "… 3072 kB disk space will be freed."
     # shellcheck disable=SC2086
-    LC_ALL=C ${APT_GET:-apt-get} --assume-no -o DPkg::Lock::Timeout=60 $_args 2>/dev/null | LC_ALL=C awk '
+    c_run ${APT_GET:-apt-get} --assume-no -o DPkg::Lock::Timeout=60 $_args 2>/dev/null | LC_ALL=C awk '
         function mb(v, u) {
             gsub(",", "", v); u = substr(u, 1, 1)
             return u == "G" ? v * 1000 : u == "M" ? v : u == "k" ? v / 1000 : v / 1000000
@@ -532,12 +537,33 @@ if [ -r /usr/local/lib/simpleos/i18n.sh ]; then
     . /usr/local/lib/simpleos/i18n.sh
 else
     _t() { printf '%s' "$1"; }
+    c_run() { (unset LANGUAGE; LC_ALL=C.UTF-8; export LC_ALL; "$@"); }
     sos_locale_var() {
         sed -n -e "/^$1=/{s/^$1=//;h;}" -e "\${x;s/[\"']//g;p;}" "${2:-${SIMPLEOS_LOCALE_FILE:-/etc/default/locale}}" 2>/dev/null
     }
 fi
 
 [ "$(id -u)" -eq 0 ] || [ "${SIMPLEOS_SETUP_DRYRUN:-}" = 1 ] || { echo "simpleos-system-setup: must run as root (pkexec)" >&2; exit 1; }
+
+# #249: what installs or removes packages (updates, drivers, the wizard's choices, language packs) runs under a block
+# inhibitor, like the installer: Shut down, Restart, Sleep and the laptop lid wait instead of cutting dpkg,
+# update-initramfs or DKMS off half-way (services get 5 s to stop). The power menu sees it and asks
+# (simpleos-powermenu, simpleos_busy). Only with systemd running (not in the build chroot) and never for the test modes
+# (DRYRUN, ARGCHECK), and only if logind gives one (#271: systemd-inhibit ends without starting this helper when logind
+# can't be reached, and the update would fail without a word); once – SIMPLEOS_INHIBITED reaches the child, pkexec
+# clears it for a new call. Tests: SIMPLEOS_TEST_INHIBIT names the program and replaces both conditions (pkexec clears
+# the environment).
+case " $* " in
+    *" --refresh "*|*" --repos "*|*" --firewall "*) ;;   # quick, nothing installed
+    *)  inhibit=${SIMPLEOS_TEST_INHIBIT:-systemd-inhibit}
+        if [ -z "${SIMPLEOS_INHIBITED:-}" ] && { [ -n "${SIMPLEOS_TEST_INHIBIT:-}" ] || { [ -d /run/systemd/system ] &&
+                [ -z "${SIMPLEOS_SETUP_DRYRUN:-}${SIMPLEOS_SETUP_ARGCHECK:-}" ]; }; } &&
+           command -v "$inhibit" >/dev/null 2>&1 &&
+           "$inhibit" --what=shutdown --who="Simple OS" --mode=block true 2>/dev/null; then
+            SIMPLEOS_INHIBITED=1 exec "$inhibit" --what=shutdown:sleep:handle-lid-switch --who="Simple OS" \
+                --why="$(_t 'Installing software')" --mode=block "$0" "$@"
+        fi ;;
+esac
 
 browser= purge_firefox=0 office=none gaming=0 bridge=0 devtools=0 repos_only=0 upgrade=0 refresh=0 language=0 drivers=0 firewall=
 locale= formats=
@@ -662,7 +688,8 @@ fi
 if [ -n "$locale" ]; then
     step "$(_t 'Setting the language')"
     echo "STAGE: $(_t 'Preparing the language')"
-    ${SIMPLEOS_LOCALE_ENABLE:-/usr/local/lib/simpleos/locale-enable} $locale $formats ||
+    # (locale-gen's own lines are English and belong in the log, not in the progress window)
+    ${SIMPLEOS_LOCALE_ENABLE:-/usr/local/lib/simpleos/locale-enable} $locale $formats >&2 ||
         { echo "ERROR: the language could not be prepared (locale-gen)" >&2; exit 1; }
     _new=$(mktemp "$LOCALE_FILE.XXXXXX") || exit 1
     {
@@ -697,7 +724,8 @@ if [ "$upgrade" -eq 1 ]; then
     # run first: "dpkg --configure -a" does not wait for the dpkg lock – it failed right away, and the whole update
     # ended with "Some updates could not be installed" although everything else went through.
     apt_wait
-    dpkg --configure -a >&2 || fail "$(_t 'an interrupted installation could not be repaired')"
+    # A settings file you changed is kept, as with every update (aptget): dpkg's question has nobody to answer it.
+    dpkg --force-confdef --force-confold --configure -a >&2 || fail "$(_t 'an interrupted installation could not be repaired')"
     apt_get_update || { fail "$(_t 'package lists could not be downloaded')"; exit 1; }
     # Check first what is pending: without system and app updates done right away ("UPTODATE: 1", the progress window
     # shows "Already up to date") – before, everything still ran with a progress bar ("Nothing to do").
@@ -712,7 +740,7 @@ if [ "$upgrade" -eq 1 ]; then
         aptget --no-remove -f install || true
         sos_apt_sim
         if [ "$SOS_SIM_RC" -ne 0 ]; then
-            LC_ALL=C ${APT_GET:-apt-get} -s full-upgrade 2>&1 | grep '^E: ' >&2
+            c_run ${APT_GET:-apt-get} -s full-upgrade 2>&1 | grep '^E: ' >&2
             fail "$(_t 'the software installation is damaged and could not be repaired')"
             exit 1
         fi
@@ -730,6 +758,9 @@ if [ "$upgrade" -eq 1 ]; then
     fw=0
     fw_pending && fw=1
     if [ "$apt_pending$fp_pending$fw" = 000 ] && [ "$failed" -eq 0 ]; then
+        # nothing pending in lists that are not all fresh (a source not reached, #227): "up to date" would be a guess
+        # (#265) – simpleos-update says the check was not complete
+        [ "$APT_FRESH" = 1 ] || echo "STALE: 1"
         echo "UPTODATE: 1"
         report_held
         echo "DONE: $(_t 'Already up to date')"
@@ -782,7 +813,7 @@ if [ "$upgrade" -eq 1 ]; then
     if [ "$fp_pending" -eq 1 ]; then
         step "$(_t 'Updating apps from the Software Store')"
         _rcf=$(mktemp)
-        { LANGUAGE= LC_ALL=C.UTF-8 flatpak update --system -y </dev/null 2>&1; echo $? > "$_rcf"; } | if [ -x "$FP_PROGRESS" ]; then "$FP_PROGRESS"; else cat; fi
+        { c_run flatpak update --system -y </dev/null 2>&1; echo $? > "$_rcf"; } | if [ -x "$FP_PROGRESS" ]; then "$FP_PROGRESS"; else cat; fi
         _rc=$(cat "$_rcf" 2>/dev/null); rm -f "$_rcf"
         # Not an error of the whole update: the system updates are in, and a restart they need must still be offered
         # (simpleos-update reports "APPS: failed" on its own). Before, exit 1 here hid the restart offer.
@@ -797,6 +828,8 @@ if [ "$upgrade" -eq 1 ]; then
         echo "STAGE: $(_t "Don't turn off the computer")"
         fw_update
     fi
+    # something was installed, but maybe not everything there is (#265): simpleos-update does not say "up to date"
+    [ "$APT_FRESH" = 1 ] || echo "STALE: 1"
     [ "$failed" -eq 0 ] && step "$(_t 'Done')"
     exit "$failed"
 fi
@@ -833,7 +866,8 @@ if [ "$purge_firefox" -eq 1 ] && installed firefox-esr; then
     if [ -n "$ok" ]; then
         step "$(_t 'Removing Firefox ESR')"
         if aptget purge firefox-esr; then
-            aptget autoremove --purge
+            # #250: plain autoremove – "--purge" also deleted the settings of every other package apt called unused
+            aptget autoremove
             # Not touched: /etc/xdg/mimeapps.list and /usr/share/applications/defaults.list belong to the package simpleos
             # (every update would put firefox-esr back, a changed conffile never gets a newer edition's defaults).
             # The account's own default is in ~/.config/mimeapps.list (simpleos-browser-select); new accounts follow

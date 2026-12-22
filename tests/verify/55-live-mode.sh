@@ -27,6 +27,15 @@ check "installed: installer entry still in the menu" \
       "! grep -q 'simpleos-install' $lt/home/.config/openbox/menu.xml && python3 -c 'import sys, xml.dom.minidom as m; m.parse(sys.argv[1])' $lt/home/.config/openbox/menu.xml"
 check "installer: USB drives stay mounted / udiskie mounts them again during the install (#166)" \
       "grep -qF 'pkill -u \"\$(id -u)\" -x udiskie' /usr/local/bin/simpleos-install && grep -q 'run install-debian; udiskie_again' /usr/local/bin/simpleos-install"
+# A 64-bit PC with 32-bit UEFI (some tablets and small laptops) starts the ISO, but the installer cannot make its disk
+# start: it failed after the disk was erased. Now it says so before
+printf '#!/bin/sh\necho "$*" >> "$WT/installer"\n' > "$wt/mock/install-debian"; chmod 0755 "$wt/mock/install-debian"
+echo 32 > "$wt/fw"
+hcase "/usr/local/bin/simpleos-install" "32-bit UEFI: stops before the disk is touched" "" "SIMPLEOS_CMDLINE=$lt/live SIMPLEOS_FW_SIZE=$wt/fw" "" \
+    '[ ! -e $S/installer ] && grep -q "32-bit UEFI" $S/notify'
+echo 64 > "$wt/fw"
+hcase "/usr/local/bin/simpleos-install" "64-bit UEFI: the installer starts" "" "SIMPLEOS_CMDLINE=$lt/live SIMPLEOS_FW_SIZE=$wt/fw" "" '[ -e $S/installer ]'
+rm -f "$wt/mock/install-debian" "$wt/fw"
 check "installer launcher: wrong Exec" "grep -qx 'Exec=/usr/local/bin/simpleos-install' /usr/share/applications/simpleos-install.desktop"
 check "installer launcher: icon missing" "[ -n \"\$(ls /usr/share/icons/Papirus-Dark/*/apps/system-os-installer.svg 2>/dev/null)\" ]"
 check "simpleos-post-install does not remove the installer launcher" "grep -q '/usr/share/applications/simpleos-install.desktop' /usr/local/sbin/simpleos-post-install"
@@ -60,18 +69,18 @@ check "installer: finished.conf does not restart via $IR" \
       "grep -qx 'restartNowCommand: \"$IR\"' /etc/calamares/modules/finished.conf && grep -qx 'restartNowChecked: true' /etc/calamares/modules/finished.conf"
 check "$IR missing or broken" "[ -x $IR ] && python3 -c 'import ast,sys; ast.parse(open(sys.argv[1]).read())' $IR"
 check "$IR: medium gone -> not through the kernel" \
-      "[ \"\$(env -i SIMPLEOS_RESTART_DRYRUN=1 SIMPLEOS_MOUNTS=/dev/null SIMPLEOS_LIVE_MEDIUM_DEV=/dev/simpleos-gone python3 $IR --no-dialog)\" = 'restart: sysrq' ]"
+      "[ \"\$(env -i SIMPLEOS_RESTART_DRYRUN=1 SIMPLEOS_MOUNTS=/dev/null SIMPLEOS_LIVE_MEDIUM_DEV=/dev/simpleos-gone python3 $IR --no-dialog 2>/dev/null)\" = 'restart: sysrq' ]"
 check "$IR: medium readable -> not a normal restart" \
-      "[ \"\$(env -i SIMPLEOS_RESTART_DRYRUN=1 SIMPLEOS_MOUNTS=/dev/null SIMPLEOS_LIVE_MEDIUM_DEV=/etc/os-release python3 $IR --no-dialog)\" = 'restart: systemctl' ]"
+      "[ \"\$(env -i SIMPLEOS_RESTART_DRYRUN=1 SIMPLEOS_MOUNTS=/dev/null SIMPLEOS_LIVE_MEDIUM_DEV=/etc/os-release python3 $IR --no-dialog 2>/dev/null)\" = 'restart: systemctl' ]"
 check "$IR: unknown medium -> not a normal restart" \
-      "[ \"\$(env -i SIMPLEOS_RESTART_DRYRUN=1 SIMPLEOS_MOUNTS=/dev/null SIMPLEOS_LIVE_MEDIUM_DEV= python3 $IR --no-dialog)\" = 'restart: systemctl' ]"
+      "[ \"\$(env -i SIMPLEOS_RESTART_DRYRUN=1 SIMPLEOS_MOUNTS=/dev/null SIMPLEOS_LIVE_MEDIUM_DEV= python3 $IR --no-dialog 2>/dev/null)\" = 'restart: systemctl' ]"
 # Calamares' umount step ignores errors: what is left of the new system is unmounted before the window (only the
 # top mount, umount -R takes the rest); the live system's own mounts stay
 irm=$(mktemp)
 printf '%s\n' '/dev/sr0 /run/live/medium iso9660 ro 0 0' '/dev/sda1 /tmp/calamares-root-ab12 ext4 rw 0 0' \
     'udev /tmp/calamares-root-ab12/dev devtmpfs rw 0 0' '/dev/sda2 /tmp/calamares-root-ab12/boot/efi vfat rw 0 0' > "$irm"
 check "$IR: does not unmount exactly the new system's root left by Calamares" \
-      "[ \"\$(env -i SIMPLEOS_RESTART_DRYRUN=1 SIMPLEOS_MOUNTS=$irm SIMPLEOS_LIVE_MEDIUM_DEV= python3 $IR --no-dialog | tr '\n' ' ')\" = 'unmount: /tmp/calamares-root-ab12 restart: systemctl ' ]"
+      "[ \"\$(env -i SIMPLEOS_RESTART_DRYRUN=1 SIMPLEOS_MOUNTS=$irm SIMPLEOS_LIVE_MEDIUM_DEV= python3 $IR --no-dialog 2>/dev/null | tr '\n' ' ')\" = 'unmount: /tmp/calamares-root-ab12 restart: systemctl ' ]"
 rm -f "$irm"
 # #160: the window was English after a German installation (the live session is English) – the new system's language
 irr=$(mktemp -d)

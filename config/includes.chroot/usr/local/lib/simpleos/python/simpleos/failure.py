@@ -9,8 +9,10 @@ Space before network, and never the bare word "network": Flatpak lists an app's 
 installation, otherwise every failure would read "no internet"."""
 
 SPACE = ("min-free-space", "no space left", "not enough space", "not enough free space", "not enough disk space",
+         "no usable temporary directory",    # Python's tempfile on a full disk
          "enough free space")    # apt: "You don't have enough free space in /var/cache/apt/archives/."
-NETWORK = ("could not resolve", "temporary failure resolving", "temporary failure in name resolution",
+# "couldn't resolve": libcurl (Flatpak); "… in name resolution": glibc
+NETWORK = ("could not resolve", "couldn't resolve", "temporary failure resolving", "temporary failure in name resolution",
            "failed to fetch", "could not connect", "unable to connect", "failed to connect", "network is unreachable",
            "timeout was reached")
 AUTH = ("not authorized", "not allowed", "dismissed")    # polkit: "Request dismissed"

@@ -106,10 +106,18 @@ installed systems use. You don't need to download them yourself.
 
 ## Known issues
 
-- **Simple OS's own tools are in English.** Your apps, menus and date formats follow the language you choose
-  (installer or Control Center → Language & Region), but the Control Center, the setup wizard and Simple OS's messages
-  stay English until their translations come in 1.2. The keyboard layout can be changed at any time in
-  Control Center → Keyboard.
+- **Installer:** the "Toggle log" button on the install page stays in English in every language. Calamares has
+  this text built in, so it can't be translated.
+- **Languages:** Simple OS's own tools are translated into German and French; in other languages they stay English while your
+  apps follow the language. The keyboard layout can be changed at any time in Control Center → Keyboard.
+- **Windows programs** run with SOS Bridge only if Wine supports them: many older programs and lots of games do,
+  Microsoft 365, current Adobe apps and games with kernel anti-cheat don't. Programs made for Windows itself –
+  Windows installation media and setup tools, drivers, antivirus – never do. Electron apps such as the Windows
+  versions of Visual Studio Code and Obsidian don't work in our test (#153) – see the
+  [list of tested programs](docs/SOS-BRIDGE-APPS.md). Menu → Help → Windows Programs has alternatives.
+- **Formats in English installations:** the installer preselects the time zone Europe/Berlin (no location lookup,
+  for privacy), so an English installation gets German number and date formats. Change them in Control Center →
+  Language & Region.
 - **The network icon's right-click menu** (next to the network display in the taskbar) closes again if you hold the
   mouse button for more than half a second – a limit of that GTK menu, it has no setting. Click quickly, or use the
   network display itself (a click opens the Simple OS network menu).
@@ -119,7 +127,7 @@ installed systems use. You don't need to download them yourself.
   Lenovo's firmware restoring its backup on the new disk layout and is harmless. It does not come back.
 - **NVIDIA with Secure Boot:** the NVIDIA driver (Control Center → System & Updates → Hardware & Drivers) only works
   with Secure Boot turned off in the firmware settings, because the firmware doesn't know the key it is signed with.
-  Simple OS itself starts with Secure Boot on. Install the NVIDIA driver only after turning Secure Boot off.
+  Simple OS itself starts with Secure Boot on. Hardware & Drivers only installs the driver once Secure Boot is off.
 - **BIOS/firmware updates** only install while the laptop is plugged in. Whether your model gets them depends on
   the manufacturer (LVFS).
 - **Battery care** is only shown if the laptop supports a charge limit (most Lenovo, ASUS, Dell, HP and

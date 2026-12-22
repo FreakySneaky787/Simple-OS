@@ -25,8 +25,6 @@ check "Control Center: Windows not recognized (dual-boot clock) – boot menu, U
 check "Control Center: Windows found where there is none (Linux only, NTFS USB drive)" \
       "[ \"\$(wp $wt/grub-lin.cfg $wt/efivars-lin none)\" = False ] && [ \"\$(wp /nonexistent /nonexistent usb)\" = False ]"
 rm -rf "$wt/efivars-win" "$wt/efivars-lin" "$wt/mock/lsblk"
-check "Control Center: dual-boot clock switch / fast-startup hint missing" \
-      "grep -qF 'cmd(\"timedatectl\", \"set-local-rtc\"' $CC && grep -qF 'Turn on fast startup' $CC"
 check "post-install: no local-time clock with Windows on the disk" \
       "grep -qF -- \"grep -qs -- '--class windows' /boot/grub/grub.cfg\" /usr/local/sbin/simpleos-post-install &&
        grep -qF 'hwclock --systohc --localtime' /usr/local/sbin/simpleos-post-install"
@@ -256,10 +254,31 @@ assert 'password' in s.explain(126, '') and 'internet' in s.explain(1, 'Could no
 perm = 'org.onlyoffice.desktopeditors permissions:\\n    ipc  network  pulseaudio\\nerror: something else'
 assert 'internet' not in s.explain(1, perm), s.explain(1, perm)
 assert 'space' in s.explain(1, 'error: min-free-space-size 500MB would be exceeded')
+assert 'space' in s.explain(127, '[Errno 28] No space left on device') and 'missing' in s.explain(127, 'No such file or directory')
 assert s.remaining(1, 0) == '' and 'min left' in s.remaining(10, __import__('time').monotonic() - 120)
 assert len({a[0] for a in s.CATALOG}) == len(s.CATALOG)\""
+# #207: one rule for "installed" – the wizard and the Software Center agree: packages and Flatpak apps, not files (a gcc
+# from elsewhere, a Steam launcher left behind); Developer Tools only with VSCodium too
+m207=$wt/m207; mkdir -p "$m207"
+printf '#!/bin/sh\n[ "$1 $2" = "list --app" ] && printf "com.usebottles.bottles\\tuser\\n$FP207"\nexit 0\n' > "$m207/flatpak"
+printf '#!/bin/sh\ncase " $DEB207 " in *" $3 "*) echo "install ok installed" ;; esac\n' > "$m207/dpkg-query"
+printf '#!/bin/sh\nexit 0\n' > "$m207/gcc"
+chmod 0755 "$m207/flatpak" "$m207/dpkg-query" "$m207/gcc"
+check "Setup Wizard and Software Center disagree whether a component is installed (#207)" \
+      "env PATH=$m207:\$PATH SIMPLEOS_WIZARD_DRYRUN=1 DEB207='build-essential' FP207='' python3 -c \"$WZ
+s = load('s', '$SC'); by = {a[0]: a for a in s.CATALOG}
+want = {'gaming': False, 'devtools': False, 'bridge': True}
+for key, row in (('gaming', 'steam'), ('devtools', 'devtools'), ('bridge', 'bottles')):
+    assert w.component_installed(key) == want[key] == (s.status(by[row]) == 'installed'), key
+from simpleos import components; assert components.state() == want, components.state()\" &&
+       env PATH=$m207:\$PATH SIMPLEOS_WIZARD_DRYRUN=1 DEB207='steam-installer build-essential' FP207='com.vscodium.codium\tsystem\n' python3 -c \"$WZ
+s = load('s', '$SC'); by = {a[0]: a for a in s.CATALOG}
+assert w.component_installed('gaming') and w.component_installed('devtools') and s.status(by['devtools']) == 'installed'\""
+rm -rf "$m207"
 # The helper must know every system action (otherwise it rejects it)
-for a in $(python3 -c "$PYLOAD; s = load('s', '$SC'); print(' '.join(a[6].split('|')[0].split()[0] for a in s.CATALOG if a[5] == 'system'))"); do
+sc_actions=$(python3 -c "$PYLOAD; s = load('s', '$SC'); print(' '.join(a[6].split('|')[0].split()[0] for a in s.CATALOG if a[5] == 'system'))")
+check "Software Center: its system actions could not be read (#251: the loop below would check nothing)" "[ -n \"\$sc_actions\" ]"
+for a in $sc_actions; do
     check "Software Center: the helper does not know $a" "grep -q -- '        $a)' /usr/local/sbin/simpleos-system-setup"
 done
 rm -f "$wt/mock/flatpak" "$wt/mock/dpkg-query"
@@ -273,13 +292,82 @@ if command -v broadwayd >/dev/null && command -v dbus-run-session >/dev/null; th
     # /proc/net/unix – at most 5 s (before: a fixed second per program)
     bw_start() {
         mkdir -p "$wt/bw"; chmod 0700 "$wt/bw"
-        env XDG_RUNTIME_DIR="$wt/bw" HOME="$wt/home" broadwayd :17 >/dev/null 2>&1 &
+        # its web server only on 127.0.0.1 (#252: GTK's default is every interface – a Control Center running as
+        # root in the chroot, reachable without a password from the build host's network)
+        env XDG_RUNTIME_DIR="$wt/bw" HOME="$wt/home" broadwayd --address 127.0.0.1 :17 >/dev/null 2>&1 &
         bwpid=$!
         for _ in $(seq 50); do grep -qF "@$wt/bw/broadway18.socket" /proc/net/unix && break; sleep 0.1; done
     }
     # NET=…: the Control Center once more with a Wi-Fi device (nmcli dummy), online and offline – the build has no
     # Wi-Fi, so the plain run never fills the Wi-Fi page's list (#76 slipped through that way)
+    # HW=1: the Control Center once more on a "laptop" ($wt/cchw first in PATH): battery, backlight, power profiles,
+    # a screen, a recommended driver – rows that only show with that hardware (#259: checked on the page below)
+    mkdir -p "$wt/cchw" "$wt/cchw/ps/BAT0"
+    echo 80 > "$wt/cchw/ps/BAT0/capacity"; echo "Not charging" > "$wt/cchw/ps/BAT0/status"
+    cat > "$wt/cchw/simpleos-power" <<'MOCK'
+#!/bin/sh
+case "$1" in
+    --get) printf 'screen_off=600\nlock=on\ncharge_limit=off\n' ;;
+    --profile) [ -n "$2" ] || printf 'current=balanced\navailable=power-saver balanced performance\n' ;;
+esac
+exit 0
+MOCK
+    printf '#!/bin/sh\n[ "$1 $2" = "brightness get" ] && echo 70\nexit 0\n' > "$wt/cchw/simpleos-osd"
+    printf '#!/bin/sh\nexit 0\n' > "$wt/cchw/simpleos-battery"
+    cat > "$wt/cchw/simpleos-drivers" <<'MOCK'
+#!/bin/sh
+[ "$1" = --json ] && echo '{"gpu": [{"name": "Intel UHD", "status": "ok"}], "wifi": [], "cpu": {"name": "Core i5", "status": "ok"}, "recommended": ["firmware-misc-nonfree"]}'
+exit 0
+MOCK
+    cat > "$wt/cchw/xrandr" <<'MOCK'
+#!/bin/sh
+cat <<XR
+Screen 0: minimum 8 x 8, current 1920 x 1080, maximum 32767 x 32767
+eDP-1 connected primary 1920x1080+0+0 (normal left inverted right x axis y axis) 344mm x 194mm
+   1920x1080     60.00*+  48.00
+   1280x720      60.00
+HDMI-1 disconnected (normal left inverted right x axis y axis)
+XR
+MOCK
+    # SIMPLEOS_CC_SELFTEST_ACT: after writing the pages down, every switch is flipped once, another sound output is
+    # chosen and Connect/Disconnect are clicked – these dummies write down
+    # what that runs ($wt/cchw/calls); Windows in GRUB's menu (the clock row), two office suites and no choice yet
+    printf '#!/bin/sh\necho "pkexec $*" >> %s/calls\n' "$wt/cchw" > "$wt/cchw/pkexec"
+    printf '#!/bin/sh\necho "timedatectl $*" >> %s/calls\n[ "$1" = show ] && printf "Timezone=Europe/Zurich\\nNTP=yes\\nCanNTP=yes\\nNTPSynchronized=yes\\nLocalRTC=no\\n"\nexit 0\n' "$wt/cchw" > "$wt/cchw/timedatectl"
+    printf '#!/bin/sh\necho "simpleos-dnd $*" >> %s/calls\n[ "$1" = --status ] && echo on\nexit 0\n' "$wt/cchw" > "$wt/cchw/simpleos-dnd"
+    # two sound outputs and two paired headphones, one connected (#268: the Output chooser and Connect/Disconnect)
+    cat > "$wt/cchw/pactl" <<MOCK
+#!/bin/sh
+case "\$*" in
+    get-default-sink) echo speakers ;;
+    "list sinks") printf 'Sink #1\n\tName: speakers\n\tDescription: Speakers\nSink #2\n\tName: hdmi\n\tDescription: TV\n' ;;
+    get-*-volume*) echo "Volume: front-left: 26214 /  40% / -23.88 dB" ;;
+    get-*-mute*) echo "Mute: no" ;;
+    set-*) echo "pactl \$*" >> $wt/cchw/calls ;;
+esac
+exit 0
+MOCK
+    cat > "$wt/cchw/bluetoothctl" <<MOCK
+#!/bin/sh
+case "\$*" in
+    list) echo "Controller 00:00:00:00:00:01 laptop [default]" ;;
+    show) echo "	Powered: yes" ;;
+    devices*) printf 'Device 11:22:33:44:55:66 Headset\nDevice 66:55:44:33:22:11 Speaker\n' ;;
+    "info 11:"*) printf '\tPaired: yes\n\tConnected: no\n\tIcon: audio-headset\n' ;;
+    "info 66:"*) printf '\tPaired: yes\n\tConnected: yes\n\tIcon: audio-card\n' ;;
+    *) echo "bluetoothctl \$*" >> $wt/cchw/calls ;;
+esac
+exit 0
+MOCK
+    printf 'menuentry "Windows Boot Manager" --class windows --class os {\n}\n' > "$wt/cchw/grub.cfg"
+    mkdir -p "$wt/cchw/data/applications"
+    for o in lowriter:LibreOffice oowriter:ONLYOFFICE; do
+        printf '[Desktop Entry]\nType=Application\nName=%s\nExec=%s %%f\nMimeType=application/vnd.openxmlformats-officedocument.wordprocessingml.document;\n' \
+            "${o#*:}" "${o%%:*}" > "$wt/cchw/data/applications/${o%%:*}.desktop"
+    done
+    chmod 0755 "$wt/cchw/"simpleos-* "$wt/cchw/xrandr" "$wt/cchw/pkexec" "$wt/cchw/timedatectl" "$wt/cchw/pactl" "$wt/cchw/bluetoothctl"
     for app in "$CC|SIMPLEOS_CC_SELFTEST" "$CC|SIMPLEOS_CC_SELFTEST|NET=wifi" "$CC|SIMPLEOS_CC_SELFTEST|NET=wifi-down" \
+               "$CC|SIMPLEOS_CC_SELFTEST|HW=1" "$CC|SIMPLEOS_CC_SELFTEST|SIMPLEOS_LIVE=1" \
                "$SC|SIMPLEOS_SC_SELFTEST" "/usr/local/bin/simpleos-taskmanager|SIMPLEOS_TM_SELFTEST" \
                "/usr/local/bin/simpleos-calendar|SIMPLEOS_CALENDAR_SELFTEST" "/usr/local/bin/simpleos-whats-new|SIMPLEOS_WHATS_NEW_SELFTEST" \
                "/usr/local/bin/simpleos-camera|SIMPLEOS_CAMERA_SELFTEST" \
@@ -287,29 +375,268 @@ if command -v broadwayd >/dev/null && command -v dbus-run-session >/dev/null; th
         prog=${app%%|*}; rest=${app#*|}; var=${rest%%|*}; net=; [ "$rest" = "$var" ] || net=${rest#*|}
         bw_start
         rc=0
-        $ENV -i HOME="$wt/home" WT="$S" XDG_RUNTIME_DIR="$wt/bw" PATH="$wt/mock:$wt/py:$wt/sys:/usr/bin:/bin" \
+        hw=; hwenv=; [ "$net" = HW=1 ] && hw="$wt/cchw:" &&
+            hwenv="SIMPLEOS_CC_SELFTEST_ACT=1 SIMPLEOS_GRUB_CFG=$wt/cchw/grub.cfg XDG_DATA_HOME=$wt/cchw/data"
+        # shellcheck disable=SC2086  # hwenv: several NAME=value words
+        $ENV -i HOME="$wt/home" WT="$S" XDG_RUNTIME_DIR="$wt/bw" PATH="$hw$wt/mock:$wt/py:$wt/sys:/usr/bin:/bin" \
+            SIMPLEOS_POWER_SUPPLY="$wt/cchw/ps" $hwenv \
             GDK_BACKEND=broadway BROADWAY_DISPLAY=:17 DISPLAY=:17 "$var=1" ${net:+"$net"} \
+            SIMPLEOS_CC_SELFTEST_DUMP="$wt/ccpages${net:+-$net}.tsv" \
             timeout 90 "$DRS" -- python3 "$prog" >"$S/gui" 2>&1 || rc=$?
         kill "$bwpid" 2>/dev/null || true
         wait "$bwpid" 2>/dev/null || true
         check "$prog${net:+ ($net)}: GUI self-test (Broadway) exit $rc – $(grep -m1 -E 'Error|error' "$S/gui" 2>/dev/null)" "[ $rc -eq 0 ]"
     done
+    # #259: what the Control Center's pages show (the self-test above writes it down: PAGE, KIND, TEXT) – instead of
+    # lines of its code, which break the check when the code moves (#200 splits it) while nothing changes on screen
+    ccshows() {  # PAGE KIND TEXT [CONTROL] [FILE]: the page shows it; CONTROL (switch, slider, choice; switch:on /
+                 # switch:off with its state): its control, within its row – the next 2 lines (a subtitle may come first)
+        awk -F'\t' -v p="$1" -v k="$2" -v t="$3" -v ctl="$4" '
+            $1 != p { next }
+            f { if (++n > 2) exit; if ($2 == ctl || $2 ":" $3 == ctl) { ok = 1; exit } next }
+            $2 == k && $3 == t { if (ctl == "") { ok = 1; exit } f = 1 }
+            END { exit !ok }' "${5:-$wt/ccpages.tsv}"
+    }
+    ccstarts() {  # PAGE COMMAND [FILE]: a button on the page starts exactly that program (spawn_button)
+        awk -F'\t' -v p="$1" -v c="$2" '$1 == p && $2 == "button" && $4 == c { ok = 1 } END { exit !ok }' "${3:-$wt/ccpages.tsv}"
+    }
+    cchas() {  # PAGE TEXT [FILE]: a text on the page contains TEXT
+        awk -F'\t' -v p="$1" -v t="$2" '$1 == p && $2 == "text" && index($3, t) { ok = 1 } END { exit !ok }' "${3:-$wt/ccpages.tsv}"
+    }
+    CCHW="$wt/ccpages-HW=1.tsv"
+    CCLIVE="$wt/ccpages-SIMPLEOS_LIVE=1.tsv"
+    check "Control Center: the self-test wrote down no pages (#259: every check below would fail for nothing)" \
+          "[ \$(cut -f1 $wt/ccpages.tsv | sort -u | wc -l) -ge 15 ] && ! ccshows power text 'Lock' switch"
+    check "Control Center: lock switch missing" "ccshows power text 'Lock when the screen turns off' switch"
+    check "Control Center: keyboard layout selection missing" "ccshows keyboard text 'Keyboard layout'"
+    check "Control Center: Report a problem missing" "ccshows system text 'Report a problem'"
+    check "Control Center: Date & Time missing" "ccshows datetime text 'Set the time automatically' switch && ccshows datetime text 'Time zone'"
+    check "DND: Control Center switch missing" "ccshows notifications text 'Do Not Disturb' switch"
+    check "Control Center: 'Do Not Disturb' missing" "ccshows notifications text 'Pause notifications until you turn it off'"
+    check "Control Center: 'Dynamic wallpaper (day/night)' missing" "ccshows appearance text 'Dynamic wallpaper (day/night)' switch"
+    for s in simpleos-backup simpleos-cleaner; do
+        check "Control Center: '$s' missing" "ccstarts storage $s"
+    done
+    check "Control Center → Appearance: Taskbar button missing" "ccshows appearance text Taskbar && ccstarts appearance simpleos-taskbar-select"
+    check "Control Center: disks missing" "ccshows storage text 'Disks & USB sticks' && ccstarts storage gnome-disks"
+    check "Control Center: printers & scanners missing" "ccstarts printers system-config-printer && ccstarts printers simple-scan"
+    check "Control Center: Report a problem does not start simpleos-report (#259)" "ccstarts system simpleos-report"
+    check "Control Center: battery protection switch missing" "ccshows power text 'Battery protection' switch '$CCHW' && ! ccshows power text 'Battery protection'"
+    check "Control Center: power profile missing" "ccshows power text 'Power mode' choice '$CCHW' && ccshows power choice Balanced '' '$CCHW'"
+    check "Control Center: brightness slider missing" "ccshows display text 'Screen brightness' slider '$CCHW'"
+    check "Control Center: refresh rate selection missing" "ccshows display text 'Refresh rate' choice '$CCHW' && ccshows display choice '60 Hz' '' '$CCHW'"
+    check "Control Center: tile 'Hardware & Drivers' / button missing" \
+          "ccshows system text 'Hardware & Drivers' && ccshows system text '1 package recommended' '' '$CCHW' && ccstarts system 'simpleos-drivers --install' '$CCHW'"
+    # what flipping the switches ran (SIMPLEOS_CC_SELFTEST_ACT, $wt/cchw/calls)
+    check "Control Center: the firewall switch does not use the helper" \
+          "grep -qE '^pkexec /usr/local/sbin/simpleos-system-setup --firewall (on|off)\$' $wt/cchw/calls"
+    check "Control Center → Sound: choosing another output does not switch to it (#268)" \
+          "ccshows sound choice TV '' '$CCHW' && grep -qx 'pactl set-default-sink hdmi' $wt/cchw/calls"
+    check "Control Center → Bluetooth: Connect / Disconnect of a paired device do nothing (#268)" \
+          "grep -qx 'bluetoothctl connect 11:22:33:44:55:66' $wt/cchw/calls && grep -qx 'bluetoothctl disconnect 66:55:44:33:22:11' $wt/cchw/calls"
+    check "Control Center: dual-boot clock switch / fast-startup hint missing" \
+          "ccshows datetime text 'Keep the clock like Windows does' switch:off '$CCHW' && cchas datetime 'Turn on fast startup' '$CCHW' &&
+           ! cchas datetime 'Turn on fast startup' && grep -qx 'timedatectl set-local-rtc true' $wt/cchw/calls"
+    check "DND: the Control Center does not read the state from simpleos-dnd" \
+          "ccshows notifications text 'Do Not Disturb' switch:on '$CCHW' && grep -qx 'simpleos-dnd --off' $wt/cchw/calls"
+    check "Control Center → Apps: empty choice field with two office suites (#75)" "ccshows apps choice 'Choose an app…' '' '$CCHW'"
+    check "Password & Security: password still changed in a terminal" \
+          "! awk -F'\t' '\$2 == \"button\" && \$4 ~ /^kitty/' $wt/ccpages*.tsv | grep -q ."
+    check "Control Center: live hint for backups not consistent" \
+          "ccshows storage text 'Backups can only be created on an installed system.' '' '$CCLIVE' &&
+           ! ccshows storage text 'Backups can only be created on an installed system.' && ! ccstarts storage simpleos-backup '$CCLIVE'"
+    check "Control Center: Wi-Fi band selector missing" "ccshows wifi choice '2.4 GHz only' '' '$wt/ccpages-NET=wifi.tsv' && ccshows wifi choice '5 GHz only' '' '$wt/ccpages-NET=wifi.tsv'"
+    check "Control Center → Wi-Fi: connected to Home, the other networks are not shown (the Setup Wizard's view, #76)" \
+          "awk -F'\t' '\$1 == \"wifi\" && index(\$3, \"Home\") { h = 1 } \$1 == \"wifi\" && index(\$3, \"Office\") { o = 1 }
+                      \$1 == \"wifi\" && index(\$3, \"Cafe\") { c = 1 } END { exit !(h && o && c) }' '$wt/ccpages-NET=wifi.tsv'"
     # #83: Software Center installs Steam, the window is closed at once -> the installation runs to its end (up to
     # 1.0.5 the helper died at its next output line: SIGPIPE), a notification, then the program ends by itself
     rm -rf "${S:?}" "$wt/scmock"; mkdir -p "$S" "$wt/scmock"
-    printf '#!/bin/sh\necho "$*" >> "$WT/pkexec"\necho "STEP: Enabling 32-bit support"\n/bin/sleep 2\necho "STEP: Installing Steam"\ntouch "$WT/sc-finished"\n' > "$wt/scmock/pkexec"
-    chmod 0755 "$wt/scmock/pkexec"
+    printf '#!/bin/sh\necho "$*" >> "$WT/pkexec"\no=file; [ -p /dev/stdout ] && o=pipe; echo $o > "$WT/sc-stdout"\necho "STEP: Enabling 32-bit support"\n/bin/sleep 2\necho "STEP: Installing Steam"\ntouch "$WT/sc-finished"\n' > "$wt/scmock/pkexec"
+    printf '#!/bin/sh\necho "$*" >> "$WT/office-menu"\n' > "$wt/scmock/office-menu"
+    chmod 0755 "$wt/scmock/pkexec" "$wt/scmock/office-menu"
     bw_start
     rc=0
     $ENV -i HOME="$wt/home" WT="$S" XDG_RUNTIME_DIR="$wt/bw" PATH="$wt/scmock:$wt/mock:$wt/py:$wt/sys:/usr/bin:/bin" \
-        GDK_BACKEND=broadway BROADWAY_DISPLAY=:17 DISPLAY=:17 SIMPLEOS_SC_SELFTEST=close \
+        GDK_BACKEND=broadway BROADWAY_DISPLAY=:17 DISPLAY=:17 SIMPLEOS_SC_SELFTEST=close SIMPLEOS_OFFICE_MENU="$wt/scmock/office-menu" \
         timeout 60 "$DRS" -- python3 "$SC" >"$S/gui" 2>&1 || rc=$?
     kill "$bwpid" 2>/dev/null || true
     wait "$bwpid" 2>/dev/null || true
     check "Software Center: closed during an installation -> installation stopped halfway or program never ends (#83, exit $rc)" \
           "[ $rc -eq 0 ] && [ -e $S/sc-finished ] && grep -q -- '--gaming' $S/pkexec &&
            grep -q 'Installing Gaming Support continues in the background' $S/notify && grep -q 'Gaming Support is installed' $S/notify"
+    sc_stdout=$(cat "$S/sc-stdout" 2>/dev/null); sc_office=$(cat "$S/office-menu" 2>/dev/null)
+    # #175: "--search X" of a second start reaches the open window (HANDLES_COMMAND_LINE + do_command_line)
+    bw_start
+    sc_search=$($ENV -i HOME="$wt/home" WT="$S" XDG_RUNTIME_DIR="$wt/bw" PATH="$wt/mock:$wt/py:$wt/sys:/usr/bin:/bin" \
+        GDK_BACKEND=broadway BROADWAY_DISPLAY=:17 DISPLAY=:17 PYTHONPATH=/usr/local/lib/simpleos/python timeout 30 python3 -c "
+$PYLOAD
+from gi.repository import Gio
+s = load('s', '$SC')
+from simpleos import sc_window as w
+vars(w).update({n: getattr(s, n) for n in w.PROGRAM_NAMES})
+app = w.App()
+app.register(None)
+class Line:
+    def get_arguments(self):
+        return ['simpleos-software-center', '--search', 'gimp']
+remote = bool(app.get_flags() & Gio.ApplicationFlags.HANDLES_COMMAND_LINE)
+app.do_command_line(Line())
+print(remote, app.win.search.get_text())" 2>"$wt/scsearch.err") || sc_search="$sc_search $(tail -2 "$wt/scsearch.err")"
+    kill "$bwpid" 2>/dev/null || true
+    wait "$bwpid" 2>/dev/null || true
+    check "Software Center: the root helper's output through a pipe – it dies with the window (#250: $sc_stdout)" \
+          "[ '$sc_stdout' = file ]"
+    check "Software Center: an installation does not update the office menu ($sc_office)" "[ '$sc_office' = '--reconfigure' ]"
+    # Gaming Support asks first and names the Steam license (#250): Cancel installs nothing. Removing a Flatpak app reads
+    # Flatpak's lines in English (#260), pkexec simpleos-system-setup keeps the language
+    bw_start
+    sc_ask=$($ENV -i HOME="$wt/home" WT="$S" XDG_RUNTIME_DIR="$wt/bw" PATH="$wt/mock:$wt/py:$wt/sys:/usr/bin:/bin" LANGUAGE=de \
+        GDK_BACKEND=broadway BROADWAY_DISPLAY=:17 DISPLAY=:17 PYTHONPATH=/usr/local/lib/simpleos/python timeout 30 python3 -c "
+$PYLOAD
+import time
+from gi.repository import Gtk
+from simpleos import gtkui
+s = load('s', '$SC')
+from simpleos import sc_window as w
+vars(w).update({n: getattr(s, n) for n in w.PROGRAM_NAMES})
+w.free_mb = lambda: None
+app = w.App()
+app.register(None)
+app.activate()
+seen, ran, envs = [], [], []
+answer = Gtk.ResponseType.CANCEL
+Gtk.Dialog.run = lambda d: (seen.append(' '.join(t for k, t, _c in gtkui.widget_texts(d) if t)), answer)[1]
+do, app.win.do = app.win.do, lambda a, cmd, verb: ran.append(cmd)
+steam = next(a for a in s.CATALOG if a[0] == 'steam')
+app.win.install(steam)
+cancelled = len(ran)
+answer = Gtk.ResponseType.OK
+app.win.install(steam)
+w.follow = lambda cmd, line, env=None: (envs.append((cmd[0], (env or {'LANGUAGE': 'same'}).get('LANGUAGE'))), 0)[1]
+for cmd in (['flatpak', 'uninstall', 'x'], ['pkexec', 'x']):
+    do(steam, cmd, 'Removing')
+    time.sleep(0.3)
+print(cancelled, len(ran), '--gaming' in ran[0], 'steampowered.com' in seen[0], envs)" 2>"$wt/scask.err") || sc_ask="$sc_ask $(tail -2 "$wt/scask.err")"
+    kill "$bwpid" 2>/dev/null || true
+    wait "$bwpid" 2>/dev/null || true
+    printf '%s\n' "$sc_ask" > "$wt/scask.out"
+    check "Software Center: Gaming Support without the Steam license question, or installed after Cancel (#250: $(head -c 300 "$wt/scask.out"))" \
+          "grep -q '^0 1 True True ' $wt/scask.out"
+    check "Software Center: Flatpak's lines in the system language, or the root helper's not (#260: $(head -c 300 "$wt/scask.out"))" \
+          "grep -qF \"[('flatpak', None), ('pkexec', 'same')]\" $wt/scask.out"
+    check "Software Center: '--search' of a second start does not reach the open window (#175: $sc_search)" \
+          "[ '$sc_search' = 'True gimp' ]"
     rm -rf "$wt/scmock"
+    # The Setup Wizard's self-test (#202, #259): every page, Next on the welcome page (online by cable: the Internet
+    # step is skipped), Gaming Support on, Finish – pkexec is a dummy that notes its arguments and whether its output
+    # goes into a pipe (#250: it must be a file), sends progress and fails the optional part (exit 3) – then Close
+    rm -rf "${S:?}" "$wt/wzmock"; mkdir -p "$S" "$wt/wzmock"
+    cat > "$wt/wzmock/pkexec" <<'MOCK'
+#!/bin/sh
+echo "$*" > "$WT/wz-pkexec"
+o=file; [ -p /dev/stdout ] && o=pipe; echo $o > "$WT/wz-stdout"   # tested before redirecting: inside "> FILE" it is FILE
+printf 'STEP: Installing Gaming Support\nSTAGE: Downloading\nPROGRESS: 40 1m 10s\nOPTIONAL-FAILED: Gaming Support\n'
+exit 3
+MOCK
+    chmod 0755 "$wt/wzmock/pkexec"
+    bw_start
+    rc=0
+    $ENV -i HOME="$wt/home" WT="$S" NET=eth XDG_RUNTIME_DIR="$wt/bw" PATH="$wt/wzmock:$wt/mock:$wt/py:$wt/sys:/usr/bin:/bin" \
+        GDK_BACKEND=broadway BROADWAY_DISPLAY=:17 DISPLAY=:17 SIMPLEOS_WIZARD_SELFTEST=1 SIMPLEOS_WIZARD_SELFTEST_DUMP="$wt/wizard.tsv" \
+        timeout 90 "$DRS" -- python3 "$WIZ" >"$S/gui" 2>&1 || rc=$?
+    kill "$bwpid" 2>/dev/null || true
+    wait "$bwpid" 2>/dev/null || true
+    check "$WIZ: GUI self-test (Broadway) exit $rc – $(grep -m1 -E 'Error|error' "$S/gui" 2>/dev/null)" "[ $rc -eq 0 ]"
+    wzhas() { awk -F'\t' -v p="$1" -v k="$2" -v t="$3" '$1 == p && $2 == k && index($3, t) == 1 { ok = 1 } END { exit !ok }' "$wt/wizard.tsv"; }
+    check "wizard: step Internet missing" "wzhas header text '2  Internet'"
+    check "wizard: 'You're all set' without a list" "grep -q '^Apps' $wt/wizard.tsv && ! grep -q \"You're all set\" $wt/wizard.tsv"
+    check "wizard: Internet step not skipped when already online (#63)" "wzhas next page 2"
+    check "wizard: a component is preselected" \
+          "[ \"\$(awk -F'\t' '\$1 == \"Extras\" && \$2 == \"switch\"' $wt/wizard.tsv | sort -u)\" = \"\$(printf 'Extras\tswitch\toff')\" ] &&
+           grep -q '^untouched' $wt/wizard.tsv && ! grep -qE '^untouched.*--(bridge|gaming|devtools)' $wt/wizard.tsv"
+    check "wizard does not use the helper via pkexec" "[ \"\$(cat $S/wz-pkexec 2>/dev/null)\" = '/usr/local/sbin/simpleos-system-setup --gaming' ]"
+    check "wizard: a failed optional component ends in the error screen (helper exit 3)" \
+          "wzhas done status 'Everything is set up – except Gaming Support'"
+    check "Setup Wizard: the root helper's output through a pipe – it dies with the window (#250)" \
+          "[ \"\$(cat $S/wz-stdout 2>/dev/null)\" = file ]"
+    check "office menu: the Setup Wizard does not update the menu" "wzhas run cmd /usr/local/lib/simpleos/office-menu"
+    rm -rf "$wt/wzmock"
+    # simpleos.gtkui (#200): a slider dragged over three values applies once, the last value; bg() hands an
+    # exception of the work to done() instead of losing it (the Software Center's windows hung on one before)
+    bw_start
+    out=$($ENV -i HOME="$wt/home" XDG_RUNTIME_DIR="$wt/bw" PATH="$wt/py:$wt/sys:/usr/bin:/bin" \
+        GDK_BACKEND=broadway BROADWAY_DISPLAY=:17 DISPLAY=:17 PYTHONPATH=/usr/local/lib/simpleos/python timeout 30 python3 -c "
+from simpleos import gtkui
+from gi.repository import GLib, Gtk
+got = []
+sc = gtkui.debounce(Gtk.Scale.new_with_range(Gtk.Orientation.HORIZONTAL, 0, 100, 1), 100, lambda s: got.append(s.get_value()))
+for v in (10, 20, 30):
+    sc.set_value(v)
+gtkui.bg(lambda: 1 / 0, lambda r: got.append(type(r).__name__))
+GLib.timeout_add(600, Gtk.main_quit)
+Gtk.main()
+print(sorted(map(str, got)))" 2>"$wt/gtkui.err") || out="$out $(tail -3 "$wt/gtkui.err")"
+    kill "$bwpid" 2>/dev/null || true
+    wait "$bwpid" 2>/dev/null || true
+    check "gtkui: a slider applies more than once / not the last value, or bg() loses an error (#200: $out)" \
+          "[ \"\$out\" = \"['30.0', 'ZeroDivisionError']\" ]"
+    # SOS Bridge's windows (#261: one windows_dialog): "has its own version" opens the Software Center at its key,
+    # "made for Windows itself" only closes; both show their title and text
+    bw_start
+    out=$($ENV -i HOME="$wt/home" XDG_RUNTIME_DIR="$wt/bw" PATH="$wt/py:$wt/sys:/usr/bin:/bin" SIMPLEOS_WA_DRYRUN=1 \
+        GDK_BACKEND=broadway BROADWAY_DISPLAY=:17 DISPLAY=:17 PYTHONPATH=/usr/local/lib/simpleos/python timeout 30 python3 -c "
+$PYLOAD
+from simpleos import gtkui
+from gi.repository import Gtk
+a = load('a', '/usr/local/bin/simpleos-windows-app')
+seen = []
+def run(dialog):
+    seen.append(' | '.join(t for k, t, _c in gtkui.widget_texts(dialog) if t))
+    return Gtk.ResponseType.OK if len(seen) == 1 else Gtk.ResponseType.CLOSE
+Gtk.Dialog.run = run
+print(a.native_window('/x/gimp-2.10-setup.exe', 'native gimp'), a.native_window('/x/MediaCreationTool.exe', 'windows-only'))
+print(*seen, sep='\n')" 2>"$wt/wadlg.err") || out="$out $(tail -3 "$wt/wadlg.err")"
+    kill "$bwpid" 2>/dev/null || true
+    wait "$bwpid" 2>/dev/null || true
+    printf '%s\n' "$out" > "$wt/wadlg.out"
+    check "SOS Bridge: the 'own version for Simple OS' / 'made for Windows itself' window does not show its text or open the Software Center (#261: $(head -c 300 "$wt/wadlg.out"))" \
+          "grep -qx 'DRYRUN: software center gimp' $wt/wadlg.out && grep -qx '0 0' $wt/wadlg.out &&
+           grep -q '^GIMP has its own version for Simple OS | gimp-2.10-setup.exe is the Windows installer of GIMP' $wt/wadlg.out &&
+           grep -q '^MediaCreationTool.exe is made for Windows itself | Windows installation media' $wt/wadlg.out"
+    # simpleos-progress (#217): the window's own 30 fps timer, not GTK's frame clock – that stops when no frames come
+    # (a hidden window, a compositor that delivers none) and the bar stood still; the timer keeps going while hidden
+    printf 'STEP: Downloading\n' > "$wt/pgfollow"
+    bw_start
+    out=$($ENV -i HOME="$wt/home" XDG_RUNTIME_DIR="$wt/bw" PATH="$wt/py:$wt/sys:/usr/bin:/bin" \
+        GDK_BACKEND=broadway BROADWAY_DISPLAY=:17 DISPLAY=:17 PYTHONPATH=/usr/local/lib/simpleos/python timeout 30 python3 -c "
+$PYLOAD
+import sys
+from gi.repository import Gtk
+sp = load('sp', '/usr/local/bin/simpleos-progress')
+from simpleos import progress_window as pw
+seen = {True: 0, False: 0}
+tick = pw.Win.tick
+def counted(self):
+    seen[self.get_visible()] += 1
+    if seen[True] == 5 and self.get_visible():
+        self.on_hide()
+    if seen[False] >= 5:
+        Gtk.main_quit()
+    return tick(self)
+pw.Win.tick = counted
+clock = []
+Gtk.Widget.add_tick_callback = lambda self, *a: clock.append(a)   # GTK's frame clock: not used
+sys.argv = ['simpleos-progress', '--follow', '$wt/pgfollow']
+sp.main()
+print(seen[True], seen[False], len(clock))" 2>"$wt/pgwin.err") || out="$out $(tail -3 "$wt/pgwin.err")"
+    kill "$bwpid" 2>/dev/null || true
+    wait "$bwpid" 2>/dev/null || true
+    check "simpleos-progress: the window's animation stops when it is hidden / not tied to its own timer (#217: $out)" \
+          "[ \"\$out\" = '5 5 0' ]"
+    # what the windows above leave outside $wt: Broadway's picture buffers (3 MB each, 47 MB in the ISO) and Samba's
+    # cache (the File Sharing page) – the last check (99-end.sh) sees anything else
+    rm -rf /dev/shm/bdw-* /run/samba
 else
     check "broadwayd/dbus-run-session missing (libgtk-3-bin) – GUI self-test not possible" "false"
 fi
@@ -328,8 +655,9 @@ for home in /etc/skel /home/simple; do
     check "autostart: night light missing in $home" "grep -qx 'simpleos-nightlight --daemon &' '$auto'"
     check "autostart: power setting missing in $home" "grep -qx 'simpleos-power --apply' '$auto'"
 done
+help_rows en_US.UTF-8 "$wt/help"
 for k in "Super+I" "Ctrl+Shift+Esc"; do
-    check "keyboard shortcut overview: $k missing" "grep -q '^$k ' /usr/local/bin/simpleos-help"
+    check "keyboard shortcut overview: $k missing" "grep -q '^$k ' $wt/help"
 done
 for id in simpleos-control-center simpleos-software-center simpleos-bluetooth simpleos-nightlight; do
     check "launcher $id.desktop missing" "grep -q '^Exec=/usr/local/bin/$id' /usr/share/applications/$id.desktop"

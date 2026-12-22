@@ -226,7 +226,7 @@ power_off() {  # $1 = reboot | poweroff
         fi
         [ $xss = 1 ] && apply_lock
     fi
-    systemctl "$1" || loginctl "$1"
+    systemctl "$1"    # once: a second call after a refused one opened the password window again (#271)
 }
 
 case "${1:-}" in

@@ -3,7 +3,8 @@
 # _t "English text" prints the text in the system language (gettext, domain "simpleos",
 # /usr/share/locale/<lang>/LC_MESSAGES/simpleos.mo); a text with values goes through printf:
 #   printf "$(_t 'Connected to %s')" "$name"
-# Always the language of the session or – root via pkexec has no LANG – of the system (/etc/default/locale): many
+# Always the language of the session (pkexec passes LANG, LANGUAGE and LC_* on to root helpers) or – where there is no
+# LANG: a systemd unit, the installer's chroot – of the system (/etc/default/locale): many
 # tools set LC_ALL=C to read command output, which would otherwise turn every message English. tools/i18n.py finds
 # the texts by "_t".
 TEXTDOMAIN=simpleos
@@ -17,14 +18,19 @@ sos_locale_var() {
 }
 SOS_LANG=${LANG:-}
 case "$SOS_LANG" in
-    ""|C|C.*|POSIX) SOS_LANG=$(sos_locale_var LANG) ;;
+    ""|C|C.*|POSIX) SOS_LANG=$(sos_locale_var LANG) || SOS_LANG= ;;   # || : a script with set -e must not end here (#265)
 esac
-# Root helpers (no LANG): our Python filters (progress-filter) find the language through LANGUAGE; C programs ignore it
-# without a LANG, so apt's and dpkg's output – which the helpers read – stays English
-if [ -z "${LANG:-}" ] && [ -z "${LANGUAGE:-}" ] && [ -n "$SOS_LANG" ]; then
-    LANGUAGE=${SOS_LANG%%.*}
-    export LANGUAGE
+# No LANG (a root helper in a unit or the installer): our Python filters (progress-filter) get the language as SIMPLEOS_LANG (simpleos/i18n.py
+# reads it when the environment names no language). Not LANGUAGE (until 1.2.3): every program reads that one, so
+# each call whose output is parsed had to clear it again (#260) – and one that forgot it read German apt lines.
+if [ -z "${LANG:-}" ] && [ -z "${SIMPLEOS_LANG:-}" ] && [ -n "$SOS_LANG" ]; then
+    SIMPLEOS_LANG=${SOS_LANG%%.*}
+    export SIMPLEOS_LANG
 fi
+# c_run CMD [ARG…]: CMD with English, parseable output – for every program whose output is read (apt, flatpak,
+# fwupdmgr, timeshift, nmcli, xrandr, pactl …; #260). UTF-8, so names with umlauts stay intact; without LANGUAGE,
+# which a session may set and which wins over LC_ALL in some programs. A subshell: CMD may be a shell function too.
+c_run() { (unset LANGUAGE; LC_ALL=C.UTF-8; export LC_ALL; "$@"); }
 # gettext only if a catalog exists for one of the languages gettext would look at – LANGUAGE first, then the locale
 # (#206): English has none, and one gettext process per text cost 100–300 ms per flyout on old hardware. Without a
 # catalog gettext printed the English text anyway, so the output is the same.
@@ -45,3 +51,12 @@ else
     _t() { printf '%s' "$1"; }
 fi
 unset _sos_mo _sos_ifs _sos_l _sos_c
+# sos_esc "text": "&", "<", ">" escaped for Pango markup – Rofi rows and messages, notification bodies (dunst renders
+# markup, #246). Here and not in common.sh, so the tools that only source this file have it too. sed only when there
+# is something to escape (#216: one sed per row – ~160 processes for a Wi-Fi list of 20 networks).
+sos_esc() {
+    case "$1" in
+        *[\&\<\>]*) printf '%s' "$1" | sed 's/&/\&amp;/g; s/</\&lt;/g; s/>/\&gt;/g' ;;
+        *) printf '%s' "$1" ;;
+    esac
+}

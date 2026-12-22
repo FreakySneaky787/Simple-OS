@@ -6,7 +6,7 @@ program, so this page lists the programs that are **known** to work – tested b
 it – and the ones that don't. Your program isn't listed? It may still work. Try it, then
 [tell us how it went](#report-a-program).
 
-Last updated: 3 December 2026 (Simple OS 1.2).
+Last updated: 22 December 2026 (Simple OS 1.2.4).
 
 ## Tested programs
 
@@ -44,14 +44,14 @@ Last updated: 3 December 2026 (Simple OS 1.2).
 | Foxit PDF Reader | – | PDF reader – "installation failed"; Simple OS opens PDFs by itself, and SumatraPDF works | No | – | – | – | **No** |
 | Visual Studio Code | 1.147 | code editor | Yes | No | – | Yes | **No** ³ |
 | Obsidian | 1.15.1 | notes | No | – | – | – | **No** ³ |
-| Epic Games Launcher | – | game launcher – SOS Bridge suggests the Heroic Games Launcher instead | – | – | – | – | **–** |
+| Epic Games Launcher | 20.3.3 (`.msi`) | game launcher – installs and updates, then crashes at start; for Epic games use the Heroic Games Launcher (SOS Bridge suggests it) | Yes | No | – | – | **No** |
 
 All programs that work also started again after restarting the computer (ShareX and the ones tested on 3 December
 haven't been restarted yet), and their entries appear in the Simple OS menu
-like any other app. Their Open and Save windows show your own Documents, Downloads, Pictures, Music, Videos and
-Desktop.
+like any other app. Their Open and Save windows show your own Documents, Downloads, Pictures, Music and Videos. They
+may use your Desktop folder too, but it is not linked: it is under `Z:\home\<your name>\Desktop`.
 
-1. **There's a Simple OS version.** GIMP, Inkscape, LibreOffice, VLC, Audacity, Firefox, OBS Studio and Zoom also
+1. **There's a Simple OS version.** GIMP, Inkscape, LibreOffice, VLC, Audacity, OBS Studio and Zoom also
    exist as normal Simple OS apps in the Software Center – they start faster and fit in better. SOS Bridge points you
    to them when you open their Windows installer; you can still continue with the Windows version. The same goes for
    Thunderbird and ONLYOFFICE (their Windows versions weren't tried). From Simple OS 1.2.2 it also points to the Simple

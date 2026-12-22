@@ -21,7 +21,6 @@ import re
 import signal
 import subprocess
 import sys
-import threading
 import time
 
 sys.dont_write_bytecode = True  # the shared module (#198): no __pycache__ in /usr/local (#99)
@@ -63,43 +62,68 @@ def is_interpreter(exe):
     return exe in ("sh", "bash", "dash") or re.fullmatch(r"python\d*(\.\d+)?", exe) is not None
 
 
+# What does not change while a process lives is read once (#217: cmdline, comm, os.stat and a scan of /etc/passwd
+# for every process every 2 s – ~750 file opens per refresh with "all users"). (pid, start time) -> (comm, label;
+# label None: a kernel thread). comm is read again each time – an exec (a launcher script that becomes the program)
+# keeps the PID and the start time but changes it, and then the label is made again.
+_known = {}
+_users = {}
+
+
+def user_name(uid):
+    if uid not in _users:
+        try:
+            _users[uid] = pwd.getpwuid(uid).pw_name
+        except KeyError:
+            _users[uid] = str(uid)
+    return _users[uid]
+
+
+def label_of(pid, comm):
+    """The name shown for a process; None for a kernel thread (no command line)"""
+    with open(f"/proc/{pid}/cmdline", "rb") as f:
+        cmd = f.read().split(b"\0")
+    if not cmd or not cmd[0]:
+        return None
+    exe = os.path.basename(cmd[0].decode(errors="replace"))
+    # Show scripts (python3 /usr/local/bin/simpleos-…) under their own name – only real interpreters:
+    # startswith("sh") also matched shotwell/shutter/shotcut, which then appeared as their first argument ("photo.jpg")
+    if is_interpreter(exe) and len(cmd) > 1 and cmd[1] and not cmd[1].startswith(b"-"):
+        return os.path.basename(cmd[1].decode(errors="replace"))
+    return comm or exe
+
+
 def processes(all_users=False):
     """User processes (without kernel threads): a list of dicts."""
     me = os.getuid()
-    out = []
+    out, live = [], {}
     for name in os.listdir("/proc"):
         if not name.isdigit():
             continue
         pid = int(name)
+        st = read_stat(pid)
+        if not st or st[0] in ("Z", "X"):
+            continue
+        key = (pid, st[3])
         try:
-            uid = os.stat(f"/proc/{pid}").st_uid
+            uid = os.stat(f"/proc/{pid}").st_uid    # every time: a process can change its owner while it lives
+            known = live[key] = _known.get(key) or (None, None)
             if not all_users and uid != me:
-                continue
-            with open(f"/proc/{pid}/cmdline", "rb") as f:
-                cmd = f.read().split(b"\0")
-            if not cmd or not cmd[0]:
-                continue  # kernel thread
+                continue                  # someone else's: only its stat line
             with open(f"/proc/{pid}/comm") as f:
                 comm = f.read().strip()
+            if known[0] != comm:
+                known = live[key] = (comm, label_of(pid, comm))
+            if known[1] is None:
+                continue                  # kernel thread
             with open(f"/proc/{pid}/statm") as f:
                 rss = int(f.read().split()[1]) * PAGE
         except (OSError, ValueError, IndexError):
             continue
-        st = read_stat(pid)
-        if not st or st[0] in ("Z", "X"):
-            continue
-        try:
-            user = pwd.getpwuid(uid).pw_name
-        except KeyError:
-            user = str(uid)
-        exe = os.path.basename(cmd[0].decode(errors="replace"))
-        # Show scripts (python3 /usr/local/bin/simpleos-…) under their own name – only real interpreters:
-        # startswith("sh") also matched shotwell/shutter/shotcut, which then appeared as their first argument ("photo.jpg")
-        if is_interpreter(exe) and len(cmd) > 1 and cmd[1] and not cmd[1].startswith(b"-"):
-            label = os.path.basename(cmd[1].decode(errors="replace"))
-        else:
-            label = comm or exe
-        out.append({"pid": pid, "name": label, "user": user, "uid": uid, "ticks": st[2], "start": st[3], "rss": rss})
+        out.append({"pid": pid, "name": known[1], "user": user_name(uid), "uid": uid, "ticks": st[2], "start": st[3],
+                    "rss": rss})
+    _known.clear()
+    _known.update(live)
     return out
 
 
@@ -163,319 +187,9 @@ def end_process(pid, start, on_signal=None, kill=os.kill, runner=subprocess.run,
 
 # ---------------------------------------------------------------- Interface
 def run_gui(selftest=False):
-    import gi
-    gi.require_version("Gtk", "3.0")
-    gi.require_version("Gdk", "3.0")
-    from gi.repository import Gdk, GLib, GObject, Gtk, Pango
-
-    COLS = ("pid", "name", "user", "cpu", "mem", "cpu_s", "mem_s", "start", "uid")
-
-    class Win(Gtk.Window):
-        def __init__(self):
-            super().__init__(title=_("Task Manager"))
-            self.set_default_size(760, 540)
-            self.set_icon_name("utilities-system-monitor")
-            self.set_position(Gtk.WindowPosition.CENTER)
-            hb = Gtk.HeaderBar(show_close_button=True, title=_("Task Manager"))
-            self.set_titlebar(hb)
-            self.hb = hb
-            self.prev = {}          # pid -> (ticks, time) for the CPU share
-            self.rows = {}          # pid -> Gtk.TreeRowReference
-            self.busy = set()       # pids that are being ended right now
-            self.all_users = False
-
-            box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8, margin=12)
-            top = Gtk.Box(spacing=8)
-            self.search = Gtk.SearchEntry(placeholder_text=_("Search processes"))
-            self.search.connect("search-changed", lambda *_: self.filter.refilter())
-            top.pack_start(self.search, True, True, 0)
-            allu = Gtk.CheckButton(label=_("All users"))
-            allu.connect("toggled", self.on_all_users)
-            top.pack_start(allu, False, False, 0)
-            box.pack_start(top, False, False, 0)
-
-            # pid, name, user, CPU (sort value), memory (sort value), CPU text, memory text, start, uid
-            # start (ticks since boot) 64 bit: in a 32-bit column it overflowed after ~248 days of uptime
-            # (OverflowError, the list froze)
-            self.store = Gtk.ListStore(int, str, str, float, float, str, str, GObject.TYPE_INT64, int)
-            self.filter = self.store.filter_new()
-            self.filter.set_visible_func(self.visible)
-            self.sorted = Gtk.TreeModelSort(model=self.filter)
-            self.sorted.set_sort_column_id(3, Gtk.SortType.DESCENDING)
-            self.view = Gtk.TreeView(model=self.sorted)
-            # Fixed widths for the numbers, only Name stretches (and gives way): with all columns sized by their content
-            # the list came out wider than the window and the Memory column was cut off
-            for title, col, sort, xalign, expand, width in ((_("Name"), 1, 1, 0.0, True, 0), ("PID", 0, 0, 1.0, False, 70),
-                                                            (_("User"), 2, 2, 0.0, False, 100), ("CPU", 5, 3, 1.0, False, 80),
-                                                            (_("Memory"), 6, 4, 1.0, False, 100)):
-                r = Gtk.CellRendererText(xalign=xalign)
-                c = Gtk.TreeViewColumn(title, r, text=col)
-                c.set_sort_column_id(sort)
-                c.set_expand(expand)
-                c.set_resizable(True)
-                if expand:
-                    r.set_property("ellipsize", Pango.EllipsizeMode.END)
-                    c.set_min_width(120)
-                else:
-                    r.set_property("ellipsize", Pango.EllipsizeMode.END)
-                    c.set_sizing(Gtk.TreeViewColumnSizing.FIXED)
-                    c.set_fixed_width(width)
-                self.view.append_column(c)
-            self.view.connect("button-press-event", self.on_button)
-            self.view.connect("key-press-event", self.on_key)
-            self.view.get_selection().connect("changed", lambda *_: self.update_button())
-            sw = Gtk.ScrolledWindow()
-            # No horizontal scrolling: the view takes the window's width and the Name column gives way – otherwise
-            # a long process name made the list wider than the window and cut off the Memory column
-            sw.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
-            sw.add(self.view)
-            box.pack_start(sw, True, True, 0)
-
-            bottom = Gtk.Box(spacing=8)
-            self.status = Gtk.Label(xalign=0)
-            self.status.get_style_context().add_class("dim-label")
-            bottom.pack_start(self.status, True, True, 0)
-            self.end_btn = Gtk.Button(label=_("End task"))
-            self.end_btn.get_style_context().add_class("destructive-action")
-            self.end_btn.connect("clicked", lambda *_: self.end_selected())
-            bottom.pack_end(self.end_btn, False, False, 0)
-            box.pack_start(bottom, False, False, 0)
-            self.add(box)
-
-            self.refresh()
-            GLib.timeout_add(2000, self.refresh)
-            self.update_button()
-
-        # -------- List
-        def visible(self, model, it, _data):
-            q = self.search.get_text().strip().lower()
-            return not q or q in model[it][1].lower() or q == str(model[it][0])
-
-        def on_all_users(self, b):
-            self.all_users = b.get_active()
-            self.refresh()
-
-        def refresh(self):
-            now = time.monotonic()
-            procs = processes(self.all_users)
-            seen = set()
-            total_cpu = 0.0
-            for p in procs:
-                pid = p["pid"]
-                seen.add(pid)
-                last = self.prev.get(pid)
-                cpu = 0.0
-                if last and last[2] == p["start"] and now > last[1]:
-                    cpu = max(0.0, (p["ticks"] - last[0]) / CLK / (now - last[1]) / NCPU * 100)
-                self.prev[pid] = (p["ticks"], now, p["start"])
-                total_cpu += cpu
-                name = p["name"] + (_(" – ending…") if pid in self.busy else "")
-                vals = (pid, name, p["user"], cpu, float(p["rss"]), f"{cpu:.1f} %", human(p["rss"]), p["start"],
-                        p["uid"])
-                ref = self.rows.get(pid)
-                if ref and ref.valid() and self.store[ref.get_path()][7] != p["start"]:
-                    self.remove_row(pid)  # the PID now belongs to another process
-                    ref = None
-                if ref and ref.valid():
-                    it = self.store.get_iter(ref.get_path())
-                    self.store.set(it, list(range(len(COLS))), list(vals))
-                else:
-                    it = self.store.append(list(vals))
-                    self.rows[pid] = Gtk.TreeRowReference.new(self.store, self.store.get_path(it))
-            for pid in [pid for pid in self.rows if pid not in seen]:
-                self.remove_row(pid)
-            for pid in [pid for pid in self.prev if pid not in seen]:
-                del self.prev[pid]
-            mem = self.meminfo()
-            self.hb.set_subtitle(_('{count} processes · CPU {total_cpu:.0f} %').format(count=len(procs), total_cpu=total_cpu) + (_(' · Memory {mem}').format(mem=mem) if mem else ""))
-            self.update_button()
-            return True
-
-        def remove_row(self, pid):
-            ref = self.rows.pop(pid, None)
-            if ref and ref.valid():
-                self.store.remove(self.store.get_iter(ref.get_path()))
-
-        @staticmethod
-        def meminfo():
-            try:
-                with open("/proc/meminfo") as f:
-                    m = {l.split(":")[0]: int(l.split()[1]) * 1024 for l in f}
-                return _('{used} of {total}').format(used=human(m['MemTotal'] - m['MemAvailable']), total=human(m['MemTotal']))
-            except (OSError, KeyError, ValueError, IndexError):
-                return ""
-
-        # -------- Selection / ending
-        def selected(self):
-            model, it = self.view.get_selection().get_selected()
-            if not it:
-                return None
-            row = model[it]
-            return {"pid": row[0], "name": row[1].replace(" – ending…", ""), "start": row[7], "uid": row[8]}
-
-        def update_button(self):
-            sel = self.selected()
-            self.end_btn.set_sensitive(bool(sel) and sel["pid"] not in self.busy)
-
-        def select_neighbour(self):
-            """Move the selection to the next (otherwise previous) row before removing."""
-            model, it = self.view.get_selection().get_selected()
-            if not it:
-                return
-            nxt = model.iter_next(it) or model.iter_previous(it)
-            if nxt:
-                self.view.get_selection().select_iter(nxt)
-                self.view.scroll_to_cell(model.get_path(nxt), None, False, 0, 0)
-
-        def on_key(self, _w, ev):
-            if ev.keyval == Gdk.KEY_Delete:
-                self.end_selected()
-                return True
-            return False
-
-        def on_button(self, view, ev):
-            if ev.type == Gdk.EventType.BUTTON_PRESS and ev.button == 3:
-                hit = view.get_path_at_pos(int(ev.x), int(ev.y))
-                if hit:
-                    view.get_selection().select_path(hit[0])
-                    menu = Gtk.Menu()
-                    item = Gtk.MenuItem(label=_("End task"))
-                    item.connect("activate", lambda *_: self.end_selected())
-                    menu.append(item)
-                    menu.show_all()
-                    menu.popup_at_pointer(ev)
-                return True
-            return False
-
-        def end_selected(self):
-            sel = self.selected()
-            if not sel or sel["pid"] in self.busy:
-                return
-            if sel["pid"] <= 1:
-                self.status.set_text(_("This process can't be ended."))
-                return
-            if sel["name"] in CRITICAL or sel["pid"] == os.getppid():
-                d = Gtk.MessageDialog(transient_for=self, modal=True, message_type=Gtk.MessageType.WARNING,
-                                      buttons=Gtk.ButtonsType.OK_CANCEL, text=_('End {process}?').format(process=sel['name']))
-                d.format_secondary_text(_("It is part of the desktop or the system. Ending it can close your session "
-                                        "or stop the network or sound."))
-                ok = d.run() == Gtk.ResponseType.OK
-                d.destroy()
-                if not ok:
-                    return
-            self.busy.add(sel["pid"])
-            self.select_neighbour()
-            self.status.set_text(_('Ending {process}…').format(process=sel['name']))
-            self.refresh()
-
-            def after_signal():
-                GLib.idle_add(self.refresh)
-
-            def work():
-                res = end_process(sel["pid"], sel["start"], on_signal=after_signal)
-                GLib.idle_add(self.finished, sel, res)
-
-            threading.Thread(target=work, daemon=True).start()
-
-        def finished(self, sel, res):
-            self.busy.discard(sel["pid"])
-            text = {"terminated": _('{process} was closed.').format(process=sel['name']),
-                    "killed": _('{process} did not respond and was forced to close.').format(process=sel['name']),
-                    "gone": _('{process} had already closed.').format(process=sel['name']),
-                    "denied": _('{process} was not ended – no password entered.').format(process=sel['name']),
-                    "failed": _('{process} could not be ended.').format(process=sel['name'])}[res]
-            self.status.set_text(text)
-            if res in ("terminated", "killed", "gone"):
-                self.remove_row(sel["pid"])
-            self.refresh()
-            if selftest:
-                self.selftest_results.append((sel["pid"], res))
-            return False
-
-    win = Win()
-    win.connect("destroy", Gtk.main_quit)
-    win.show_all()
-
-    if selftest:
-        return selftest_run(win, GLib, Gtk)
-    Gtk.main()
-    return 0
-
-
-def selftest_run(win, GLib, Gtk):
-    """End two test processes – one reacts to SIGTERM, one ignores it (SIGKILL after 1.5 s)."""
-    # absolute paths: in the verify hook a sleep dummy that ends immediately is first in PATH
-    soft = subprocess.Popen(["/bin/sleep", "300"])
-    hard = subprocess.Popen(["/bin/sh", "-c", "trap '' TERM; while :; do /bin/sleep 0.2; done"])
-    time.sleep(0.3)
-    win.selftest_results = []
-    state = {"rc": 1, "phase": 0, "t": time.monotonic(), "clicks": 0}
-    for p in (soft, hard):
-        threading.Thread(target=p.wait, daemon=True).start()  # collect zombies
-
-    def select(pid):
-        win.refresh()
-        model = win.view.get_model()
-        it = model.get_iter_first()
-        while it:
-            if model[it][0] == pid:
-                win.view.get_selection().select_iter(it)
-                return True
-            it = model.iter_next(it)
-        return False
-
-    def step():
-        ph = state["phase"]
-        if ph in (0, 2):
-            pid = soft.pid if ph == 0 else hard.pid
-            if not select(pid):
-                print(f"selftest: PID {pid} not in the list", file=sys.stderr)
-                Gtk.main_quit()
-                return False
-            state["sel_before"] = pid
-            win.end_btn.clicked()  # exactly ONE click
-            state["clicks"] += 1
-            sel = win.selected()
-            if sel and sel["pid"] == pid:
-                print("selftest: the selection stayed on the ended process", file=sys.stderr)
-                Gtk.main_quit()
-                return False
-            state["phase"] += 1
-            state["t"] = time.monotonic()
-            return True
-        if ph in (1, 3):
-            pid = soft.pid if ph == 1 else hard.pid
-            done = any(p == pid for p, _ in win.selftest_results)
-            if done:
-                in_list = pid in win.rows
-                res = dict(win.selftest_results)[pid]
-                want = "terminated" if ph == 1 else "killed"
-                if in_list or res != want:
-                    print(f"selftest: PID {pid}: {res} (expected {want}), still in the list: {in_list}",
-                          file=sys.stderr)
-                    Gtk.main_quit()
-                    return False
-                if ph == 3:
-                    state["rc"] = 0
-                    Gtk.main_quit()
-                    return False
-                state["phase"] += 1
-                return True
-            if time.monotonic() - state["t"] > 6:
-                print(f"selftest: PID {pid} not ended after 6 s", file=sys.stderr)
-                Gtk.main_quit()
-                return False
-            return True
-        return False
-
-    GLib.timeout_add(300, step)
-    Gtk.main()
-    for p in (soft, hard):
-        if p.poll() is None:
-            p.kill()
-    if state["rc"] == 0:
-        print("selftest: OK (SIGTERM process ended, SIGTERM-ignoring one via SIGKILL, one click each)")
-    return state["rc"]
+    """The window (simpleos/taskmanager_window.py, #217): GTK is only imported from here on"""
+    from simpleos import taskmanager_window
+    return taskmanager_window.run(sys.modules[__name__], selftest)
 
 
 def main(argv):

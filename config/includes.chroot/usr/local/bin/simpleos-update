@@ -102,9 +102,9 @@ APT_STAMPS=${SIMPLEOS_APT_STAMPS-/var/lib/simpleos/apt-refreshed /var/lib/apt/pe
 # before, the empty simulation meant "Your system is up to date" while nothing could be updated at all; "Install now"
 # lets the helper repair it (apt-get -f install, never removing) or name the error.
 upgradable() {
-    if [ "$SOS_SIM_FULL_RC" -ne 0 ]; then
+    if [ "$SOS_SIM_FULL_RC" -ne 0 ] || sos_dpkg_broken; then
         _t 'Repair the software installation'; echo
-        return 0
+        [ "$SOS_SIM_FULL_RC" -eq 0 ] || return 0
     fi
     printf '%s\n' "$SOS_SIM" | awk '$1 == "Inst" && $3 ~ /^\[/ {
         if ($2 == "simpleos") { v = $4; sub(/^\(/, "", v); sub(/\+[0-9]+$/, "", v); print "Simple OS " v } else rest = rest $2 "\n" }
@@ -122,9 +122,7 @@ firmware() {
     # like the helper (fw_pending): nothing is installed in a VM – listed there, it was offered after every update
     systemd-detect-virt -q --vm 2>/dev/null && return 0
     timeout 30 fwupdmgr get-updates --json --no-authenticate --no-unreported-check --no-metadata-check \
-        --no-remote-check 2>/dev/null |
-        awk '/"Name" *:/ { n = $0; sub(/^[^:]*: *"/, "", n); sub(/",? *$/, "", n) }
-             /"Releases" *: *\[/ { if (n != "") print n; n = "" }'
+        --no-remote-check 2>/dev/null | sos_fw_devices   # lib/simpleos/apt-sim.sh, shared with the helper (#262)
 }
 # Apps from the Software Store (Flatpak, system installation) with an update, one line per name. Needs the network (it
 # asks Flathub) and no root; offline the list stays empty. The helper installs them with "flatpak update --system".
@@ -204,16 +202,20 @@ install_updates() {
     # The window follows only the helper's stdout (STEP/STAGE/PROGRESS/…): apt/dpkg write "Unpacking apt (2.6.2) over
     # (2.6.1) ...", "(Reading database ... 45%" to stderr – shown in the window they flickered as the description and moved
     # the bar (#120). stderr goes to its own file; both end up in the log and in $log (error texts for the notification).
-    err=$(mktemp) || err=/dev/null
+    # no temp file (the temp folder full or not writable): say so instead of losing apt's error lines (#262)
+    if ! err=$(mktemp); then
+        sos_notify "$(_t 'Updates could not be installed: the temporary folder is full or not writable. Free up space with the Storage Cleaner and try again.')" critical
+        return 1
+    fi
     sos_progress_ok || sos_notify "$(_t "Installing updates … You can keep working. Don't turn off the computer.")"
     upgrade() { pkexec "$HELPER" --upgrade 2>"$err"; }
     SOS_PROGRESS_APP=$(_t Updates)
     sos_progress_run "" "$(_t 'Updates installed')" "$(_t "You can keep working – don't turn off the computer")" upgrade
     rc=$?
     printf '%s\n' "$SOS_OUT" >>"$SOS_LOG"
-    [ "$err" != /dev/null ] && { echo "--- apt/dpkg output:"; cat "$err"; } >>"$SOS_LOG" 2>/dev/null
+    { echo "--- apt/dpkg output:"; cat "$err"; } >>"$SOS_LOG" 2>/dev/null
     log=$(printf '%s\n' "$SOS_OUT"; cat "$err" 2>/dev/null)
-    [ "$err" != /dev/null ] && rm -f "$err"
+    rm -f "$err"
     sos_log "helper exit $rc"
     case "$rc" in
         0) report_success ;;
@@ -257,6 +259,14 @@ report_success() {
         sos_notify "$(printf "$(_t 'Simple OS %s is installed. Sign out and back in to see everything that is new.')" "$edition")"
     elif [ -n "$fwnote$held$appnote" ]; then
         :
+    elif printf '%s\n' "$log" | grep -qx 'STALE: 1'; then
+        # #265: a source was not reached – not "up to date", the check was incomplete, whether or not the lists it has
+        # had something to install
+        if printf '%s\n' "$log" | grep -qx 'UPTODATE: 1'; then
+            sos_notify "$(_t 'Updates could not be checked right now – are you connected to the internet? Details: ~/.cache/simpleos-update.log')" critical
+        else
+            sos_notify "$(_t 'The updates are installed, but not every update source could be reached. Look for updates again later.')"
+        fi
     elif printf '%s\n' "$log" | grep -qx 'UPTODATE: 1'; then
         sos_notify "$(_t 'Your system is up to date – there was nothing to install.')"
     else
@@ -292,7 +302,6 @@ report_failure() {
         *)  # send the first apt/dpkg error line along instead of only pointing to the log; if a restart is
             # pending (new kernel), often only a restart helps
             reason=$(printf '%s\n' "$log" | sed -n 's/^E: //p; s/^dpkg: error[^:]*: //p; s/^error: //p' | head -n 1 | cut -c1-140)
-            reason=$(sos_esc "$reason")
             hint=
             [ -e "$REBOOT_FLAG" ] && hint=" $(_t 'Restart your computer first, then try again.')"
             if [ -n "$reason" ]; then

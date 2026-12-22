@@ -12,7 +12,7 @@ rm -f /etc/lightdm/lightdm.conf.d/01_autologin.conf /etc/sudoers.d/simple-nopass
 # a failed purge skipped all of it – no Simple OS updates for an ISO built offline, no GRUB install device on BIOS
 # Remove the menu entry "Install Simple OS" from skel and all user homes
 for f in /etc/skel/.config/openbox/menu.xml /home/*/.config/openbox/menu.xml; do
-    [ -f "$f" ] && sed -i '/simpleos-installer-begin/,/simpleos-installer-end/d' "$f"
+    [ -f "$f" ] && sed -i -f /usr/local/lib/simpleos/no-installer-entry.sed "$f"
     # the translated copy (menu-lang, loaded first by rc.xml) still has the entry: rebuilt at the next sign-in
     rm -f "${f%/menu.xml}/menu-simpleos.xml"
 done
@@ -42,8 +42,13 @@ rm -rf /usr/share/simpleos/bootloader-debs
 # Does nothing on UEFI systems; if it fails, simpleos-system-setup --upgrade tries again before every update.
 /usr/local/lib/simpleos/grub-pc-devices || echo "simpleos-post-install: GRUB install device not set (retried before updates)" >&2
 
-# Remove the installer
-apt-get purge -y calamares calamares-settings-debian || echo "simpleos-post-install: removing the installer failed (ignored)" >&2
+# Remove the installer – and what Simple OS added to it, which is not Calamares' own and stayed behind (#265): its
+# translations (~325 KB), settings and branding
+if apt-get purge -y calamares calamares-settings-debian; then
+    rm -rf /etc/calamares /usr/share/calamares || echo "simpleos-post-install: installer leftovers not removed (ignored)" >&2
+else
+    echo "simpleos-post-install: removing the installer failed (ignored)" >&2
+fi
 # Calamares pulled in ~100 packages only it needs (Qt5, KDE Frameworks, kio, WebKit …, ~175 MB) – they would stay
 # installed and receive updates forever. Only packages nobody depends on (apt marks them automatic) go; a failure
 # here must not fail the installation.

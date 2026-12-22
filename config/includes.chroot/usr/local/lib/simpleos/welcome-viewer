@@ -23,7 +23,7 @@ import sys
 
 sys.dont_write_bytecode = True  # the shared module (#198): no __pycache__ in /usr/local (#99)
 sys.path.insert(0, "/usr/local/lib/simpleos/python")
-from simpleos.i18n import _  # noqa: E402  translations (#43): the system language, else English
+from simpleos.i18n import _, localized  # noqa: E402  translations (#43); welcome.de.html in German
 from simpleos.live import is_live  # noqa: E402  same rule as simpleos-live --check, no process
 
 PAGE_DIR = "/usr/share/simpleos"
@@ -43,33 +43,6 @@ page = args[0] if args else DEFAULT_PAGE
 if "/" not in page:            # a bare name ("windows-programs.html") is a page of /usr/share/simpleos
     page = os.path.join(PAGE_DIR, page)
 page = os.path.realpath(page)
-
-
-def system_languages():
-    """['de_DE', 'de', …] from LANGUAGE/LC_ALL/LC_MESSAGES/LANG (the first one that is set)"""
-    for var in ("LANGUAGE", "LC_ALL", "LC_MESSAGES", "LANG"):
-        value = os.environ.get(var, "")
-        if value:
-            out = []
-            for item in value.split(":"):
-                code = item.split(".")[0].split("@")[0]
-                for c in (code, code.split("_")[0]):
-                    if c and c not in out:
-                        out.append(c)
-            return out
-    return []
-
-
-def localized(path):
-    """welcome.html -> welcome.de.html in a German system, when that page exists (#43); English otherwise"""
-    base, ext = os.path.splitext(path)
-    for code in system_languages():
-        if code in ("C", "POSIX", "en") or code.startswith("en_"):
-            return path
-        candidate = f"{base}.{code}{ext}"
-        if os.path.isfile(candidate):
-            return candidate
-    return path
 
 
 WELCOME = page == DEFAULT_PAGE   # the live banner and the window title belong to the welcome page
@@ -134,6 +107,22 @@ def live_banner():
     return box
 
 
+def window_title(path):
+    """The welcome page: "Welcome to Simple OS"; other pages (help, #85): their <title>"""
+    if WELCOME:
+        return _("Welcome to Simple OS")
+    try:
+        import html
+        import re
+        with open(path, encoding="utf-8") as f:
+            m = re.search(r"<title>(.*?)</title>", f.read(4096), re.S)
+        if m and m.group(1).strip():
+            return html.unescape(m.group(1).strip())
+    except OSError:
+        pass
+    return _("Simple OS")
+
+
 if "--probe" in sys.argv:
     # Bindings and proxy/acceleration API present (without a window)
     assert hasattr(WebKit2.WebsiteDataManager, "set_network_proxy_settings")
@@ -141,6 +130,8 @@ if "--probe" in sys.argv:
     assert WebKit2.HardwareAccelerationPolicy.NEVER is not None
     print("welcome-viewer: ok")
     print(f"live banner: {'on' if is_live() else 'off'}")
+    print(f"page: {page}")                  # the page it would show (bare names, the translated file)
+    print(f"title: {window_title(page)}")
     sys.exit(0)
 
 if not Gtk.init_check(sys.argv)[0]:
@@ -167,22 +158,6 @@ def on_decide_policy(_view, decision, decision_type):
         except Exception as err:  # noqa: BLE001 – a missing browser must not end the window
             print(f"welcome-viewer: cannot open {uri}: {err}", file=sys.stderr)
     return True
-
-
-def window_title(path):
-    """The welcome page: "Welcome to Simple OS"; other pages (help, #85): their <title>"""
-    if WELCOME:
-        return _("Welcome to Simple OS")
-    try:
-        import html
-        import re
-        with open(path, encoding="utf-8") as f:
-            m = re.search(r"<title>(.*?)</title>", f.read(4096), re.S)
-        if m and m.group(1).strip():
-            return html.unescape(m.group(1).strip())
-    except OSError:
-        pass
-    return _("Simple OS")
 
 
 def main():

@@ -57,7 +57,7 @@ Installed systems follow the newest Simple OS on their own – through **Softwar
   - **System** (`--system`, from the package's postinst): `/etc` files dpkg kept although they are an unchanged
     older Simple OS version (`system.history`); files of Debian packages that dpkg would refuse in our package
     (`/etc/issue`, `/etc/motd`, `zramswap`, LightDM greeter, xfce4-power-manager – copies in `edition/system`, same rule);
-    the build hooks marked "Re-run on Simple OS updates" (00, 07, 09, 10, 11, 14, 17 – derived settings, must stay
+    the build hooks marked "Re-run on Simple OS updates" (00, 03, 07, 09, 10, 11, 14, 17, 18 – derived settings, must stay
     idempotent; never 12, it would switch a firewall turned off by the user back on); a new boot splash → initramfs.
   - **New packages** in `config/package-lists` (except installer/bootloader): installed once after the upgrade
     (`--todo-packages`, `--mark-packages`); what the user removes later is not installed again, a package that
@@ -83,13 +83,14 @@ Installed systems follow the newest Simple OS on their own – through **Softwar
     the account's accent color). 1.2: `110-stray-home` (the image's /home/aaron), `user/150-menu-lang` (the menu in the
     system language), `120-bottles-games` (Bottles may not create ~/Games/umu, #154), `user/160-gtk-accent` (light
     mode = Arc-Lighter and the accent in GTK apps for accounts that chose them, #158). 1.2.1: `130-lock-vt-restart`
-    (asks for a restart: only a newly started X server reads the setting that stops Ctrl+Alt+F7 at the lock screen). 2.0: `user/200-rigi-peach-accent`
+    (asks for a restart: only a newly started X server reads the setting that stops Ctrl+Alt+F7 at the lock screen).
+    1.2.2.1: `140-lock-sysrq` (the same for the magic SysRq keys at the lock screen). 2.0: `user/200-rigi-peach-accent`
     (every account from 1.x moves to the peach accent: taskbar, Rofi, Openbox copy and theme state together).
   - **Files the system changes itself:** tools never write into package files under `/etc/skel` (or other conffiles)
     for everyday settings – a changed conffile is kept by dpkg and the edition tool forever. Per-account changes go
     into the home copies (merged by the edition tool), see `office-menu` below.
 - `/usr/lib/os-release` belongs to base-files: the package diverts Debian's copy (`dpkg-divert --package simpleos`,
-  Debian's goes to `os-release.debian`); hook 13 only checks it.
+  Debian's goes to `os-release.debian`); the verify hook checks it.
 - Releasing an edition: `./tools/release.sh version X.Y.Z`, commit **and push**, `./build_iso.sh`, test
   (`TESTING.md`), `./tools/release.sh sign`, `./tools/release.sh publish` (draft first, checks that all repository
   files are attached and the signature matches the key in the image, only then "latest"; never an older or equal
@@ -115,7 +116,7 @@ Installed systems follow the newest Simple OS on their own – through **Softwar
 - **`main` is the published edition, pushed with a release.** Between releases nothing new goes to `main` on GitHub,
   so it always matches what installed systems run. The release tags (`v1.0.3` …) always match exactly what was
   published. Release day: `git push`, then build, test, `sign`, `publish`.
-- **`next` is the branch for the next release** – at the moment **1.2.3** (cleanup before the Debian 13 port, #189; 1.2.4 is the second part, the port starts after it).
+- **`next` is the branch for the next release** – at the moment **1.2.4** (the second part of the cleanup before the Debian 13 port, #189; the port starts after it).
   It is pushed as the work goes on; on release day `next` is merged into `main` and released from there.
   Details: [`docs/MAINTAINING.md`](MAINTAINING.md#7-branches).
 - **Website** (freakysneaky787.github.io, its own repository): updated after every release – version, download, roadmap.
@@ -150,11 +151,14 @@ simple-os/
 │   └── announcement-video/  the 2.0 "Rigi" teaser: the wallpaper scene as an animation, rendered to docs/ (its README)
 ├── tests/verify/         the verify hook in parts (NN-topic.sh, joined in name order into hook 99; aborts the build
 │                         on errors) – every fix gets a check here. 00-head: check(), one temp folder; 01-sandbox:
-│                         new_sandbox + the shared dummies and runners (hcase, row, waitfor) – every part from 20 on
-│                         starts with its own sandbox and runs on its own (#222)
+│                         new_sandbox + the shared dummies and runners (hcase, row, waitfor, help_rows) – every part
+│                         from 20 on starts with its own sandbox and runs on its own (#222). A check runs the program
+│                         (dummies, self-tests, Broadway) and looks at what it shows or calls, not at its code (#259);
+│                         text checks stay only for root helpers/installer scripts (they write /etc and run apt – not
+│                         in the image), configuration files and "must never contain" rules
 ├── config/               source of the live-build configuration (own files only)
 │   ├── package-lists/    10-base, 12-userdirs, 15-system, 20-desktop, 30-apps, 40-hardware, 45-printing, 50-installer, 55-bootloader
-│   ├── hooks/live/       chroot hooks (00–17), 98_update_channel, binary hook 90_boot_menu (GRUB entries "Simple OS Live");
+│   ├── hooks/live/       chroot hooks (00–18), 98_update_channel, binary hook 90_boot_menu (GRUB entries "Simple OS Live");
 │   │                     99_verify_simpleos is joined from tests/verify/ by lb_config.sh
 │   ├── bootloaders/      boot menu (isolinux; background splash.png/splash800x600.png generated by gen_branding.py)
 │   └── includes.chroot/  files in the image, 1:1 as in the target system
@@ -184,6 +188,7 @@ the lb default files, the generated graphics and the fastfetch package.
 | `usr/local/bin/simpleos-update` | system updates: check after login and every 12 hours (`--watch`), "Install" notification, Rofi window, pkexec helper `--upgrade`/`--refresh` (checking without a password), restart only after asking |
 | `usr/local/lib/simpleos/office-menu` | office entries (LibreOffice, ONLYOFFICE) in the account's Openbox menu for exactly what is installed; at every sign-in (`etc/X11/Xsession.d/81simpleos-office-menu`), after the Setup Wizard and the Software Center |
 | `usr/local/bin/simpleos-usb-notify` | USB notifications for udiskie ("'STICK' is ready" – a click opens the file manager) |
+| `usr/local/lib/simpleos/session-wrapper` | LightDM starts every session through it: with a full disk the session's log and temporary files go to memory, otherwise Debian's `Xsession` ends and the login screen comes right back |
 | `usr/local/lib/simpleos/common.sh` | shared helpers of the shell tools: log, notifications, Rofi with grab retry, menu with actions (see "Shared code of the tools") |
 | `etc/apt/apt.conf.d/20simpleos-periodic` | refresh package lists daily (check only, never install automatically) |
 | `usr/local/sbin/simpleos-efi-refresh` | keeps shim + signed GRUB in `EFI/Simple_OS` on the EFI partition at the installed packages' version (Debian's postinst only refreshes `EFI/<GRUB_DISTRIBUTOR>`) and creates the fallback loader `EFI/BOOT/BOOTX64.EFI` if none exists; called by the package's postinst/dpkg trigger (`/usr/lib/shim`, `/usr/lib/grub/x86_64-efi-signed`) and by `simpleos-post-install` |
@@ -196,6 +201,7 @@ the lb default files, the generated graphics and the fastfetch package.
 | `usr/share/polkit-1/actions/` | Polkit action for the root helper (pkexec with a graphical password dialog) |
 | `etc/sysctl.d/99-simpleos-perf.conf` | kernel tuning for desktop and gaming |
 | `etc/systemd/system.conf.d/` | fast shutdown (`DefaultTimeoutStopSec=5s`) |
+| `etc/systemd/user.conf.d/` | fast shutdown for the session's programs (`DefaultTimeoutStopSec=10s`, #266) |
 | `usr/share/simpleos/` | Welcome page, fastfetch logo (the wizard logo is generated) |
 | `usr/share/themes/SimpleOS/` | Openbox theme (Catppuccin Mocha) |
 | `etc/lightdm/` | login manager: greeter theme, Openbox as default session, live autologin |
@@ -208,10 +214,39 @@ the lb default files, the generated graphics and the fastfetch package.
 
 - **Python:** the stdlib-only package `usr/local/lib/simpleos/python/simpleos/` – `i18n` (`_`, `N_`), `run`, `notify`
   (category `x-simpleos`), `log` (`~/.cache/<tool>.log`, `XDG_CACHE_HOME` honoured), `live`, `os_release`, `desktop`,
-  `network`, `paths`, `syslocale` (`/etc/default/locale`). Each tool starts with
+  `network`, `paths`, `syslocale` (`/etc/default/locale`), `palette` (the accent colors of
+  `/usr/share/simpleos/palette`, which `simpleos-theme` reads too, and `theme_state()`, #207), `defaults` (the one
+  writer of default apps; shell tools call `lib/simpleos/set-default APP_ID TYPE…`, #207), `components` (what Simple OS offers –
+  the one list `/usr/share/simpleos/components` for the Software Center, the Setup Wizard, SOS Bridge and the office
+  menu, with the names and descriptions to translate – and installed? one rule for the Setup Wizard and the Software
+  Center: packages and Flatpak apps, #207; the root helper keeps its own package lists, the verify hook compares
+  them), `cc_pages` (the Control Center's pages, also
+  the search's settings entries, #217), `gtkui` (GTK building blocks several windows share: `bg` – background
+  work, result in GTK's thread, never read widgets in it –, `label`, `card`, `button`, `debounce` for sliders, `ask`,
+  `error`; it loads GTK, so text modes must not import it, #200), and `cc` – the Control Center's window (GTK; #200):
+  `cc/base.py` (`Page`, `spawn_button`), `cc/pages/` (one module per group of the sidebar: `connections`,
+  `screen_sound`, `devices`, `apps_system`), `cc/window.py` (the window, the application, the self-test and its page
+  dump), `cc/logic/` (the logic without GTK, one module per area: `sound_display`, `connections`, `desktop`,
+  `region`, `apps`, `users`). The program `bin/simpleos-control-center` keeps the page list and `ALIASES` and
+  re-exports every name of `cc/logic` – the window and the verify hook use them as `c.NAME`; a test that replaces a
+  constant sets it on its module (`c.region.LOCALE_FILE = …`). Its `main()` calls `simpleos.cc.window.run()` with
+  itself, which hands it to every window module as `c`. `palette.name(key)`: an accent color's translated name
+  (Setup Wizard and Control Center). `progress_protocol` (`State`: the helpers' STEP/STAGE/PROGRESS/HINT/DONE
+  lines read into a state – the progress window, the Setup Wizard and the Software Center, #202). `wizard` – the
+  Setup Wizard (#202): `wizard/state.py` (what it offers and what is there, `system_changes()` – the helper's
+  arguments for a choice; no GTK) and `wizard/window.py` (the pages, GTK); `bin/simpleos-welcome-wizard` keeps
+  the quick `--first-run` exit before any import and re-exports both as `w.NAME` for the verify hook.
+  `gtkui.widget_texts()` reads what a window shows – the self-tests of the Control Center
+  (`SIMPLEOS_CC_SELFTEST_DUMP`) and the Setup Wizard (`SIMPLEOS_WIZARD_SELFTEST=1`, `SIMPLEOS_WIZARD_SELFTEST_DUMP`)
+  write it down for the verify hook. `sc_window`, `camera_window`, `taskmanager_window`, `progress_window`: the
+  windows of the Software Center, the camera, the Task Manager and the progress window (#217) – classes at module
+  level, imported only when the window opens (text modes and loading the program need no GTK); each lists the
+  program's names it uses in `PROGRAM_NAMES`, which `run()` sets from the program. Each tool starts with
   `sys.dont_write_bytecode = True` (no `__pycache__` in /usr/local, #99) and
   `sys.path.insert(0, "/usr/local/lib/simpleos/python")` – a fixed path, never one from the environment (root helpers
   import it).
+- **Display:** `simpleos-display --status | --layout KIND MAIN | --snapshot | --save` is the one implementation of
+  reading xrandr, naming screens, grouping rates and building layouts (#211); the Control Center's page uses it.
 - **Shell:** flyouts and other session tools source `lib/simpleos/common.sh` (log, notifications, `sos_rofi` with
   retries, menus with actions; it sources `i18n.sh`). Tools that cannot use it (root helpers, `set -e` scripts) source
   `i18n.sh` alone; scripts with `set -e` call Rofi through `lib/simpleos/rofi-retry`. `sos_locale_var KEY` (i18n.sh)
@@ -235,7 +270,10 @@ domain `simpleos`; `tools/i18n.py` does what the gettext tools would, in pure Py
   (`for _ in`, `a, _, b =`, `*_`) in a function that calls `_()`.
 - **Shell tools:** `. /usr/local/lib/simpleos/i18n.sh` (or common.sh, which sources it), then `$(_t 'Text')`; with
   values `$(printf "$(_t 'Connected to %s')" "$name")`. `_t` always uses the system language – also in root helpers
-  (pkexec has no LANG) and in tools that set `LC_ALL=C` to read command output. Protocol lines that other tools read
+  (pkexec has no LANG) and in tools that set `LC_ALL=C` to read command output. A program whose output a tool reads
+  runs through `c_run` (shell, i18n.sh) or `simpleos.run.c_run`/`c_env()` (Python): English, UTF-8, without
+  `LANGUAGE` (#260). Root helpers pass the language to our Python filters as `SIMPLEOS_LANG` – never export
+  `LANGUAGE`, apt and every other program read it too. Protocol lines that other tools read
   (`ERROR:`, `NOSPACE:`, `OPTIONAL-FAILED:`, `HELD:` …) stay English. Rofi menus answer with the row number
   (`-format i`), never with the translated text.
 - **Elsewhere:** `Name[de]`/`Comment[de]` (and `[fr]`) in the launchers, `xml:lang="de"`/`"fr"` in the polkit policies and Thunar's uca.xml, `welcome.de.html` /

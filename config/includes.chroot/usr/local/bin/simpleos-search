@@ -19,6 +19,7 @@ the window stays open until something is started.
                                       launcher's text that matched no program (patched Rofi, tools/rofi, #192)
 Tests: SIMPLEOS_SEARCH_ROOT replaces the searched folder ($HOME).
 """
+import html
 import math
 import operator
 import os
@@ -34,6 +35,7 @@ sys.path.insert(0, "/usr/local/lib/simpleos/python")
 from simpleos.i18n import _  # noqa: E402  translations (#43): the system language, else English
 from simpleos.desktop import app_dirs, read_desktop  # noqa: E402  .desktop files: folders (Flatpak included) and keys
 from simpleos.notify import notify as send  # noqa: E402  category x-simpleos (dunst battery filter)
+from simpleos import cc_pages  # noqa: E402  the Control Center's pages (#217)
 
 SEP = "\x1f"
 HOME = Path(os.environ.get("SIMPLEOS_SEARCH_ROOT") or Path.home())
@@ -49,34 +51,8 @@ SYSTEM = [  # (key, name, icon, keywords incl. German synonyms for German speake
 ]
 # Pages of the Control Center (1.1.2): "display settings" opens Control Center → Display, like Windows' search does.
 # (page key of simpleos-control-center, name, icon as in its sidebar, keywords incl. German synonyms)
-SETTINGS = [
-    ("wifi", _("Wi-Fi settings"), "network-wireless", "wifi wlan wireless network internet netzwerk"),
-    ("bluetooth", _("Bluetooth settings"), "bluetooth", "bluetooth pair pairing headphones kopfhörer"),
-    ("sound", _("Sound settings"), "audio-volume-high", "sound audio volume speaker output microphone mikrofon ton lautstärke"),
-    ("display", _("Display settings"), "video-display",
-     "display screen monitor resolution refresh rate brightness night light scale scaling bildschirm anzeige auflösung "
-     "helligkeit nachtlicht skalierung"),
-    ("appearance", _("Appearance settings"), "preferences-desktop-theme",
-     "appearance theme dark light mode accent color wallpaper background design aussehen hintergrund"),
-    ("notifications", _("Notification settings"), "preferences-system-notifications",
-     "notifications do not disturb dnd benachrichtigungen nicht stören"),
-    ("input", _("Mouse & touchpad settings"), "input-mouse", "mouse touchpad pointer speed tap scrolling maus"),
-    ("keyboard", _("Keyboard settings"), "input-keyboard", "keyboard layout shortcuts tastatur tastaturlayout"),
-    ("printers", _("Printer & scanner settings"), "printer", "printer printing scanner scan drucker drucken"),
-    ("power", _("Power settings"), "battery",
-     "power battery sleep screen off lock charge limit power mode energie akku bildschirmsperre"),
-    ("apps", _("Default & startup app settings"), "preferences-desktop-default-applications",
-     "apps default applications startup autostart standard programme"),
-    ("datetime", _("Date & time settings"), "preferences-system-time", "date time clock time zone datum uhrzeit uhr zeitzone"),
-    ("language", _("Language & region settings"), "preferences-desktop-locale",
-     "language region formats locale sprache region formate"),
-    ("storage", _("Storage & backup settings"), "drive-harddisk",
-     "storage disk space clean backup restore point speicher festplatte sicherung wiederherstellung"),
-    ("security", _("Password & security settings"), "security-high", "password security firewall passwort sicherheit"),
-    ("users", _("User account settings"), "system-users",
-     "users user accounts account add user administrator picture automatic login benutzer konto konten anmelden"),
-    ("system", _("System & update settings"), "computer", "system about version updates drivers hardware info über"),
-]
+# Every Control Center page as "… settings" – the Control Center's own list (simpleos/cc_pages.py, #217)
+SETTINGS = [(key, _(name), icon, words) for key, _title, name, icon, words in cc_pages.PAGES]
 
 
 # ------------------------------------------------------------------ Calculations (safe, without eval)
@@ -346,9 +322,11 @@ def launch_app(path):
 
 # ------------------------------------------------------------------ Files
 def find_files(query):
-    """Files/folders in the home folder whose name contains the text (without hidden folders), best first."""
+    """(hits, cut, found): files/folders in the home folder whose name contains the text (without hidden folders), the
+    best MAX_FILES first; cut = the time or hit limit ended the walk before every folder was searched (#245: the search
+    then must not claim there is nothing); found = how many there were (#274: 61 to 179 were shown as 60)."""
     q = query.lower()
-    hits, start = [], time.monotonic()
+    hits, start, cut = [], time.monotonic(), False
     for root, dirs, files in os.walk(HOME):
         dirs[:] = sorted(d for d in dirs if not d.startswith("."))
         for name in dirs + sorted(files):
@@ -357,12 +335,32 @@ def find_files(query):
             p = Path(root) / name
             hits.append(p)
         if len(hits) >= MAX_FILES * 3 or time.monotonic() - start > FILE_TIMEOUT:
+            cut = True
             break
 
     def rank(p):
         name = p.name.lower()
         return (name != q, not name.startswith(q), not p.is_dir(), len(p.parts), name)
-    return sorted(hits, key=rank)[:MAX_FILES]
+    return sorted(hits, key=rank)[:MAX_FILES], cut, len(hits)
+
+
+def display_name(name):
+    """A file name for the list: names that are not valid UTF-8 (old ZIP archives, FAT sticks: "M\\xfcnchen.zip")
+    come from os.walk with surrogate escapes, which cannot be printed to Rofi (#245) – shown with "�" instead."""
+    return os.fsencode(name).decode("utf-8", "replace")
+
+
+def file_info(p):
+    """Row info for a file: the path, or – not valid UTF-8, or with a character clean() changes (line break, #274) – its
+    bytes in hex, so Rofi hands back the exact name."""
+    s = str(p)
+    try:
+        s.encode("utf-8")
+        if clean(s) == s:
+            return f"file:{s}"
+    except UnicodeEncodeError:
+        pass
+    return "filehex:" + os.fsencode(s).hex()
 
 
 def file_icon(p):
@@ -416,7 +414,8 @@ def row(text, info, icon=None, meta=None):
 
 def header(message):
     print(f"\0prompt{SEP}" + _("Search"))
-    print(f"\0message{SEP}{clean(message)}")
+    # Rofi shows the message as Pango markup (markup-rows covers only the rows): "R&D" would empty it (#245)
+    print(f"\0message{SEP}{html.escape(clean(message), quote=False)}")
     print(f"\0markup-rows{SEP}false")
     print(f"\0no-custom{SEP}false")
 
@@ -431,7 +430,7 @@ def start_page():
                                     e.get("Comment", ""), did) if x)
         row(e["Name"], f"app:{path}", e.get("Icon") or "application-x-executable", meta)
     for key, name, icon, words in SETTINGS:
-        row(name, f"cc:{key}", icon, words + " settings preferences control center einstellungen")
+        row(name, f"cc:{key}", icon, words + " settings preferences control center einstellungen paramètres réglages")
     for key, name, icon, words, _confirm in SYSTEM:
         row(name, f"sys:{key}", icon, words + " system power")
 
@@ -444,20 +443,23 @@ def search_page(text):
         row(shown, f"calc:{value}" if value is not None else "back:", "accessories-calculator")
         row(_("Back"), "back:", "go-previous")
         return
-    hits = find_files(text)
+    hits, cut, found = find_files(text)
+    more = " · " + _("Search stopped early – not every folder was searched") if cut else ""
     if not hits:
-        header(_('Nothing found for “{text}” in your files').format(text=text))
+        header(_('Nothing found for “{text}” in your files').format(text=text) + more)
         row(_("Back"), "back:", "go-previous")
         return
-    header((_("1 file or folder matching “{text}” · Enter opens") if len(hits) == 1 else
-            _("{count} files and folders matching “{text}” · Enter opens")).format(count=len(hits), text=text))
+    if found > len(hits) and not cut:
+        more = " · " + _("Showing the best {count}").format(count=len(hits))
+    header((_("1 file or folder matching “{text}” · Enter opens") if found == 1 else
+            _("{count} files and folders matching “{text}” · Enter opens")).format(count=found, text=text) + more)
     for p in hits:
         try:
             where = str(p.parent.relative_to(HOME))
         except ValueError:
             where = str(p.parent)
         where = _("Home") if where == "." else f"~/{where}"
-        row(f"{p.name}   —   {where}", f"file:{p}", file_icon(p))
+        row(f"{display_name(p.name)}   —   {display_name(where)}", file_info(p), file_icon(p))
     row(_("Back"), "back:", "go-previous")
 
 
@@ -476,8 +478,12 @@ def selected(info, text):
     if kind == "app":
         if not launch_app(Path(value)):
             notify(_('{text} could not be started.').format(text=text), "critical")
-    elif kind == "file":
-        if not open_path(value):
+    elif kind in ("file", "filehex"):
+        try:
+            path = os.fsdecode(bytes.fromhex(value)) if kind == "filehex" else value
+        except ValueError:
+            path = None
+        if not path or not open_path(path):
             notify(_("The file could not be opened."), "critical")
     elif kind == "cc":
         if not spawn(["simpleos-control-center", value]):
@@ -550,6 +556,7 @@ def main(argv):
 
 
 if __name__ == "__main__":
+    sys.stdout.reconfigure(errors="replace")   # last guard (#245): a stray undecodable name never ends the list
     try:
         sys.exit(main(sys.argv))
     except BrokenPipeError:

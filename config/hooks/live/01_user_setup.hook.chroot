@@ -1,4 +1,6 @@
 #!/bin/sh
+# set -e since 1.2.4 (#223): an account without its files, password or valid sudo rule must end the build, not ship
+set -e
 groupadd -r autologin 2>/dev/null || true
 useradd -m -s /bin/bash simple 2>/dev/null || true
 usermod -aG autologin,sudo simple 2>/dev/null || true

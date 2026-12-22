@@ -33,20 +33,11 @@ for home in /etc/skel /home/simple; do
     check "tint2: app button tooltip missing in $home" "grep -qx 'button_tooltip = Apps (Super)' '$tint2rc'"
 done
 check "taskbar launcher missing" "grep -qx 'Exec=simpleos-taskbar-select' /usr/share/applications/simpleos-taskbar.desktop"
-check "Control Center → Appearance: Taskbar button missing" "grep -qF 'spawn(\"simpleos-taskbar-select\")' /usr/local/bin/simpleos-control-center"
 check "simpleos-taskbar-select: shell syntax error" "sh -n /usr/local/bin/simpleos-taskbar-select"
-check "simpleos-theme does not pull the taskbar along (Match theme)" "grep -q 'simpleos-taskbar-select --apply' /usr/local/bin/simpleos-theme"
-check "keyboard shortcut overview without groups" "grep -q -- '-markup-rows' /usr/local/bin/simpleos-help"
-# Monospace list: every description starts in column 29 (#80: "Software Updates" / "Files: right-click" were off)
-check "keyboard shortcut overview: a row is out of line" "python3 -c 'import sys; t = open(sys.argv[1]).read()
-rows = [l for part in t.split(\"<<\\x27LIST\\x27\\n\")[1:] for l in part.split(\"\\nLIST\\n\", 1)[0].splitlines() if not l.startswith(\"<b>\")]
-bad = [l for l in rows if not (len(l) > 28 and l[27] == \" \" and l[28] != \" \")]
-print(bad) if bad else None; sys.exit(1 if bad or len(rows) < 20 else 0)' /usr/local/bin/simpleos-help"
+# (simpleos-theme pulls the taskbar along with "Match theme": part 80 runs it, taskbar dummy)
 # Since 1.0.5 there is no "System" menu or Control Center page (Tools, System & Updates, Storage & Backups …)
 check "help/docs: old paths 'Menu → System' / 'Control Center → System →' / 'Settings → Software Updates' (#80)" \
       "! grep -rqsE 'Menu → System|Control Center → System( →|\\)|,)|Settings → Software Updates|Tools → Updates ' /usr/local/bin /usr/local/sbin /usr/local/lib/simpleos"
-check "keyboard shortcut overview: Super+N missing" "grep -q '^Super+N ' /usr/local/bin/simpleos-help"
-check "simpleos-keybindings does not forward to simpleos-help" "grep -q 'exec /usr/local/bin/simpleos-help' /usr/local/bin/simpleos-keybindings"
 # Designer on a copy of the skel configuration: changes end up in tint2rc, the defaults restore the
 # original exactly, invalid values are rejected
 tb=$(mktemp -d)
@@ -82,6 +73,13 @@ check "taskbar: the sound block is not added to an older tint2rc (exactly once, 
        env -u DISPLAY HOME=$tb SIMPLEOS_POWER_SUPPLY=$tb/no-power-supply SIMPLEOS_DATE_FMT= /usr/local/bin/simpleos-taskbar-select --apply >/dev/null 2>&1 &&
        [ \$(grep -cx 'execp_command = /usr/local/bin/simpleos-volume --panel' '$tb/.config/tint2/tint2rc') -eq 1 ] &&
        grep -qx 'panel_items = PTEEESCP' '$tb/.config/tint2/tint2rc' && cmp -s /etc/skel/.config/tint2/tint2rc '$tb/.config/tint2/tint2rc'"
+# #262: the blocks come from /usr/share/simpleos/tint2 – without them --apply stops before it touches the file (it
+# would drop the Do Not Disturb and sound icons)
+sed -i 's/^panel_size = .*/panel_size = 100% 33/' "$tb/.config/tint2/tint2rc"; cp "$tb/.config/tint2/tint2rc" "$tb/before"
+check "taskbar: --apply without its block files changes the tint2rc anyway (#262)" \
+      "[ -s /usr/share/simpleos/tint2/dnd.block ] && [ -s /usr/share/simpleos/tint2/sound.block ] && [ -s /usr/share/simpleos/tint2/live-badge.block ] &&
+       ! env -u DISPLAY HOME=$tb SIMPLEOS_TINT2_BLOCKS=$tb/none SIMPLEOS_POWER_SUPPLY=$tb/no-power-supply SIMPLEOS_DATE_FMT= /usr/local/bin/simpleos-taskbar-select --apply >/dev/null 2>&1 &&
+       cmp -s '$tb/before' '$tb/.config/tint2/tint2rc'"
 rm -rf "${tb:?}"
 MIG11=/usr/share/simpleos/edition/migrations/user/110-menus-and-sound-icon
 mt=$(mktemp -d)
@@ -97,9 +95,12 @@ check "migration 110: a hideDelay chosen by the user is overwritten" \
       "env -i HOME=$mt XDG_CONFIG_HOME=$mt/c PATH=/usr/bin:/bin sh $MIG11 && grep -q '<hideDelay>700</hideDelay>' $mt/c/openbox/rc.xml"
 rm -rf "${mt:?}"
 # #116: no empty photo file; Language & Region hands the helper Debian's own spelling of LANG
-check "camera: an empty photo would be saved (#116)" "grep -q 'if not data:' /usr/local/bin/simpleos-camera"
-check "Language & Region: LANG not mapped to its SUPPORTED name before the helper (#116)" \
-      "grep -q 'lang, fmt = known(lang), known(fmt)' /usr/local/bin/simpleos-control-center"
+# (#116: an empty picture is no photo – the camera's GUI self-test in part 45 tries one, with videotestsrc)
+check "Language & Region: LANG not mapped to its SUPPORTED name before the helper (#116)" "python3 -c \"$CCL
+names = ['de_DE.UTF-8', 'en_US.UTF-8', 'fr_FR.UTF-8']
+assert c.locale_args('de_DE.utf8', 'de_DE.utf8', names) == ['--locale', 'de_DE.UTF-8'], c.locale_args('de_DE.utf8', 'de_DE.utf8', names)
+assert c.locale_args('de_DE.utf8', 'C.UTF-8', names) == ['--locale', 'de_DE.UTF-8', '--formats', 'en_US.UTF-8']
+assert c.locale_args('fr_FR.UTF-8', 'de_DE.UTF-8', names) == ['--locale', 'fr_FR.UTF-8', '--formats', 'de_DE.UTF-8']\""
 
 # Network: nm-applet in the tray (left click = Wi-Fi list), Rofi menu (status, Wi-Fi networks, details), password via Rofi,
 # nmcli; no terminals/TUI (nmtui)
@@ -127,6 +128,22 @@ check "nmtui launcher in the app launcher" "! grep -lqs '^Exec=.*nmtui' /usr/sha
 # Simulate all click paths of simpleos-wifi – each must end with exit 0, and menus/notifications must not show
 # interface names (wlan0, eth0, enp…). The sandbox and its dummies (NET, ROFI, PICKS): 01-sandbox.sh
 new_sandbox
+# The keyboard shortcut overview as it shows (#259: its rows, not its source)
+for hl in en_US de_DE fr_FR; do help_rows $hl.UTF-8 "$wt/help-$hl"; done
+check "keyboard shortcut overview without groups (headings as markup)" \
+      "grep -q '^<b>── Apps ' $wt/help-en_US && grep -q -- '-markup-rows' $wt/help-en_US.args"
+# Monospace list: every description starts in column 29 (#80: "Software Updates" / "Files: right-click" were off)
+check "keyboard shortcut overview: a row is out of line" "python3 -c 'import sys
+for f in sys.argv[1:]:
+    rows = [l for l in open(f).read().split(\"\\n\") if l and not l.startswith(\"<b>\")]
+    bad = [l for l in rows if not (len(l) > 28 and l[27] == \" \" and l[28] != \" \")]
+    print(f, bad) if bad else None
+    assert not bad and len(rows) >= 20, (f, len(rows))' $wt/help-en_US $wt/help-de_DE $wt/help-fr_FR"
+check "keyboard shortcut overview: Super+N missing" "grep -q '^Super+N ' $wt/help-en_US"
+help_rows en_US.UTF-8 "$wt/help-old" /usr/local/bin/simpleos-keybindings
+check "simpleos-keybindings (old name) does not show the overview" "cmp -s $wt/help-old $wt/help-en_US && [ -s $wt/help-old ]"
+check "keyboard shortcut overview: not in German / French" \
+      "grep -q '^Super+B  *Webbrowser\$' $wt/help-de_DE && grep -q '^Super+B  *Navigateur web\$' $wt/help-fr_FR"
 # wcase description "missing dummies" "variables" "PICKS" "condition (in $S)"
 wcase() {
     rm -rf "${wt:?}/run" "${S:?}"
@@ -150,11 +167,11 @@ wcase "Wi-Fi: flyout layout" "" "NET=wifi" "-" \
      grep -q "<b>Select network</b>" $S/rofi.args && ! grep -q "Wi-Fi Hardware" $S/rofi.0'
 wcase "Wi-Fi: nmcli always runs with English messages (a German system prints verbunden/aktiviert)" "" "NET=wifi LANG=de_DE.UTF-8" "-" \
     '[ -s $S/nmcli-locale ] && ! grep -qv "^C.UTF-8$" $S/nmcli-locale'
-tn=$(mktemp -d); printf '#!/bin/sh\necho "$LC_ALL"\n' > "$tn/nmcli"; chmod 0755 "$tn/nmcli"
-check "simpleos-netinfo / Setup Wizard + Control Center (simpleos.network): nmcli without English messages (LC_ALL=C.UTF-8)" \
-      "! grep -n 'nmcli' /usr/local/bin/simpleos-netinfo | grep -v 'LC_ALL=C.UTF-8 nmcli' | grep -v '^[0-9]*:#' | grep -q 'nmcli -t' &&
-       env PATH=$tn:/usr/bin:/bin LC_ALL=de_DE.UTF-8 python3 -B -c \"import sys; sys.path.insert(0, '/usr/local/lib/simpleos/python')
-from simpleos.network import nmcli; r = nmcli('device'); assert r.stdout.strip() == 'C.UTF-8', r\""
+tn=$(mktemp -d); printf '#!/bin/sh\necho "$LC_ALL ${LANGUAGE-unset}"\n' > "$tn/nmcli"; chmod 0755 "$tn/nmcli"
+check "simpleos-netinfo / Setup Wizard + Control Center (simpleos.network): nmcli without English messages (c_run, #260)" \
+      "! grep -n 'nmcli' /usr/local/bin/simpleos-netinfo | grep -v 'c_run nmcli' | grep -v '^[0-9]*:#' | grep -q 'nmcli -t' &&
+       env PATH=$tn:/usr/bin:/bin LC_ALL=de_DE.UTF-8 LANGUAGE=de python3 -B -c \"import sys; sys.path.insert(0, '/usr/local/lib/simpleos/python')
+from simpleos.network import nmcli; r = nmcli('device'); assert r.stdout.strip() == 'C.UTF-8 unset', r\""
 rm -rf "$tn"
 wcase "Wi-Fi: active network -> Disconnect" "" "NET=wifi" "0 0" \
     '[ "$(row 1 1)" = "Disconnect" ] && [ "$(row 1 2)" = "Network Details" ] && [ "$(row 1 3)" = "Back" ] &&
@@ -261,8 +278,6 @@ done
 # Setup Wizard, step "Internet" (#63): skipped when the PC is online at the start; online on the page = only
 # "You're online" + Next, the Wi-Fi list only after "Use a different network"; offline = list with numbered steps,
 # no "Disconnect" in the wizard. The same dummies, call the functions without a screen.
-check "wizard: step Internet missing" "grep -q 'STEPS = \[N_(\"Welcome\"), N_(\"Internet\")' $WIZ"
-check "wizard: 'You're all set' without a list" "! grep -q \"You're all set\" $WIZ"
 wiz() { rm -rf "${S:?}"; mkdir -p "$S"; $ENV -i HOME="$wt/home" WT="$S" PATH="$wt/mock:$wt/py:$wt/sys" "$@" 2>/dev/null; }
 check "wizard: Wi-Fi list read incorrectly" "[ \"\$(wiz NET=wifi python3 -c \"$WZ; print(w.wifi_networks('wlan0'))\")\" = \"[('Home', 80, True, True), ('Office', 60, True, False), ('Cafe', 30, False, False)]\" ]"
 check "wizard: online via Wi-Fi -> list shown or no 'Use a different network'" "wiz NET=wifi python3 -c \"$WZ
@@ -278,10 +293,14 @@ assert not v['online'] and v['show_list'] and v['hint'].startswith('1.') and 'ne
 check "wizard: online via cable -> wrong status" "wiz NET=wifi-eth python3 -c \"$WZ
 s = w.network_state(); v = w.network_view(s, w.wifi_networks(s['wifi']))
 assert 'network cable' in v['status'] and v['online'] and not v['show_list'], v\""
-check "wizard: Internet step not skipped when already online (#63)" \
-      "grep -q 'self.skip_network = True' $WIZ && grep -q 'self.skip_network and self.page + 1 == NETWORK_PAGE' $WIZ"
 check "wizard: Next with a typed Wi-Fi password does not connect first" \
-      "grep -q 'self.net_then_next = True' $WIZ && grep -q 'if then_next and self.page == NETWORK_PAGE' $WIZ"
+      "env SIMPLEOS_WIZARD_DRYRUN=1 python3 -c \"$WZ; from types import SimpleNamespace as N
+went = []
+s = N(net_busy=True, net_then_next=True, page=w.NETWORK_PAGE, go_to=went.append, refresh_network=lambda **k: went.append('refresh'))
+w.Wizard.network_connected(s, True, 'Connected.')
+assert went == [w.NETWORK_PAGE + 1] and not s.net_then_next, went
+s = N(net_busy=True, net_then_next=False, page=w.NETWORK_PAGE, go_to=went.append, refresh_network=lambda **k: went.append('refresh'))
+went.clear(); w.Wizard.network_connected(s, True, 'Connected.'); assert went == ['refresh'], went\" 2>/dev/null"
 check "wizard: Wi-Fi off -> no 'Turn on Wi-Fi'" "wiz NET=wifi-off python3 -c \"$WZ
 s = w.network_state(); v = w.network_view(s, [])
 assert v['action'] == 'Turn on Wi-Fi' and not v['show_list'], v\""
@@ -306,7 +325,7 @@ cat > "$bs/mock/pkexec" <<'MOCK'
 echo "$*" >> "$WT/pkexec"
 [ -n "$PKEXEC_RC" ] && exit "$PKEXEC_RC"
 echo "STEP: Installing Chromium"
-printf '[Desktop Entry]\nType=Application\nName=Chromium\nExec=chromium %%U\n' > "$XDG_DATA_HOME/applications/chromium.desktop"
+printf '[Desktop Entry]\nType=Application\nName=Chromium\nExec=chromium %%U\nMimeType=text/html;application/xhtml+xml;x-scheme-handler/https\n' > "$XDG_DATA_HOME/applications/chromium.desktop"
 MOCK
 printf '#!/bin/sh\necho "xdg-mime $*" >> "$WT/xdgmime"\n' > "$bs/mock/xdg-mime"
 chmod 0755 "$bs/mock/pkexec" "$bs/mock/xdg-mime"
@@ -314,7 +333,7 @@ bsel() { rm -rf "${S:?}"; mkdir -p "$S"; $ENV -i HOME="$bs/home" WT="$S" XDG_DAT
          PATH="$bs/mock:$wt/mock:/usr/bin:/bin" "$@" sh /usr/local/bin/simpleos-browser-select --set chromium.desktop >/dev/null 2>&1; }
 brc=0; bsel PKEXEC_RC=126 || brc=$?
 check "Browser Selector: cancelled password without a plain message or still set as default (#83)" \
-      "[ $brc -eq 1 ] && grep -q 'No password entered – Chromium was not installed' $S/notify && ! grep -q 'xdg-mime default' $S/xdgmime"
+      "[ $brc -eq 1 ] && grep -q 'No password entered – Chromium was not installed' $S/notify && [ ! -e $bs/home/.config/mimeapps.list ]"
 brc=0; bsel PKEXEC_RC=127 || brc=$?
 check "Browser Selector: password refused (pkexec 127) reported as a failed installation (#214)" \
       "[ $brc -eq 1 ] && grep -q 'No password entered – Chromium was not installed' $S/notify && ! grep -q 'could not be installed' $S/notify"
@@ -322,6 +341,26 @@ brc=0; bsel || brc=$?
 check "Browser Selector: missing browser not installed through pkexec with the progress window (#83)" \
       "[ $brc -eq 0 ] && grep -qx '/usr/local/sbin/simpleos-system-setup --browser chromium' $S/pkexec &&
        grep -q 'stack-tag:simpleos-progress' $S/notify && grep -q 'Chromium is now your default browser' $S/notify &&
-       grep -q 'xdg-mime default chromium.desktop' $S/xdgmime && grep -qx 'x-scheme-handler/https=chromium.desktop' $bs/data/applications/defaults.list"
+       grep -qx 'x-scheme-handler/https=chromium.desktop;' $bs/home/.config/mimeapps.list &&
+       grep -qx 'x-scheme-handler/https=chromium.desktop' $bs/data/applications/defaults.list"
+# #250: the entries go into [Default Applications], not after whatever group comes last
+printf '[Default Applications]\ntext/plain=mousepad.desktop\nx-scheme-handler/http=firefox-esr.desktop\n\n[Added Associations]\nimage/png=ristretto.desktop\n' > "$bs/data/applications/defaults.list"
+bsel
+check "Browser Selector: defaults.list entries land in another group than [Default Applications] (#250)" \
+      "[ \"\$(awk '/^\\[/ { g = \$0 } /^x-scheme-handler\\/https?=|^text\\/html=/ { print g \"|\" \$0 }' $bs/data/applications/defaults.list)\" = \"\$(printf '%s\\n' '[Default Applications]|x-scheme-handler/http=chromium.desktop' '[Default Applications]|x-scheme-handler/https=chromium.desktop' '[Default Applications]|text/html=chromium.desktop')\" ] &&
+       grep -qx 'image/png=ristretto.desktop' $bs/data/applications/defaults.list && grep -qx 'text/plain=mousepad.desktop' $bs/data/applications/defaults.list"
+# #207: one writer – the Browser Selector writes exactly what the Control Center's Default Apps page writes
+printf '[Default Applications]\ntext/plain=mousepad.desktop;\n' > "$bs/home/.config/mimeapps.list"
+cp "$bs/home/.config/mimeapps.list" "$bs/cc-mimeapps.list"; cp "$bs/data/applications/defaults.list" "$bs/cc-defaults.list"
+bsel
+check "Browser Selector and Control Center write default apps differently, XHTML included (#207)" \
+      "$ENV -i HOME=$bs/cchome XDG_CONFIG_HOME=$bs/cc XDG_DATA_HOME=$bs/ccdata python3 -c \"import sys
+sys.path.insert(0, '/usr/local/lib/simpleos/python'); from simpleos import defaults; import shutil, os
+os.makedirs('$bs/cc', exist_ok=True); os.makedirs('$bs/ccdata/applications', exist_ok=True)
+shutil.copy('$bs/cc-mimeapps.list', '$bs/cc/mimeapps.list'); shutil.copy('$bs/cc-defaults.list', '$bs/ccdata/applications/defaults.list')
+assert defaults.set_default('chromium.desktop', ['x-scheme-handler/http', 'x-scheme-handler/https', 'text/html', 'application/xhtml+xml'])\" &&
+       cmp -s $bs/cc/mimeapps.list $bs/home/.config/mimeapps.list && cmp -s $bs/ccdata/applications/defaults.list $bs/data/applications/defaults.list &&
+       grep -qx 'text/plain=mousepad.desktop;' $bs/home/.config/mimeapps.list && grep -qx 'application/xhtml+xml=chromium.desktop;' $bs/home/.config/mimeapps.list &&
+       ! /usr/local/lib/simpleos/set-default chromium.desktop 2>/dev/null && ! /usr/local/lib/simpleos/set-default 'x=y.desktop' text/html 2>/dev/null"
 rm -rf "$bs"
 

@@ -25,6 +25,7 @@
 # Back it up: without it no further update can be signed, and installed systems only trust this key.
 set -euo pipefail
 cd "$(dirname "$0")/.."
+. tools/lib.sh   # BUILT_FROM, osr_value, valid_version, version_newer
 
 GNUPGHOME=${SIMPLEOS_GNUPGHOME:-$HOME/.local/share/simpleos-release/gnupg}
 export GNUPGHOME
@@ -37,12 +38,10 @@ BRANDING=config/includes.chroot/etc/calamares/branding/simpleos/branding.desc
 SOURCES=config/includes.chroot/etc/apt/sources.list.d/simpleos.sources
 REPO=output/repo
 ISO=output/Simple-OS.iso
-# What the ISO and the update package are built from – the same list as in build_iso.sh (po/: the translations, #229)
-BUILT_FROM=(config tools po Containerfile build_iso.sh)
 REPO_FILES=(Packages Packages.gz Release InRelease Release.gpg)
 
 die() { echo "release: $*" >&2; exit 1; }
-version() { sed -n 's/^VERSION_ID="\{0,1\}\([^"]*\)"\{0,1\}$/\1/p' "$OSR"; }
+version() { osr_value VERSION_ID "$OSR"; }
 # owner/repo from the APT source (the URL installed systems really use)
 gh_repo() { sed -n 's|^URIs: *https://github.com/\([^/]*/[^/]*\)/releases/latest/download/$|\1|p' "$SOURCES"; }
 
@@ -92,9 +91,9 @@ check_repo() {
 
 cmd_version() {
     local v=${1:-} cur
-    [[ $v =~ ^[0-9]+(\.[0-9]+)*$ ]] || die "usage: ./tools/release.sh version X.Y.Z (digits and dots, e.g. 1.0.1)"
+    valid_version "$v" || die "usage: ./tools/release.sh version X.Y.Z (digits and dots, e.g. 1.0.1)"
     cur=$(version)
-    if [ -n "$cur" ] && [ "$(printf '%s\n%s\n' "$cur" "$v" | sort -V | tail -n 1)" != "$v" ]; then
+    if [ -n "$cur" ] && version_newer "$cur" "$v"; then
         die "$v is older than the current version $cur – installed systems never go back to an older edition"
     fi
     sed -i -e "s/^VERSION_ID=.*/VERSION_ID=\"$v\"/" -e "s/^VERSION=.*/VERSION=\"$v\"/" \
@@ -130,6 +129,15 @@ cmd_sign() {
     echo "Signed: $REPO (Simple OS $(version))"
 }
 
+# The files of a draft: name<TAB>size<TAB>sha256:…, only completely uploaded ones
+draft_assets() { gh release view "$1" -R "$2" --json assets -q '.assets[] | select(.state == "uploaded") | "\(.name)\t\(.size)\t\(.digest)"'; }
+# has_asset FILE LIST: this very file is in the draft
+has_asset() {
+    local sum
+    sum=$(sha256sum "$1" | cut -d' ' -f1)
+    grep -qxF "$(printf '%s\t%s\tsha256:%s' "${1##*/}" "$(stat -c %s "$1")" "$sum")" <<<"$2"
+}
+
 cmd_publish() {
     local with_iso=1
     [ "${1:-}" = --no-iso ] && with_iso=0
@@ -150,6 +158,8 @@ cmd_publish() {
     check_repo
     # The release text is RELEASE_NOTES.md, so it must be about this version. And a feature release comes from the branch
     # next: its notice at the top of the README ("still being tested") must be gone first (docs/MAINTAINING.md, section 7)
+    # (both as committed: the release's source code has the files of HEAD, not of this folder – #274)
+    git diff --quiet HEAD -- RELEASE_NOTES.md README.md || die "RELEASE_NOTES.md or README.md has uncommitted changes – commit and push them first"
     [ "$(head -n1 RELEASE_NOTES.md 2>/dev/null)" = "# Simple OS $v" ] ||
         die "RELEASE_NOTES.md is not about $v (first line must be '# Simple OS $v') – write the release text first"
     # Every text of the tools translated (#43) – otherwise a German system shows English bits of this release
@@ -158,7 +168,7 @@ cmd_publish() {
         die "README.md still has the notice of the branch next at the top – remove it, commit, push, then publish"
     # The next edition recognizes unchanged files by their versions in git – an edition from uncommitted files
     # would not be in it (its files would count as "changed by the user" forever)
-    [ -z "$(git status --porcelain -- "${BUILT_FROM[@]}")" ] || die "uncommitted changes in config/, tools/, po/, Containerfile or build_iso.sh – commit, rebuild, then publish"
+    [ -z "$(git status --porcelain -- "${BUILT_FROM[@]}")" ] || die "uncommitted changes in config/, tools/, po/, tests/, Containerfile or build_iso.sh – commit, rebuild, then publish"
     # The tag must point to the commit that was built: without --target, "gh release create" tags the newest commit of
     # GitHub's default branch – another one as soon as something is not pushed yet (the release's source code would
     # then not be the ISO's). So: this commit, and it must be on GitHub already.
@@ -166,6 +176,9 @@ cmd_publish() {
     head=$(git rev-parse HEAD)
     git fetch --quiet --tags origin || die "git fetch origin failed (network? a local tag that differs from GitHub's?)"
     [ -n "$(git branch -r --contains "$head")" ] || die "commit ${head:0:7} is not on GitHub yet – git push first, then publish"
+    # Releases come from main (docs/MAINTAINING.md, section 7): README and website link to files there, and the next
+    # hotfix starts there (#274)
+    git merge-base --is-ancestor "$head" origin/main || die "commit ${head:0:7} is not on main – merge it (git switch main && git merge next), push, then publish"
     tagged=$(git rev-parse -q --verify "refs/tags/$tag^{commit}" || true)
     [ -z "$tagged" ] || [ "$tagged" = "$head" ] || die "tag $tag exists already and points to ${tagged:0:7}, not to ${head:0:7}"
     # The ISO and the update package must come from this commit: build_iso.sh records the commit and whether config/ and
@@ -175,7 +188,7 @@ cmd_publish() {
     bcommit=$(sed -n 's/^commit=//p' "$REPO/.build-state" 2>/dev/null)
     bdirty=$(sed -n 's/^dirty=//p' "$REPO/.build-state" 2>/dev/null)
     [ -n "$bcommit" ] || die "output/repo/.build-state missing – run ./build_iso.sh again (it records the commit the build is made from)"
-    [ "$bdirty" = 0 ] || die "the build was made from uncommitted changes in config/, tools/, po/, Containerfile or build_iso.sh – commit, run ./build_iso.sh again, then sign and publish"
+    [ "$bdirty" = 0 ] || die "the build was made from uncommitted changes in config/, tools/, po/, tests/, Containerfile or build_iso.sh – commit, run ./build_iso.sh again, then sign and publish"
     git cat-file -e "$bcommit^{commit}" 2>/dev/null || die "the build commit ${bcommit:0:7} is unknown here – run ./build_iso.sh again"
     git diff --quiet "$bcommit" "$head" -- "${BUILT_FROM[@]}" ||
         die "config/, tools/, po/, Containerfile or build_iso.sh changed since the build (${bcommit:0:7} → ${head:0:7}): the ISO and the update package do not contain it – run ./build_iso.sh again, then sign and publish"
@@ -205,12 +218,29 @@ cmd_publish() {
     local vis
     vis=$(gh repo view "$repo" --json visibility -q .visibility 2>/dev/null || true)
     [ "$vis" = PUBLIC ] || die "github.com/$repo is ${vis:-not reachable} – make it public first (Settings → Danger Zone → Change visibility); installed systems cannot download updates from a private repository"
-    gh release view "$tag" -R "$repo" >/dev/null 2>&1 && die "release $tag exists already – raise the version (./tools/release.sh version X.Y.Z)"
+    # A draft of this version is what an interrupted publish left behind (#274): go on with it. Published: never again
+    local draft
+    draft=$(gh release view "$tag" -R "$repo" --json isDraft,targetCommitish -q '"\(.isDraft) \(.targetCommitish)"' 2>/dev/null || true)
+    case "$draft" in
+        "") ;;
+        "true $head") echo "The draft $tag of an interrupted publish is there – going on with it." ;;
+        true*) die "there is a draft $tag of another commit (${draft#true }) – look at it on GitHub and delete it (gh release delete $tag -R $repo), then publish again" ;;
+        *) die "release $tag exists already – raise the version (./tools/release.sh version X.Y.Z)" ;;
+    esac
     # Never go backwards: apt would not install an older edition anyway
-    latest=$(gh release view -R "$repo" --json tagName -q .tagName 2>/dev/null || true)
+    # an API hiccup must not skip both checks below without a word (#265): only "no release yet" counts as none
+    local lerr
+    if lerr=$(gh release view -R "$repo" --json tagName -q .tagName 2>&1); then
+        latest=$lerr
+    else
+        case "$lerr" in
+            *"release not found"*|*"no releases"*|*"Not Found"*) latest= ;;
+            *) die "the latest release of $repo could not be read: ${lerr:-gh failed}" ;;
+        esac
+    fi
     latest=${latest#v}
     if [ -n "$latest" ]; then
-        if [ "$latest" = "$v" ] || [ "$(printf '%s\n%s\n' "$latest" "$v" | sort -V | tail -n 1)" != "$v" ]; then
+        if ! version_newer "$v" "$latest"; then
             die "version $v is not newer than the latest release $latest"
         fi
         # The latest release must be part of this commit (#254): a hotfix made on main (1.2.2.1) and not merged into
@@ -221,15 +251,30 @@ cmd_publish() {
         git merge-base --is-ancestor "v$latest" "$head" ||
             die "the latest release v$latest is not part of commit ${head:0:7} – merge it first (git merge v$latest), build again, then publish"
     fi
-    echo "Creating draft release $tag on $repo (commit ${head:0:7}) …"
-    gh release create "$tag" -R "$repo" --target "$head" --draft --title "Simple OS $v" --notes-file RELEASE_NOTES.md "${assets[@]}" ||
-        die "upload failed – remove the draft (gh release delete $tag -R $repo --yes) and run publish again"
-    local names
-    names=$(gh release view "$tag" -R "$repo" --json assets -q '.assets[].name')
-    for f in "${REPO_FILES[@]}" "simpleos_${v}_all.deb"; do
-        grep -qx "$f" <<<"$names" || die "asset $f missing in the draft $tag – NOT published (fix it and run: gh release edit $tag -R $repo --draft=false --latest)"
+    local again="run ./tools/release.sh publish again, it goes on with the draft"
+    if [ -z "$draft" ]; then
+        echo "Creating draft release $tag on $repo (commit ${head:0:7}) …"
+        gh release create "$tag" -R "$repo" --target "$head" --draft --title "Simple OS $v" --notes-file RELEASE_NOTES.md ||
+            die "the draft $tag could not be created – $again"
+    else
+        gh release edit "$tag" -R "$repo" --title "Simple OS $v" --notes-file RELEASE_NOTES.md >/dev/null || die "the draft's text could not be set – $again"
+    fi
+    # Upload what the draft does not have yet, then every file must be there complete: name, size, SHA-256
+    local have missing=()
+    have=$(draft_assets "$tag" "$repo") || die "the draft $tag could not be read – NOT published; $again"
+    for f in "${assets[@]}"; do has_asset "$f" "$have" || missing+=("$f"); done
+    if [ "${#missing[@]}" -gt 0 ]; then
+        echo "Uploading ${#missing[@]} of ${#assets[@]} files …"
+        gh release upload "$tag" -R "$repo" --clobber "${missing[@]}" || die "upload failed – NOT published; $again"
+        have=$(draft_assets "$tag" "$repo") || die "the draft $tag could not be read – NOT published; $again"
+    fi
+    for f in "${assets[@]}"; do
+        has_asset "$f" "$have" || die "${f##*/} is missing or incomplete in the draft $tag – NOT published; $again"
     done
-    gh release edit "$tag" -R "$repo" --draft=false --latest
+    for f in "${REPO_FILES[@]}" "simpleos_${v}_all.deb"; do
+        cut -f1 <<<"$have" | grep -qxF "$f" || die "asset $f missing in the draft $tag – NOT published; is output/repo complete? Then $again"
+    done
+    gh release edit "$tag" -R "$repo" --draft=false --latest || die "all files are uploaded, but the draft $tag could not be published – $again"
     # The tag was made on GitHub: fetch it, or the next build's check_skel_merge compares with the release before (#77)
     git fetch --quiet --tags origin ||
         echo "release: warning – could not fetch tag $tag from GitHub; run 'git fetch --tags origin' before the next build" >&2

@@ -53,6 +53,8 @@ vcase "headphones plugged in: speakers/headphones selectable" "PHONES=1" "output
     'grep -q "^Built-in Audio – Speakers  Active|" $S/rows && grep -q "^Built-in Audio – Headphones|" $S/rows && grep -q "^HDMI Audio|" $S/rows &&
      grep -qx "pactl set-sink-port alsa_output.pci.analog-stereo analog-output-headphones" $S/pactl'
 vcase "headphones not plugged in: not in the list" "" "" '! grep -q "Headphones" $S/rows'
+vcase "an output without ports (Dummy Output) is a row called 1 (#265)" "DUMMY=1" "" \
+    '[ "$(vr 7)" = "Dummy Output|output'"$T"'auto_null'"$T"'" ] && ! grep -q "^1|" $S/rows'
 vcase "Advanced Audio Settings -> pavucontrol, no rows (Rofi closes)" "" "advanced" 'waitfor $S/pavucontrol && [ ! -s $S/rows ]'
 hcase "$VOL" "rofi missing -> pavucontrol" "rofi" "" "" 'waitfor $S/pavucontrol && grep -q "could not open" $S/notify'
 hcase "$VOL" "rofi grab error -> new attempt" "" "ROFI=grab" "-" 'grep -q -- "-show sound" $S/rofi.args && [ ! -s $S/notify ]'
@@ -77,6 +79,21 @@ hcase "$DISP" "resolution, confirmation with Esc -> revert" "" "" "0 1 - -" \
 hcase "$DISP" "resolution, Keep changes -> saved" "" "" "0 1 0 -" \
     'grep -qx "xrandr --output Virtual-1 --mode 1280x720" $S/xrandr && ! grep -qx "xrandr $SNAP" $S/xrandr &&
      grep -qx -- "$SNAP" $SAVED_DISP && grep -q "Display settings saved" $S/notify'
+rm -f "$SAVED_DISP"
+# #211: the question goes through sos_rofi (common.sh) – a grab error right after the mode change asks again; it keeps
+# its time limit (no answer = revert) and a Rofi that does not start reverts too, nothing else opens
+hcase "$DISP" "confirmation: grab error -> asked again, Keep changes saved (#211)" "" "ROFI_AT=Keep:grab" "0 1 0 -" \
+    '[ -e $S/grabbed ] && grep -qx -- "$SNAP" $SAVED_DISP && grep -q "Display settings saved" $S/notify'
+rm -f "$SAVED_DISP"
+hcase "$DISP" "confirmation not answered -> reverted after the time limit (#211)" "" \
+    "ROFI_AT=Keep:hang SIMPLEOS_DISPLAY_TIMEOUT=1" "0 1 0 -" \
+    'grep -q "Keep these" $S/rofi.args && grep -qx "xrandr $SNAP" $S/xrandr && grep -q "Display settings restored" $S/notify &&
+     [ ! -e $SAVED_DISP ]'
+rm -f "$SAVED_DISP"
+hcase "$DISP" "confirmation: Rofi does not start -> reverted, no advanced settings (#211)" "" "ROFI_AT=Keep:broken" "0 1 0 -" \
+    'grep -qx "xrandr $SNAP" $S/xrandr && grep -q "Display settings restored" $S/notify && [ ! -e $SAVED_DISP ] &&
+     ! grep -q "could not open" $S/notify && [ ! -e $S/arandr ]'
+hcase "$DISP" "resolution, Keep changes -> saved (again, for --restore)" "" "" "0 1 0 -" 'grep -qx -- "$SNAP" $SAVED_DISP'
 hcase "$DISP --restore" "login: saved setting" "" "" "" 'grep -qx "xrandr $SNAP" $S/xrandr && [ ! -e $S/rofi.0 ]'
 rm -f "$SAVED_DISP"
 # without a saved setting only query (the highest rate is already running) – change nothing, no notification
@@ -104,6 +121,11 @@ rm -f "$SAVED_DISP"
 # Hotplug: SIMPLEOS_DISPLAY_STATE holds the outputs of the last check
 HPS=$wt/hotplug-state
 rm -f "$HPS"
+# the wallpaper follows the screens (it repeated itself on a larger or new one, and a second one was black after signing in)
+check "simpleos-display: the wallpaper is not drawn again after a change of the screens" \
+      "[ \$(grep -c '^[^#]*[ ;]screens_changed' $DISP) -eq 4 ]"
+check "simpleos-display --restore: no settings for a second screen before the desktop starts" \
+      "sed -n '/^    --restore)/,/exit 0 ;;/p' $DISP | grep -qx '        /usr/local/bin/simpleos-wallpaper --screens >/dev/null 2>&1'"
 hcase "$DISP --hotplug" "hotplug: first call only remembers" "" "XR=dual SIMPLEOS_DISPLAY_STATE=$HPS" "" \
     '! grep -q -- "--output" $S/xrandr && [ ! -s $S/notify ] && grep -q "Virtual-1 HDMI-1" '"$HPS"
 printf 'Virtual-1 ' > "$HPS"
@@ -140,7 +162,53 @@ hcase "$DISP --hotplug" "hotplug: saved layout is applied again, hint the first 
 printf 'Virtual-1 \nVirtual-1 HDMI-1 \n' > "$HPS"
 hcase "$DISP --hotplug" "hotplug: the same monitor comes back (standby) -> saved layout, no second hint" "" "XR=dual SIMPLEOS_DISPLAY_STATE=$HPS" "" \
     'grep -qx "xrandr $HPL" $S/xrandr && [ ! -s $S/notify ]'
-rm -f "$HPS" "$SAVED_DISP"
+# #274: the layout also names a monitor that is not there now (dock with two): xrandr refused the whole line and the one
+# that was plugged in stayed dark
+printf 'Virtual-1 \nVirtual-1 HDMI-1 \n' > "$HPS"
+echo "$HPL --output DP-9 --mode 1280x1024 --rate 60.02 --pos 3200x0" > "$SAVED_DISP"
+hcase "$DISP --hotplug" "hotplug: one of the saved monitors is missing -> the layout without it (#274)" "" "XR=dual SIMPLEOS_DISPLAY_STATE=$HPS" "" \
+    'grep -qx "xrandr $HPL" $S/xrandr && ! grep -q "DP-9" $S/xrandr'
+printf 'Virtual-1 \nVirtual-1 HDMI-1 \n' > "$HPS"
+hcase "$DISP --hotplug" "hotplug: xrandr refuses the saved layout -> the monitor next to the others (#274)" "" \
+    "XR=dual XRANDR_RC=1 SIMPLEOS_DISPLAY_STATE=$HPS" "" 'grep -qx "xrandr --output HDMI-1 --auto --right-of Virtual-1" $S/xrandr'
+echo "--output DP-9 --mode 1280x1024 --rate 60.02 --pos 0x0 --primary --output Virtual-1 --mode 1920x1080 --rate 60.00 --pos 1280x0" > "$SAVED_DISP"
+hcase "$DISP --restore" "login: the saved main screen is missing -> another one is it (#274)" "" "" "" \
+    'grep -qx "xrandr --output Virtual-1 --mode 1920x1080 --rate 60.00 --pos 1280x0 --primary" $S/xrandr'
+echo "--output Virtual-1 --off --output DP-9 --mode 1280x1024 --rate 60.02 --pos 0x0 --primary" > "$SAVED_DISP"
+hcase "$DISP --restore" "login: only the monitor that was switched off is there -> it is not switched off (#274)" "" "" "" \
+    '! grep -q -- "--off" $S/xrandr'
+# "Duplicate" saved the lower resolution both screens have: without the projector the own one goes back to its own (as in 1.2.3)
+echo "--output Virtual-1 --mode 1280x720 --rate 60.00 --pos 0x0 --primary --output DP-9 --mode 1280x720 --rate 60.00 --pos 0x0" > "$SAVED_DISP"
+hcase "$DISP --restore" "login: a duplicated screen is missing -> the other one is not left at the low resolution" "" "" "" \
+    '! grep -q "1280x720" $S/xrandr'
+# Plugged in or out while the screen is locked: the lock screen's X server has the screens then – a layout set from the
+# hidden one is lost, the desktop stayed black after unlocking (VM 2026-12-22; a new mouse kept its default speed). The
+# watchers wait until this session is in front again. Model: the third sleep is the unlock, $S/locked = what ran before it
+cat > "$wt/mock/udevadm" <<'MOCK'
+#!/bin/sh
+[ -z "${SIMPLEOS_DISPLAY_STATE:-}" ] || printf 'Virtual-1 \nVirtual-1 \n' > "$SIMPLEOS_DISPLAY_STATE"
+case "$*" in
+    *=drm*) echo "UDEV  [71.5] change   /devices/pci0000:00/0000:00:02.0/drm/card0 (drm)" ;;
+    *=input*) echo "UDEV  [71.5] add      /devices/pci0000:00/usb1/1-1/input/input23 (input)" ;;
+esac
+MOCK
+cat > "$wt/mock/sleep" <<'MOCK'
+#!/bin/sh
+echo "$1" >> "$WT/sleeps"
+[ "$(wc -l < "$WT/sleeps")" -eq 3 ] || exit 0
+cat "$WT/xrandr" "$WT/kbd" > "$WT/locked" 2>/dev/null
+echo tty7 > "$SIMPLEOS_TTY_ACTIVE"
+MOCK
+chmod 0755 "$wt/mock/udevadm" "$wt/mock/sleep"
+FRONT="XDG_VTNR=7 SIMPLEOS_TTY_ACTIVE=$wt/vt"
+rm -f "$SAVED_DISP"; echo tty8 > "$wt/vt"
+hcase "$DISP --watch" "a monitor plugged in while the screen is locked: switched on after unlocking, not before" "" \
+    "XR=dual SIMPLEOS_DISPLAY_STATE=$HPS $FRONT" "" \
+    '[ -e $S/locked ] && ! grep -q "HDMI-1 --auto" $S/locked && grep -qx "xrandr --output HDMI-1 --auto --right-of Virtual-1" $S/xrandr'
+echo tty7 > "$wt/vt"
+hcase "$DISP --watch" "a monitor plugged in on the desktop: no waiting" "" "XR=dual SIMPLEOS_DISPLAY_STATE=$HPS $FRONT" "" \
+    '[ "$(cat $S/sleeps)" = 1 ] && grep -q "HDMI-1 --auto" $S/xrandr'
+rm -f "$HPS" "$SAVED_DISP" "$wt/mock/udevadm" "$wt/vt"; mv "$wt/mock/sleep" "$wt/unlock-sleep"
 hcase "$DISP" "advanced -> arandr" "" "" "2" 'waitfor $S/arandr'
 hcase "$DISP" "rofi missing -> arandr" "rofi" "" "" 'waitfor $S/arandr && grep -q "could not open" $S/notify'
 hcase "$DISP" "xrandr missing -> notification" "xrandr" "" "" 'grep -q "xrandr missing" $S/notify'
@@ -202,16 +270,18 @@ printf '#!/bin/sh\necho "simpleos-keyboard-setup $*" >> "$WT/kbd"\n' > "$wt/mock
 chmod 0755 "$wt/mock/udevadm" "$wt/mock/simpleos-keyboard-setup"
 hcase "$IN --watch" "a device plugged in later: settings and the account's keyboard layout again (#98)" "" "" "" \
     '[ "$(cat $S/kbd)" = "simpleos-keyboard-setup --apply" ] && [ "$(grep -c "set-prop 11 libinput Tapping Enabled" $S/xinput)" = 2 ]'
+cp "$wt/unlock-sleep" "$wt/mock/sleep"
+echo tty8 > "$wt/vt"
+hcase "/usr/local/bin/simpleos-input --watch" "a mouse or keyboard plugged in while the screen is locked: set up after unlocking, not before" "" \
+    "$FRONT" "" '[ -e $S/locked ] && ! grep -q keyboard $S/locked && grep -qx "simpleos-keyboard-setup --apply" $S/kbd'
+rm -f "$wt/mock/sleep" "$wt/vt"
 rm -f "$wt/mock/udevadm" "$wt/mock/simpleos-keyboard-setup"
 rm -f "$INC" "$wt/mock/xinput"
 for home in /etc/skel /home/simple; do
     check "autostart: simpleos-input --watch is missing in $home" "grep -qx 'simpleos-input --watch &' '$home/.config/openbox/autostart'"
 done
 check "package xinput not installed" "dpkg-query -W -f='\${Status}' xinput 2>/dev/null | grep -q 'install ok installed'"
-check "Control Center: Mouse & Touchpad page missing" "grep -qF '(\"input\", _(\"Mouse & Touchpad\"), \"input-mouse\")' /usr/local/bin/simpleos-control-center"
-check "Control Center: Wi-Fi band selector missing" "grep -qF '\"802-11-wireless.band\"' /usr/local/bin/simpleos-control-center && grep -qF 'self.set_band(state' /usr/local/bin/simpleos-control-center"
-check "Control Center: Date & Time missing" "grep -qF 'cmd(\"timedatectl\", \"set-timezone\", zone, timeout=120)' /usr/local/bin/simpleos-control-center &&
-      grep -qF 'cmd(\"timedatectl\", \"set-ntp\"' /usr/local/bin/simpleos-control-center"
+check "Control Center: Mouse & Touchpad page missing" "python3 -c \"$CCL; assert ('input', 'Mouse & Touchpad', 'input-mouse') in c.PAGES, c.PAGES\""
 
 # ---- Clipboard history (simpleos-clipboard, Super+V): Python, Rofi via rofi-retry, xclip dummy
 mkdir -p "$wt/home/.cache/simpleos"
@@ -269,6 +339,31 @@ check "simpleos-clipboard: two saves at the same time fail (shared temp file, #2
 rm -rf "$wt/clip-race" "$wt/clip-race.py"
 echo "{kaputt" > "$CLIPF"
 ccase "broken history file -> empty instead of a crash" "" "" "" 'grep -q "Nothing copied yet" $S/notify'
+# #217: the daemon parsed the whole history (up to ~5 MB) on every copy – now only when another process changed the file
+cat > "$wt/clip-cache.py" <<'PYCL'
+import importlib.machinery as m, importlib.util as u, json, os, sys, tempfile
+d = tempfile.mkdtemp()
+os.environ["SIMPLEOS_CLIPBOARD_FILE"] = d + "/h.json"
+ld = m.SourceFileLoader("cl", "/usr/local/bin/simpleos-clipboard")
+cl = u.module_from_spec(u.spec_from_loader("cl", ld)); ld.exec_module(cl)
+reads = []
+real = cl.json.load
+cl.json.load = lambda f: (reads.append(1), real(f))[1]
+assert cl.add("one") and cl.add("two") and cl.add("three")
+assert cl.load() == ["three", "two", "one"] and len(reads) == 0, reads     # no file at first, then only its own writes: never parsed
+# another process writes (the picker, --clear): read again
+with open(d + "/h.json.x", "w") as f:
+    json.dump(["other"], f)
+os.replace(d + "/h.json.x", d + "/h.json")
+assert cl.load() == ["other"] and len(reads) == 1, reads
+assert cl.add("four") and cl.load() == ["four", "other"] and len(reads) == 1
+os.unlink(d + "/h.json")
+assert cl.load() == []
+# a caller changing the returned list does not change the cache
+x = cl.load(); x.append("z"); assert cl.load() == []
+PYCL
+check "simpleos-clipboard: the history is read again on every copy, or a change by the picker/--clear is missed (#217)" \
+      "python3 -B $wt/clip-cache.py"
 check "simpleos-clipboard --daemon hangs without a screen" "env -u DISPLAY HOME=$wt/home timeout 20 python3 $CLIP --daemon >/dev/null 2>&1"
 rm -rf "${wt:?}/home/.cache/simpleos"
 for home in /etc/skel /home/simple; do
@@ -284,8 +379,9 @@ for home in /etc/skel /home/simple; do
     check "menu.xml: Settings → Display does not open the Control Center's Display page in $home" \
           "grep -A1 '<item label=\"Display\"' '$home/.config/openbox/menu.xml' | grep -qF '<command>/usr/local/bin/simpleos-control-center display</command>'"
 done
+help_rows en_US.UTF-8 "$wt/help"
 for k in "Super+V" "Super+A" "Super+P" "Print" "Shift+Print"; do
-    check "keyboard shortcut overview: $k missing" "grep -q '^$k ' /usr/local/bin/simpleos-help"
+    check "keyboard shortcut overview: $k missing" "grep -q '^$k ' $wt/help"
 done
 for id in simpleos-display simpleos-volume simpleos-clipboard simpleos-screenshot; do
     check "launcher $id.desktop missing" "grep -q '^Exec=/usr/local/bin/$id' /usr/share/applications/$id.desktop"
@@ -324,6 +420,9 @@ hcase "$NL --on" "gammastep missing -> notification" "gammastep" "" "" 'grep -q 
 hcase "$NL --on" "feedback on" "" "" "" 'grep -qE "Night light is on – warmer colors \([0-9]+ K\)" $S/notify'
 hcase "$NL --off" "feedback off" "" "" "" 'grep -q "Night light is off." $S/notify'
 hcase "$NL --auto" "feedback automatic (on in the evening)" "" "SIMPLEOS_HOUR=21" "" 'grep -q "Night light is automatic – warmer colors from 20:00 to 07:00 (on now)" $S/notify'
+de_mock
+hcase "$NL --auto" "feedback automatic: 'on now' translated (#274)" "" "SIMPLEOS_HOUR=21 $DE" "" 'grep -q "(de:on now)" $S/notify'
+rm -f "$wt/mock/gettext"
 hcase "$NL --on" "error -> no success notification" "" "GAMMA_RC=1" "" '! grep -qs "Night light is on" $S/notify'
 hcase "$NL --apply" "--apply stays silent" "" "" "" '[ ! -s $S/notify ]'
 rm -f "$NLC"
@@ -358,13 +457,16 @@ hcase "$B" "add device: search, pair, trust, connect" "" "SIMPLEOS_BT_SCAN=1" "3
      grep -qx "bluetoothctl connect AA:00:00:00:00:03" $S/bt && grep -q "Connected to Xbox Controller" $S/notify'
 # for the Control Center (#212): the same list as columns, search and pairing without a menu
 check "$B --devices: paired devices as columns (MAC, name, connected, type, paired, battery)" \
-      "rm -rf $S; mkdir -p $S; [ \"\$(env -i HOME=$wt/home WT=$S PATH=$wt/mock:$wt/sys $B --devices 2>/dev/null)\" = \"\$(printf 'AA:00:00:00:00:01\tWH-1000XM4\t1\tHeadphones\t1\t80\nAA:00:00:00:00:02\tMX Master\t0\tMouse\t1\t')\" ] && [ ! -e $S/rofi.0 ]"
+      "rm -rf $S; mkdir -p $S; [ \"\$(env -i HOME=$wt/home WT=$S SIMPLEOS_BT_SYS=$wt/bt PATH=$wt/mock:$wt/sys $B --devices 2>/dev/null)\" = \"\$(printf 'AA:00:00:00:00:01\tWH-1000XM4\t1\tHeadphones\t1\t80\nAA:00:00:00:00:02\tMX Master\t0\tMouse\t1\t')\" ] && [ ! -e $S/rofi.0 ]"
+check "$B --devices, --scan: wait 15 s for bluetoothctl without an adapter (Control Center → Bluetooth stays empty, #274)" \
+      "rm -rf $S; mkdir -p $S; [ -z \"\$(for a in --devices '--scan 1'; do env -i HOME=$wt/home WT=$S SIMPLEOS_BT_SYS=$wt/none PATH=$wt/mock:$wt/sys $B \$a 2>/dev/null; done)\" ] && [ ! -e $S/bt ]"
 check "$B --scan: only found devices with a name that are not paired" \
-      "rm -rf $S; mkdir -p $S; [ \"\$(env -i HOME=$wt/home WT=$S PATH=$wt/mock:$wt/sys $B --scan 1 2>/dev/null | cut -f1,2,4)\" = \"\$(printf 'AA:00:00:00:00:03\tXbox Controller\tGamepad')\" ] && grep -qx 'bluetoothctl scan on' $S/bt"
+      "rm -rf $S; mkdir -p $S; [ \"\$(env -i HOME=$wt/home WT=$S SIMPLEOS_BT_SYS=$wt/bt PATH=$wt/mock:$wt/sys $B --scan 1 2>/dev/null | cut -f1,2,4)\" = \"\$(printf 'AA:00:00:00:00:03\tXbox Controller\tGamepad')\" ] && grep -qx 'bluetoothctl scan on' $S/bt &&
+       [ \$(grep -c '^bluetoothctl info' $S/bt) -eq 1 ]"   # #265: info only for the one new device with a name
 check "$B --pair: pairs, trusts, connects, exit 0 – and exit 1 when connecting fails" \
-      "rm -rf $S; mkdir -p $S; env -i HOME=$wt/home WT=$S PATH=$wt/mock:$wt/sys $B --pair AA:00:00:00:00:03 2>/dev/null &&
+      "rm -rf $S; mkdir -p $S; env -i HOME=$wt/home WT=$S SIMPLEOS_BT_SYS=$wt/bt PATH=$wt/mock:$wt/sys $B --pair AA:00:00:00:00:03 2>/dev/null &&
        grep -qx 'bluetoothctl pair AA:00:00:00:00:03' $S/bt && grep -qx 'bluetoothctl trust AA:00:00:00:00:03' $S/bt && [ ! -e $S/notify ] &&
-       ! env -i HOME=$wt/home WT=$S BT_FAIL=1 PATH=$wt/mock:$wt/sys $B --pair AA:00:00:00:00:03 2>/dev/null"
+       ! env -i HOME=$wt/home WT=$S SIMPLEOS_BT_SYS=$wt/bt BT_FAIL=1 PATH=$wt/mock:$wt/sys $B --pair AA:00:00:00:00:03 2>/dev/null"
 hcase "$B" "switch off" "" "" "0 -" 'grep -qx "bluetoothctl power off" $S/bt'
 hcase "$B" "off -> switch on" "" "BT_OFF=1" "0 -" \
     '[ "$(row 0 1)" = "Turn on Bluetooth" ] && [ $(grep -c . $S/rofi.0) -eq 2 ] && grep -qx "bluetoothctl power on" $S/bt &&
@@ -372,6 +474,9 @@ hcase "$B" "off -> switch on" "" "BT_OFF=1" "0 -" \
 hcase "$B" "blocked by rfkill -> unblocked (rfkill from /usr/sbin), then on" "" "BT_OFF=1 BT_BLOCKED=1 SIMPLEOS_SBIN=$wt/sbin" "0 -" \
     'grep -qx "rfkill unblock bluetooth" $S/rfkill && [ "$(row 1 1)" = "Turn off Bluetooth" ] && ! grep -qs "could not be turned on" $S/notify'
 hcase "$B" "no adapter (VM) -> notification" "" "BT=none" "" 'grep -q "No Bluetooth adapter found" $S/notify && [ ! -e $S/rofi.0 ]'
+# #274: without an adapter bluetoothd does not run, and bluetoothctl waited 15 s for it
+hcase "$B" "no adapter: says so without asking bluetoothctl (#274)" "" "SIMPLEOS_BT_SYS=$wt/none" "" \
+    'grep -q "No Bluetooth adapter found" $S/notify && [ ! -e $S/bt ]'
 hcase "$B" "More Bluetooth settings -> blueman" "" "" "4" 'waitfor $S/blueman'
 hcase "$B" "rofi missing -> blueman" "rofi" "" "" 'waitfor $S/blueman'
 hcase "$B" "bluetoothctl missing -> notification" "bluetoothctl" "" "" 'grep -q "bluez missing" $S/notify'

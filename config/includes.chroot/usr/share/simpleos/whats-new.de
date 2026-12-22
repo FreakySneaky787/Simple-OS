@@ -1,23 +1,41 @@
-# Simple OS 1.2.3
-## Behoben in 1.2.3
-- **Updates bleiben nicht mehr hängen.** Eine Softwarequelle, die es nicht mehr gibt, hält nicht mehr jedes Update
-  auf – auch nicht das Simple-OS-Update, das sie reparieren könnte. Ohne Internet sagt die Software-Aktualisierung,
-  dass Updates nicht geprüft werden konnten, statt „Dein System ist aktuell.“
-- **Ein falsches WLAN-Passwort löscht das Netz nicht mehr.** Das gespeicherte Passwort und die Einstellungen bleiben,
-  bis ein neues wirklich funktioniert. Ein offenes Netz, das sich nicht verbindet, sagt es – der
-  Einrichtungsassistent bleibt nicht mehr bei „Verbinde …“ stehen.
-- **Der Computer wacht immer gesperrt auf.** Wenn der Bildschirm vor dem Ruhezustand nicht gesperrt werden konnte,
-  sperrt Simple OS ihn sofort noch einmal und gleich nach dem Aufwachen.
-- **„Dateien“ findet den Dateimanager** im Apps-Starter, und Enter auf ein Wort, zu dem es keine App gibt, öffnet die
-  Suche statt einer Fehlermeldung.
-- **Der Installer auf Deutsch** zeigt „Europe/Berlin“, „Größe“ und eine übersetzte Zusammenfassung und schlägt deinen
-  Vornamen mit „-pc“ als Computernamen vor.
-- **Nur Windows-Programme** bieten „Mit SOS Bridge ausführen“ an – nicht mehr der Linux-Kernel oder andere
-  Systemdateien.
-- **Einstellungen → Benutzer → „Ändern…“** speichert den vollständigen Namen wieder.
-- **Ein Neustart aus der Suche oder den Einstellungen** fragt vorher, wenn noch jemand angemeldet ist oder der
-  Installer läuft – wie im Ein/Aus-Menü.
-## Geändert in 1.2.3
-- **Innen aufgeräumt und schneller.** Der Code von Simple OS wurde vereinfacht, als Vorbereitung auf Simple OS 2.0 mit
-  Debian 13. Die Einstellungen zeigen ihr Fenster sofort, Anmelden und Menüs brauchen auf alten Computern weniger
-  Arbeit, und das WLAN-Menü zeigt die Netze sofort – „Erneut suchen“ sucht nach neuen.
+# Simple OS 1.2.4
+## Behoben in 1.2.4
+- **Herunterfahren geht wieder schnell.** Ein Programm, das sich nicht beendet – gesehen bei Windows-Programmen
+  über SOS Bridge –, bekommt jetzt 10 Sekunden statt 1½ Minuten, bevor Simple OS es beendet und ausschaltet.
+- **Namen mit „&“ erscheinen richtig in Meldungen.** Ein WLAN, Kopfhörer, USB-Stick oder eine Datei namens „AT&T“
+  oder „A&B“ bringt die Benachrichtigung nicht mehr durcheinander, und ein Name kann ihr Aussehen nicht mehr ändern.
+- **Die Suche kommt mit ungewöhnlichen Dateinamen zurecht.** Eine Datei von einem alten USB-Stick oder aus einem
+  ZIP-Archiv mit seltsamen Zeichen im Namen bricht die Liste nicht mehr ab, ein „&“ im Suchtext leert die Zeile über
+  der Liste nicht mehr, und wenn die Suche in einem großen Persönlichen Ordner vorzeitig aufhört, sagt sie das
+  statt „Nichts gefunden“ anzuzeigen.
+- **Kein NVIDIA-Treiber, solange Secure Boot an ist.** Hardware & Treiber installiert keinen Treiber mehr, den dein
+  Computer nicht laden würde – es sagt dir, dass du zuerst Secure Boot ausschalten musst.
+- **Herunterfahren bricht keine Updates mehr ab.** Während Simple OS Updates, Treiber oder Software installiert oder
+  an einem Wiederherstellungspunkt arbeitet, warten Herunterfahren, Neustart, Energie sparen und das Zuklappen – das
+  Power-Menü sagt dir, was gerade passiert.
+- **Der Einrichtungsassistent behält Firefox, wenn du nichts anderes sagst.** Öffnest du den Assistenten erneut,
+  entfernt er Firefox nicht mehr, nur weil ein anderer Browser dein Standard ist – nur wenn du einen neuen Browser
+  wählst, und er fragt vorher. „Weiter“ nach einem falschen WLAN-Passwort geht jetzt weiter, statt dasselbe Passwort
+  noch einmal zu probieren.
+- **Installationen laufen weiter, wenn das Fenster zugeht.** Endet der Einrichtungsassistent oder das
+  Software-Center während einer Installation, wird sie trotzdem fertig.
+- **Die Wahl des WLAN-Bands lässt dich nicht offline zurück.** Verbindet sich dein Netzwerk mit „Nur 5 GHz“ oder
+  „Nur 2,4 GHz“ nicht, stellt Einstellungen → WLAN die vorherige Einstellung wieder her.
+- **SOS Bridge ist vorsichtiger.** Windows-Programme in einem Ordner mit „:“ im Namen starten, eine beschädigte SOS
+  Bridge mit Programmen darin wird nie gelöscht, und ihr Protokoll wächst nicht mehr endlos.
+- **LibreOffice ist im dunklen Modus gut lesbar.** Fett, Kursiv und viele andere Knöpfe waren dunkel auf dunkel. Die
+  Symbole passen sich jetzt dem hellen und dunklen Modus an, außer du hast selbst ein Symbolset gewählt.
+- **Dockingstationen mit zwei Monitoren.** Ist nur einer deiner zwei gespeicherten Monitore angeschlossen, geht er jetzt an,
+  statt dunkel zu bleiben.
+- **„Aktuell“ nur, wenn es stimmt.** Die Software-Aktualisierung hält die Anmeldeseite eines Hotel- oder Zug-WLANs nicht mehr für
+  eine fertige Prüfung und bietet nach einem Stromausfall mitten in einem Update an, die Installation zu reparieren.
+- **Anmelden geht auch bei voller Festplatte.** Vorher kam ohne ein Wort sofort wieder der Anmeldebildschirm.
+- **Monitore, die bei gesperrtem Bildschirm an- oder abgesteckt werden,** funktionieren nach dem Entsperren. Vorher
+  konnte der Desktop schwarz bleiben.
+- **Kleinigkeiten:** Ein USB-Stick, der sich nicht öffnen lässt, meldet das jetzt, Wiederherstellungspunkte behalten
+  Umlaute im Namen, Computer ohne Bluetooth sagen das sofort, das Ton-Menü zeigt Ausgänge ohne Anschlüsse mit Namen,
+  eine neue Anzeigegröße lässt „Nicht stören“ an, und „Jetzt installieren“ meldet nicht mehr „aktuell“, wenn nicht
+  jede Update-Quelle erreichbar war.
+## Geändert in 1.2.4
+- **Innen aufgeräumt, Teil 2.** Die zweite Hälfte des Aufräumens vor Simple OS 2.0 mit Debian 13 – dein Desktop
+  funktioniert wie bisher.

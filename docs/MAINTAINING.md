@@ -15,7 +15,7 @@ Today one person does everything; this page is there so that no step lives only 
 So if nothing happens here for a while, installed systems stay safe until Debian 12 support ends (Debian LTS, June
 2028). Only new Simple OS features and fixes stop.
 
-One exception: kernel, firmware and microcode come from `bookworm-backports` (pinned, `config/archives/backports.pref.chroot`).
+One exception: kernel, firmware and microcode come from `bookworm-backports` (pinned, `config/includes.chroot/etc/apt/preferences.d/simpleos-backports.pref`).
 When Debian removes that suite from its mirrors (as it did with `buster-backports`), they stay at their last version.
 Since 1.2.3 the removed source no longer stops the other updates. Software Updates names it in the log and skips it
 (#226). Before 1.2.3 it stopped every update, also the Simple OS edition that could repair it. Moving these systems back
@@ -28,7 +28,7 @@ The details are in [TESTING.md](../TESTING.md) (checklist) and the developer ove
 
 1. **Plan:** a milestone per release on GitHub (e.g. "1.0.7"), the date in [ROADMAP.md](../ROADMAP.md) and on the
    website's roadmap page. Cadence: bugfix every 2–3 weeks, feature release every 2–3 months (ROADMAP "How we release"); 1.2 is the last feature release of 1.x, after it only bugfixes (ROADMAP "After 1.2").
-2. **Work:** everything for the next release on `next` (section 7) – at the moment 1.2.3. `main` is
+2. **Work:** everything for the next release on `next` (section 7) – at the moment 1.2.4. `main` is
    pushed only on release day, so it always matches the published edition; `next` is pushed as the work goes on. Close issues when
    the work is done and tested ("done, ships in X.Y.Z"), project board item → Done; things that need real hardware stay
    open with the label `verify`.
@@ -66,7 +66,8 @@ The details are in [TESTING.md](../TESTING.md) (checklist) and the developer ove
    refused unless `SIMPLEOS_ALLOW_NO_ISO=1` (an emergency hotfix only; then point README, website and the release text
    to the last ISO by hand).
    `publish` creates a draft, uploads the ISO and the signed repository, checks everything, and only then marks it as
-   "latest" – from that moment installed systems are offered the new edition.
+   "latest" – from that moment installed systems are offered the new edition. If it stops in between (network), run it
+   again: it goes on with the draft and uploads only what is missing. The commit must be on `main`.
 9. **After publishing:** the website (section 6), close the milestone, an announcement in Discussions → Announcements
    (title "Simple OS X.Y.Z is out", the previous one is the template), thank testers in their issues. Merge `main` into
    `next` and `trixie` (section 7).
@@ -142,7 +143,7 @@ every release – and only after `publish`, because the links point to the new r
 
 - `main` – the published Simple OS 1.x edition on Debian 12. Releases are tagged `vX.Y.Z` on it; it changes only on
   release day (when `next` is merged into it) or for an urgent hotfix.
-- `next` – **the branch for the next release**, bugfix or feature release: at the moment **1.2.3** (1.2 was the last feature release of 1.x),
+- `next` – **the branch for the next release**, bugfix or feature release: at the moment **1.2.4** (1.2 was the last feature release of 1.x),
   then the further 1.2.x fixes. Pushed as the work goes on, so others can follow it. Test ISOs are built from it like from `main`
   (the package version carries the build time, so test systems still get the published build later).
   - Release: when `next` is tested (TESTING.md), `git switch main && git merge next` (a fast-forward), then release from
