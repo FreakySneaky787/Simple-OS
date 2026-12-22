@@ -251,12 +251,13 @@ done
 # ---- Routing: cable (metric 100) before Wi-Fi (600) before simulated networks
 NMC=/etc/NetworkManager/conf.d/20-simpleos-route-metric.conf
 check "NetworkManager: route metrics missing" "[ -f $NMC ]"
+# (--intern-config: --print-config also writes this file, by default into /var/lib/NetworkManager of the image, #272)
 check "NetworkManager: Ethernet not metric 100" \
-      "NetworkManager --print-config 2>/dev/null | awk '/^\\[connection-simpleos-ethernet\\]/{f=1;next} /^\\[/{f=0} f' | grep -qx 'ipv4.route-metric=100'"
+      "NetworkManager --intern-config=$VERIFY_TMP/nm-intern.conf --print-config 2>/dev/null | awk '/^\\[connection-simpleos-ethernet\\]/{f=1;next} /^\\[/{f=0} f' | grep -qx 'ipv4.route-metric=100'"
 check "NetworkManager: Wi-Fi not metric 600" \
-      "NetworkManager --print-config 2>/dev/null | awk '/^\\[connection-simpleos-wifi\\]/{f=1;next} /^\\[/{f=0} f' | grep -qx 'ipv4.route-metric=600'"
+      "NetworkManager --intern-config=$VERIFY_TMP/nm-intern.conf --print-config 2>/dev/null | awk '/^\\[connection-simpleos-wifi\\]/{f=1;next} /^\\[/{f=0} f' | grep -qx 'ipv4.route-metric=600'"
 check "NetworkManager: Ethernet rule does not apply to cable" \
-      "NetworkManager --print-config 2>/dev/null | awk '/^\\[connection-simpleos-ethernet\\]/{f=1;next} /^\\[/{f=0} f' | grep -qx 'match-device=type:ethernet'"
+      "NetworkManager --intern-config=$VERIFY_TMP/nm-intern.conf --print-config 2>/dev/null | awk '/^\\[connection-simpleos-ethernet\\]/{f=1;next} /^\\[/{f=0} f' | grep -qx 'match-device=type:ethernet'"
 NI=/usr/local/bin/simpleos-netinfo
 hcase "$NI --panel" "several default routes: the lowest metric wins" "" "NET=eth ROUTES=multi" "" \
     'grep -q "Device:  eth0" $S/out && grep -q "Gateway: 10.0.2.2" $S/out && grep -q "10.0.2.15" $S/out'

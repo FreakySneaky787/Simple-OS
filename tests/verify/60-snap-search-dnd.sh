@@ -528,8 +528,8 @@ done
 check "Translations: German welcome/Windows help pages missing or not chosen" \
       "[ -s /usr/share/simpleos/welcome.de.html ] && [ -s /usr/share/simpleos/windows-programs.de.html ] &&
        grep -q '<html lang=\"de\">' /usr/share/simpleos/welcome.de.html &&
-       env -i PATH=/usr/bin:/bin LANG=de_DE.UTF-8 python3 /usr/local/lib/simpleos/welcome-viewer --probe 2>/dev/null | grep -qx 'page: /usr/share/simpleos/welcome.de.html' &&
-       env -i PATH=/usr/bin:/bin LANG=de_DE.UTF-8 python3 /usr/local/lib/simpleos/welcome-viewer --probe windows-programs.html 2>/dev/null | grep -qx 'page: /usr/share/simpleos/windows-programs.de.html'"
+       env -i HOME=$HOME PATH=/usr/bin:/bin LANG=de_DE.UTF-8 python3 /usr/local/lib/simpleos/welcome-viewer --probe 2>/dev/null | grep -qx 'page: /usr/share/simpleos/welcome.de.html' &&
+       env -i HOME=$HOME PATH=/usr/bin:/bin LANG=de_DE.UTF-8 python3 /usr/local/lib/simpleos/welcome-viewer --probe windows-programs.html 2>/dev/null | grep -qx 'page: /usr/share/simpleos/windows-programs.de.html'"
 # #217: one rule for "the translated file next to it" – the welcome pages (welcome.de.html) and What's New (whats-new.de)
 loc=$(mktemp -d); touch "$loc/page.html" "$loc/page.de.html" "$loc/notes" "$loc/notes.fr"
 locpick() { env -i PATH=/usr/bin:/bin "$@" python3 -B -c "import sys; sys.path.insert(0, '/usr/local/lib/simpleos/python')

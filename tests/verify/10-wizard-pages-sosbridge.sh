@@ -351,10 +351,10 @@ check "Windows programs: help page missing or not in the Help menu / search" \
        grep -q 'simpleos-windows-app --help-page' /etc/skel/.config/openbox/menu.xml && grep -q '^Exec=/usr/local/bin/simpleos-windows-app --help-page' /usr/share/applications/simpleos-windows-help.desktop"
 check "Windows programs: help page promises that everything runs" "! grep -qiE 'all windows programs|every windows program' /usr/share/simpleos/windows-programs.html"
 check "welcome-viewer: bare page name not looked up in /usr/share/simpleos or no own title" \
-      "wv=\$(env -i PATH=/usr/bin:/bin LANG=en_US.UTF-8 python3 /usr/local/lib/simpleos/welcome-viewer --probe windows-programs.html 2>/dev/null) &&
+      "wv=\$(env -i HOME=$HOME PATH=/usr/bin:/bin LANG=en_US.UTF-8 python3 /usr/local/lib/simpleos/welcome-viewer --probe windows-programs.html 2>/dev/null) &&
        printf '%s\n' \"\$wv\" | grep -qx 'page: /usr/share/simpleos/windows-programs.html' &&
        printf '%s\n' \"\$wv\" | grep -qx 'title: Windows programs on Simple OS' &&
-       env -i PATH=/usr/bin:/bin LANG=en_US.UTF-8 python3 /usr/local/lib/simpleos/welcome-viewer --probe 2>/dev/null | grep -qx 'title: Welcome to Simple OS'"
+       env -i HOME=$HOME PATH=/usr/bin:/bin LANG=en_US.UTF-8 python3 /usr/local/lib/simpleos/welcome-viewer --probe 2>/dev/null | grep -qx 'title: Welcome to Simple OS'"
 check "Thunar: right-click 'Run with SOS Bridge' missing" \
       "grep -q '<command>/usr/local/bin/simpleos-windows-app %f</command>' /etc/skel/.config/Thunar/uca.xml && grep -q '<patterns>\*.exe;\*.EXE;\*.msi;\*.MSI</patterns>' /etc/skel/.config/Thunar/uca.xml"
 # progress-filter reads the English lines of flatpak/apt/timeshift: on a German system Flatpak printed "1 wird installiert/3 …"

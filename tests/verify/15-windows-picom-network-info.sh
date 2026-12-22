@@ -228,5 +228,6 @@ for home in /etc/skel /home/simple; do
           "grep -q '<hideDelay>1500</hideDelay>' '$home/.config/openbox/rc.xml'"
     check "fastfetch: LAN IP (localip) missing in $home" "grep -q '\"type\": \"localip\"' '$home/.config/fastfetch/config.jsonc'"
 done
-check "fastfetch: configuration invalid" "fastfetch -c /etc/skel/.config/fastfetch/config.jsonc --logo none --pipe >/dev/null 2>&1"
+# (XDG_CACHE_HOME: it takes the home folder from the account, not from HOME, and left its cache in the ISO, #272)
+check "fastfetch: configuration invalid" "XDG_CACHE_HOME=$VERIFY_TMP/cache fastfetch -c /etc/skel/.config/fastfetch/config.jsonc --logo none --pipe >/dev/null 2>&1"
 

@@ -233,8 +233,8 @@ The second part of the cleanup before Simple OS 2.0, and fixes for what the code
 - Stricter checks (issue #273): a background job that reads a window's fields is found in every thread and in the
   functions it calls; dialogs and the restart from the search are run instead of searched for in the code; `.list`
   package sources, Debian's key folder and a second key in Simple OS's keyring are looked at.
-  `tools/verify-local.sh` names what it expects to fail, runs with `set -e` like the build, and says when its image is
-  older than the last build. The boot test (`tools/qemu-test.sh`) also fails on a failed service of the user's
+  `tools/verify-local.sh` names what it expects to fail, runs with `set -e` like the build, says when its image is
+  older than the last build, and removes what that build's checks left behind (only the ISO build saw new leftovers). The boot test (`tools/qemu-test.sh`) also fails on a failed service of the user's
   session, a desktop program that crashes and restarts, or a screen of one color. An ISO built with uncommitted
   changes in `tests/` can't be published.
 - Build side tidied up (issue #223): the version's reading and comparing, the list of what an ISO is built from and the
