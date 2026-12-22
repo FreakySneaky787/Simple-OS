@@ -15,10 +15,10 @@
 > #280, for 2.0).
 >
 > **Release candidate** (2026-12-22, built from `eb9b0d7`): the boot test, new installations with BIOS and with UEFI +
-> encryption, and the update from 1.2.3 passed in virtual machines, and it runs well on a ThinkPad E16.
+> encryption, and the update from 1.2.3 passed in virtual machines, and the checks on a ThinkPad E16 passed too
+> ([TESTING.md](TESTING.md), section 13).
 >
-> **Left**: the last checks that need real hardware (#248, #249, #268, #271; [TESTING.md](TESTING.md), section 13), then the
-> release. Only faults that must not go out are still fixed here.
+> **Left**: only the release. Only faults that must not go out are still fixed here.
 
 <p align="center"><img src="docs/sos-banner.png" alt="SOS – Simple Operating System. Keep it Simple." width="100%"></p>
 

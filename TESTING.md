@@ -380,7 +380,7 @@ once with BIOS (English) and once with UEFI + encryption (German). The points wi
       administrator password, then shuts down). `systemd-inhibit --list` shows "Simple OS … shutdown:sleep:handle-lid-switch
       … block" while it runs and not after. The same while a restore point is created (Control
       Center → Restore points).
-- [ ] **Lid closed while updating** (#249, E16): the computer stays on until the update is done.
+- [x] (2026-12-22, ThinkPad E16, ISO `f756d5a5`) **Lid closed while updating** (#249): the computer stays on until the update is done.
 - [x] (2026-12-22 VM, updated from 1.2.3) **Setup Wizard again** (#250): with Chromium as the default and Firefox installed, open the wizard from the menu,
       change only the accent color, Finish → Firefox stays (`dpkg -l firefox-esr`). Choose Firefox → Chromium in a new run
       → "Remove Firefox ESR?"; No keeps it, Yes removes it after Chromium is there.
@@ -438,14 +438,14 @@ once with BIOS (English) and once with UEFI + encryption (German). The points wi
       (`plymouth-set-default-theme solar` before the update) stays.
 - [x] (2026-12-22 VM) **Menus with long texts** (found in this test): in German and French, Report a Problem, the power menu during an
       update and Backups → a restore point → Restore show all rows, no text over a row; also at 150 %.
-- [ ] **Sound output and Bluetooth in Control Center** (#268): choose another output (it changes and stays), Connect a
+- [x] (2026-12-22, ThinkPad E16, ISO `f756d5a5`) **Sound output and Bluetooth in Control Center** (#268): choose another output (it changes and stays), Connect a
       paired device. Without a Bluetooth adapter the taskbar icon and the page say so at once. (2026-12-22 VM: the output
-      and "no adapter" passed; connecting a device needs the E16.)
+      and "no adapter" passed; connecting a device: E16.)
 - [x] (2026-12-22 VM, updated from 1.2.3) **Setup Wizard with a Flatpak app** (#269): the password is asked, the progress window follows, no traceback in
       `~/.xsession-errors`; without internet the error names the connection.
 - [x] (2026-12-22 VM, updated from 1.2.3) **SOS Bridge entries** (#270): install a JDK, VLC and 7-Zip → each program once, no uninstaller; a program in a
       folder with a version (`jdk-17.0.12+7`) starts.
-- [x] (2026-12-22 VM, sleep simulated: QEMU does not wake up; once more on the E16) **Sleep while updating** (#271): power menu → Sleep during an update → "Sleep anyway" → administrator password →
+- [x] (2026-12-22 VM with simulated sleep, and ThinkPad E16 with real sleep) **Sleep while updating** (#271): power menu → Sleep during an update → "Sleep anyway" → administrator password →
       the computer sleeps and is **locked** when it wakes up.
 - [x] (2026-12-22 VM, updated from 1.2.3) **Two screens, one unplugged** (#274): Keep a layout with two screens, unplug one, sign in → the other one shows
       the desktop with its saved resolution; plug it in again → both as saved.
@@ -463,7 +463,7 @@ once with BIOS (English) and once with UEFI + encryption (German). The points wi
 - [x] (2026-12-22 VM, package `1.2.4+20261222135955` of the final ISO) **Update 1.2.3 → 1.2.4 with the final package**: offered by
       Software Updates of an installed 1.2.3, one password, then a restart: `dpkg --audit` empty, no failed unit, theme `simpleos`,
       `libblockdev-crypto2` came with it, an own change in `rc.xml` is still there, What's new opens.
-- [ ] **The same from the final ISO, on the ThinkPad E16:** lock, plug a monitor in, unlock → both screens show the
+- [x] (2026-12-22, ThinkPad E16, ISO `f756d5a5`) **The same from the final ISO, on the ThinkPad E16:** lock, plug a monitor in, unlock → both screens show the
       desktop; lock, unplug it, unlock → the laptop's screen is right.
 - [x] (2026-12-22 VM; closed without a code change: only a second lock past our tools still fails, a LightDM bug) **Two accounts at the lock screen** (#239): Super+L, choose the other account, sign in → its desktop; back the
       same way.
