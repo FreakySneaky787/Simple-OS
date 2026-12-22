@@ -1,6 +1,6 @@
 # Simple OS 2.0 "Rigi" – the port to Debian 13
 
-Status: **draft of 2026-12-23, waiting for the maintainer's approval.** Nothing of it is built yet.
+Status: **approved by the maintainer on 2026-12-23.** Nothing of it is built yet.
 
 This document says what 2.0 contains, in which order it is built, and in detail how the first three steps go (merge,
 first build, everything works again). The later steps are listed with their order; each larger one gets its own short
