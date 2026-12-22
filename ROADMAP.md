@@ -1,7 +1,7 @@
 # Simple OS – Roadmap
 
 Where Simple OS is going. It is a plan, not a promise: dates move, the order follows what real users run into.
-Last updated 2026-11-28 (this copy on the branch `trixie` follows the work on 2.0 "Rigi"). Released versions are not listed here: they are in `RELEASE_NOTES.md` and on the GitHub releases page. What to test before a release is in
+Last updated 2026-12-23 (this copy on the branch `trixie` follows the work on 2.0 "Rigi"). Released versions are not listed here: they are in `RELEASE_NOTES.md` and on the GitHub releases page. What to test before a release is in
 `TESTING.md`.
 
 ## How we release
@@ -37,7 +37,7 @@ Dates are a target, not a promise (see the first paragraph). Nothing is publishe
 - **Two releases instead of one (decision 2026-12-18):** the code review of 2026-12-18 added 18 issues (#241–#258); together with the open cleanup that was too much for one release.
   - **1.2.3** (released 2026-12-19, [milestone](https://github.com/FreakySneaky787/Simple-OS/milestone/15)): the cleanup already done on `next` (shared Python module, verify hook in parts, faster sign-in and flyouts, Software Updates judging every source on its own) and the fixes that must not wait.
   - **1.2.4** ([milestone](https://github.com/FreakySneaky787/Simple-OS/milestone/16)): the larger refactors (Control Center, Setup Wizard, GTK tools, build side) and the findings of the code reviews of 2026-12-18 and 2026-12-20. All of it is on `next`, and since 2026-12-22 it is a release candidate: only faults that must not go out are still fixed.
-- **The port to Debian 13 starts after 1.2.4** (see "After 1.2").
+- **The port to Debian 13 has started on the branch `trixie`** (2026-12-23), while 1.2.4 waits for its release (see "After 1.2").
 
 ## After 1.2 – bugfixes only, the port starts slowly
 
@@ -56,7 +56,7 @@ What is allowed in 1.2.x:
 What is not: new Control Center pages, new apps, new settings. Ideas that come in go to "Ideas, not scheduled" or to
 2.x. Whatever 1.1/1.2 do not finish moves to 2.x as well – nothing is stretched to squeeze it into 1.2.
 
-What goes into 2.0 (decided 2026-11-03): **the new base and nothing that is not needed for it** – plus everything 1.x
+What goes into 2.0 (decided 2026-11-03, widened 2026-12-23): **the new base and the rebuilds that were kept for the port** – plus everything 1.x
 has by then. In detail:
 - **every feature 1.x has – all of 1.1 and 1.2** (HiDPI scaling #41, Language & Region #42, faster boot #47/#19, camera
   test #44, translations #43, Users & accounts #68, AppArmor #48, Windows programs #85 …) **and every 1.x bugfix**: `main`
@@ -68,6 +68,9 @@ has by then. In detail:
   Software Center and Setup Wizard, and an animated busy cursor for program starts; calm, never instead of a real
   percentage, still when animations are reduced;
 - the upgrade tool (#52) and the update channels (#106);
+- **the rebuilds under the hood** (#221, #225; decided 2026-12-23): session helpers as systemd services, one owner of the lock
+  screen, configurations written from templates instead of patched copies, driver detection, the packaging layout, a smaller
+  ISO. One after the other, only once the new base works ([order](docs/PORT-DEBIAN-13.md#the-order));
 - the simpler partitioning page in the installer (#101), because the installer is ported anyway.
 New things that 1.x does not have (#89 backups of personal files, #56 accessibility, Wayland #87 …) come in 2.1 and
 later (see "2.x" below).
@@ -80,7 +83,7 @@ How the port goes, in small steps (each step ends with something that builds and
 | Phase | When | What |
 |---|---|---|
 | 0. Prepare (#107) | during 1.1 to 1.2.4 | keep every new thing portable (no Debian-12-only tricks), collect the list of what breaks (picom/dunst/rofi options, NVIDIA, Calamares, Secure Boot, gammastep, live-build); no changes to the base yet |
-| 1. First build (#50) | right after 1.2.4 | `lb_config.sh` on `trixie`, package lists, no backports pins; the build runs and the ISO starts in a VM (#50) |
+| 1. First build (#50) | started 2026-12-23 | `lb_config.sh` on `trixie`, package lists, no backports pins; the build runs and the ISO starts in a VM (#50) |
 | 2. Make it work (#51) | after the first build | the verify hook (`99_verify_simpleos`) green again, then the tools one by one: theme, display, drivers, installer, updates |
 | 3. Preview ISO (#50) | planned Q1 2027 – moves if 1.2 takes longer | public preview with real 2.0 screenshots, hardware tests |
 | 4. Upgrade tool and beta (#52, #106, #53) | planned Q2 2027 | "Upgrade to Simple OS 2.0" with a restore point (#52), channel split live, tested on several real machines |
@@ -88,9 +91,9 @@ How the port goes, in small steps (each step ends with something that builds and
 
 ## 2.0 "Rigi" – Debian 13 "trixie"
 
-**Status (2026-11-03):** branch `trixie` since 2026-10-24; the Rigi look (peach accent, wallpaper by day
-and night, logo colors) and the texts (README, RELEASE_NOTES, TESTING) are there, the rest of the code is still the
-one of 1.x – the port itself has not started yet (#107, #50).
+**Status (2026-12-23):** branch `trixie` since 2026-10-24, with everything of 1.2.4; the Rigi look (peach accent, wallpaper by day
+and night, logo colors) and the texts (README, RELEASE_NOTES, TESTING) are there. The port has started: design and order
+in [docs/PORT-DEBIAN-13.md](docs/PORT-DEBIAN-13.md); the build itself is still the one of Debian 12 (#107, #50).
 
 Simple OS 1.x is built on Debian 12 "bookworm", which moved from the regular security team to Debian LTS on 12 July 2026
 (LTS supported until 30 June 2028, [debian.org](https://www.debian.org/releases/oldstable/)). Debian 13 has been the stable release since August 2025.
@@ -116,7 +119,7 @@ Moving to it is the one big job of the next year, and it has to be planned, not 
 
 ## 2.x – feature releases after 2.0
 
-2.0 "Rigi" brings only the new base. New features start with 2.1, one theme per release, every 2–3 months like the 1.x
+2.0 "Rigi" brings the new base and the rebuilds under the hood, no new features. New features start with 2.1, one theme per release, every 2–3 months like the 1.x
 feature releases. The order may change with what users report; hardware support is not a release of its own – it
 grows with every release (#49, the hardware compatibility page).
 

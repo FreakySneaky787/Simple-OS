@@ -1,0 +1,120 @@
+# Port to Debian 13 – work plan for steps 1 to 3
+
+> **For agentic workers:** work through it task by task (superpowers:executing-plans). Steps use checkboxes.
+
+**Goal:** `trixie` holds everything of 1.2.4, builds on Debian 13, and passes the verify hook.
+
+**Architecture:** First the merge on the old base, then the switch of the base in small commits, then the failures of the
+verify hook part by part. No rebuild of #221/#225 happens here.
+
+**Tech stack:** live-build in a Podman container, shell and Python tools, the verify hook (`tests/verify/`), QEMU.
+
+**Design:** [PORT-DEBIAN-13.md](PORT-DEBIAN-13.md). This file goes away when step 3 is done.
+
+## Rules for every task
+
+- Only on `trixie`, local commits, no push without the maintainer's word. `next` and `main` are not touched.
+- Commit messages without co-author lines.
+- A check of the verify hook is rewritten for Debian 13 or removed with a reason in the commit message, never just dropped.
+- Test first: the check fails for the right reason before the fix is written.
+- The first run of a full ISO build is the maintainer's (`sudo`).
+
+## Most likely to bite somebody
+
+1. A system installed from a 2.0 test ISO gets the 1.x update channel back, because `simpleos-post-install` switches it on (task 5).
+2. A computer with a Kepler card is offered a driver that Debian 13 does not have, and the installation fails (task 6).
+3. An ISO with failed checks is published by mistake (task 2).
+4. The installer shows an empty slideshow or English texts in a German installation (task 7).
+5. An account from 1.x keeps a blue selected row in the menus next to the peach accent (task 1).
+
+## Task 1 – merge 1.2.4
+
+- [x] Merge `next` (278e748), resolve the 12 conflicts: documents stay `trixie`'s, tools and translations take `next`'s.
+- [x] Peach as the default in the new places: `palette.py` (`read()`, `theme_state()`), `wizard/window.py`, `cc/pages/screen_sound.py`.
+- [x] #230, part 2: `sel` in `config.rasi` and in migration 200; the fixtures get a real 1.x value.
+- [x] `tools/verify-local.sh`: 0 failed (5 expected). Commit the merge.
+- [x] `ROADMAP.md`: scope of 2.0 as decided on 2026-12-23, the port has started. Commit.
+
+## Task 2 – a test build that does not stop
+
+Files: `build_iso.sh`, `tests/verify/99-end.sh`, `tools/release.sh`, `tools/verify-local.sh`.
+
+- `./build_iso.sh --test` passes `SIMPLEOS_VERIFY=report` into the build: `lb_config.sh` puts `verify_report=1` in front of the joined
+  hook, and `99-end.sh` then prints `Simple OS verify: N FAILED (test build)` and exits 0. Without it nothing changes.
+- The ISO is `output/Simple-OS-test.iso`; `.build-state` gets the line `verify=failed` or `verify=ok`.
+- `release.sh publish` refuses `verify=failed` and a missing `verify` line.
+- Image names on this branch: `simple-os-builder-trixie`, `localhost/simpleos-verify-trixie`.
+
+- [ ] Test: `99-end.sh` with `fail=1` exits 1 without the switch and 0 with it, and never prints `Simple OS verify: OK` then.
+- [ ] Test: `release.sh publish` with `verify=failed` stops with a message that names `--test`.
+- [ ] Implement, `./build_iso.sh --config-only` runs, commit.
+
+## Task 3 – switch the base
+
+Files: `Containerfile`, `tools/lb_config.sh`, `build_iso.sh`, `config/package-lists/`, `usr/lib/os-release`,
+`etc/apt/preferences.d/simpleos-backports.pref` (deleted), `os_release.py`, `cc/pages/apps_system.py`, tests 10 and 85.
+
+- `codename()` in `tools/lib.sh` reads `VERSION_CODENAME` from os-release; `lb_config.sh` (`--distribution`), `build_iso.sh` (package lists
+  in the image) and `build_rofi.sh` use it. `--backports false`, no pin file.
+- About page: `Based on Debian {number} "{name}"`, the name from `os_release.codename()`, the number from `/etc/debian_version`.
+- Package lists: `libblockdev-crypto2` → `libblockdev-crypto3`; the comments about backports go.
+- Checks: "kernel from bookworm-backports" → "kernel ≥ 6.12 and no package with `bpo` or `deb12` in its version"; the three pin checks go
+  (there is no pin); a new check: no pin file, no `bookworm` in any apt source.
+
+- [ ] Checks first, then the change; `./build_iso.sh --config-only` writes `LB_DISTRIBUTION="trixie"`. Commit.
+
+## Task 4 – our own packages
+
+- Rofi: `DEBIAN_VERSION` is Debian's current 1.7.5 (with its revision), `SUFFIX=+simpleos1`, patch 0003 with `source/modes/drun.c`. The
+  build stops when `apt-cache madison rofi` shows a version newer than ours (#236).
+- fastfetch: `fastfetch` in `30-apps.list.chroot`, the download in `lb_config.sh` goes.
+- `etc/dkms/broadcom-sta.conf` and its check go. Hook 07: `python3.13`, `*6` instead of `*5`, checked against the files in the image.
+
+- [ ] The rofi package builds in the container, all three patches are applied. Commit.
+
+## Task 5 – update channel off until #106
+
+- `simpleos.sources` ships with `Enabled: no` and a comment that names #106. Hook 98 says `switched off until #106` and does not touch it;
+  `simpleos-post-install` no longer switches it on; `build_iso.sh` writes `channel=off`, so `release.sh` refuses such an ISO.
+
+- [ ] Test (part 15): after `post-install` the source is still `Enabled: no`.
+- [ ] Implement, commit.
+
+## Task 6 – drivers
+
+Files: `simpleos-drivers`, `simpleos-system-setup` (`DRIVER_PACKAGES`), test 65, `po/`.
+
+- `nvidia-tesla-470-driver` leaves both lists. Kepler cards: no package, status "Open-source driver – Debian 13 has no NVIDIA driver for
+  this card any more".
+- RTX 50: the same rule as today with "Debian 13" in the texts.
+- MediaTek Wi-Fi: `firmware-mediatek`; Ralink stays `firmware-misc-nonfree` if the files are there (check in the image).
+
+- [ ] Test first: a Kepler card (0x1180) recommends nothing with "nvidia" in its name. Implement, translate, commit.
+
+## Task 7 – installer
+
+- `qml6-module-qtquick`, `qml6-module-qtquick-window` in `50-installer.list.chroot`; `show.qml` loads with Qt 6 (`qml6` offscreen).
+- `tools/calamares-l10n.sh` on `debian:trixie` with Qt 6's `lrelease`; the new `.qm` files and `CALAMARES_VERSION` 3.3.14.
+- `finished.conf`, `users.conf`, `bootloader.conf`, `locale.conf`: every key checked against the module schemas of Calamares 3.3.14.
+
+- [ ] Check: every QML import of `show.qml` can be resolved in the image. Implement, commit.
+
+## Task 8 – version 2.0
+
+- [ ] `tools/release.sh version 2.0`, "What's new" in three languages, `welcome*.html`, `copyright`. `tools/i18n.py check`: OK. Commit.
+
+## Task 9 – first ISO
+
+- [ ] The maintainer runs `./build_iso.sh --test` on `trixie`.
+- [ ] `tools/qemu-test.sh` with the test ISO, BIOS and UEFI: the desktop comes up. That is the end of step 2.
+
+## Task 10 – the verify hook green
+
+- [ ] `tools/verify-local.sh --rebuild`, then part by part, one commit per cause.
+- [ ] `./build_iso.sh` (without `--test`): `Simple OS verify: OK`.
+
+## Task 11 – the real programs
+
+- [ ] The list in step 3 of the design, each once on a running system in a VM.
+- [ ] Installations: BIOS, UEFI, Secure Boot, encryption, next to another system.
+- [ ] A full code review, then the ThinkPad E16.
