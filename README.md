@@ -2,7 +2,7 @@
 
 <!-- simpleos-next-branch: this notice belongs to the branch "next" only. Remove it when next is merged into main for a
      release – ./tools/release.sh publish refuses while it is here (docs/MAINTAINING.md, section 7). -->
-> **You are on the branch `next`: Simple OS 1.2.4, the second cleanup release, still being worked on and tested.**
+> **You are on the branch `next`: Simple OS 1.2.4, the second cleanup release – now a release candidate.**
 > This is not the released Simple OS – that is the [`main` branch](https://github.com/FreakySneaky787/Simple-OS/tree/main)
 > and the [latest release](https://github.com/FreakySneaky787/Simple-OS/releases/latest). What 1.2.4 brings:
 > [ROADMAP](ROADMAP.md#123-and-124--cleanup-before-the-port) and the
@@ -11,9 +11,14 @@
 > **What's already done on `next`** (details in [CHANGELOG.md](CHANGELOG.md) and [RELEASE_NOTES.md](RELEASE_NOTES.md)):
 > everything planned for 1.2.4 – the fixes for users, the cleanup of the Control Center, Setup Wizard and SOS Bridge, the
 > stricter checks (#251, #252, #259, #272, #273), the older faults of the last code review (#274), the build side (#223)
-> and a boot splash theme of our own (#224).
+> and a boot splash theme of our own (#224) – and the fixes of another review with stress tests (the small rest is in
+> #280, for 2.0).
 >
-> **Next**: a test ISO, the VM click-through in [TESTING.md](TESTING.md) (section 13), another code review, the final ISO
+> **Release candidate** (2026-12-22, built from `eb9b0d7`): the boot test, new installations with BIOS and with UEFI +
+> encryption, and the update from 1.2.3 passed in virtual machines, and it runs well on a ThinkPad E16.
+>
+> **Left**: the last checks that need real hardware (#248, #249, #268, #271; [TESTING.md](TESTING.md), section 13), then the
+> release. Only faults that must not go out are still fixed here.
 
 <p align="center"><img src="docs/sos-banner.png" alt="SOS – Simple Operating System. Keep it Simple." width="100%"></p>
 

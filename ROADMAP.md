@@ -36,7 +36,7 @@ Dates are a target, not a promise (see the first paragraph). Nothing is publishe
 - **Simplify the code so that it can be surveyed again** (#189): split the biggest files (Control Center, the verify hook), move duplicated logic to one place, remove dead code, list the Debian-12-only things (#107). **No new features and no changes in behavior.**
 - **Two releases instead of one (decision 2026-12-18):** the code review of 2026-12-18 added 18 issues (#241–#258); together with the open cleanup that was too much for one release.
   - **1.2.3** (released 2026-12-19, [milestone](https://github.com/FreakySneaky787/Simple-OS/milestone/15)): the cleanup already done on `next` (shared Python module, verify hook in parts, faster sign-in and flyouts, Software Updates judging every source on its own) and the fixes that must not wait.
-  - **1.2.4** ([milestone](https://github.com/FreakySneaky787/Simple-OS/milestone/16)): the larger refactors (Control Center, Setup Wizard, GTK tools, build side) and the findings of the code reviews of 2026-12-18 and 2026-12-20. All of it is on `next`; the tests on an ISO are next.
+  - **1.2.4** ([milestone](https://github.com/FreakySneaky787/Simple-OS/milestone/16)): the larger refactors (Control Center, Setup Wizard, GTK tools, build side) and the findings of the code reviews of 2026-12-18 and 2026-12-20. All of it is on `next`, and since 2026-12-22 it is a release candidate: only faults that must not go out are still fixed.
 - **The port to Debian 13 starts after 1.2.4** (see "After 1.2").
 
 ## After 1.2 – bugfixes only, the port starts slowly

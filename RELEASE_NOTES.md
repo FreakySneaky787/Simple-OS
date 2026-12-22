@@ -34,6 +34,8 @@ works as before. If you run Simple OS 1.0 to 1.2.3, you get 1.2.4 through **Soft
 - **Software Updates says "up to date" only when it is true.** It no longer mistakes the login page of a hotel or train
   Wi-Fi for a finished check, and after a power cut in the middle of an update it offers to repair the installation.
 - **You can sign in when the disk is full.** Before, the login screen came right back.
+- **Encrypted USB drives open.** Before, even the right password was refused.
+- **The Task Manager calms down after "End task".** Before, it used most of a processor core until you closed it.
 - **Monitors plugged in or out while the screen is locked** work after unlocking. The desktop could stay black.
 - **Computers with 32-bit UEFI:** the installer says at once that Simple OS can't be installed there, before the disk is
   touched.
