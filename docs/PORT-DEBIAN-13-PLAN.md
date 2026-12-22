@@ -39,14 +39,15 @@ verify hook part by part. No rebuild of #221/#225 happens here.
 
 Files: `build_iso.sh`, `tests/verify/99-end.sh`, `tools/release.sh`, `tools/verify-local.sh`.
 
-- `./build_iso.sh --test` passes `SIMPLEOS_VERIFY=report` into the build: `lb_config.sh` puts `verify_report=1` in front of the joined
-  hook, and `99-end.sh` then prints `Simple OS verify: N FAILED (test build)` and exits 0. Without it nothing changes.
-- The ISO is `output/Simple-OS-test.iso`; `.build-state` gets the line `verify=failed` or `verify=ok`.
-- `release.sh publish` refuses `verify=failed` and a missing `verify` line.
-- Image names on this branch: `simple-os-builder-trixie`, `localhost/simpleos-verify-trixie`.
+- `./build_iso.sh --test` passes `SIMPLEOS_VERIFY=report` into the build: `lb_config.sh` writes `verify_report=1` into the joined
+  hook and turns its `set -e` into `set +e` (as `tools/verify-local.sh` does), and `99-end.sh` then prints
+  `Simple OS verify: FAILED (test build)` and exits 0. Without it nothing changes.
+- The ISO is `output/Simple-OS-test.iso`; `.build-state` gets the line `test=0` or `test=1`.
+- `release.sh publish` wants `test=0`, before it talks to GitHub and also with `--no-iso`: an older `Simple-OS.iso` next to the
+  files of a test build would pass every other check.
 
 - [ ] Test: `99-end.sh` with `fail=1` exits 1 without the switch and 0 with it, and never prints `Simple OS verify: OK` then.
-- [ ] Test: `release.sh publish` with `verify=failed` stops with a message that names `--test`.
+- [ ] Test (in a throwaway copy with a fake `gh`): `release.sh publish` with `test=1` or without the line stops, `gh` is not called.
 - [ ] Implement, `./build_iso.sh --config-only` runs, commit.
 
 ## Task 3 – switch the base
@@ -54,8 +55,9 @@ Files: `build_iso.sh`, `tests/verify/99-end.sh`, `tools/release.sh`, `tools/veri
 Files: `Containerfile`, `tools/lb_config.sh`, `build_iso.sh`, `config/package-lists/`, `usr/lib/os-release`,
 `etc/apt/preferences.d/simpleos-backports.pref` (deleted), `os_release.py`, `cc/pages/apps_system.py`, tests 10 and 85.
 
-- `codename()` in `tools/lib.sh` reads `VERSION_CODENAME` from os-release; `lb_config.sh` (`--distribution`), `build_iso.sh` (package lists
-  in the image) and `build_rofi.sh` use it. `--backports false`, no pin file.
+- `osr_value VERSION_CODENAME` (`tools/lib.sh`) is where the build scripts get the code name: `lb_config.sh` (`--distribution`; it stops when
+  the build container is another Debian), `build_iso.sh` (package lists in the image), `build_rofi.sh`. `--backports false`, no pin file.
+- Image names with the code name: `simple-os-builder-trixie`, `localhost/simpleos-verify-trixie` – the ones of 1.x stay.
 - About page: `Based on Debian {number} "{name}"`, the name from `os_release.codename()`, the number from `/etc/debian_version`.
 - Package lists: `libblockdev-crypto2` → `libblockdev-crypto3`; the comments about backports go.
 - Checks: "kernel from bookworm-backports" → "kernel ≥ 6.12 and no package with `bpo` or `deb12` in its version"; the three pin checks go
@@ -66,30 +68,41 @@ Files: `Containerfile`, `tools/lb_config.sh`, `build_iso.sh`, `config/package-li
 ## Task 4 – our own packages
 
 - Rofi: `DEBIAN_VERSION` is Debian's current 1.7.5 (with its revision), `SUFFIX=+simpleos1`, patch 0003 with `source/modes/drun.c`. The
-  build stops when `apt-cache madison rofi` shows a version newer than ours (#236).
+  build stops when Debian's source version is not `DEBIAN_VERSION` any more (#236), before it looks into its cache. Not "newer than ours":
+  `+simpleos1` sorts above `+deb13u1`, a security update would never be noticed.
 - fastfetch: `fastfetch` in `30-apps.list.chroot`, the download in `lb_config.sh` goes.
 - `etc/dkms/broadcom-sta.conf` and its check go. Hook 07: `python3.13`, `*6` instead of `*5`, checked against the files in the image.
 
 - [ ] The rofi package builds in the container, all three patches are applied. Commit.
 
+## Task 4b – dress rehearsal without an ISO
+
+- A Debian 13 container without `sudo`: all package lists, our packages, `includes.chroot` and the hooks in the order of the build, kept as
+  `localhost/simpleos-verify-trixie`. Package conflicts and broken hooks show up before the first ISO build, and tasks 5 to 8 are
+  checked against Debian 13. The script is a throwaway.
+
+- [ ] Every hook runs through; the failures of the verify hook are listed under task 10.
+
 ## Task 5 – update channel off until #106
 
-- `simpleos.sources` ships with `Enabled: no` and a comment that names #106. Hook 98 says `switched off until #106` and does not touch it;
-  `simpleos-post-install` no longer switches it on; `build_iso.sh` writes `channel=off`, so `release.sh` refuses such an ISO.
+- `simpleos.sources` ships with `Enabled: no` and a comment that names #106; hook 98 leaves that alone. When hook 98 itself switches the
+  channel off (a build without a network), it marks the line, and `simpleos-post-install` switches on only a marked one (#233).
+- `build_iso.sh` writes `channel=off`. `release.sh publish` refuses as long as the source is off in the tree, also with `--no-iso`: 2.0 as
+  "latest" would be offered to every 1.x system.
 
-- [ ] Test (part 15): after `post-install` the source is still `Enabled: no`.
+- [ ] Test (part 90): after `post-install` the shipped `Enabled: no` is still there; one marked by hook 98 is gone.
 - [ ] Implement, commit.
 
 ## Task 6 – drivers
 
 Files: `simpleos-drivers`, `simpleos-system-setup` (`DRIVER_PACKAGES`), test 65, `po/`.
 
-- `nvidia-tesla-470-driver` leaves both lists. Kepler cards: no package, status "Open-source driver – Debian 13 has no NVIDIA driver for
-  this card any more".
+- `nvidia-tesla-470-driver` leaves both lists, and its 32-bit libraries leave the Steam installation. Kepler cards: no package, status
+  "Open-source driver – Debian 13 has no NVIDIA driver for this card any more". Asked before Secure Boot: turning that off does not help them.
 - RTX 50: the same rule as today with "Debian 13" in the texts.
 - MediaTek Wi-Fi: `firmware-mediatek`; Ralink stays `firmware-misc-nonfree` if the files are there (check in the image).
 
-- [ ] Test first: a Kepler card (0x1180) recommends nothing with "nvidia" in its name. Implement, translate, commit.
+- [ ] Test first: a Kepler card (0x1184) recommends nothing, with Secure Boot on or off, and its text does not name Secure Boot. Implement, translate, commit.
 
 ## Task 7 – installer
 

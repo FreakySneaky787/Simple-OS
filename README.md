@@ -3,10 +3,27 @@
 > [!NOTE]
 > **You are on the branch `trixie`: work on Simple OS 2.0 "Rigi", based on Debian 13 "trixie".** The texts here
 > already describe 2.0 as planned; the code is still being moved over from Debian 12, and there is no 2.0 ISO yet
-> (first preview planned for Q1 2027). The current release is **1.2** (Debian 12): download the
+> (first preview planned for Q1 2027). The current release is **1.2.x** (Debian 12): download the
 > [latest release](https://github.com/FreakySneaky787/Simple-OS/releases/latest) or read the README on
 > [`main`](https://github.com/FreakySneaky787/Simple-OS/tree/main). Plan and timeline: [ROADMAP.md](ROADMAP.md#20-rigi--debian-13-trixie),
 > issues #50–#53. (Remove this note when 2.0 is released.)
+>
+> **What's done on `trixie`** (order and reasons: [design](docs/PORT-DEBIAN-13.md), details: [work plan](docs/PORT-DEBIAN-13-PLAN.md)):
+>
+> - [x] Everything of 1.2.4 is merged (release candidate, 2026-12-23)
+> - [x] The Rigi look: peach accent, wallpaper by day and night, logo colors
+>
+> **What's left until the first test ISO:**
+>
+> - [ ] A test build that lists failed checks instead of stopping
+> - [ ] The base: Debian 13, its own kernel and firmware, no backports
+> - [ ] Our own packages: Rofi with our patches; fastfetch now comes from Debian
+> - [ ] The update channel is off until 1.x and 2.x have one each (#106)
+> - [ ] Drivers: what Debian 13 has for NVIDIA and Wi-Fi
+> - [ ] Installer: slideshow, translations and settings for the new Calamares
+> - [ ] Version 2.0
+>
+> After that: make everything work and be checked again (#51), then the rebuilds under the hood.
 
 <p align="center"><img src="docs/sos-banner-rigi-night.png" alt="SOS – Simple Operating System. Keep it Simple." width="100%"></p>
 
