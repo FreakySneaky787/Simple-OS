@@ -269,6 +269,9 @@ The second part of the cleanup before Simple OS 2.0, and fixes for what the code
   - Menus with a longer text above their rows (most often in German and French): the text covered the first row and the
     last one was cut off, such as "Shut down anyway" while updates are installed; Report a Problem had it in 1.2.3 too.
   - The password window opens in front of an update's progress window instead of behind it.
+  - Two screens: after signing in the second one was black and showed the trash and the desktop icons once more; a new
+    wallpaper only reached the first screen, and on a larger or newly connected one the picture repeated itself. Now
+    every screen shows the wallpaper, and the icons are on the first one only.
   - A USB stick pulled out without "Safely remove": the message "is ready" with its buttons stayed. Now it says that the
     stick was unplugged.
   - Build and release: an ISO is refused when the package lists could not be downloaded because of a server error;

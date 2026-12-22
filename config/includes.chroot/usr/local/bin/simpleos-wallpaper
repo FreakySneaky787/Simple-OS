@@ -2,14 +2,44 @@
 # Simple OS – set the wallpaper (Thunar: right-click → Set as Wallpaper, Control Center → Appearance)
 #   simpleos-wallpaper PICTURE    as wallpaper (filling), stays after a restart
 #   simpleos-wallpaper --default  the Simple OS wallpaper
+#   simpleos-wallpaper --screens  pcmanfm's settings for a second, third … screen (simpleos-display --restore, before the
+#                                 desktop starts)
+#   simpleos-wallpaper --redraw   the same picture again after the screens changed (simpleos-display, Control Center)
 # pcmanfm draws the desktop (desktop icons) – it stores the picture itself in
 # ~/.config/pcmanfm/default/desktop-items-0.conf. feh as well, in case pcmanfm --desktop is not running.
 # Translations (#43): _t "text" in the system language (i18n.sh); English if that file is missing
 if [ -r /usr/local/lib/simpleos/i18n.sh ]; then . /usr/local/lib/simpleos/i18n.sh; else _t() { printf '%s' "$1"; }; sos_esc() { printf '%s' "$1"; }; fi
 DEFAULT=/usr/share/backgrounds/simpleos/wallpaper.png
 note() { notify-send -c x-simpleos -i preferences-desktop-wallpaper "$(_t 'Wallpaper')" "$(sos_esc "$1")" 2>/dev/null; }
+conf=${XDG_CONFIG_HOME:-$HOME/.config}/pcmanfm/default/desktop-items-0.conf
+# pcmanfm has one settings file per screen. Without one, a second screen was black after signing in, with the trash and a
+# second set of icons. They get the settings of the first screen but no icons ("folder=" empty). A file with a picture
+# and without that line is somebody's own choice for this screen and stays.
+screens() {
+    [ -f "$conf" ] || return 0
+    new=$(awk '/^\[/ { on = ($0 == "[*]") } on && !/^(folder|show_documents|show_trash|show_mounts)=/' "$conf"
+          printf '%s\n' show_documents=0 show_trash=0 show_mounts=0 folder=)
+    for n in 1 2 3; do
+        f=${conf%0.conf}$n.conf
+        if [ -f "$f" ]; then
+            [ "$(cat "$f")" = "$new" ] && continue
+            grep -q '^wallpaper=.' "$f" && ! grep -qx 'folder=' "$f" && continue
+        fi
+        printf '%s\n' "$new" > "$f"
+    done
+}
 file=${1:-}
-[ "$file" = --default ] && file=$DEFAULT
+case "$file" in
+    --default) file=$DEFAULT ;;
+    --screens) screens; exit 0 ;;
+    --redraw)
+        # A screen that came after pcmanfm started shows the background of the X server: made for the old screens, it
+        # repeated itself
+        screens
+        file=$(sed -n 's/^wallpaper=//p' "$conf" 2>/dev/null | head -n 1)
+        [ -r "$file" ] && command -v feh >/dev/null && feh --no-fehbg --bg-fill "$file" >/dev/null 2>&1
+        exit 0 ;;
+esac
 [ -n "$file" ] || { echo "Usage: simpleos-wallpaper PICTURE | --default" >&2; exit 2; }
 case "$file" in file://*) file=${file#file://} ;; esac
 case "$file" in /*) ;; *) file=$PWD/$file ;; esac
@@ -21,12 +51,24 @@ command -v pcmanfm >/dev/null && timeout 5 pcmanfm --set-wallpaper="$file" --wal
 command -v feh >/dev/null && feh --no-fehbg --bg-fill "$file" >/dev/null 2>&1 && ok=1
 if [ "$ok" = 1 ]; then
     # Make sure the pcmanfm configuration is right for new sessions (also if --set-wallpaper ran without a desktop)
-    conf=${XDG_CONFIG_HOME:-$HOME/.config}/pcmanfm/default/desktop-items-0.conf
     if [ -f "$conf" ]; then
         esc=$(printf '%s' "$file" | sed 's/[\\&|]/\\&/g')
         if grep -q '^wallpaper=' "$conf"; then sed -i "s|^wallpaper=.*|wallpaper=$esc|" "$conf"
         else printf 'wallpaper=%s\n' "$file" >> "$conf"; fi
         sed -i 's/^wallpaper_mode=.*/wallpaper_mode=crop/' "$conf"
+        # "--set-wallpaper" only reaches the first screen: with several, pcmanfm's desktop starts again (feh already drew
+        # the picture behind it). Its settings are written after it ended, because it saves its own then
+        if [ "$(xrandr --current 2>/dev/null | grep -c ' connected.* [0-9]*x[0-9]*+')" -gt 1 ] &&
+           pkill -U "$(id -u)" -x pcmanfm 2>/dev/null; then
+            for _ in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20; do
+                pgrep -U "$(id -u)" -x pcmanfm >/dev/null 2>&1 || break
+                sleep 0.1
+            done
+            screens
+            setsid pcmanfm --desktop </dev/null >/dev/null 2>&1 &
+        else
+            screens
+        fi
     fi
 else
     note "$(_t 'The wallpaper could not be changed.')"

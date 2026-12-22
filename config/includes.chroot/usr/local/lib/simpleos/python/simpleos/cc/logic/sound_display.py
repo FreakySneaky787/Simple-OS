@@ -119,9 +119,10 @@ def nightlight_status():
 
 def display_applied(keep, before):
     """After "Keep these display settings?": save them (keep) or go back to BEFORE (snapshot()'s arguments); either
-    way the taskbar keeps the display scale (#41)"""
+    way the taskbar keeps the display scale (#41) and the wallpaper is drawn for the new size"""
     if keep:
         save_display()
     elif before:
         cmd("xrandr", *before)
     cmd("simpleos-scale", "--refresh", timeout=30)
+    cmd("simpleos-wallpaper", "--redraw", timeout=30)

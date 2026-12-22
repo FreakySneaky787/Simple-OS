@@ -397,9 +397,10 @@ Not built yet. To test in the VM once there is an ISO from `next`:
       "This network did not connect with that Wi-Fi band …", online again, the chooser shows "Automatic".
 - [ ] **Power menu in German during the installer** (Live session, Calamares running): the second line of "Der
       Installer arbeitet noch" is German.
-- [ ] **Display page** (#211): Control Center → Display with one and with two screens – the names ("Built-in
+- [x] (2026-12-22 VM, updated from 1.2.3) **Display page** (#211): Control Center → Display with one and with two screens – the names ("Built-in
       display", "HDMI 1"), resolutions and refresh rates as in Super+P; Apply a resolution → Revert and Keep; with two
-      screens Extend left, Duplicate, Only …; after Keep, sign out and in – the setting is back.
+      screens Extend left, Duplicate, Only …; after Keep, sign out and in – the setting is back, and
+      both screens show the wallpaper, the icons only on the first (also after another wallpaper and after replugging).
 - [ ] **SOS Bridge menu entries** (#261): install a program with a start menu shortcut (7-Zip, Notepad++) – its menu
       entry appears within 15 seconds while the installer is still open, and after it closes; uninstalling it
       removes the entry.
@@ -443,7 +444,7 @@ Not built yet. To test in the VM once there is an ISO from `next`:
       folder with a version (`jdk-17.0.12+7`) starts.
 - [x] (2026-12-22 VM, sleep simulated: QEMU does not wake up; once more on the E16) **Sleep while updating** (#271): power menu → Sleep during an update → "Sleep anyway" → administrator password →
       the computer sleeps and is **locked** when it wakes up.
-- [ ] **Two screens, one unplugged** (#274): Keep a layout with two screens, unplug one, sign in → the other one shows
+- [x] (2026-12-22 VM, updated from 1.2.3) **Two screens, one unplugged** (#274): Keep a layout with two screens, unplug one, sign in → the other one shows
       the desktop with its saved resolution; plug it in again → both as saved.
 - [ ] **LibreOffice in dark mode** (#194): Writer's bold, italic and alignment buttons are visible; switch to light mode,
       start Writer again → dark icons on light. An icon set chosen in Tools → Options → View stays.

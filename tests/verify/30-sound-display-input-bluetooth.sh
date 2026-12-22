@@ -121,6 +121,11 @@ rm -f "$SAVED_DISP"
 # Hotplug: SIMPLEOS_DISPLAY_STATE holds the outputs of the last check
 HPS=$wt/hotplug-state
 rm -f "$HPS"
+# the wallpaper follows the screens (it repeated itself on a larger or new one, and a second one was black after signing in)
+check "simpleos-display: the wallpaper is not drawn again after a change of the screens" \
+      "[ \$(grep -c '^[^#]*[ ;]screens_changed' $DISP) -eq 4 ]"
+check "simpleos-display --restore: no settings for a second screen before the desktop starts" \
+      "sed -n '/^    --restore)/,/exit 0 ;;/p' $DISP | grep -qx '        /usr/local/bin/simpleos-wallpaper --screens >/dev/null 2>&1'"
 hcase "$DISP --hotplug" "hotplug: first call only remembers" "" "XR=dual SIMPLEOS_DISPLAY_STATE=$HPS" "" \
     '! grep -q -- "--output" $S/xrandr && [ ! -s $S/notify ] && grep -q "Virtual-1 HDMI-1" '"$HPS"
 printf 'Virtual-1 ' > "$HPS"

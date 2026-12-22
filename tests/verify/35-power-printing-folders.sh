@@ -400,6 +400,29 @@ hcase "$wt/wp-run" "set a picture (spaces, &)" "" "" "" \
      grep -qx "wallpaper_mode=crop" $wt/home/.config/pcmanfm/default/desktop-items-0.conf && [ ! -s $S/notify ]'
 hcase "$WPS $wt/files/note.txt" "not a picture -> notification" "" "FILE_MIME=text/plain" "" 'grep -q "not a picture" $S/notify && [ ! -e $S/wall ]'
 hcase "$WPS --default" "default" "" "" "" 'grep -q "set-wallpaper=/usr/share/backgrounds/simpleos/wallpaper.png" $S/wall'
+# Several screens: pcmanfm has one settings file per screen. Without one, the second screen was black after signing in,
+# with the trash and a second set of icons; "--set-wallpaper" only reached the first screen
+DI=$wt/home/.config/pcmanfm/default/desktop-items
+printf '#!/bin/sh\necho "pkill $*" >> "$WT/wall"\n[ -n "$PCM" ]\n' > "$wt/mock/pkill"; printf '#!/bin/sh\nexit 1\n' > "$wt/mock/pgrep"
+printf '#!/bin/sh\nexec "$@"\n' > "$wt/mock/setsid"
+printf '#!/bin/sh\necho "eDP-1 connected primary 1920x1080+0+0 (normal)"\n[ -z "$XR" ] || echo "HDMI-1 connected 1280x1024+1920+0 (normal)"\necho "DP-1 connected (normal)"\n' > "$wt/mock/xrandr"
+chmod 0755 "$wt/mock/pkill" "$wt/mock/pgrep" "$wt/mock/setsid" "$wt/mock/xrandr"
+printf '[*]\nwallpaper_mode=crop\nwallpaper=/usr/share/backgrounds/simpleos/wallpaper-day.png\nshow_wm_menu=1\nshow_trash=1\n[a.desktop]\nx=9\n' > "$DI-0.conf"
+printf '[*]\nwallpaper_mode=color\ndesktop_bg=#000000\nshow_trash=1\n' > "$DI-1.conf"; rm -f "$DI-2.conf"
+printf '[*]\nwallpaper_mode=fit\nwallpaper=/own.png\n' > "$DI-3.conf"
+hcase "$WPS --screens" "a second screen is black after signing in, with its own icons" "" "" "" \
+    '[ "$(cat $DI-1.conf)" = "$(printf "%s\n" "[*]" wallpaper_mode=crop wallpaper=/usr/share/backgrounds/simpleos/wallpaper-day.png \
+         show_wm_menu=1 show_documents=0 show_trash=0 show_mounts=0 folder=)" ] && [ "$(cat $DI-1.conf)" = "$(cat $DI-2.conf)" ] &&
+     [ ! -e $S/wall ] && grep -qx "show_trash=1" $DI-0.conf'
+check "simpleos-wallpaper --screens: a picture chosen for one screen in pcmanfm is lost" "grep -qx 'wallpaper=/own.png' $DI-3.conf"
+hcase "$WPS --redraw" "the picture is not drawn again after a screen came" "" "" "" \
+    '[ "$(cat $S/wall)" = "feh --no-fehbg --bg-fill /usr/share/backgrounds/simpleos/wallpaper-day.png" ]'
+hcase "$WPS --default" "several screens: the picture changes on the first one only" "" "XR=dual PCM=1" "" \
+    'for _ in 1 2 3 4 5 6 7 8 9 10; do grep -q -- "--desktop" $S/wall && break; sleep 0.2; done; grep -qx "wallpaper=/usr/share/backgrounds/simpleos/wallpaper.png" $DI-1.conf && grep -q "^pkill .*-x pcmanfm\$" $S/wall &&
+     [ "$(tail -n 1 $S/wall)" = "pcmanfm --desktop" ]'
+hcase "$WPS --default" "one screen: pcmanfm is started again for nothing" "" "PCM=1" "" '! grep -q "pkill\|--desktop" $S/wall'
+rm -f "$wt/mock/pkill" "$wt/mock/pgrep" "$wt/mock/setsid" "$wt/mock/xrandr" "$DI-1.conf" "$DI-2.conf" "$DI-3.conf"
+printf '[*]\nwallpaper_mode=crop\nwallpaper=/usr/share/backgrounds/simpleos/wallpaper.png\n' > "$DI-0.conf"
 CF=/usr/local/bin/simpleos-copy-file
 hcase "$CF $wt/files/note.txt" "text file -> content" "" "FILE_MIME=text/plain" "" \
     'grep -qx "xclip -selection clipboard -i $wt/files/note.txt" $S/xclip && grep -q "Text copied: note.txt" $S/notify'

@@ -12,11 +12,11 @@ check "Control Center → Display: scale not read or choices wrong" "ccpy python
 assert c.scale_status() == {'setting': 'auto', 'scale': '200', 'recommended': '200'}, c.scale_status()
 assert [k for k, _t in c.SCALES] == ['100', '125', '150', '200']\""
 check "Control Center: a resolution change does not keep the taskbar at the display scale" \
-      "da=\$(mktemp -d) && for t in xrandr simpleos-scale simpleos-display; do printf '#!/bin/sh\\necho \"%s \$*\" >> %s/calls\\n' \$t \$da > \$da/\$t; chmod 0755 \$da/\$t; done &&
+      "da=\$(mktemp -d) && for t in xrandr simpleos-scale simpleos-display simpleos-wallpaper; do printf '#!/bin/sh\\necho \"%s \$*\" >> %s/calls\\n' \$t \$da > \$da/\$t; chmod 0755 \$da/\$t; done &&
        env PATH=\$da:\$PATH python3 -c \"$CCL; c.sound_display.DISPLAY_TOOL = '\$da/simpleos-display'
 c.display_applied(False, ['--output', 'eDP-1', '--mode', '1920x1080'])
 c.display_applied(True, None)\" &&
-       [ \"\$(cat \$da/calls)\" = \"\$(printf '%s\\n' 'xrandr --output eDP-1 --mode 1920x1080' 'simpleos-scale --refresh' 'simpleos-display --save' 'simpleos-scale --refresh')\" ] && rm -rf \$da"
+       [ \"\$(cat \$da/calls)\" = \"\$(printf '%s\\n' 'xrandr --output eDP-1 --mode 1920x1080' 'simpleos-scale --refresh' 'simpleos-wallpaper --redraw' 'simpleos-display --save' 'simpleos-scale --refresh' 'simpleos-wallpaper --redraw')\" ] && rm -rf \$da"
 check "Control Center: sound outputs read incorrectly" "ccpy PHONES=1 python3 -c \"$CCL
 o = c.outputs()
 assert o == [('alsa_output.pci.analog-stereo', 'analog-output-speaker', 'Built-in Audio – Speakers', True),
@@ -349,7 +349,7 @@ check "Xsession: display scale not set before the desktop starts (82simpleos-sca
       "sh -n /etc/X11/Xsession.d/82simpleos-scale && grep -q 'simpleos-scale --session' /etc/X11/Xsession.d/82simpleos-scale &&
        grep -q 'simpleos-display --restore' /etc/X11/Xsession.d/82simpleos-scale"
 check "simpleos-display: a resolution change does not keep the taskbar at the display scale (simpleos-scale --refresh)" \
-      "[ \"\$(grep -c 'scale_refresh' /usr/local/bin/simpleos-display)\" -ge 6 ]"
+      "[ \"\$(grep -c 'scale_refresh\|screens_changed' /usr/local/bin/simpleos-display)\" -ge 7 ]"
 rm -rf "${HS:?}"
 # Control Center → Wi-Fi (#76): its own view – the list online AND offline, Disconnect on the connected network,
 # no Setup Wizard texts ("Next"); the nmcli dummy of simpleos-wifi above

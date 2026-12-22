@@ -20,7 +20,7 @@
 #                               Waits for udev's DRM events, uses no CPU in between.
 #   simpleos-display --hotplug  one such check against the outputs remembered last (what --watch does per event)
 # After every change of the resolution (restore, menu, hotplug): simpleos-scale --refresh, so that the taskbar keeps the
-# display scale (#41; tint2 scales by the monitor's dpi, which changes with the resolution).
+# display scale (#41; tint2 scales by the monitor's dpi, which changes with the resolution), and simpleos-wallpaper.
 # Tests: SIMPLEOS_DISPLAY_TIMEOUT = seconds until the automatic revert, SIMPLEOS_DISPLAY_STATE = file with the outputs.
 
 SOS_NAME=simpleos-display SOS_TITLE=Display SOS_ICON=video-display SOS_PROMPT=Display
@@ -234,6 +234,8 @@ hotplug() {
     return 0
 }
 scale_refresh() { [ -x /usr/local/bin/simpleos-scale ] && /usr/local/bin/simpleos-scale --refresh >/dev/null 2>&1; }
+# The screens changed while the desktop runs: also draw the wallpaper again (it repeated itself on a larger or new screen)
+screens_changed() { scale_refresh; /usr/local/bin/simpleos-wallpaper --redraw >/dev/null 2>&1; }
 watch_displays() {
     command -v udevadm >/dev/null || { sos_log "udevadm missing"; return 0; }
     # the start state without probing every connector again (#211: --restore probed a moment ago; xrandr --query takes
@@ -245,7 +247,7 @@ watch_displays() {
         [ "$ev" = change ] || continue
         sos_session_alive || exit 0   # signed out: this session's X server is gone (ends the udevadm pipe too)
         sleep 1
-        hotplug && scale_refresh     # only when a screen came or went or its resolution changed (#211, #235)
+        hotplug && screens_changed   # only when a screen came or went or its resolution changed (#211, #235)
     done
 }
 case "${1:-}" in
@@ -264,9 +266,11 @@ case "${1:-}" in
             best
         fi
         scale_refresh
+        # before the desktop starts (Xsession.d/82): pcmanfm's settings for every screen
+        /usr/local/bin/simpleos-wallpaper --screens >/dev/null 2>&1
         exit 0 ;;
-    --best) best; scale_refresh; exit 0 ;;
-    --hotplug) hotplug && scale_refresh; exit 0 ;;
+    --best) best; screens_changed; exit 0 ;;
+    --hotplug) hotplug && screens_changed; exit 0 ;;
     --watch)   # one per session; a watcher of a signed-out session is ended (common.sh)
         sos_single_instance "${XDG_RUNTIME_DIR:-$SOS_LOG_DIR}/simpleos-display-watch.pid" || exit 0
         watch_displays; exit 0 ;;
@@ -315,7 +319,7 @@ apply() {
         xrandr $prev >&2 2>&1 || sos_log "revert failed"
         sos_notify "$(_t 'Display settings restored.')" low
     fi
-    scale_refresh
+    screens_changed
 }
 
 # FontAwesome 4: desktop U+F108, expand U+F065, refresh U+F021, clone U+F24D, arrow-right U+F061,
