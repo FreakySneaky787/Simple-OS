@@ -260,6 +260,7 @@ The second part of the cleanup before Simple OS 2.0, and fixes for what the code
   - Search: more than 60 files found are counted right, with a note that only the best 60 are shown; a file with a line
     break in its name can be opened.
   - Setup Wizard: another default browser (Brave, Chrome) is shown as chosen, not Firefox ESR.
+  - Control Center → Apps: the apps' names are in the system language ("Atril-Dokumentenbetrachter").
   - Report a Problem: the browser and the file manager it opens are in your language.
   - German and French: volume, brightness, night light, the taskbar button of Live Mode, the current look in the
     Appearance menu; "Working" as a driver's status. The heading "Network & clock" in the taskbar settings shows again.

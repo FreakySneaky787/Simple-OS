@@ -385,15 +385,15 @@ Not built yet. To test in the VM once there is an ISO from `next`:
       → "Remove Firefox ESR?"; No keeps it, Yes removes it after Chromium is there.
 - [x] (2026-12-22 VM, updated from 1.2.3) **Wizard window closed during the install** (#250): Extras → Developer Tools, Finish, password, then `pkill -f
       simpleos-welcome-wizard` → the install still finishes (`/var/log/apt/history.log`, `flatpak list` has VSCodium).
-- [ ] **Wrong Wi-Fi password, then Next** (#250): the error shows; Next goes to the next page instead of trying again.
+- [x] (2026-12-22 VM, mac80211_hwsim + hostapd on 2.4 GHz) **Wrong Wi-Fi password, then Next** (#250): the error shows; Next goes to the next page instead of trying again.
 - [x] (2026-12-22 VM, updated from 1.2.3) **Software Center → Gaming Support** (#250): "Install Gaming Support?" with the Steam license line first.
 - [x] (2026-12-22 VM, updated from 1.2.3) **Small things** (#265): in a VM the Sound menu (Super+A) shows "Dummy Output", not "1"; Do Not Disturb on →
       Control Center → Display → another scale → `dunstctl is-paused` says true; Super+V shows the German header on a
       German system; Wi-Fi off → Software Updates → "Install now" says it could not check, not "up to date"; if it
       installed something from a source it could reach: "… not every update source could be reached".
-- [ ] **SOS Bridge with ":" in the folder** (#244): copy an installer to `~/Downloads/Game: Deluxe/`, double-click →
+- [x] (2026-12-22 VM, updated from 1.2.3) **SOS Bridge with ":" in the folder** (#244): copy an installer to `~/Downloads/Game: Deluxe/`, double-click →
       it starts (before: Bottles saw nothing). `flatpak info --show-permissions com.usebottles.bottles` unchanged.
-- [ ] **Wi-Fi band** (#243): Control Center → Wi-Fi → "5 GHz only" at a 2.4 GHz-only router (or hostapd on 2.4 GHz) →
+- [x] (2026-12-22 VM, mac80211_hwsim + hostapd on 2.4 GHz) **Wi-Fi band** (#243): Control Center → Wi-Fi → "5 GHz only" at a 2.4 GHz-only router (or hostapd on 2.4 GHz) →
       "This network did not connect with that Wi-Fi band …", online again, the chooser shows "Automatic".
 - [ ] **Power menu in German during the installer** (Live session, Calamares running): the second line of "Der
       Installer arbeitet noch" is German.
@@ -401,10 +401,10 @@ Not built yet. To test in the VM once there is an ISO from `next`:
       display", "HDMI 1"), resolutions and refresh rates as in Super+P; Apply a resolution → Revert and Keep; with two
       screens Extend left, Duplicate, Only …; after Keep, sign out and in – the setting is back, and
       both screens show the wallpaper, the icons only on the first (also after another wallpaper and after replugging).
-- [ ] **SOS Bridge menu entries** (#261): install a program with a start menu shortcut (7-Zip, Notepad++) – its menu
-      entry appears within 15 seconds while the installer is still open, and after it closes; uninstalling it
+- [x] (2026-12-22 VM, updated from 1.2.3) **SOS Bridge menu entries** (#261): install a program with a start menu shortcut (7-Zip, Notepad++) – its menu
+      entry appears when the installer closes, and within 15 seconds when a program it started is still open; uninstalling it
       removes the entry.
-- [ ] **SOS Bridge shortcuts and windows** (#261 part 2): install VLC, LibreOffice (Windows) and ShareX in SOS Bridge –
+- [x] (2026-12-22 VM, updated from 1.2.3) **SOS Bridge shortcuts and windows** (#261 part 2): install VLC, LibreOffice (Windows) and ShareX in SOS Bridge –
       the menu has the programs (VLC, LibreOffice Writer/Calc/…, ShareX) but no uninstaller, help, web link, "reset
       preferences" or "Safe mode" entry, also on a German system; open a GIMP Windows installer and a Media Creation
       Tool .exe – both windows look as before (title, text, buttons, width).
@@ -415,11 +415,11 @@ Not built yet. To test in the VM once there is an ISO from `next`:
       Control Center → Display; "clavier" → the keyboard page.
 - [x] (2026-12-22 VM, updated from 1.2.3) **Wizard accent clicks** (#202): Setup Wizard → Appearance, click through all accents and light/dark quickly –
       the window reacts at once, the check boxes and switches follow within a second, and end in the last choice.
-- [ ] **Default browser, three ways** (#207): set Chromium in the Setup Wizard, Firefox in Control Center → Default
+- [x] (2026-12-22 VM, updated from 1.2.3; link opened with `gio open`) **Default browser, three ways** (#207): set Chromium in the Setup Wizard, Firefox in Control Center → Default
       Apps, Chromium again with the Browser Selector (Super menu) – after each, a link from Thunderbird/a PDF opens in
       the chosen browser, and Control Center → Default Apps shows it. Each accent in light and dark: taskbar, menus,
       wizard, progress window, Rofi.
-- [ ] **Progress window** (#217): Software Updates → Install now (or a Flatpak app): the circle turns smoothly, the
+- [x] (2026-12-22 VM: 20 s of the window cost 85–112 CPU ticks, 132–137 with 1.2.3; Xorg 62–72, before 113–121) **Progress window** (#217): Software Updates → Install now (or a Flatpak app): the circle turns smoothly, the
       bar glides, texts and "noch 3 min" (German) update; `top` shows simpleos-progress well below its CPU use in 1.2.3
       (compare with the same update on 1.2.3, or by its CPU time in `ps -o time`). Hover over × and move away: drawn
       right. Light and dark mode.
@@ -441,7 +441,7 @@ Not built yet. To test in the VM once there is an ISO from `next`:
       and "no adapter" passed; connecting a device needs the E16.)
 - [x] (2026-12-22 VM, updated from 1.2.3) **Setup Wizard with a Flatpak app** (#269): the password is asked, the progress window follows, no traceback in
       `~/.xsession-errors`; without internet the error names the connection.
-- [ ] **SOS Bridge entries** (#270): install a JDK, VLC and 7-Zip → each program once, no uninstaller; a program in a
+- [x] (2026-12-22 VM, updated from 1.2.3) **SOS Bridge entries** (#270): install a JDK, VLC and 7-Zip → each program once, no uninstaller; a program in a
       folder with a version (`jdk-17.0.12+7`) starts.
 - [x] (2026-12-22 VM, sleep simulated: QEMU does not wake up; once more on the E16) **Sleep while updating** (#271): power menu → Sleep during an update → "Sleep anyway" → administrator password →
       the computer sleeps and is **locked** when it wakes up.

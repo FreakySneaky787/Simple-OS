@@ -23,7 +23,7 @@ def installed_apps():
         for f in sorted(d.glob("*.desktop")) if d.is_dir() else []:
             if f.name in apps:
                 continue
-            e = read_desktop(f)
+            e = read_desktop(f, localized=True)
             if e.get("TryExec") and not shutil.which(e["TryExec"]):
                 e["Hidden"] = "true"
             apps[f.name] = e
@@ -170,8 +170,8 @@ def startup_apps():
         if i in AUTOSTART_OWN:
             continue
         mine = files[0].parent == user
-        entry = read_desktop(files[0])
-        sys_entry = read_desktop(next((f for f in files if f.parent != user), files[0]))
+        entry = read_desktop(files[0], localized=True)
+        sys_entry = read_desktop(next((f for f in files if f.parent != user), files[0]), localized=True)
         info = entry if entry.get("Exec") else sys_entry   # a "Hidden=true" override has no Exec of its own
         # openbox-xdg-autostart runs without a desktop name: OnlyShowIn entries (GNOME, MATE …) never start
         if info.get("OnlyShowIn") or not info.get("Exec") or (info.get("TryExec") and not shutil.which(info["TryExec"])):

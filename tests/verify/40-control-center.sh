@@ -422,6 +422,14 @@ printf '[Desktop Entry]\nType=Application\nName=GNOME only\nExec=true\nOnlyShowI
 printf '[Desktop Entry]\nType=Application\nName=nm-applet\nExec=nm-applet\n' > "$ap/xdg/autostart/nm-applet.desktop"
 printf '[Desktop Entry]\nType=Application\nName=Discord\nExec=discord\nX-GNOME-Autostart-enabled=true\n' > "$wt/home/.config/autostart/discord.desktop"
 printf '[Added Associations]\nfoo/bar=x.desktop;\n' > "$wt/home/.config/mimeapps.list"
+# the apps' names in the session's language (before: "Atril Document Viewer" in a German window)
+mkdir -p "$ap/de/applications" "$ap/xde/autostart"
+printf '[Desktop Entry]\nType=Application\nName=Document Viewer\nName[de]=Dokumentenbetrachter\nExec=atril %%U\nMimeType=application/pdf;\n' > "$ap/de/applications/atril.desktop"
+printf '[Desktop Entry]\nType=Application\nName=Print Queue Applet\nName[de]=Druckwarteschlange\nComment=Jobs\nComment[de]=Aufträge\nExec=true\n' > "$ap/xde/autostart/print-applet.desktop"
+check "Control Center → Apps: app names not in the session's language" "ccpy LANG=de_DE.UTF-8 XDG_DATA_DIRS=$ap/de XDG_CONFIG_DIRS=$ap/xde python3 -c \"$CCL
+apps = c.installed_apps(); g = {x[0]: x for x in c.DEFAULT_APPS}
+assert ('atril.desktop', 'Dokumentenbetrachter') in c.candidates(g['pdf'], apps), c.candidates(g['pdf'], apps)
+assert [x[1:3] for x in c.startup_apps() if x[0] == 'print-applet.desktop'] == [('Druckwarteschlange', 'Aufträge')], c.startup_apps()\""
 check "Control Center → Apps: default apps / startup apps wrong" "ccpy XDG_DATA_DIRS=$ap/share XDG_CONFIG_DIRS=$ap/xdg SIMPLEOS_SYSTEM_MIMEAPPS=$ap/mimeapps.list python3 -c \"$CCL
 apps = c.installed_apps()
 assert 'hidden.desktop' not in apps and 'tryexec.desktop' not in apps and 'feh.desktop' in apps, sorted(apps)
