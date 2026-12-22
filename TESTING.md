@@ -380,13 +380,13 @@ Not built yet. To test in the VM once there is an ISO from `next`:
       … block" while it runs and not after. The same while a restore point is created (Control
       Center → Restore points).
 - [ ] **Lid closed while updating** (#249, E16): the computer stays on until the update is done.
-- [ ] **Setup Wizard again** (#250): with Chromium as the default and Firefox installed, open the wizard from the menu,
+- [x] (2026-12-22 VM, updated from 1.2.3) **Setup Wizard again** (#250): with Chromium as the default and Firefox installed, open the wizard from the menu,
       change only the accent color, Finish → Firefox stays (`dpkg -l firefox-esr`). Choose Firefox → Chromium in a new run
       → "Remove Firefox ESR?"; No keeps it, Yes removes it after Chromium is there.
-- [ ] **Wizard window closed during the install** (#250): Extras → Developer Tools, Finish, password, then `pkill -f
-      simpleos-welcome-wizard` → the install still finishes (`/var/log/apt/history.log`, `code` installed).
+- [x] (2026-12-22 VM, updated from 1.2.3) **Wizard window closed during the install** (#250): Extras → Developer Tools, Finish, password, then `pkill -f
+      simpleos-welcome-wizard` → the install still finishes (`/var/log/apt/history.log`, `flatpak list` has VSCodium).
 - [ ] **Wrong Wi-Fi password, then Next** (#250): the error shows; Next goes to the next page instead of trying again.
-- [ ] **Software Center → Gaming Support** (#250): "Install Gaming Support?" with the Steam license line first.
+- [x] (2026-12-22 VM, updated from 1.2.3) **Software Center → Gaming Support** (#250): "Install Gaming Support?" with the Steam license line first.
 - [x] (2026-12-22 VM, updated from 1.2.3) **Small things** (#265): in a VM the Sound menu (Super+A) shows "Dummy Output", not "1"; Do Not Disturb on →
       Control Center → Display → another scale → `dunstctl is-paused` says true; Super+V shows the German header on a
       German system; Wi-Fi off → Software Updates → "Install now" says it could not check, not "up to date"; if it
@@ -408,12 +408,12 @@ Not built yet. To test in the VM once there is an ISO from `next`:
       the menu has the programs (VLC, LibreOffice Writer/Calc/…, ShareX) but no uninstaller, help, web link, "reset
       preferences" or "Safe mode" entry, also on a German system; open a GIMP Windows installer and a Media Creation
       Tool .exe – both windows look as before (title, text, buttons, width).
-- [ ] **Task Manager** (#217): open it, "All users" on – the list and CPU column update every 2 s; minimize it for a
+- [x] (2026-12-22 VM, updated from 1.2.3) **Task Manager** (#217): open it, "All users" on – the list and CPU column update every 2 s; minimize it for a
       minute and bring it back – the list is up to date at once; start Firefox from a terminal – it shows as
       "firefox-esr", not "sh"; end a task.
-- [ ] **Search in French** (#217): Super+Space on a French system, "affichage" → "Réglages d’affichage" opens
+- [x] (2026-12-22 VM, updated from 1.2.3) **Search in French** (#217): Super+Space on a French system, "affichage" → "Réglages d’affichage" opens
       Control Center → Display; "clavier" → the keyboard page.
-- [ ] **Wizard accent clicks** (#202): Setup Wizard → Appearance, click through all accents and light/dark quickly –
+- [x] (2026-12-22 VM, updated from 1.2.3) **Wizard accent clicks** (#202): Setup Wizard → Appearance, click through all accents and light/dark quickly –
       the window reacts at once, the check boxes and switches follow within a second, and end in the last choice.
 - [ ] **Default browser, three ways** (#207): set Chromium in the Setup Wizard, Firefox in Control Center → Default
       Apps, Chromium again with the Browser Selector (Super menu) – after each, a link from Thunderbird/a PDF opens in
@@ -434,11 +434,12 @@ Not built yet. To test in the VM once there is an ISO from `next`:
 - [x] (2026-12-22 VM, UEFI, German; package built from `5b6bbcf`, installed through Software Updates) **Update 1.2.3 → 1.2.4** on an installed 1.2.3: `dpkg --audit` empty, no failed unit, `plymouth-set-default-theme`
       says `simpleos` and the next start shows it; the menu has no "Install Simple OS"; a theme you had chosen yourself
       (`plymouth-set-default-theme solar` before the update) stays.
-- [ ] **Menus with long texts** (found in this test): in German and French, Report a Problem, the power menu during an
+- [x] (2026-12-22 VM) **Menus with long texts** (found in this test): in German and French, Report a Problem, the power menu during an
       update and Backups → a restore point → Restore show all rows, no text over a row; also at 150 %.
 - [ ] **Sound output and Bluetooth in Control Center** (#268): choose another output (it changes and stays), Connect a
-      paired device. Without a Bluetooth adapter the taskbar icon and the page say so at once.
-- [ ] **Setup Wizard with a Flatpak app** (#269): the password is asked, the progress window follows, no traceback in
+      paired device. Without a Bluetooth adapter the taskbar icon and the page say so at once. (2026-12-22 VM: the output
+      and "no adapter" passed; connecting a device needs the E16.)
+- [x] (2026-12-22 VM, updated from 1.2.3) **Setup Wizard with a Flatpak app** (#269): the password is asked, the progress window follows, no traceback in
       `~/.xsession-errors`; without internet the error names the connection.
 - [ ] **SOS Bridge entries** (#270): install a JDK, VLC and 7-Zip → each program once, no uninstaller; a program in a
       folder with a version (`jdk-17.0.12+7`) starts.
@@ -446,7 +447,7 @@ Not built yet. To test in the VM once there is an ISO from `next`:
       the computer sleeps and is **locked** when it wakes up.
 - [x] (2026-12-22 VM, updated from 1.2.3) **Two screens, one unplugged** (#274): Keep a layout with two screens, unplug one, sign in → the other one shows
       the desktop with its saved resolution; plug it in again → both as saved.
-- [ ] **LibreOffice in dark mode** (#194): Writer's bold, italic and alignment buttons are visible; switch to light mode,
+- [x] (2026-12-22 VM, updated from 1.2.3) **LibreOffice in dark mode** (#194): Writer's bold, italic and alignment buttons are visible; switch to light mode,
       start Writer again → dark icons on light. An icon set chosen in Tools → Options → View stays.
 - [ ] **Two accounts at the lock screen** (#239): Super+L, choose the other account, sign in → its desktop; back the
       same way.

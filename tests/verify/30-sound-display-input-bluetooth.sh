@@ -422,6 +422,8 @@ hcase "$B" "add device: search, pair, trust, connect" "" "SIMPLEOS_BT_SCAN=1" "3
 # for the Control Center (#212): the same list as columns, search and pairing without a menu
 check "$B --devices: paired devices as columns (MAC, name, connected, type, paired, battery)" \
       "rm -rf $S; mkdir -p $S; [ \"\$(env -i HOME=$wt/home WT=$S SIMPLEOS_BT_SYS=$wt/bt PATH=$wt/mock:$wt/sys $B --devices 2>/dev/null)\" = \"\$(printf 'AA:00:00:00:00:01\tWH-1000XM4\t1\tHeadphones\t1\t80\nAA:00:00:00:00:02\tMX Master\t0\tMouse\t1\t')\" ] && [ ! -e $S/rofi.0 ]"
+check "$B --devices, --scan: wait 15 s for bluetoothctl without an adapter (Control Center → Bluetooth stays empty, #274)" \
+      "rm -rf $S; mkdir -p $S; [ -z \"\$(for a in --devices '--scan 1'; do env -i HOME=$wt/home WT=$S SIMPLEOS_BT_SYS=$wt/none PATH=$wt/mock:$wt/sys $B \$a 2>/dev/null; done)\" ] && [ ! -e $S/bt ]"
 check "$B --scan: only found devices with a name that are not paired" \
       "rm -rf $S; mkdir -p $S; [ \"\$(env -i HOME=$wt/home WT=$S SIMPLEOS_BT_SYS=$wt/bt PATH=$wt/mock:$wt/sys $B --scan 1 2>/dev/null | cut -f1,2,4)\" = \"\$(printf 'AA:00:00:00:00:03\tXbox Controller\tGamepad')\" ] && grep -qx 'bluetoothctl scan on' $S/bt &&
        [ \$(grep -c '^bluetoothctl info' $S/bt) -eq 1 ]"   # #265: info only for the one new device with a name

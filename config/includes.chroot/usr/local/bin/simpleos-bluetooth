@@ -45,10 +45,11 @@ esac
 bt() { timeout "${BT_TIMEOUT:-15}" bluetoothctl "$@" 2>&1; }
 # The kernel's list first: without an adapter bluetoothd does not run and bluetoothctl waits for it, 15 s (#274).
 # Test: SIMPLEOS_BT_SYS
-has_adapter() {
-    for _h in "${SIMPLEOS_BT_SYS:-/sys/class/bluetooth}"/hci*; do [ -e "$_h" ] && break; done
-    [ -e "$_h" ] && bt list | grep -q '^Controller '
+kernel_adapter() {
+    for _h in "${SIMPLEOS_BT_SYS:-/sys/class/bluetooth}"/hci*; do [ -e "$_h" ] && return 0; done
+    return 1
 }
+has_adapter() { kernel_adapter && bt list | grep -q '^Controller '; }
 powered() { bt show | grep -q 'Powered: yes'; }
 # "MAC<TAB>name" per device; $1 = Paired (paired) or empty (all known)
 devices() {
@@ -184,8 +185,8 @@ I_BT='\357\212\223' I_POWER='\357\200\221' I_SEARCH='\357\200\202' I_COG='\357\2
 I_UNLINK='\357\204\247' I_TRASH='\357\207\270' I_BACK='\357\201\240' I_CHECK='\357\200\214'
 
 case "${1:-}" in
-    --devices) device_list Paired; exit 0 ;;
-    --scan)    scan_list "${2:-$SCAN}"; exit 0 ;;
+    --devices) kernel_adapter && device_list Paired; exit 0 ;;
+    --scan)    kernel_adapter && scan_list "${2:-$SCAN}"; exit 0 ;;
     --pair)    pair_trust "${2:-}" && BT_TIMEOUT=30 bt connect "$2" | grep -qi 'successful'; exit $? ;;
 esac
 
