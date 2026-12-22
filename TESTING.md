@@ -362,7 +362,8 @@ Earlier on ISO 61fd3b05 (2026-12-18, b5c8ce7 – before the second review), same
 
 ## 13. What changed in 1.2.4 (cleanup release, part 2)
 
-Not built yet. To test in the VM once there is an ISO from `next`:
+Test ISO of 2026-12-22 from `60d4614` (SHA-256 `9cd12fb3…`): `tools/qemu-test.sh` passed with BIOS and UEFI, installed
+once with BIOS (English) and once with UEFI + encryption (German). The points without a tick need real hardware:
 - [x] (2026-12-22 VM, updated from 1.2.3) **Shutdown with a program that does not stop** (#266): as the user, `systemd-run --user --scope sh -c 'trap "" TERM;
       sleep 1000' &`, then Shut down from the power menu → the computer is off within about 15 s (before: 90 s).
       `systemctl --user show -p DefaultTimeoutStopUSec` → `10s`.
@@ -395,7 +396,7 @@ Not built yet. To test in the VM once there is an ISO from `next`:
       it starts (before: Bottles saw nothing). `flatpak info --show-permissions com.usebottles.bottles` unchanged.
 - [x] (2026-12-22 VM, mac80211_hwsim + hostapd on 2.4 GHz) **Wi-Fi band** (#243): Control Center → Wi-Fi → "5 GHz only" at a 2.4 GHz-only router (or hostapd on 2.4 GHz) →
       "This network did not connect with that Wi-Fi band …", online again, the chooser shows "Automatic".
-- [ ] **Power menu in German during the installer** (Live session, Calamares running): the second line of "Der
+- [x] (2026-12-22 VM, live from the test ISO) **Power menu in German during the installer** (Live session, Calamares running): the second line of "Der
       Installer arbeitet noch" is German.
 - [x] (2026-12-22 VM, updated from 1.2.3) **Display page** (#211): Control Center → Display with one and with two screens – the names ("Built-in
       display", "HDMI 1"), resolutions and refresh rates as in Super+P; Apply a resolution → Revert and Keep; with two
@@ -427,7 +428,8 @@ Not built yet. To test in the VM once there is an ISO from `next`:
       Software Center, Control Center → Restore points → Create: the progress window shows percentages and German
       steps ("Pakete werden heruntergeladen" …), and a failure ("no internet") is a German sentence. Control Center →
       Language → Français: the progress window is French.
-- [ ] **Boot splash** (#224, #223): BIOS and UEFI, live and installed: our colors and logo, no Debian swirl, no flash of
+- [x] (2026-12-22 VM: live and installed, BIOS and UEFI, encrypted; the password prompt opened by hand, because GRUB
+      asks for the password; a short grey screen before the live desktop is in 1.2.3 too) **Boot splash** (#224, #223): BIOS and UEFI, live and installed: our colors and logo, no Debian swirl, no flash of
       another color; with an encrypted disk the password prompt has readable text. `plymouth-set-default-theme` says
       `simpleos`; `lsinitramfs /initrd.img | grep themes/simpleos` lists the pictures; `dpkg -V plymouth-themes` is empty.
       `apt-get install --reinstall plymouth-themes` → still our colors.
