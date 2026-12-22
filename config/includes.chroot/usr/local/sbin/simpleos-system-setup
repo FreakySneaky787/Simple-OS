@@ -686,7 +686,8 @@ fi
 if [ -n "$locale" ]; then
     step "$(_t 'Setting the language')"
     echo "STAGE: $(_t 'Preparing the language')"
-    ${SIMPLEOS_LOCALE_ENABLE:-/usr/local/lib/simpleos/locale-enable} $locale $formats ||
+    # (locale-gen's own lines are English and belong in the log, not in the progress window)
+    ${SIMPLEOS_LOCALE_ENABLE:-/usr/local/lib/simpleos/locale-enable} $locale $formats >&2 ||
         { echo "ERROR: the language could not be prepared (locale-gen)" >&2; exit 1; }
     _new=$(mktemp "$LOCALE_FILE.XXXXXX") || exit 1
     {

@@ -423,7 +423,7 @@ Not built yet. To test in the VM once there is an ISO from `next`:
       bar glides, texts and "noch 3 min" (German) update; `top` shows simpleos-progress well below its CPU use in 1.2.3
       (compare with the same update on 1.2.3, or by its CPU time in `ps -o time`). Hover over × and move away: drawn
       right. Light and dark mode.
-- [ ] **German root helpers** (#260): on a German system Software Updates → Install now, a Flatpak app from the
+- [x] (2026-12-22 VM: update, restore point, German → French → German) **German root helpers** (#260): on a German system Software Updates → Install now, a Flatpak app from the
       Software Center, Control Center → Restore points → Create: the progress window shows percentages and German
       steps ("Pakete werden heruntergeladen" …), and a failure ("no internet") is a German sentence. Control Center →
       Language → Français: the progress window is French.

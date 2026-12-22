@@ -302,7 +302,7 @@ done
 # keeps the boot's LC_* values, a file with only LANG left the old formats in the session; locale-enable failing -> nothing written
 LR=$(mktemp -d)
 printf 'de_CH.UTF-8 UTF-8\nde_DE ISO-8859-1\nde_DE.UTF-8 UTF-8\nen_US.UTF-8 UTF-8\n' > "$LR/supported"
-printf '#!/bin/sh\necho "$*" >> "%s/enabled"\n[ "$LR_FAIL" != 1 ]\n' "$LR" > "$LR/enable"; chmod 0755 "$LR/enable"
+printf '#!/bin/sh\necho "$*" >> "%s/enabled"\necho "Generating locales (this might take a while)..."\n[ "$LR_FAIL" != 1 ]\n' "$LR" > "$LR/enable"; chmod 0755 "$LR/enable"
 lrun() { printf 'LANG=en_US.UTF-8\nLANGUAGE=en_US:en\nLC_ALL=C\nLC_TIME=en_GB.UTF-8\n' > "$LR/locale"; rm -f "$LR/enabled"
          SIMPLEOS_SETUP_DRYRUN=1 SIMPLEOS_SUPPORTED=$LR/supported SIMPLEOS_LOCALE_FILE=$LR/locale SIMPLEOS_LOCALE_ENABLE=$LR/enable \
              /usr/local/sbin/simpleos-system-setup "$@" > "$LR/out" 2>&1; }
@@ -316,6 +316,9 @@ check "helper --locale --formats: the formats are not written as LC_* lines (the
        grep -qx 'LC_TIME=de_DE.UTF-8' $LR/locale && ! grep -q 'LC_ALL\|LANGUAGE\|LC_MESSAGES' $LR/locale"
 check "helper --locale --formats: formats equal to the language written wrong" \
       "lrun --locale de_CH.UTF-8 --formats de_CH.UTF-8 && [ \"\$(grep -c '=de_CH.UTF-8\$' $LR/locale)\" -eq 10 ]"
+# locale-gen's English lines stood in the progress window ("Generating locales (this might take a while)...")
+check "helper --locale: locale-gen's own lines reach the progress window" \
+      "lrun --locale de_CH.UTF-8 && [ -s $LR/enabled ] && ! SIMPLEOS_SETUP_DRYRUN=1 SIMPLEOS_SUPPORTED=$LR/supported SIMPLEOS_LOCALE_FILE=$LR/locale SIMPLEOS_LOCALE_ENABLE=$LR/enable /usr/local/sbin/simpleos-system-setup --locale de_CH.UTF-8 2>/dev/null | grep -q Generating"
 check "helper --locale: /etc/default/locale changed although the locales could not be generated" \
       "! LR_FAIL=1 lrun --locale de_CH.UTF-8 && grep -qx 'LANGUAGE=en_US:en' $LR/locale && ! ls $LR/locale.?* >/dev/null 2>&1"
 rm -rf "${LR:?}"
