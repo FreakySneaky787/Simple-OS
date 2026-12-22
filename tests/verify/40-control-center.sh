@@ -317,7 +317,7 @@ check "simpleos-theme: XSETTINGS without the display scale (GTK would stay small
        grep -qx 'Net/ThemeName \"Arc-Dark\"' $HS/th/.config/xsettingsd/xsettingsd.conf"
 check "simpleos-theme: Openbox paddings not scaled at 150 % or a theme copy left at 100 % with the default accent" \
       "thx 150 --openbox-theme && grep -qx 'menu.border.width: 9' $HS/th/.themes/SimpleOS/openbox-3/themerc &&
-       grep -qx 'padding.width: 12' $HS/th/.themes/SimpleOS/openbox-3/themerc && grep -qi '#89b4fa' $HS/th/.themes/SimpleOS/openbox-3/themerc &&
+       grep -qx 'padding.width: 12' $HS/th/.themes/SimpleOS/openbox-3/themerc && grep -qx 'window.active.border.color: #fab387' $HS/th/.themes/SimpleOS/openbox-3/themerc &&
        thx 100 --openbox-theme && [ ! -e $HS/th/.themes/SimpleOS ]"
 # #121: window buttons – own images (10 px at 100 % instead of Openbox's built-in 6 px), one set per scale (Openbox does
 # not scale them), a bigger button through the label's invisible bevel, red close on hover; the user's theme copy takes
@@ -345,7 +345,7 @@ M140=/usr/share/simpleos/edition/migrations/user/140-menu-highlight
 mkdir -p "$wt/m140/.config/rofi"
 sed -e '/hover-select: true;/d' -e '/^    sort: true;/d' -e '/sorting-method: "fzf";/d' -e '/^ *sel: *#/d' \
     -e 's/background-color: @sel;/background-color: @bg-alt;/' -e 's/border:           0px 0px 0px 4px;/border:           0px 0px 0px 3px;/' \
-    -e 's/^\( *accent: *\)#89b4fa;/\1#fab387;/' /etc/skel/.config/rofi/config.rasi > "$wt/m140/.config/rofi/config.rasi"
+    /etc/skel/.config/rofi/config.rasi > "$wt/m140/.config/rofi/config.rasi"
 check "user migration 140: old config.rasi does not get hover/sort/softened accent selection (dark, peach)" \
       "[ -x $M140 ] && HOME=$wt/m140 $M140 && R=$wt/m140/.config/rofi/config.rasi &&
        awk '/^configuration \\{/,/^\\}/' \$R | grep -qx '    hover-select: true;' &&
@@ -353,7 +353,7 @@ check "user migration 140: old config.rasi does not get hover/sort/softened acce
        [ \$(grep -cE '^ *sel: *#fab38759;' \$R) -eq 1 ] && awk '/^element selected.normal/,/^\\}/' \$R | grep -qE '^ *background-color: *@sel;' &&
        awk '/^element selected.normal/,/^\\}/' \$R | grep -q '0px 0px 0px 4px'"
 cp /etc/skel/.config/rofi/config.rasi "$wt/m140/.config/rofi/config.rasi"
-sed -i -e 's/^\( *accent: *\)#89b4fa;/\1#fe640b;/' -e 's/^\( *bg: *\)#1e1e2e;/\1#eff1f5;/' "$wt/m140/.config/rofi/config.rasi"
+sed -i -e 's/^\( *accent: *\)#fab387;/\1#fe640b;/' -e 's/^\( *sel: *\)#[0-9a-f]*;/\1#89b4fa59;/' -e 's/^\( *bg: *\)#1e1e2e;/\1#eff1f5;/' "$wt/m140/.config/rofi/config.rasi"
 check "user migration 140: merged config.rasi keeps the shipped blue selection instead of the account's accent (light)" \
       "HOME=$wt/m140 $M140 && HOME=$wt/m140 $M140 && R=$wt/m140/.config/rofi/config.rasi &&
        [ \$(grep -cE '^ *sel: *#fe640b40;' \$R) -eq 1 ] && [ \$(grep -c 'hover-select' \$R) -eq 1 ]"

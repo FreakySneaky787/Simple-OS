@@ -685,7 +685,7 @@ hcase /usr/local/bin/simpleos-taskbar-select "the heading 'Network & clock' in R
     'grep -q "<b>Network &amp; clock (select to switch on/off)</b>" $S/rofi.args'
 de_mock
 hcase "/usr/local/bin/simpleos-theme --pick" "the current look translated (#274)" "" "$DE" "-" \
-    'grep -q "de:Current: de:Dark mode · de:Accent: blue" $S/rofi.args'
+    'grep -q "de:Current: de:Dark mode · de:Accent: peach" $S/rofi.args'
 rm -f "$wt/mock/gettext"
 hcase "$N" "rofi grab error -> new attempt" "" "NET=eth DISPLAY=:0 ROFI=grab" "-" \
     'grep -q "^LAN IP  *10.0.2.15" $S/rofi.0 && grep -q "^Public IP  *not reachable" $S/rofi.0 && [ ! -s $S/notify ]'

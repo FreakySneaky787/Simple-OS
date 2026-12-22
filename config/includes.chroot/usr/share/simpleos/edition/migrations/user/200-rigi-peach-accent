@@ -8,7 +8,8 @@
 # What it does, without a display (nothing runs yet):
 #   tint2rc: the old accent of the active task (3rd "rounded =" block) and of the app button -> peach; the
 #            "Install Simple OS" badge (mauve/pink in another block) stays
-#   Rofi:    accent -> peach (Latte peach in light mode, like simpleos-theme)
+#   Rofi:    accent and the selected row (sel: the accent softened, 35 % on dark, 25 % on light) -> peach (Latte peach in
+#            light mode, like simpleos-theme)
 #   Openbox: the account's own theme copy (~/.themes/SimpleOS, only made for a non-default accent) is removed –
 #            the shipped theme is peach
 #   state:   ~/.config/simpleos/theme = the old mode (dark/light) + accent=peach
@@ -38,8 +39,9 @@ fi
 
 rasi=$cfg/rofi/config.rasi
 if [ -f "$rasi" ]; then
-    new='#fab387'; [ "$mode" = light ] && new='#fe640b'
-    sed -i "s/^\(\s*accent:\s*\)#[0-9a-fA-F]\{6\};/\1$new;/" "$rasi" 2>/dev/null
+    new='#fab387' sel='#fab38759'; [ "$mode" = light ] && new='#fe640b' sel='#fe640b40'
+    sed -i -e "s/^\(\s*accent:\s*\)#[0-9a-fA-F]\{6\};/\1$new;/" \
+           -e "s/^\(\s*sel:\s*\)#[0-9a-fA-F]\{6,8\};/\1$sel;/" "$rasi" 2>/dev/null
 fi
 
 rm -rf "$HOME/.themes/SimpleOS" 2>/dev/null

@@ -121,7 +121,7 @@ rm -rf "$wt/wn" "$wt/wn-notes" "$wt/wn-osr" "$wt/mock/simpleos-live"
 MIG20=/usr/share/simpleos/edition/migrations/user/200-rigi-peach-accent
 rp=$wt/rigi; rm -rf "$rp"; mkdir -p "$rp/cfg/tint2" "$rp/cfg/rofi" "$rp/cfg/simpleos" "$rp/home/.themes/SimpleOS/openbox-3"
 sed 's/#fab387/#cba6f7/gI' /etc/skel/.config/tint2/tint2rc > "$rp/cfg/tint2/tint2rc"
-sed 's/#fab387/#cba6f7/gI' /etc/skel/.config/rofi/config.rasi > "$rp/cfg/rofi/config.rasi"
+sed -e 's/#fab387;/#cba6f7;/I' -e 's/^\( *sel: *\)#[0-9a-f]*;/\1#cba6f759;/' /etc/skel/.config/rofi/config.rasi > "$rp/cfg/rofi/config.rasi"
 printf 'mode=dark\naccent=mauve\n' > "$rp/cfg/simpleos/theme"
 check "migration 200-rigi-peach-accent: a mauve 1.x account is not peach afterwards" \
       "[ -x $MIG20 ] && $ENV -i HOME=$rp/home XDG_CONFIG_HOME=$rp/cfg PATH=/usr/bin:/bin sh $MIG20 &&
@@ -129,11 +129,11 @@ check "migration 200-rigi-peach-accent: a mauve 1.x account is not peach afterwa
        [ ! -e $rp/home/.themes/SimpleOS ] && [ \"\$(cat $rp/cfg/simpleos/theme)\" = \"\$(printf 'mode=dark\naccent=peach')\" ]"
 # light mode, blue, no theme state at all, the taskbar badge (mauve/pink in its own block) and the other lines untouched
 sed 's/#fab387/#89B4FA/gI' /etc/skel/.config/tint2/tint2rc > "$rp/cfg/tint2/tint2rc"
-sed 's/#fab387/#1e66f5/gI' /etc/skel/.config/rofi/config.rasi > "$rp/cfg/rofi/config.rasi"
+sed -e 's/#fab387;/#1e66f5;/I' -e 's/^\( *sel: *\)#[0-9a-f]*;/\1#1e66f540;/' /etc/skel/.config/rofi/config.rasi > "$rp/cfg/rofi/config.rasi"
 printf 'mode=light\naccent=blue\n' > "$rp/cfg/simpleos/theme"
 check "migration 200-rigi-peach-accent: light mode – taskbar or Rofi not peach (Latte), or the mode lost" \
       "$ENV -i HOME=$rp/home XDG_CONFIG_HOME=$rp/cfg PATH=/usr/bin:/bin sh $MIG20 &&
-       cmp -s /etc/skel/.config/tint2/tint2rc $rp/cfg/tint2/tint2rc && grep -qE '^ *accent: *#fe640b;' $rp/cfg/rofi/config.rasi &&
+       cmp -s /etc/skel/.config/tint2/tint2rc $rp/cfg/tint2/tint2rc && grep -qE '^ *accent: *#fe640b;' $rp/cfg/rofi/config.rasi && grep -qE '^ *sel: *#fe640b40;' $rp/cfg/rofi/config.rasi &&
        grep -qx 'mode=light' $rp/cfg/simpleos/theme && grep -qx 'accent=peach' $rp/cfg/simpleos/theme"
 rm -rf "$rp/cfg/simpleos" "$rp/cfg/rofi" "$rp/home/.themes"
 check "migration 200-rigi-peach-accent: an account without theme state, Rofi or Openbox copy fails" \
