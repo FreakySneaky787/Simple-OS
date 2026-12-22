@@ -21,7 +21,9 @@
 # twice at once: both write the same logs.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-IMAGE=localhost/simpleos-verify
+. tools/lib.sh   # osr_value
+# one image per Debian: the one of 1.x (Debian 12) stays when this one is made
+IMAGE=localhost/simpleos-verify-$(osr_value VERSION_CODENAME config/includes.chroot/usr/lib/os-release)
 EXPECTED='^SIMPLEOS VERIFY FAILED: (Secure Boot: (shim/signed GRUB missing|simpleos-grub-install does not set )|edition: files in the image differ from the package simpleos|edition: /etc/skel/[^ ]+ not in skel\.history|package simpleos: )'
 # which build an image is from: the chroot's package database, written once per build
 chroot_id() { stat -c %Y build/chroot/var/lib/dpkg/status 2>/dev/null || echo none; }

@@ -8,6 +8,13 @@ set -euo pipefail
 TOOLS=$(cd "$(dirname "$0")" && pwd)
 # shellcheck source=tools/lib.sh
 . "$TOOLS/lib.sh"
+# The code name of the Debian underneath stands in os-release only. The build container must be the same Debian: its
+# live-build, and the libraries our own packages are built against (tools/build_rofi.sh)
+SUITE=$(osr_value VERSION_CODENAME config/includes.chroot/usr/lib/os-release)
+if [ -z "$SUITE" ] || [ "$SUITE" != "$(osr_value VERSION_CODENAME /etc/os-release)" ]; then
+    echo "lb_config: os-release says '$SUITE', the build container is '$(osr_value VERSION_CODENAME /etc/os-release)' (Containerfile)" >&2
+    exit 1
+fi
 
 # contrib, non-free and non-free-firmware stay enabled (image + sources of the live system): the Setup Wizard
 # installs steam-installer ("Ultimate Gaming", contrib) or NVIDIA libraries (non-free) from them at runtime.
@@ -16,29 +23,23 @@ TOOLS=$(cd "$(dirname "$0")" && pwd)
 # Only amd64 in the image – the wizard enables i386 only when needed (dpkg --add-architecture), so apt
 # does not download 32-bit package lists otherwise.
 # Firmware: a fixed list in config/package-lists/40-hardware.list.chroot instead of the automatic selection (--firmware-chroot),
-# which took every Bookworm package with /lib/firmware files (Raspberry Pi boot firmware, astronomy cameras …) and
-# conflicts with the firmware from backports (firmware-realtek-rtl8723cs-bt). --firmware-binary only puts firmware
-# into the ISO for the Debian installer – Simple OS installs with Calamares from the live system.
+# which took every package with /lib/firmware files (Raspberry Pi boot firmware, astronomy cameras …) and packages
+# that conflict with each other (firmware-realtek-rtl8723cs-bt). --firmware-binary only puts firmware into the ISO for the Debian installer – Simple OS installs with Calamares from the live system.
 # --apt-options: never ask during the build. A conffile that already exists in the image (created by another package's
 # scripts) would otherwise stop the build at dpkg's question; the edition tool takes the Simple OS version on the
 # first installation of the package simpleos.
 # squashfs with zstd level 19 instead of xz (#19): unpacks about twice as fast (live session, installation), the ISO
 # grows by about 6 % (1.0.7: 1432 -> 1514 MB for the squashfs; GitHub's limit is 2 GiB per file).
-# Kernel/firmware/microcode from bookworm-backports (kernel 6.12 knows e.g. Intel Raptor Lake 0xA7AA; with 6.1 the
-# screen stayed at 800x600): the pinning of the installed system also for the build itself – one file (#223). That one,
-# not config/archives, is in git: the edition tool knows /etc files by their versions there.
-mkdir -p config/archives
-cp config/includes.chroot/etc/apt/preferences.d/simpleos-backports.pref config/archives/backports.pref.chroot
-
+# No backports: kernel 6.12 and the firmware for current laptops are in Debian 13 itself (1.x took them from backports).
 BOOT="boot=live components"
 LIVE="locales=en_US.UTF-8 keyboard-layouts=us"
 NAMES="hostname=simple-os username=simple"
 # --zsync false: the .zsync file was never published and took 8 s
 lb config \
-    --distribution bookworm \
+    --distribution "$SUITE" \
     --architectures amd64 \
     --archive-areas "main contrib non-free non-free-firmware" \
-    --backports true \
+    --backports false \
     --apt-recommends false \
     --firmware-chroot false \
     --firmware-binary false \

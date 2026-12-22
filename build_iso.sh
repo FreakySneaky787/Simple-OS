@@ -11,12 +11,13 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 
-IMAGE="simple-os-builder"
 # Which commit is this build made from, and were config/ and tools/ clean? tools/release.sh publish refuses an ISO that
 # was built from uncommitted files or from another commit than the one it tags (recorded now, checked again after the
 # build). Only config/ and tools/ count: a commit of README/ROADMAP during the build moved HEAD and marked the 1.0.5
 # build dirty (#72). --no-optional-locks: as root (sudo ./build_iso.sh) git must not rewrite the user's .git/index.
 . tools/lib.sh   # BUILT_FROM
+SUITE=$(osr_value VERSION_CODENAME config/includes.chroot/usr/lib/os-release)   # the Debian underneath, e.g. trixie
+IMAGE="simple-os-builder-$SUITE"   # one per Debian: a build of 1.x (Debian 12) and one of 2.x do not replace each other's
 uncommitted() { [[ -n "$(git --no-optional-locks status --porcelain -- "${BUILT_FROM[@]}" 2>/dev/null)" ]]; }
 START_COMMIT=$(git rev-parse HEAD 2>/dev/null || echo unknown)
 START_DIRTY=0
@@ -86,7 +87,7 @@ if grep -qE "$NET_FAIL" build/build.log; then
     exit 1
 fi
 # … and look at the result itself, whatever the log says: the lists of Debian and its security updates are in the image
-for l in deb.debian.org_debian_dists_bookworm_main security.debian.org_dists_bookworm-security_main; do
+for l in "deb.debian.org_debian_dists_${SUITE}_main" "security.debian.org_dists_${SUITE}-security_main"; do
     if ! ls "build/chroot/var/lib/apt/lists/${l}_binary-amd64_Packages"* >/dev/null 2>&1; then
         echo "Error: apt's package list $l is missing in the image. The ISO stays in $ISO (not moved to output/)." >&2
         exit 1

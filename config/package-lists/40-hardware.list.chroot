@@ -1,10 +1,9 @@
 # Simple OS – hardware & VMs
 # Firmware: a fixed list instead of live-build's automatic selection (tools/lb_config.sh: --firmware-chroot
-# false). The automatic selection took every Bookworm package with files under /lib/firmware – including Raspberry Pi
-# boot firmware, astronomy cameras, telephony cards and firmware-realtek-rtl8723cs-bt, which conflicts with
-# firmware-realtek from backports (build abort). Kernel, firmware and microcode come from bookworm-backports
-# (etc/apt/preferences.d/simpleos-backports.pref): kernel 6.12 knows newer graphics (e.g. Intel Raptor Lake 0xA7AA in the
-# Core 5 210H – with 6.1 the screen stayed at 800x600), and firmware 2025 matches it. There
+# false). The automatic selection took every package with files under /lib/firmware – including Raspberry Pi boot
+# firmware, astronomy cameras, telephony cards and firmware-realtek-rtl8723cs-bt, which conflicts with
+# firmware-realtek (build abort). Kernel 6.12 and firmware 2025 are Debian 13's own; they know newer graphics (e.g. Intel
+# Raptor Lake 0xA7AA in the Core 5 210H – with 6.1 the screen stayed at 800x600). Since 2025
 # firmware-misc-nonfree is split up (Intel graphics, MediaTek, Cirrus, NVIDIA …) – the parts are listed below.
 # firmware-linux only pulls the free part without Recommends -> nonfree explicitly
 firmware-linux

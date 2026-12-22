@@ -1,6 +1,6 @@
-# ---- Graphics/firmware for new laptops (e.g. Intel Core 5 210H, Raptor Lake 0xA7AA): kernel from bookworm-backports
-#      (6.1 does not know the graphics -> 800x600), firmware 2025 incl. firmware-intel-graphics, microcode; a fixed
-#      firmware list instead of live-build's automatic selection (tools/lb_config.sh --firmware-chroot false)
+# ---- Graphics/firmware for new laptops (e.g. Intel Core 5 210H, Raptor Lake 0xA7AA: 800x600 without a kernel that knows
+#      it): Debian 13's kernel 6.12 and its firmware incl. firmware-intel-graphics, microcode; a fixed firmware list
+#      instead of live-build's automatic selection (tools/lb_config.sh --firmware-chroot false)
 new_sandbox
 for pkg in firmware-misc-nonfree firmware-intel-graphics firmware-intel-misc firmware-amd-graphics firmware-iwlwifi \
            firmware-realtek firmware-mediatek firmware-sof-signed firmware-cirrus intel-microcode amd64-microcode \
@@ -11,24 +11,21 @@ KV=$(ls /lib/modules 2>/dev/null | sort -V | tail -n 1)
 check "kernel: not exactly one installed (/lib/modules: $(ls /lib/modules 2>/dev/null | tr '\n' ' '))" "[ \$(ls /lib/modules | wc -l) -eq 1 ]"
 check "kernel $KV does not know Intel Raptor Lake 0xA7AA (Core 5 210H) – the screen would stay at 800x600" \
       "modinfo -k '$KV' -F alias i915 2>/dev/null | grep -qi 'd0000A7AA'"
-check "kernel $KV is not from bookworm-backports (>= 6.12)" \
+check "kernel $KV is older than Debian 13's 6.12" \
       "printf '%s\n' 6.12 '$KV' | sort -V -C"
 check "i915 firmware for Alder/Raptor Lake missing (adlp_dmc, adlp_guc_70)" \
       "ls /lib/firmware/i915/adlp_dmc.bin* /lib/firmware/i915/adlp_guc_70.bin* >/dev/null 2>&1"
-PIN=/etc/apt/preferences.d/simpleos-backports.pref
-check "APT pinning for the backports kernel/firmware missing in the system" \
-      "grep -q '^Package: linux-image-\*' $PIN && grep -q '^Package: firmware-\*' $PIN && grep -q 'n=bookworm-backports' $PIN"
-# The NVIDIA GSP firmware must match the driver version from Bookworm: apt takes the FIRST matching pin entry ->
-# the firmware-nvidia-gsp exception before "firmware-*" (otherwise 535.216 from backports, nvidia-driver 535.309 not installable)
-check "APT pinning: the exception for firmware-nvidia-gsp is not BEFORE 'firmware-*' (apt takes the first entry)" \
-      "[ \$(grep -n '^Package: firmware-nvidia-gsp\$' $PIN | cut -d: -f1) -lt \$(grep -n '^Package: firmware-\*' $PIN | cut -d: -f1) ]"
-check "firmware-nvidia-gsp installed from backports (does not match nvidia-driver from Bookworm)" \
-      "! dpkg-query -W -f='\${Version}' firmware-nvidia-gsp 2>/dev/null | grep -q bpo"
-# (only meaningful with downloaded package lists – without lists nothing would have a candidate)
+# 2.0 takes everything from Debian 13 itself: no backports, no pins, and nothing built for Debian 12 left over
+check "packages from backports or built for Debian 12: $(dpkg-query -W -f='${Package}=${Version}\n' | grep -E '[~+](bpo|deb)12' | head -n 5 | tr '\n' ' ')" \
+      "! dpkg-query -W -f='\${Version}\n' | grep -qE '[~+](bpo|deb)12'"
+check "APT: a pin for backports or a source of Debian 12 (bookworm) is left" \
+      "[ ! -e /etc/apt/preferences.d/simpleos-backports.pref ] && ! grep -rqs bookworm /etc/apt"
+# firmware-nvidia-gsp (nouveau uses it too) and nvidia-driver only fit together in the same version: another one in the
+# image would keep Hardware & Drivers from installing the driver (only with downloaded package lists)
 if ls /var/lib/apt/lists/*_Packages >/dev/null 2>&1; then
-    check "APT pinning: kernel/firmware candidate not from backports or NVIDIA 535 not from Bookworm" \
-          "ok=1; for p in linux-image-amd64 firmware-misc-nonfree firmware-intel-graphics; do v=\$(apt-cache policy \$p | sed -n 's/^  Candidate: //p'); case \"\$v\" in *bpo*) ;; *) ok=0 ;; esac; done;
-           v=\$(apt-cache policy firmware-nvidia-gsp | sed -n 's/^  Candidate: //p'); case \"\$v\" in *bpo*|''|'(none)') ok=0 ;; esac; [ \$ok = 1 ]"
+    check "firmware-nvidia-gsp in the image has another version than the nvidia-driver Debian offers" \
+          "g=\$(dpkg-query -W -f='\${Version}' firmware-nvidia-gsp) && [ -n \"\$g\" ] &&
+           [ \"\$g\" = \"\$(apt-cache policy nvidia-driver | sed -n 's/^  Candidate: //p')\" ]"
 fi
 check "firmware ballast of live-build's automatic selection in the image (Raspberry Pi, astronomy, conflicting package)" \
       "! dpkg-query -W -f='\${Status} \${Package}\n' raspi-firmware libsbig4 libfishcamp1 indi-dsi firmware-realtek-rtl8723cs-bt 2>/dev/null | grep -q 'install ok installed'"

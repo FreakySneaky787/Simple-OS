@@ -6,7 +6,13 @@ check "os-release: no diversion (a base-files update would bring Debian back)" \
       "[ \"\$(dpkg-divert --truename /usr/lib/os-release)\" = /usr/lib/os-release.debian ]"
 check "os-release: not diverted by the package simpleos (its updates would not bring the new version)" \
       "[ \"\$(dpkg-divert --listpackage /usr/lib/os-release)\" = simpleos ]"
-check "os-release: VERSION_CODENAME missing (third-party install scripts)" "grep -qx 'VERSION_CODENAME=bookworm' /etc/os-release"
+# The code name stands in os-release only; it must be the Debian underneath (third-party install scripts, the build, About)
+check "os-release: VERSION_CODENAME is not that of the Debian underneath (trixie)" \
+      "grep -qx 'VERSION_CODENAME=trixie' /etc/os-release && grep -qx 'VERSION_CODENAME=trixie' /usr/lib/os-release.debian"
+check "About: 'Based on Debian …' does not name the Debian underneath" \
+      "PYTHONPATH=/usr/local/lib/simpleos/python python3 -B -c 'from simpleos import os_release as o; print(*o.debian())' | grep -qx '13 trixie' &&
+       printf 'VERSION_CODENAME=forky\n' > $VERIFY_TMP/osr && echo forky/sid > $VERIFY_TMP/dv &&
+       [ \"\$(SIMPLEOS_OS_RELEASE=$VERIFY_TMP/osr SIMPLEOS_DEBIAN_VERSION=$VERIFY_TMP/dv PYTHONPATH=/usr/local/lib/simpleos/python python3 -B -c 'from simpleos import os_release as o; print(o.debian())')\" = \"('', 'forky')\" ]"
 check "os-release: BUG_REPORT_URL missing" "grep -qE '^BUG_REPORT_URL=\"https://[^\"]+/issues\"\$' /etc/os-release"
 check "os-release: HOME_URL missing" "grep -qE '^HOME_URL=\"https://' /etc/os-release"
 for k in productUrl supportUrl knownIssuesUrl releaseNotesUrl; do

@@ -12,7 +12,7 @@ from gi.repository import GLib, Gtk  # noqa: E402
 from simpleos.i18n import _  # noqa: E402
 from simpleos.live import is_live as live_session  # noqa: E402
 from simpleos.log import log_path  # noqa: E402
-from simpleos.os_release import version as os_version  # noqa: E402
+from simpleos.os_release import debian, version as os_version  # noqa: E402
 from simpleos import progress  # noqa: E402
 from simpleos.gtkui import ask, bg, button, card, label  # noqa: E402
 from simpleos.run import run as cmd  # noqa: E402
@@ -756,7 +756,8 @@ class SystemPage(Page):
     def refresh(self):
         self.clear()
         ver = os_version()
-        self.put(card([(f"Simple OS {ver}".strip(), _("Based on Debian 12 “bookworm”"),
+        number, name = debian()
+        self.put(card([(f"Simple OS {ver}".strip(), _("Based on Debian {number} “{name}”").format(number=number, name=name),
                         spawn_button(_("What's new"), "simpleos-whats-new")),
                        (_("Software Updates"), _("Simple OS, apps and security fixes"),
                         spawn_button(_("Open"), "simpleos-update", style="suggested-action"))]))
