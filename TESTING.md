@@ -451,5 +451,12 @@ once with BIOS (English) and once with UEFI + encryption (German). The points wi
       the desktop with its saved resolution; plug it in again → both as saved.
 - [x] (2026-12-22 VM, updated from 1.2.3) **LibreOffice in dark mode** (#194): Writer's bold, italic and alignment buttons are visible; switch to light mode,
       start Writer again → dark icons on light. An icon set chosen in Tools → Options → View stays.
+- [x] (2026-12-22 VM, files of `4deb7e8` in an installed 1.2.4) **Second review and stress tests**: sign in with a completely full disk → the desktop comes, after making
+      room the next sign-in is normal; a monitor plugged in and out while locked; a half-installed package is offered as
+      "Repair the software installation"; a hotspot's login page does not count as "up to date"; the network cut during
+      an installation and two update runs at once leave no broken package; two accounts signed in, each with its own
+      screens; 20 × USB stick in and out; 168 random clicks in Control Center without an error.
+- [ ] **The same from the final ISO, on the ThinkPad E16:** lock, plug a monitor in, unlock → both screens show the
+      desktop; lock, unplug it, unlock → the laptop's screen is right.
 - [ ] **Two accounts at the lock screen** (#239): Super+L, choose the other account, sign in → its desktop; back the
       same way.
