@@ -462,5 +462,5 @@ once with BIOS (English) and once with UEFI + encryption (German). The points wi
       with its password, "End task" without load afterwards, Bitwarden installed and removed in the Software Center.
 - [ ] **The same from the final ISO, on the ThinkPad E16:** lock, plug a monitor in, unlock → both screens show the
       desktop; lock, unplug it, unlock → the laptop's screen is right.
-- [ ] **Two accounts at the lock screen** (#239): Super+L, choose the other account, sign in → its desktop; back the
+- [x] (2026-12-22 VM; closed without a code change: only a second lock past our tools still fails, a LightDM bug) **Two accounts at the lock screen** (#239): Super+L, choose the other account, sign in → its desktop; back the
       same way.
