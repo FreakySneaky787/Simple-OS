@@ -613,7 +613,7 @@ print(seen[True], seen[False], len(clock))" 2>"$wt/pgwin.err") || out="$out $(ta
           "[ \"\$out\" = '5 5 0' ]"
     # what the windows above leave outside $wt: Broadway's picture buffers (3 MB each, 47 MB in the ISO) and Samba's
     # cache (the File Sharing page) – the last check (99-end.sh) sees anything else
-    rm -f /dev/shm/bdw-* /run/samba/gencache.tdb
+    rm -rf /dev/shm/bdw-* /run/samba
 else
     check "broadwayd/dbus-run-session missing (libgtk-3-bin) – GUI self-test not possible" "false"
 fi
