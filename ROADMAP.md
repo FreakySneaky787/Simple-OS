@@ -27,7 +27,7 @@ on purpose); every fix gets a test in the verify hook (`tests/verify/`); anythin
 | **1.2.2** (bugfix release) | **released 2026-12-10** | the other fixes of the code review and what comes in after 1.2 (`RELEASE_NOTES.md`) |
 | **1.2.2.1** (security hotfix) | **released 2026-12-17** | local root through the sleep hook and two more ways around the lock screen (GHSA-579f-4xx5-rmmj, GHSA-h8vj-xf6h-2h2j; `RELEASE_NOTES.md`) |
 | **1.2.3** (cleanup release, part 1) | **released 2026-12-19** | the cleanup of three code sweeps and the fixes that must not wait; no new features (#189; `RELEASE_NOTES.md`) |
-| **1.2.4** (cleanup release, part 2) | after 1.2.3, no date yet | the larger refactors and the findings of the code reviews of 2026-12-18 and 2026-12-20, no new features (#189); **the port starts after 1.2.4** |
+| **1.2.4** (cleanup release, part 2) | planned for Saturday, 2026-12-26 (release candidate since 2026-12-22) | the larger refactors and the findings of the code reviews of 2026-12-18 and 2026-12-20, no new features (#189); **the port starts after 1.2.4** |
 
 Dates are a target, not a promise (see the first paragraph). Nothing is published untested on hardware.
 
