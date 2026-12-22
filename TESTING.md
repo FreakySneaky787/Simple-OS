@@ -456,6 +456,10 @@ once with BIOS (English) and once with UEFI + encryption (German). The points wi
       "Repair the software installation"; a hotspot's login page does not count as "up to date"; the network cut during
       an installation and two update runs at once leave no broken package; two accounts signed in, each with its own
       screens; 20 × USB stick in and out; 168 random clicks in Control Center without an error.
+- [x] (2026-12-22 VM, ISO `f756d5a5` from `eb9b0d7`) **Final ISO**: `sha256sum -c`, `tools/qemu-test.sh` BIOS + UEFI; installed with BIOS
+      (English) and with UEFI + encryption (German): no failed unit, `dpkg --audit` empty, boot splash theme `simpleos`; on the
+      installed systems a monitor in and out while locked, signing in with a full disk, an encrypted USB stick opened
+      with its password, "End task" without load afterwards, Bitwarden installed and removed in the Software Center.
 - [ ] **The same from the final ISO, on the ThinkPad E16:** lock, plug a monitor in, unlock → both screens show the
       desktop; lock, unplug it, unlock → the laptop's screen is right.
 - [ ] **Two accounts at the lock screen** (#239): Super+L, choose the other account, sign in → its desktop; back the
