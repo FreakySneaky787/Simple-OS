@@ -9,6 +9,7 @@ for f in $LIB /usr/local/bin/simpleos-powermenu /usr/local/bin/simpleos-help /us
     check "$f: set -e/-u (aborts silently)" "! grep -qE '^[[:space:]]*set -[a-z]*[eu]' $f"
 done
 check "package udiskie not installed" "dpkg-query -W -f='\${Status}' udiskie 2>/dev/null | grep -q 'install ok installed'"
+check "package libblockdev-crypto2 not installed: encrypted USB drives cannot be opened" "dpkg-query -W -f='\${Status}' libblockdev-crypto2 2>/dev/null | grep -q 'install ok installed'"
 check "udiskie: Python module cannot be loaded" "python3 -c 'import udiskie.cli' 2>/dev/null"
 for home in /etc/skel /home/simple; do
     auto=$home/.config/openbox/autostart

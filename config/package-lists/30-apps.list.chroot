@@ -10,6 +10,8 @@ gvfs-backends
 # FUSE bridge: files on phones (MTP) and network shares are also usable in programs that do not use GIO
 gvfs-fuse
 udisks2
+# Its part for encrypted drives (only recommended by udisks2): without it no password opened an encrypted USB stick
+libblockdev-crypto2
 # Mount USB sticks automatically (Openbox autostart, notification via simpleos-usb-notify)
 udiskie
 firefox-esr
