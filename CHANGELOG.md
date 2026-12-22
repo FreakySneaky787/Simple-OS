@@ -257,6 +257,8 @@ The second part of the cleanup before Simple OS 2.0, and fixes for what the code
   - A USB stick that can't be opened now says so. udiskie, the program that opens drives, stopped with an error of its
     own instead.
   - Restore points keep umlauts and accents in their names; one without a name is named in the system language.
+  - Restore points: the space check counts apps from Flathub in full. With several of them the first point needed more
+    than it said and could fill the disk.
   - Search: more than 60 files found are counted right, with a note that only the best 60 are shown; a file with a line
     break in its name can be opened.
   - Setup Wizard: another default browser (Brave, Chrome) is shown as chosen, not Firefox ESR.

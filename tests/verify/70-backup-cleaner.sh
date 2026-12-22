@@ -340,6 +340,12 @@ check "Space: a small system's first point needs less than 1 GB" \
       "out=\$(env SIMPLEOS_FAKE_USED=300000000 SIMPLEOS_FAKE_DISK='/=600000000000:3000000000' $SPACE 2>/dev/null) && printf '%s\n' \"\$out\" | grep -qx 'NEED: 1000000000'"
 check "Space: unmeasurable system size -> not 5 GB" \
       "out=\$(env SIMPLEOS_FAKE_USED=x SIMPLEOS_FAKE_DISK='/=600000000000:3000000000' $SPACE 2>/dev/null); [ \$? -eq 6 ] && printf '%s\n' \"\$out\" | grep -qx 'NEED: 5000000000'"
+# Flatpak keeps every file twice as a hard link (repo and deploy); timeshift's copy has both in full – 3 GB of apps became
+# 6.6 GB and filled the disk although the check had said "enough"
+btf=$bt/var/lib/flatpak; mkdir -p "$btf/repo" "$btf/app"; head -c 1048576 /dev/zero > "$btf/repo/a"; ln "$btf/repo/a" "$btf/app/a"
+check "Space: Flatpak's hard-linked files, copied twice, are not counted" \
+      "n=\$(env SIMPLEOS_FAKE_USED=8000000000 SIMPLEOS_FAKE_DISK='/=600000000000:90000000000' $SPACE 2>/dev/null | sed -n 's/^NEED: //p'); [ \"\$n\" -gt 8801000000 ] && [ \"\$n\" -lt 8802000000 ]"
+rm -rf "$btf"
 mv "$bt/ts.list.keep" "$bt/ts.list"
 check "Space: live session not rejected" "env SIMPLEOS_BACKUP_ROOT=$bt BT=$bt SIMPLEOS_LIVE=1 $BH --space >/dev/null 2>&1; [ \$? -eq 4 ]"
 for c in 'livecd|4' 'nodevice|5' 'space|6' 'other|1'; do

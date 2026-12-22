@@ -158,8 +158,8 @@ except Exception: print("")' "$CONF" 2>/dev/null)
     fi
     for d in /run/timeshift/*/backup /run/timeshift/backup; do [ -d "$d" ] && echo "$d"; done
 }
-# Bytes the first point needs: what the system uses on "/" without /home and /swapfile, plus 10 %; MIN_FIRST when
-# that cannot be measured
+# Bytes the first point needs: what the system uses on "/" without /home and /swapfile, Flatpak's hard links in full,
+# plus 10 %; MIN_FIRST when that cannot be measured
 first_need() {
     if [ -n "$ROOT" ]; then
         used=${SIMPLEOS_FAKE_USED:-}; skip=0
@@ -179,6 +179,12 @@ first_need() {
     case $used$skip in ''|*[!0-9]*) echo "$MIN_FIRST"; return ;; esac
     [ -n "$used" ] && [ -n "$skip" ] || { echo "$MIN_FIRST"; return; }
     sys=$((used - skip)); [ "$sys" -gt 0 ] || sys=0
+    # Flatpak keeps every file twice as a hard link (repo and deploy); timeshift (rsync without -H) copies both
+    fp=$ROOT/var/lib/flatpak
+    if [ -d "$fp" ]; then
+        once=$(timeout 20 du -sx -B1 "$fp" 2>/dev/null) && twice=$(timeout 20 du -sxl -B1 "$fp" 2>/dev/null) &&
+            sys=$((sys + ${twice%%[[:space:]]*} - ${once%%[[:space:]]*}))
+    fi
     need=$((sys + sys / 10)); [ "$need" -ge "$MIN_NEXT" ] || need=$MIN_NEXT
     echo "$need"
 }
