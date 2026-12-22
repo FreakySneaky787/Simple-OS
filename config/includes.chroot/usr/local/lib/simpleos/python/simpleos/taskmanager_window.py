@@ -235,7 +235,7 @@ class Win(Gtk.Window):
         self.refresh()
 
         def after_signal():
-            GLib.idle_add(self.refresh)
+            GLib.idle_add(lambda: self.refresh() and False)    # once: refresh() returns True for its timer
 
         def work():
             res = end_process(sel["pid"], sel["start"], on_signal=after_signal)
@@ -288,6 +288,13 @@ def selftest_run(win):
     hard = subprocess.Popen(["/bin/sh", "-c", "trap '' TERM; while :; do /bin/sleep 0.2; done"])
     time.sleep(0.3)
     win.selftest_results = []
+    reads, read_list = [0], processes
+
+    def counted(*args):
+        reads[0] += 1
+        return read_list(*args)
+
+    globals()["processes"] = counted
     state = {"rc": 1, "phase": 0, "t": time.monotonic(), "clicks": 0}
     for p in (soft, hard):
         threading.Thread(target=p.wait, daemon=True).start()  # collect zombies
@@ -334,17 +341,23 @@ def selftest_run(win):
                           file=sys.stderr)
                     Gtk.main_quit()
                     return False
-                if ph == 3:
-                    state["rc"] = 0
-                    Gtk.main_quit()
-                    return False
                 state["phase"] += 1
+                state["t"], state["reads"] = time.monotonic(), reads[0]
                 return True
             if time.monotonic() - state["t"] > 6:
                 print(f"selftest: PID {pid} not ended after 6 s", file=sys.stderr)
                 Gtk.main_quit()
                 return False
             return True
+        if ph == 4:     # afterwards only the timer reads the list (every 2 s) – it once went on without a pause, 100 % CPU
+            if time.monotonic() - state["t"] < 1.5:
+                return True
+            if reads[0] - state["reads"] > 3:
+                print(f"selftest: the list was read {reads[0] - state['reads']} times in 1.5 s after ending a process",
+                      file=sys.stderr)
+            else:
+                state["rc"] = 0
+            Gtk.main_quit()
         return False
 
     GLib.timeout_add(300, step)

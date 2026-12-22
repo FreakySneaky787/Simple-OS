@@ -75,6 +75,8 @@ The second part of the cleanup before Simple OS 2.0, and fixes for what the code
   - After a power cut in the middle of an update, packages can be half installed. Software Updates said "up to date";
     now it offers "Repair the software installation". That repair no longer fails when you changed one of a program's
     settings files (yours is kept).
+- **The Task Manager calms down after "End task".** It read all processes again and again without a pause and used most of
+  a processor core until it was closed.
 - **You can sign in when the disk is full.** With no space left, the password was accepted and the login screen came right
   back, without a word – Debian's session start ends when it can't write its log. Now the log and the session's
   temporary files go to memory in that case, so you can sign in and make room. Removing an app in the Software Center
