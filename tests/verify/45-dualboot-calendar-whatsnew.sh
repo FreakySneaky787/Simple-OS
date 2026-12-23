@@ -226,7 +226,7 @@ check "migration 140-lock-sysrq: fails when sysctl fails" "SIMPLEOS_SYSCTL=false
 PS=/etc/polkit-1/rules.d/50-simpleos-no-session-switch.rules
 check "Polkit: an account may switch to another (locked) session – loginctl activate (GHSA-h8vj)" \
       "grep -q 'action.id == \"org.freedesktop.login1.chvt\"' $PS && grep -q 'polkit.Result.NO' $PS &&
-       [ \"\$(stat -c %a $PS)\" = 644 ] && [ \"\$(stat -c %a /etc/polkit-1/rules.d)\" = 700 ]"
+       [ \"\$(stat -c %a $PS)\" = 644 ] && [ \"\$(stat -c '%a %G' /etc/polkit-1/rules.d)\" = '750 polkitd' ]"
 rm -rf "${br:?}"
 SCL="$PYLOAD; s = load('s', '$SC')"
 printf '#!/bin/sh\n[ "$1 $2" = "list --app" ] && printf "com.discordapp.Discord\\tsystem\\nus.zoom.Zoom\\tuser\\n"\nexit 0\n' > "$wt/mock/flatpak"

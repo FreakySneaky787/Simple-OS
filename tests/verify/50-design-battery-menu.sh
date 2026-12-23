@@ -9,7 +9,7 @@ check "fontconfig: sans-serif is not Inter" "fc-match -f '%{family[0]}' sans-ser
 check "fontconfig: system-ui is not Inter" "fc-match -f '%{family[0]}' system-ui | grep -qx Inter"
 check "fontconfig: monospace is not JetBrains Mono" "fc-match -f '%{family[0]}' monospace | grep -qx 'JetBrains Mono'"
 check "Papirus-Dark: SVG icons cannot be displayed (gdk-pixbuf SVG loader missing)" \
-      "ls /usr/lib/*/gdk-pixbuf-2.0/2.10.0/loaders/libpixbufloader-svg.so >/dev/null 2>&1"
+      "ls /usr/lib/*/gdk-pixbuf-2.0/2.10.0/loaders/libpixbufloader[-_]svg.so >/dev/null 2>&1"
 # #144: Rofi with Simple OS's patches (tools/build_rofi.sh) – a resting pointer does not pick the row when a menu opens,
 # typing selects the best match again; with Debian's own build "display settings" + Enter opened another entry
 check "Rofi: Debian's build instead of Simple OS's (patches for #144)" "dpkg-query -W -f '\${Version}' rofi 2>/dev/null | grep -q '+simpleos'"
@@ -356,4 +356,8 @@ for home in /etc/skel /home/simple; do
 done
 check "menu icons: fewer than 20 in /usr/share/simpleos/menu-icons" "[ \$(ls /usr/share/simpleos/menu-icons/*.svg 2>/dev/null | wc -l) -ge 20 ]"
 check "menu icon 'install' not mauve" "grep -qi '#cba6f7' /usr/share/simpleos/menu-icons/install.svg"
+# Papirus of Debian 13 colors by a style sheet (currentColor, #444444): almost invisible on the dark menu
+check "menu icon not recolored: $(grep -L 'fill[:=]"\{0,1\}#\(bac2de\|cba6f7\)' /usr/share/simpleos/menu-icons/*.svg 2>/dev/null | tr '\n' ' ')" \
+      "ls /usr/share/simpleos/menu-icons/*.svg >/dev/null && ! grep -L 'fill[:=]\"\{0,1\}#\(bac2de\|cba6f7\)' /usr/share/simpleos/menu-icons/*.svg | grep -q . &&
+       ! grep -l 'currentColor' /usr/share/simpleos/menu-icons/*.svg | grep -q ."
 

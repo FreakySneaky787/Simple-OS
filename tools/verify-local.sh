@@ -117,7 +117,7 @@ container() {
     podman run --rm --network=none -v "$1:/src:ro,z" "$IMAGE" /bin/sh -c '
         # the modes hook 01 gives the sudoers files (git keeps no 0440; the hook is not run again here)
         sudo_modes=$(stat -c "%a %n" /etc/sudoers.d/* 2>/dev/null)
-        chown -R 1000:1000 /home/simple; chown polkitd /etc/polkit-1/rules.d
+        chown -R 1000:1000 /home/simple; chown root:polkitd /etc/polkit-1/rules.d
         rm -rf /usr/local/bin /usr/local/sbin /usr/local/lib/simpleos   # only our own files: a deleted one is gone
         # what the hook of the last build left behind: with it here, the check for that in 99-end sees nothing new and
         # only the ISO build fails (2026-12-22: fastfetch, NetworkManager)

@@ -2,18 +2,19 @@
 set -e
 # Re-run on Simple OS updates (package simpleos, edition --system): must stay idempotent.
 # Icons for the Openbox right-click menu: monochrome Papirus "symbolic" icons, recolored to Catppuccin
-# Mocha (Papirus-Dark draws them in a fixed #dfdfdf). Normal entries Subtext1 #bac2de, "Install Simple OS"
+# Mocha (Papirus draws them with "currentColor" from a style sheet in the file: dark gray, unless a GTK theme sets it –
+# Openbox does not). Normal entries Subtext1 #bac2de, "Install Simple OS"
 # Mauve #cba6f7. Openbox only loads icons via file paths (no icon theme) -> fixed copies under
 #   /usr/share/simpleos/menu-icons/<name>.svg   (menu.xml and /usr/local/lib/simpleos/office-menu refer to them,
 #                                                99_verify checks every path)
-SRC=/usr/share/icons/Papirus-Dark/symbolic
+SRC=/usr/share/icons/Papirus/16x16/symbolic
 DEST=/usr/share/simpleos/menu-icons
 mkdir -p "$DEST"
 while read -r name file color; do
     [ -n "$name" ] || continue
     [ -f "$SRC/$file" ] || { echo "11_menu_icons: $SRC/$file missing" >&2; exit 1; }
-    sed "s/#dfdfdf/$color/g" "$SRC/$file" > "$DEST/$name.svg"
-    grep -q "$color" "$DEST/$name.svg"
+    sed "s/currentColor/$color/g" "$SRC/$file" > "$DEST/$name.svg"
+    grep -q "fill:$color" "$DEST/$name.svg"
 done <<'LIST'
 install      devices/drive-harddisk-symbolic.svg                #cba6f7
 terminal     apps/utilities-terminal-symbolic.svg               #bac2de
@@ -36,7 +37,7 @@ settings     emblems/emblem-system-symbolic.svg                 #bac2de
 display      devices/video-display-symbolic.svg                 #bac2de
 sound        status/audio-volume-high-symbolic.svg              #bac2de
 wifi         devices/network-wireless-symbolic.svg              #bac2de
-bluetooth    apps/bluetooth-symbolic.svg                        #bac2de
+bluetooth    devices/bluetooth-symbolic.svg                     #bac2de
 printer      devices/printer-symbolic.svg                       #bac2de
 night        status/night-light-symbolic.svg                    #bac2de
 netinfo      places/network-workgroup-symbolic.svg              #bac2de

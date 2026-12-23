@@ -241,7 +241,7 @@ check "xfce4-power-manager does not leave the lid to logind" \
 SL=/usr/lib/systemd/system-sleep/simpleos-lock
 check "Lock before sleep: hook missing/not executable/syntax error" "[ -x $SL ] && sh -n $SL"
 check "Lock before sleep: LightDM does not allow Session.Lock over D-Bus / busctl missing" \
-      "grep -q 'send_interface=\"org.freedesktop.DisplayManager.Session\"' /etc/dbus-1/system.d/org.freedesktop.DisplayManager.conf && command -v busctl >/dev/null"
+      "grep -q 'send_interface=\"org.freedesktop.DisplayManager.Session\"' /usr/share/dbus-1/system.d/org.freedesktop.DisplayManager.conf && command -v busctl >/dev/null"
 # Own folder, open for uid 1000: the hook reads and writes the marker as the folder's owner, never as root (GHSA-579f)
 lk=$("$MKTEMP_BIN" -d /tmp/simpleos-lock.XXXXXX); chmod 0755 "$lk"   # not in VERIFY_TMP (0700: uid 1000 cannot enter it)
 cat > "$lk/busctl" <<'MOCK'

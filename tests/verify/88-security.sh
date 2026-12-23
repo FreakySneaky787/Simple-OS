@@ -30,11 +30,11 @@ for f in glob.glob(\"/usr/share/polkit-1/actions/org.simpleos.*.policy\"):
             bad.append((a.get(\"id\"), v))
 assert n >= 6 and not bad, (n, bad)'"
 
-# polkit rules: only the known files in /etc/polkit-1/rules.d, the folder polkitd's own (root-owned 0700 = polkitd reads
-# no rule at all – the chvt denial of GHSA-h8vj-xf6h-2h2j would be off), and each file balanced (polkitd skips a file
+# polkit rules: only the known files in /etc/polkit-1/rules.d, the folder readable for polkitd's group (Debian 13:
+# root:polkitd 0750; otherwise it reads no rule at all – the chvt denial of GHSA-h8vj-xf6h-2h2j would be off), and each file balanced (polkitd skips a file
 # with a syntax error as a whole). No JavaScript engine in the image: brackets and strings outside comments.
-check "security: /etc/polkit-1/rules.d not polkitd's with mode 700 (polkitd would read no rule)" \
-      "[ \"\$(stat -c %U:%a /etc/polkit-1/rules.d)\" = polkitd:700 ]"
+check "security: /etc/polkit-1/rules.d not root:polkitd with mode 750 (polkitd would read no rule)" \
+      "[ \"\$(stat -c %U:%G:%a /etc/polkit-1/rules.d)\" = root:polkitd:750 ]"
 check "security: an unknown file in /etc/polkit-1/rules.d" \
       "[ -z \"\$(ls -A /etc/polkit-1/rules.d | grep -vxE '49-simpleos-live.rules|50-simpleos-no-session-switch.rules|50-simpleos-update-refresh.rules')\" ]"
 sec_js=$(mktemp)

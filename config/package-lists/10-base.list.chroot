@@ -17,6 +17,8 @@ pkexec
 # built without Recommends and Priority: standard, so none of them was there (~10 MB)
 curl
 wget
+# The certificates for HTTPS (Flathub, downloads, the update channel): in Debian 13 nothing in the image depends on them
+ca-certificates
 unzip
 zip
 openssh-client

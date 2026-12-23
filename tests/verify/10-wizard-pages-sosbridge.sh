@@ -20,6 +20,9 @@ check "packages from backports or built for Debian 12: $(dpkg-query -W -f='${Pac
       "! dpkg-query -W -f='\${Version}\n' | grep -qE '[~+](bpo|deb)12'"
 check "APT: a pin for backports or a source of Debian 12 (bookworm) is left" \
       "[ ! -e /etc/apt/preferences.d/simpleos-backports.pref ] && ! grep -rqs bookworm /etc/apt"
+# HTTPS: Flathub, downloads, the update channel. Up to 1.x the package came along with others (python3, git of Debian 12);
+# in Debian 13 those only recommend it, and the image is built without Recommends
+check "ca-certificates missing: no HTTPS in the image (Flathub, Setup Wizard, updates)" "[ -s /etc/ssl/certs/ca-certificates.crt ]"
 # firmware-nvidia-gsp (nouveau uses it too) and nvidia-driver only fit together in the same version: another one in the
 # image would keep Hardware & Drivers from installing the driver (only with downloaded package lists)
 if ls /var/lib/apt/lists/*_Packages >/dev/null 2>&1; then
@@ -302,22 +305,22 @@ wdir=$(mktemp -d); : > "$wdir/SteamSetup.exe"; : > "$wdir/MediaCreationTool_22H2
 check "Windows programs: SteamSetup.exe not pointed to the Simple OS Steam" "[ \"\$(SIMPLEOS_WA_INSTALLED=1 python3 $WA --decide $wdir/SteamSetup.exe)\" = 'native steam' ]"
 check "Windows programs: Media Creation Tool not called Windows-only" "[ \"\$(SIMPLEOS_WA_INSTALLED=1 python3 $WA --decide $wdir/MediaCreationTool_22H2.exe)\" = windows-only ]"
 check "Windows programs: an ordinary installer (Notepad++) not run with SOS Bridge" "[ \"\$(SIMPLEOS_WA_INSTALLED=1 python3 $WA --decide $wdir/npp.8.7.Installer.x64.exe)\" = open ]"
-# #190: the kernel and EFI programs start like a Windows program (MZ/PE header): their own file types (glob beats the
-# header) keep the file manager from offering SOS Bridge, and SOS Bridge itself says "not a Windows program"
+# #190: the kernel and EFI programs start like a Windows program (MZ/PE header): SOS Bridge says "not a Windows program",
+# also for a .dll (a double-click leads there: for Debian 13 they are Windows files), and the kernel has its own type
 printf 'MZ' > "$wdir/vmlinuz-6.1.0-28-amd64"; head -c 200 /dev/zero >> "$wdir/vmlinuz-6.1.0-28-amd64"; printf 'PE\000\000' >> "$wdir/vmlinuz-6.1.0-28-amd64"
-cp "$wdir/vmlinuz-6.1.0-28-amd64" "$wdir/grubx64.efi"; cp "$wdir/vmlinuz-6.1.0-28-amd64" "$wdir/setup.exe"
+cp "$wdir/vmlinuz-6.1.0-28-amd64" "$wdir/grubx64.efi"; cp "$wdir/grubx64.efi" "$wdir/x.dll"; cp "$wdir/vmlinuz-6.1.0-28-amd64" "$wdir/setup.exe"
 cp "$wdir/setup.exe" "$wdir/SETUP2.EXE"   # the ending in capitals (the file was missing: its test could not fail)
-check "SOS Bridge: the Linux kernel / an EFI program not refused, or setup.exe refused (#190)" \
+check "SOS Bridge: the Linux kernel / an EFI program / a .dll not refused, or setup.exe refused (#190)" \
       "[ \"\$(SIMPLEOS_WA_INSTALLED=1 python3 $WA --decide $wdir/vmlinuz-6.1.0-28-amd64)\" = not-windows ] &&
-       [ \"\$(SIMPLEOS_WA_INSTALLED=1 python3 $WA --decide $wdir/grubx64.efi)\" = not-windows ] &&
+       [ \"\$(SIMPLEOS_WA_INSTALLED=1 python3 $WA --decide $wdir/grubx64.efi)\" = not-windows ] && [ \"\$(SIMPLEOS_WA_INSTALLED=1 python3 $WA --decide $wdir/x.dll)\" = not-windows ] &&
        [ \"\$(SIMPLEOS_WA_INSTALLED=1 python3 $WA --decide $wdir/setup.exe)\" = open ] && [ \"\$(SIMPLEOS_WA_INSTALLED=1 python3 $WA --decide $wdir/SETUP2.EXE 2>/dev/null; :)\" = open ]"
 mt=$(mktemp -d); mkdir -p "$mt/mime/packages"; cp /usr/share/mime/packages/*.xml "$mt/mime/packages/"
 update-mime-database "$mt/mime" >/dev/null 2>&1
-check "File types: /vmlinuz or an .efi file is a 'Windows program' in the file manager (SOS Bridge offered, #190)" \
+check "File types: /vmlinuz is a 'Windows program' in the file manager (SOS Bridge offered, #190), or setup.exe is none" \
       "env -i XDG_DATA_HOME=/nonexistent XDG_DATA_DIRS=$mt python3 -c \"from gi.repository import Gio; import sys
 d = open('$wdir/setup.exe', 'rb').read()
-r = {n: Gio.content_type_guess(n, d)[0] for n in ('vmlinuz', 'vmlinuz-6.1.0-28-amd64', 'BOOTX64.EFI', 'setup.exe')}
-assert r['vmlinuz'] == r['vmlinuz-6.1.0-28-amd64'] == 'application/x-simpleos-linux-kernel' and r['BOOTX64.EFI'] == 'application/x-simpleos-efi-program' and r['setup.exe'] == 'application/x-ms-dos-executable', r\" 2>/dev/null"
+r = {n: Gio.content_type_guess(n, d)[0] for n in ('vmlinuz', 'vmlinuz-6.1.0-28-amd64', 'setup.exe')}
+assert r['vmlinuz'] == r['vmlinuz-6.1.0-28-amd64'] == 'application/x-simpleos-linux-kernel' and r['setup.exe'] == 'application/vnd.microsoft.portable-executable', r\" 2>/dev/null"
 rm -rf "$mt"
 check "Windows programs: a catalog key of the native list missing in the Software Center" \
       "python3 -c \"$PYLOAD; import subprocess; a = load('a', '$WA'); keys = {l.split(chr(9))[0] for l in subprocess.run(['/usr/local/bin/simpleos-software-center', '--list'], capture_output=True, text=True).stdout.splitlines()}; missing = {k for _p, _n, k in a.NATIVE} - keys; assert not missing, missing\""
@@ -357,7 +360,7 @@ check "Windows programs: too little space in Live mode not explained (flathub-in
 assert r == 'space 100 2000' and 'Live mode' in t and '100 MB' in t and '2000 MB' in t, (r, t)
 assert a.problem_text('network').startswith('Flathub can') and a.problem_text('') is None\""
 rm -f "$wexe"
-for t in application/x-ms-dos-executable application/x-msi application/x-msdownload; do
+for t in application/x-ms-dos-executable application/x-msi application/x-msdownload application/vnd.microsoft.portable-executable; do
     check "Windows programs: $t does not open SOS Bridge (archive manager?)" \
           "env -i HOME=/nonexistent XDG_DATA_DIRS=/usr/local/share:/usr/share XDG_CONFIG_DIRS=/etc/xdg xdg-mime query default $t | grep -qx simpleos-windows-app.desktop"
 done
