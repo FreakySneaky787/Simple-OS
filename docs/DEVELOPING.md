@@ -40,9 +40,10 @@ Installed systems follow the newest Simple OS on their own – through **Softwar
 - The image installs the package (live-build `packages.chroot`) and the APT source
   `/etc/apt/sources.list.d/simpleos.sources`: `https://github.com/FreakySneaky787/simple-os/releases/latest/download/`,
   a flat repository signed with `usr/share/keyrings/simpleos-archive-keyring.asc`. Every GitHub release carries the
-  repository (`output/repo`: `simpleos_<v>_all.deb`, fastfetch, `Packages`, `Release`, `InRelease`, `Release.gpg`);
-  "latest" always points to the newest one. Hook `98_update_channel` switches the source off in the image if GitHub
-  is not reachable during the build (the first release does not exist yet); `simpleos-post-install` switches it on.
+  repository (`output/repo`: `simpleos_<v>_all.deb`, our rofi, `Packages`, `Release`, `InRelease`, `Release.gpg`);
+  "latest" always points to the newest one. **On `trixie` the source is off (`Enabled: no`) until 1.x and 2.x have
+  a channel each (#106); `release.sh publish` refuses until then.** Hook `98_update_channel` switches the source off in the image if GitHub
+  is not reachable during the build and marks that; `simpleos-post-install` switches a marked one on again.
 - `simpleos-update` lists the new edition at the top ("Simple OS 1.1"), `simpleos-system-setup --upgrade` installs
   it with the other updates. If only the Simple OS source fails (GitHub down), Debian's updates still go on.
 - What a package update alone does not reach, `/usr/local/lib/simpleos/edition` does (data in

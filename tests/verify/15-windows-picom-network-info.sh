@@ -137,7 +137,7 @@ rm -rf "$ER"
 # ISO built offline, no GRUB install device on BIOS. Run in a fake root (all absolute paths below $PR) with a purge
 # that fails.
 PR=$(mktemp -d); mkdir -p "$PR/etc/apt/sources.list.d" "$PR/usr/local/sbin" "$PR/usr/local/lib/simpleos" "$PR/bin" "$PR/boot/grub"
-printf 'Types: deb\nURIs: https://example.invalid/\nEnabled: no\n' > "$PR/etc/apt/sources.list.d/simpleos.sources"
+printf 'Types: deb\nURIs: https://example.invalid/\n# hook 98: not reachable during the build\nEnabled: no\n' > "$PR/etc/apt/sources.list.d/simpleos.sources"
 for t in usr/local/sbin/simpleos-efi-refresh usr/local/lib/simpleos/grub-pc-devices usr/local/sbin/simpleos-system-setup; do
     printf '#!/bin/sh\necho "%s $*" >> "%s/ran"\n' "${t##*/}" "$PR" > "$PR/$t"; chmod 0755 "$PR/$t"
 done
@@ -147,10 +147,16 @@ touch "$PR/etc/calamares/branding/simpleos/lang/calamares-simpleos_de.qm" "$PR/u
 sed -e "s#^/\(etc\|usr\|home\|root\|boot\)/#$PR/\1/#" -e "s#\([ \"'=(]\)/\(etc\|usr\|home\|root\|boot\)/#\1$PR/\2/#g" /usr/local/sbin/simpleos-post-install > "$PR/post-install.sh"
 cp "$PR/post-install.sh" "$PR/post-install"   # it removes itself at the end
 check "post-install: a failed installer purge skips the update channel / EFI / GRUB steps (#233)" \
-      "env PATH=$PR/bin:\$PATH sh $PR/post-install 2>/dev/null && ! grep -q 'Enabled: no' $PR/etc/apt/sources.list.d/simpleos.sources &&
+      "env PATH=$PR/bin:\$PATH sh $PR/post-install 2>/dev/null && ! grep -q 'Enabled: no\|hook 98' $PR/etc/apt/sources.list.d/simpleos.sources &&
+       grep -qx 'URIs: https://example.invalid/' $PR/etc/apt/sources.list.d/simpleos.sources &&
        grep -q '^simpleos-efi-refresh' $PR/ran && grep -q '^grub-pc-devices' $PR/ran && grep -q '^simpleos-system-setup --repos' $PR/ran &&
        [ \$(grep -n '^grub-pc-devices' $PR/ran | cut -d: -f1) -lt \$(grep -n '^apt-get purge' $PR/ran | cut -d: -f1) ] &&
        [ -e $PR/usr/share/calamares/lang/calamares_de.qm ]"
+# A source the edition itself ships switched off (2.0 until #106) stays off: the 1.x channel must not come back that way
+printf 'Types: deb\nURIs: https://example.invalid/\nEnabled: no\n' > "$PR/etc/apt/sources.list.d/simpleos.sources"
+cp "$PR/post-install.sh" "$PR/post-install"
+check "post-install: switches on an update channel that is off on purpose (#106)" \
+      "env PATH=$PR/bin:\$PATH sh $PR/post-install 2>/dev/null && grep -qx 'Enabled: no' $PR/etc/apt/sources.list.d/simpleos.sources"
 check "post-install: Simple OS's installer translations and settings stay after the installer is removed (#265)" \
       "cp $PR/post-install.sh $PR/post-install && env PATH=$PR/bin:\$PATH PURGE_OK=1 sh $PR/post-install 2>/dev/null && [ ! -e $PR/etc/calamares ] && [ ! -e $PR/usr/share/calamares ]"
 rm -rf "$PR"

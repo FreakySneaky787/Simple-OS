@@ -22,9 +22,10 @@ rm -f /usr/share/applications/simpleos-install.desktop /etc/skel/Desktop/simpleo
       /home/*/Desktop/simpleos-install.desktop /home/*/Desktop/install-debian.desktop
 
 # Update channel of Simple OS (package "simpleos"): hook 98 switches it off in the image if GitHub was not
-# reachable during the build – the installed system needs it to get new Simple OS editions
+# reachable during the build – the installed system needs it to get new Simple OS editions. Only what hook 98 marked: a
+# channel that is off in the edition itself (2.0 until #106) stays off
 SOS_SRC=/etc/apt/sources.list.d/simpleos.sources
-[ -f "$SOS_SRC" ] && sed -i '/^Enabled: no$/d' "$SOS_SRC"
+[ -f "$SOS_SRC" ] && sed -i '/^# hook 98: /,/^Enabled: no$/d' "$SOS_SRC"
 
 # Installer links as the live user (hook 15) – no longer needed, root keeps its normal defaults
 rm -f /root/.config/mimeapps.list /root/.local/share/applications/simpleos-open-as-user.desktop /usr/local/lib/simpleos/open-as-user

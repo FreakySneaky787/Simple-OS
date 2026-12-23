@@ -120,6 +120,8 @@ if [[ $START_COMMIT == unknown ]] || ! git diff --quiet "$START_COMMIT" HEAD -- 
 # ISO, but a live session of a released ISO would never see Simple OS updates; release.sh refuses it
 channel=on
 grep -q 'Simple OS update channel: .* not reachable – switched off' build/build.log && channel=off
+# ... or it is off in the repository (2.0 until #106)
+grep -qx 'Enabled: no' config/includes.chroot/etc/apt/sources.list.d/simpleos.sources && channel=off
 # test=1: checks may have failed. An older Simple-OS.iso can still be next to this output/repo, so release.sh asks here
 printf 'commit=%s\ndirty=%s\nchannel=%s\ntest=%s\n' "$START_COMMIT" "$dirty" "$channel" "$TEST" > output/repo/.build-state
 

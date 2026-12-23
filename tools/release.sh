@@ -156,6 +156,10 @@ cmd_publish() {
         1) die "output/repo is from a test build (./build_iso.sh --test) – run ./build_iso.sh, then sign and publish" ;;
         *) die "output/repo/.build-state does not say how it was built – run ./build_iso.sh again, then sign and publish" ;;
     esac
+    # Every release becomes "latest", the channel of every 1.x system (Debian 12). While the source is switched off in the
+    # tree, 2.x has no channel of its own yet: published now, 2.0 would be offered to 1.x as a normal update (#106)
+    ! grep -qx 'Enabled: no' "$SOURCES" ||
+        die "the update channel is switched off in $SOURCES – 1.x and 2.x need one each before 2.0 is published (#106)"
     command -v gh >/dev/null || die "GitHub CLI (gh) missing"
     local v repo tag latest
     v=$(version)

@@ -2,17 +2,22 @@
 # Simple OS – update channel (/etc/apt/sources.list.d/simpleos.sources from the package "simpleos").
 # live-build runs "apt-get update" in the image after the hooks. Before the first release with the repository exists
 # on GitHub (or without internet during the build) the source would make it fail – and with it the whole build. Then
-# it is switched off in the image ("Enabled: no"); simpleos-post-install switches it on again during the installation.
+# it is switched off in the image: a line "# hook 98: …" and "Enabled: no"; simpleos-post-install takes both out again
+# during the installation. A source that is off in the repository already (2.0 until #106) is left alone, and stays off.
 set -e
 SRC=/etc/apt/sources.list.d/simpleos.sources
 uri=$(sed -n 's/^URIs: *//p' "$SRC")
 case "$uri" in https://*/) ;; *) echo "98_update_channel: no https URI in $SRC" >&2; exit 1 ;; esac
+if grep -qx 'Enabled: no' "$SRC"; then
+    echo "Simple OS update channel: switched off in this edition (#106)"
+    exit 0
+fi
 tmp=$(mktemp -d)
 if /usr/lib/apt/apt-helper download-file "${uri}InRelease" "$tmp/InRelease" >/dev/null 2>&1 &&
    grep -q 'BEGIN PGP SIGNED MESSAGE' "$tmp/InRelease"; then
     echo "Simple OS update channel: reachable (${uri})"
 else
     echo "Simple OS update channel: ${uri} not reachable – switched off in the image, the installation switches it on" >&2
-    grep -qx 'Enabled: no' "$SRC" || echo 'Enabled: no' >> "$SRC"
+    printf '# hook 98: not reachable during the build\nEnabled: no\n' >> "$SRC"
 fi
 rm -rf "$tmp"

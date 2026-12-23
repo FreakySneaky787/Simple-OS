@@ -19,10 +19,8 @@ check "edition: update source not the signed GitHub release 'latest'" \
        grep -q 'BEGIN PGP PUBLIC KEY BLOCK' /usr/share/keyrings/simpleos-archive-keyring.asc"
 check "edition: update source and HOME_URL (os-release) name different GitHub projects" \
       "[ \"\$(sed -n 's|^URIs: https://github.com/\\([^/]*/[^/]*\\)/.*|\\1|p' $SOSSRC | tr A-Z a-z)\" = \"\$(sed -n 's|^HOME_URL=\"https://github.com/\\([^/\"]*/[^/\"]*\\).*|\\1|p' /usr/lib/os-release | tr A-Z a-z)\" ]"
-check "edition: update channel neither on nor cleanly switched off (hook 98)" \
-      "! grep -q '^Enabled:' $SOSSRC || [ \"\$(grep '^Enabled:' $SOSSRC)\" = 'Enabled: no' ]"
-check "simpleos-post-install does not switch the update channel on again" \
-      "grep -q 'SOS_SRC=$SOSSRC' /usr/local/sbin/simpleos-post-install && grep -q \"sed -i '/^Enabled: no\\\$/d'\" /usr/local/sbin/simpleos-post-install"
+# "latest" is the 1.x channel (Debian 12): its packages must not come to a 2.x system. Off until each has its own (#106)
+check "edition: the update channel is not switched off (#106)" "[ \"\$(grep '^Enabled:' $SOSSRC)\" = 'Enabled: no' ]"
 check "edition: data missing in $ED" \
       "[ \"\$(cat $ED/version)\" = '$OSV' ] && grep -qx openbox $ED/packages && ! grep -q calamares $ED/packages &&
        [ -s $ED/skel.history ] && [ -s $ED/system.history ] && [ -f $ED/system/etc/issue ]"
