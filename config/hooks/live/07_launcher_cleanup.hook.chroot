@@ -16,7 +16,7 @@ DEST=/usr/local/share/applications
 mkdir -p "$DEST"
 for id in arandr lxappearance obconf tint2 tint2conf picom feh pcmanfm blueman-adapters \
           thunar-settings thunar-bulk-rename org.xfce.mousepad-settings software-properties-gtk \
-          python3.11 vim kcm_trash ktelnetservice5 org.kde.kded5 org.kde.kwalletd5 install-debian \
+          python3.13 vim kcm_trash ktelnetservice6 org.kde.kded6 org.kde.kwalletd6 install-debian \
           timeshift-gtk nm-connection-editor blueman-manager lxrandr gammastep-indicator htop pcmanfm-desktop-pref \
           xfce4-power-manager-settings org.gnome.Software; do
     src=/usr/share/applications/$id.desktop

@@ -2,8 +2,8 @@
 # Simple OS – configure live-build.
 # Runs in the build container in the working directory build/, into which build_iso.sh has copied the
 # source configuration (../config) beforehand. Only adds what is not stored as a file in the repo:
-# the lb config basics, the branding graphics, the fastfetch package, our rofi build (tools/build_rofi.sh) and the
-# verify hook joined from tests/verify/.
+# the lb config basics, the branding graphics, our rofi build (tools/build_rofi.sh) and the verify hook joined from
+# tests/verify/.
 set -euo pipefail
 TOOLS=$(cd "$(dirname "$0")" && pwd)
 # shellcheck source=tools/lib.sh
@@ -59,19 +59,6 @@ python3 "$TOOLS/gen_branding.py" config/includes.chroot config/bootloaders/isoli
 # Translations of Simple OS's own tools (#43): po/<lang>.po -> usr/share/locale/<lang>/LC_MESSAGES/simpleos.mo (in the
 # image and, through includes.chroot, in the edition package). Untranslated texts simply stay English.
 python3 "$TOOLS/i18n.py" build config/includes.chroot
-
-# fastfetch: not in bookworm/-backports -> the official upstream .deb (version + SHA256 fixed).
-# Cached in build/downloads so not every build downloads it again.
-FASTFETCH_VERSION=2.69.0
-FASTFETCH_SHA256=cd91bc80ba416e2089e4dd40ea087e9e02028aeeb65988f92e17ede8da1c1bda
-FASTFETCH_DEB=downloads/fastfetch_${FASTFETCH_VERSION}_amd64.deb
-mkdir -p downloads config/packages.chroot
-if ! echo "$FASTFETCH_SHA256  $FASTFETCH_DEB" | sha256sum -c --quiet >/dev/null 2>&1; then
-    curl -fsSL -o "$FASTFETCH_DEB" \
-        "https://github.com/fastfetch-cli/fastfetch/releases/download/${FASTFETCH_VERSION}/fastfetch-linux-amd64.deb"
-    echo "$FASTFETCH_SHA256  $FASTFETCH_DEB" | sha256sum -c --quiet
-fi
-cp "$FASTFETCH_DEB" config/packages.chroot/
 
 # rofi: Debian's package with Simple OS's patches (#144: no selection under a resting pointer, best match after typing)
 "$TOOLS/build_rofi.sh"

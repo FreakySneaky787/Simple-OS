@@ -39,8 +39,8 @@ check "Secure Boot: simpleos-grub-install does not set --uefi-secure-boot (UEFI)
       "[ \"\$(PATH=$gi:\$PATH sh /usr/local/sbin/simpleos-grub-install --target=x86_64-efi --efi-directory=/boot/efi --bootloader-id=simpleos --force 2>/dev/null | tail -n 1)\" = 'grub-install --uefi-secure-boot --target=x86_64-efi --efi-directory=/boot/efi --bootloader-id=simpleos --force' ] &&
        [ \"\$(PATH=$gi:\$PATH sh /usr/local/sbin/simpleos-grub-install --target=i386-pc /dev/sda)\" = 'grub-install --target=i386-pc /dev/sda' ]"
 rm -rf "${gi:?}"
-check "broadcom-sta-dkms (wl) does not build with kernel 6.12: DKMS adjustment missing" \
-      "grep -q 'linux/unaligned.h' /etc/dkms/broadcom-sta.conf && grep -q 'asm/unaligned.h>#<linux/unaligned.h' /etc/dkms/broadcom-sta.conf && grep -q 'linux/unaligned.h>#<asm/unaligned.h' /etc/dkms/broadcom-sta.conf"
+# 1.x adjusted broadcom-sta-dkms for kernel 6.12; Debian 13's package does it itself, ours would patch it a second time
+check "the DKMS adjustment of Simple OS 1.x for broadcom-sta is still there" "[ ! -e /etc/dkms/broadcom-sta.conf ]"
 SYSCTL=/etc/sysctl.d/99-simpleos-perf.conf
 for kv in 'vm.swappiness = 100' 'vm.page-cluster = 0' 'vm.vfs_cache_pressure = 50' 'vm.max_map_count = 1048576'; do
     check "sysctl '$kv' missing in $SYSCTL" "grep -qxF '$kv' $SYSCTL"
