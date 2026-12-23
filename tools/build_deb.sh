@@ -68,7 +68,6 @@ fi
 EXCLUDE=(
     etc/calamares/
     usr/share/calamares/
-    usr/sbin/bootloader-config
     usr/local/sbin/simpleos-post-install
     usr/local/sbin/simpleos-installer-restart
     usr/local/lib/simpleos/open-as-user

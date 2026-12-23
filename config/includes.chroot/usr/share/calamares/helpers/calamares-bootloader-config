@@ -1,6 +1,6 @@
 #!/bin/bash
-# Simple OS – replaces /usr/sbin/bootloader-config from calamares-settings-debian (Calamares job before
-# grubcfg/bootloader). The original installs grub-pc/grub-efi-amd64 with apt from the medium's package
+# Simple OS – replaces the file of the same name from calamares-settings-debian (Calamares job "bootloader-config", before
+# grubcfg/bootloader; up to Debian 12 it was /usr/sbin/bootloader-config). The original installs grub-pc/grub-efi-amd64 with apt from the medium's package
 # pool; the Simple OS ISO has no pool -> apt failed (unnoticed), then update-grub was missing
 # and the job ended with exit 127.
 # Here: the GRUB binary packages (BIOS + UEFI) are in the image (package-lists/55-bootloader) and thus already in the

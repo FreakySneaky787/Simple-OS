@@ -45,17 +45,21 @@ rm -rf /usr/share/simpleos/bootloader-debs
 
 # Remove the installer – and what Simple OS added to it, which is not Calamares' own and stayed behind (#265): its
 # translations (~325 KB), settings and branding
-if apt-get purge -y calamares calamares-settings-debian; then
+# (the QML modules are for its slideshow, package list 50-installer: installed by name, autoremove would keep them)
+if apt-get purge -y calamares calamares-settings-debian qml6-module-qtquick qml6-module-qtquick-window; then
     rm -rf /etc/calamares /usr/share/calamares || echo "simpleos-post-install: installer leftovers not removed (ignored)" >&2
 else
     echo "simpleos-post-install: removing the installer failed (ignored)" >&2
 fi
-# Calamares pulled in ~100 packages only it needs (Qt5, KDE Frameworks, kio, WebKit …, ~175 MB) – they would stay
+# Calamares pulled in ~100 packages only it needs (Qt 6, KDE Frameworks, kio …) – they would stay
 # installed and receive updates forever. Only packages nobody depends on (apt marks them automatic) go; a failure
 # here must not fail the installation.
 apt-get -y autoremove --purge || echo "simpleos-post-install: autoremove failed (ignored)" >&2
 
-# Calamares (sources-final) writes only "main non-free-firmware" -> add contrib/non-free,
+# Calamares (sources-final) also writes trixie-backports: Simple OS takes nothing from there, its lists would only be
+# downloaded at every check for updates
+if [ -f /etc/apt/sources.list ]; then sed -i '/^# Backports allow/d; /^deb.*-backports /d' /etc/apt/sources.list; fi
+# ... and only "main non-free-firmware" -> add contrib/non-free,
 # otherwise the Setup Wizard does not find e.g. steam-installer (contrib)
 /usr/local/sbin/simpleos-system-setup --repos
 

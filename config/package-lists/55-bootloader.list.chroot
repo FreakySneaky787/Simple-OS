@@ -1,7 +1,7 @@
 # Simple OS – bootloader for the installed system (BIOS + UEFI), offline without a package pool on the medium.
 # Only the parts that can be installed side by side; the meta packages grub-pc and grub-efi-amd64 exclude
 # each other -> they are stored as .deb in /usr/share/simpleos/bootloader-debs (hook 08_bootloader_debs)
-# and installed by /usr/sbin/bootloader-config depending on the firmware.
+# and installed by Calamares' bootloader-config depending on the firmware.
 grub-common
 # update-grub, grub-install
 grub2-common

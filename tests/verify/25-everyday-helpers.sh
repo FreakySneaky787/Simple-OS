@@ -9,7 +9,7 @@ for f in $LIB /usr/local/bin/simpleos-powermenu /usr/local/bin/simpleos-help /us
     check "$f: set -e/-u (aborts silently)" "! grep -qE '^[[:space:]]*set -[a-z]*[eu]' $f"
 done
 check "package udiskie not installed" "dpkg-query -W -f='\${Status}' udiskie 2>/dev/null | grep -q 'install ok installed'"
-check "package libblockdev-crypto2 not installed: encrypted USB drives cannot be opened" "dpkg-query -W -f='\${Status}' libblockdev-crypto2 2>/dev/null | grep -q 'install ok installed'"
+check "package libblockdev-crypto3 not installed: encrypted USB drives cannot be opened" "dpkg-query -W -f='\${Status}' libblockdev-crypto3 2>/dev/null | grep -q 'install ok installed'"
 check "udiskie: Python module cannot be loaded" "python3 -c 'import udiskie.cli' 2>/dev/null"
 for home in /etc/skel /home/simple; do
     auto=$home/.config/openbox/autostart
@@ -278,7 +278,7 @@ rm -rf "${id:?}"
 check "initramfs: the live system (image) does not keep MODULES=most, or carries the MODULES=dep setting" \
       "grep -qx 'MODULES=most' /etc/initramfs-tools/initramfs.conf && [ ! -e /etc/initramfs-tools/conf.d/simpleos-modules.conf ]"
 check "initramfs: MODULES=dep not tried at the installation, by a migration, or the extra drivers hook missing" \
-      "grep -q '^in_target /usr/local/lib/simpleos/initramfs-dep --try || true' /usr/sbin/bootloader-config &&
+      "grep -q '^in_target /usr/local/lib/simpleos/initramfs-dep --try || true' /usr/share/calamares/helpers/calamares-bootloader-config &&
        [ -x /usr/share/simpleos/edition/migrations/system/100-initramfs-dep ] && [ -x $IDH ] && sh -n $IDH &&
        [ -x /etc/initramfs-tools/hooks/simpleos-modules ] && sh -n /etc/initramfs-tools/hooks/simpleos-modules &&
        grep -q 'manual_add_modules ahci .* nvme vmd' /etc/initramfs-tools/hooks/simpleos-modules"

@@ -323,7 +323,7 @@ check "welcome.html: external resources (the page must work offline)" "! grep -q
 
 # Bootloader (Calamares job bootloader-config): our own script instead of the Debian original, GRUB for BIOS + UEFI
 # preinstalled, metapackages offline as .deb, all called commands present
-BLC=/usr/sbin/bootloader-config
+BLC=/usr/share/calamares/helpers/calamares-bootloader-config
 check "$BLC missing or not executable" "[ -x $BLC ]"
 check "$BLC is not the Simple OS version (the Debian original needs a package pool)" "grep -q '^# Simple OS' $BLC"
 check "$BLC: shell syntax error" "bash -n $BLC"
@@ -369,7 +369,7 @@ for pkg in grub-pc grub-efi-amd64 cryptsetup-initramfs; do
     check "offline package $pkg damaged" "dpkg-deb -I '$deb' >/dev/null 2>&1"
     # Simulation: apart from the package itself nothing may be installed in addition (the target system is offline)
     check "offline package $pkg needs dependencies that are not preinstalled" \
-          "sim=\$(apt-get -s install '$deb' 2>/dev/null) && [ -z \"\$(echo \"\$sim\" | awk '/^Inst /{print \$2}' | grep -vx '$pkg')\" ]"
+          "sim=\$(apt-get -s --no-install-recommends install '$deb' 2>/dev/null) && [ -z \"\$(echo \"\$sim\" | awk '/^Inst /{print \$2}' | grep -vx '$pkg')\" ]"
 done
 for pkg in grub-pc grub-efi-amd64; do
     check "offline package $pkg does not match grub-pc-bin $GRUB_VER" "[ \"\$(dpkg-deb -f $DEBS/${pkg}_*.deb Version 2>/dev/null)\" = '$GRUB_VER' ]"

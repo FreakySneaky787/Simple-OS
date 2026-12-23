@@ -194,7 +194,7 @@ the lb default files, the generated graphics and the fastfetch package.
 | `usr/local/lib/simpleos/common.sh` | shared helpers of the shell tools: log, notifications, Rofi with grab retry, menu with actions (see "Shared code of the tools") |
 | `etc/apt/apt.conf.d/20simpleos-periodic` | refresh package lists daily (check only, never install automatically) |
 | `usr/local/sbin/simpleos-efi-refresh` | keeps shim + signed GRUB in `EFI/Simple_OS` on the EFI partition at the installed packages' version (Debian's postinst only refreshes `EFI/<GRUB_DISTRIBUTOR>`) and creates the fallback loader `EFI/BOOT/BOOTX64.EFI` if none exists; called by the package's postinst/dpkg trigger (`/usr/lib/shim`, `/usr/lib/grub/x86_64-efi-signed`) and by `simpleos-post-install` |
-| `usr/sbin/bootloader-config` | replaces Debian's Calamares script: installs GRUB (BIOS/UEFI) offline from `usr/share/simpleos/bootloader-debs` (hook 08) |
+| `usr/share/calamares/helpers/calamares-bootloader-config` | replaces Debian's Calamares script: installs GRUB (BIOS/UEFI) offline from `usr/share/simpleos/bootloader-debs` (hook 08) |
 | `usr/local/sbin/simpleos-post-install` | runs after the installation (Calamares): removes the installer and live leftovers, language packs |
 | `usr/local/lib/simpleos/sfdisk-installer` | live session only (put in front of `/usr/sbin/sfdisk` by `simpleos-live-tune`): "Install alongside" inside an extended partition – moves the new logical partition's start past its EBR; keeps the active primary partition when Calamares marks a logical one |
 | `etc/default/grub.d/simpleos-os-prober.cfg` | os-prober on (other systems in the GRUB menu); here because grub-pc/grub-efi switch a line in `/etc/default/grub` off at every update |

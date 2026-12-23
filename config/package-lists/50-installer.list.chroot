@@ -3,5 +3,8 @@ calamares
 calamares-settings-debian
 # Installer runtime (otherwise missing because of --apt-recommends false)
 squashfs-tools
+# QML modules of the slideshow (Qt 6): Calamares depends on the libraries only, without them the page stays empty
+qml6-module-qtquick
+qml6-module-qtquick-window
 rsync
 efibootmgr

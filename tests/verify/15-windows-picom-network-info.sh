@@ -159,6 +159,14 @@ check "post-install: switches on an update channel that is off on purpose (#106)
       "env PATH=$PR/bin:\$PATH sh $PR/post-install 2>/dev/null && grep -qx 'Enabled: no' $PR/etc/apt/sources.list.d/simpleos.sources"
 check "post-install: Simple OS's installer translations and settings stay after the installer is removed (#265)" \
       "cp $PR/post-install.sh $PR/post-install && env PATH=$PR/bin:\$PATH PURGE_OK=1 sh $PR/post-install 2>/dev/null && [ ! -e $PR/etc/calamares ] && [ ! -e $PR/usr/share/calamares ]"
+# Debian's installer writes trixie-backports into the new system's sources (sources-final); 2.0 takes nothing from there
+printf 'deb http://deb.debian.org/debian trixie main non-free-firmware\n\n# Backports allow you to install newer versions of software made available for this release\ndeb http://deb.debian.org/debian trixie-backports main\ndeb-src http://deb.debian.org/debian trixie-backports main\n' > "$PR/etc/apt/sources.list"
+rm -f "$PR/ran"; cp "$PR/post-install.sh" "$PR/post-install"
+check "post-install: backports stay in the installed system's sources, or other lines go with them" \
+      "env PATH=$PR/bin:\$PATH PURGE_OK=1 sh $PR/post-install 2>/dev/null && ! grep -qi backports $PR/etc/apt/sources.list &&
+       grep -qx 'deb http://deb.debian.org/debian trixie main non-free-firmware' $PR/etc/apt/sources.list"
+check "post-install: the QML modules of the installer's slideshow stay (~20 packages, updated forever)" \
+      "grep '^apt-get purge' $PR/ran | grep -q ' calamares .*qml6-module-qtquick qml6-module-qtquick-window'"
 rm -rf "$PR"
 check "Calamares: sources-final not before the Simple OS cleanup" "awk '/^  - sources-final\$/{s=NR} /^  - shellprocess@simpleos-cleanup\$/{c=NR} END{exit !(s && c && s < c)}' /etc/calamares/settings.conf"
 # (browser choice: pkexec and the progress window, no terminal – run with dummies in part 20, #83)

@@ -66,7 +66,7 @@ rm -rf "${lt:?}"
 # medium is still readable, through the kernel (sysrq) when it is gone (a normal shutdown would load programs from it)
 IR=/usr/local/sbin/simpleos-installer-restart
 check "installer: finished.conf does not restart via $IR" \
-      "grep -qx 'restartNowCommand: \"$IR\"' /etc/calamares/modules/finished.conf && grep -qx 'restartNowChecked: true' /etc/calamares/modules/finished.conf"
+      "grep -qx 'restartNowCommand: \"$IR\"' /etc/calamares/modules/finished.conf && grep -qx 'restartNowMode: user-checked' /etc/calamares/modules/finished.conf && ! grep -q '^restartNow\(Enabled\|Checked\)' /etc/calamares/modules/finished.conf"
 check "$IR missing or broken" "[ -x $IR ] && python3 -c 'import ast,sys; ast.parse(open(sys.argv[1]).read())' $IR"
 check "$IR: medium gone -> not through the kernel" \
       "[ \"\$(env -i SIMPLEOS_RESTART_DRYRUN=1 SIMPLEOS_MOUNTS=/dev/null SIMPLEOS_LIVE_MEDIUM_DEV=/dev/simpleos-gone python3 $IR --no-dialog 2>/dev/null)\" = 'restart: sysrq' ]"

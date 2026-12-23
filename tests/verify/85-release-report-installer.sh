@@ -8,7 +8,7 @@ check "os-release: not diverted by the package simpleos (its updates would not b
       "[ \"\$(dpkg-divert --listpackage /usr/lib/os-release)\" = simpleos ]"
 # The code name stands in os-release only; it must be the Debian underneath (third-party install scripts, the build, About)
 check "os-release: VERSION_CODENAME is not that of the Debian underneath (trixie)" \
-      "grep -qx 'VERSION_CODENAME=trixie' /etc/os-release && grep -qx 'VERSION_CODENAME=trixie' /usr/lib/os-release.debian"
+      "grep -qx 'VERSION_CODENAME=trixie' /etc/os-release && grep -q '^13\.' /etc/debian_version"
 check "About: 'Based on Debian …' does not name the Debian underneath" \
       "PYTHONPATH=/usr/local/lib/simpleos/python python3 -B -c 'from simpleos import os_release as o; print(*o.debian())' | grep -qx '13 trixie' &&
        printf 'VERSION_CODENAME=forky\n' > $VERIFY_TMP/osr && echo forky/sid > $VERIFY_TMP/dv &&
@@ -149,7 +149,8 @@ check "simpleos-post-install removes the live user's rights only after commands 
        [ \$(grep -n 'simple-nopasswd.*49-simpleos-live.rules' /usr/local/sbin/simpleos-post-install | grep -v ':#' | head -n 1 | cut -d: -f1) -lt \
          \$(grep -n '^[a-z/]' /usr/local/sbin/simpleos-post-install | grep -v -e ':set ' -e ':export ' -e ':rm -f /etc/lightdm' | head -n 1 | cut -d: -f1) ] &&
        grep -q '^rm -f .*01_autologin.conf .*simple-nopasswd' /usr/local/sbin/simpleos-post-install"
-check "polkit: rules.d permissions changed (polkitd 0700)" "[ \"\$(stat -c %a /etc/polkit-1/rules.d)\" = 700 ]"
+check "polkit: rules.d permissions changed (Debian 13: root:polkitd 0750 – otherwise polkitd cannot read our rules)" \
+      "[ \"\$(stat -c '%a %U:%G' /etc/polkit-1/rules.d)\" = '750 root:polkitd' ]"
 
 # Installer links (Calamares runs as root): open in the live user's browser, not as root (hook 15)
 check "installer links: root does not open http(s) via open-as-user (browsers refuse to run as root)" \
@@ -164,11 +165,20 @@ CL=/usr/share/calamares/lang
 check "Installer: corrected de/fr translations missing, or made for another Calamares version (tools/calamares-l10n.sh)" \
       "[ -s $CL/calamares_de.qm ] && [ -s $CL/calamares_fr.qm ] &&
        [ \"\$(cat $CL/CALAMARES_VERSION)\" = \"\$(dpkg-query -W -f '\${Version}' calamares | sed 's/-[^-]*\$//')\" ]"
-check "Installer: German summary still 'EuropeBerlin' / English partition line / Swiss 'Grösse' (#193)" \
+check "Installer: Swiss 'Grösse' or an instruction ('Ersetze …') in the German texts, a missing space in the French ones (#193)" \
       "python3 -c \"import sys
 q = open('$CL/calamares_de.qm', 'rb').read(); f = open('$CL/calamares_fr.qm', 'rb').read()
 has = lambda d, t: t.encode('utf-16-be') in d
-assert has(q, 'Zeitzone auf %1/%2 setzen.') and has(q, 'und %1 installieren.') and has(q, 'Größe') and not has(q, 'Grösse')
-assert has(f, 'Définir le fuseau horaire sur %1/%2.') and has(f, 'et installer %1.')\""
+assert has(q, 'Eine Partition durch %1 <strong>ersetzen</strong>') and not has(q, '<strong>Ersetze</strong>') and has(q, 'Größe') and not has(q, 'Grösse')
+assert has(f, '(%n secondes)') and not has(f, 'plusieurs secondes')
+assert has(q, 'regelmäßig') and has(f, 'à côté</strong> d’un autre') and not has(f, 'à côté</strong>d')\""
+# Every setting of ours is one this Calamares knows (3.3 dropped some of 3.2 without a word). It ships the schema of
+# its Python modules only; the "finished" page has new names for the restart since 3.2.4
+check "Installer: bootloader.conf has a setting this Calamares does not know" \
+      "sch=\$(ls /usr/lib/*/calamares/modules/bootloader/bootloader.schema.yaml) && [ -s \"\$sch\" ] &&
+       for k in \$(sed -n 's/^\([A-Za-z]*\):.*/\1/p' /etc/calamares/modules/bootloader.conf); do grep -qE \"^    \$k: \" \$sch || { echo \"unknown: \$k\" >&2; false; break; }; done"
+check "Installer: the slideshow imports a QML module that is not installed – the installation would show an empty page" \
+      "Q=\$(ls -d /usr/lib/*/qt6/qml) && [ -d \"\$Q/QtQml\" ] && for m in \$(sed -n 's/^import \([A-Za-z.]*\).*/\1/p' /etc/calamares/branding/simpleos/show.qml /usr/share/calamares/qml/calamares/slideshow/*.qml | sort -u); do
+           d=\$(echo \$m | tr . /); [ -e \$Q/\$d/qmldir ] || [ -e /usr/share/calamares/qml/\$d/qmldir ] || { echo \"missing: \$m\" >&2; false; break; }; done"
 check "Installer: computer name suggested from the DMI model (users.conf hostname template, #193)" \
       "grep -qx '    template: \"\${first}-pc\"' /etc/calamares/modules/users.conf && grep -qx 'setRootPassword: false' /etc/calamares/modules/users.conf"
