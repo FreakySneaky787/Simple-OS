@@ -1,41 +1,10 @@
-# Simple OS 1.2.4
-## Behoben in 1.2.4
-- **Herunterfahren geht wieder schnell.** Ein Programm, das sich nicht beendet – gesehen bei Windows-Programmen
-  über SOS Bridge –, bekommt jetzt 10 Sekunden statt 1½ Minuten, bevor Simple OS es beendet und ausschaltet.
-- **Namen mit „&“ erscheinen richtig in Meldungen.** Ein WLAN, Kopfhörer, USB-Stick oder eine Datei namens „AT&T“
-  oder „A&B“ bringt die Benachrichtigung nicht mehr durcheinander, und ein Name kann ihr Aussehen nicht mehr ändern.
-- **Die Suche kommt mit ungewöhnlichen Dateinamen zurecht.** Eine Datei von einem alten USB-Stick oder aus einem
-  ZIP-Archiv mit seltsamen Zeichen im Namen bricht die Liste nicht mehr ab, ein „&“ im Suchtext leert die Zeile über
-  der Liste nicht mehr, und wenn die Suche in einem großen Persönlichen Ordner vorzeitig aufhört, sagt sie das
-  statt „Nichts gefunden“ anzuzeigen.
-- **Kein NVIDIA-Treiber, solange Secure Boot an ist.** Hardware & Treiber installiert keinen Treiber mehr, den dein
-  Computer nicht laden würde – es sagt dir, dass du zuerst Secure Boot ausschalten musst.
-- **Herunterfahren bricht keine Updates mehr ab.** Während Simple OS Updates, Treiber oder Software installiert oder
-  an einem Wiederherstellungspunkt arbeitet, warten Herunterfahren, Neustart, Energie sparen und das Zuklappen – das
-  Power-Menü sagt dir, was gerade passiert.
-- **Der Einrichtungsassistent behält Firefox, wenn du nichts anderes sagst.** Öffnest du den Assistenten erneut,
-  entfernt er Firefox nicht mehr, nur weil ein anderer Browser dein Standard ist – nur wenn du einen neuen Browser
-  wählst, und er fragt vorher. „Weiter“ nach einem falschen WLAN-Passwort geht jetzt weiter, statt dasselbe Passwort
-  noch einmal zu probieren.
-- **Installationen laufen weiter, wenn das Fenster zugeht.** Endet der Einrichtungsassistent oder das
-  Software-Center während einer Installation, wird sie trotzdem fertig.
-- **Die Wahl des WLAN-Bands lässt dich nicht offline zurück.** Verbindet sich dein Netzwerk mit „Nur 5 GHz“ oder
-  „Nur 2,4 GHz“ nicht, stellt Einstellungen → WLAN die vorherige Einstellung wieder her.
-- **SOS Bridge ist vorsichtiger.** Windows-Programme in einem Ordner mit „:“ im Namen starten, eine beschädigte SOS
-  Bridge mit Programmen darin wird nie gelöscht, und ihr Protokoll wächst nicht mehr endlos.
-- **LibreOffice ist im dunklen Modus gut lesbar.** Fett, Kursiv und viele andere Knöpfe waren dunkel auf dunkel. Die
-  Symbole passen sich jetzt dem hellen und dunklen Modus an, außer du hast selbst ein Symbolset gewählt.
-- **Dockingstationen mit zwei Monitoren.** Ist nur einer deiner zwei gespeicherten Monitore angeschlossen, geht er jetzt an,
-  statt dunkel zu bleiben.
-- **„Aktuell“ nur, wenn es stimmt.** Die Software-Aktualisierung hält die Anmeldeseite eines Hotel- oder Zug-WLANs nicht mehr für
-  eine fertige Prüfung und bietet nach einem Stromausfall mitten in einem Update an, die Installation zu reparieren.
-- **Anmelden geht auch bei voller Festplatte.** Vorher kam ohne ein Wort sofort wieder der Anmeldebildschirm.
-- **Monitore, die bei gesperrtem Bildschirm an- oder abgesteckt werden,** funktionieren nach dem Entsperren. Vorher
-  konnte der Desktop schwarz bleiben.
-- **Kleinigkeiten:** Ein USB-Stick, der sich nicht öffnen lässt, meldet das jetzt, Wiederherstellungspunkte behalten
-  Umlaute im Namen, Computer ohne Bluetooth sagen das sofort, das Ton-Menü zeigt Ausgänge ohne Anschlüsse mit Namen,
-  eine neue Anzeigegröße lässt „Nicht stören“ an, und „Jetzt installieren“ meldet nicht mehr „aktuell“, wenn nicht
-  jede Update-Quelle erreichbar war.
-## Geändert in 1.2.4
-- **Innen aufgeräumt, Teil 2.** Die zweite Hälfte des Aufräumens vor Simple OS 2.0 mit Debian 13 – dein Desktop
-  funktioniert wie bisher.
+# Simple OS 2.0
+## Neu in 2.0 „Rigi“
+- **Eine neue Basis: Debian 13.** Derselbe ruhige Desktop mit neueren Versionen der Programme darunter und
+  Sicherheitsupdates für Jahre.
+- **Der Rigi-Look.** Pfirsich ist die neue Akzentfarbe von Menüs, Taskleiste und Fenstern. Das Hintergrundbild zeigt
+  die Aussicht von der Rigi in der Schweiz, nachts mit Mond und tagsüber mit Sonne. Eine andere Farbe oder ein anderes
+  Bild wählst du in Einstellungen → Aussehen.
+- **Ein neuerer NVIDIA-Treiber** für aktuelle GeForce-Karten, in Einstellungen → System & Updates → Hardware & Treiber.
+- **Ältere NVIDIA-Karten bleiben beim Open-Source-Treiber.** Für die meisten Karten der Reihen GeForce 600 und 700 hat
+  Debian 13 keinen NVIDIA-Treiber mehr. Hardware & Treiber sagt dir, ob deine dazugehört.

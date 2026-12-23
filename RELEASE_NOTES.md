@@ -9,7 +9,7 @@ need a terminal.
 ## What's new in 2.0 "Rigi"
 
 > **Draft – 2.0 is not released yet.** This text grows with the work on the branch `trixie`. The current release is
-> [1.1.1](https://github.com/FreakySneaky787/Simple-OS/releases/latest).
+> [Simple OS 1.2.x](https://github.com/FreakySneaky787/Simple-OS/releases/latest).
 
 The first big release: Simple OS moves to **Debian 13 "trixie"**, the current Debian. Everything you know from 1.x
 stays – the same calm desktop, the Setup Wizard, the Control Center, Software Updates – on a newer base. 2.0 is
@@ -36,7 +36,9 @@ named after the **Rigi**, the "Queen of the Mountains" above Lake Lucerne.
 - **Debian 13 "trixie"** with security updates from Debian for years to come (regular support until 2028, Debian LTS
   until 2030 – the dates will be checked before the release).
 - **Newer drivers without extras:** kernel 6.12 LTS, newer Mesa graphics and firmware come straight from Debian, no
-  more backports. NVIDIA graphics get Debian 13's newer driver.
+  more backports. NVIDIA graphics get Debian 13's newer driver (550).
+- **Older NVIDIA cards (Kepler: most of the GeForce 600 and 700 series) stay with the open-source driver.** Debian 13 has
+  no NVIDIA driver for them any more; Hardware & Drivers says so instead of offering one.
 - **Newer apps:** Firefox ESR, LibreOffice, PipeWire and the rest in the versions of Debian 13.
 
 ### Coming from 1.x

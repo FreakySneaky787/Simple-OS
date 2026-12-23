@@ -1,36 +1,10 @@
-# Simple OS 1.2.4
-## Fixed in 1.2.4
-- **Shutting down is quick again.** A program that doesn't close – we saw it with Windows programs run
-  through SOS Bridge – now gets 10 seconds instead of 1½ minutes before Simple OS ends it and switches off.
-- **Names with "&" show up in messages.** A Wi-Fi network, headset, USB stick or file called "AT&T" or "A&B" no
-  longer garbles the notification, and a name can no longer change how a message looks.
-- **The search copes with unusual file names.** A file from an old USB stick or ZIP archive whose name has odd
-  characters no longer cuts the list off, "&" in what you type no longer blanks the line above the list, and when
-  the search stops early in a big home folder it says so instead of "Nothing found".
-- **No NVIDIA driver while Secure Boot is on.** Hardware & Drivers no longer installs a driver your computer would
-  refuse to load – it tells you to turn Secure Boot off first.
-- **Updates are no longer cut off by Shut down.** While Simple OS installs updates, drivers or software, or works on
-  a restore point, Shut down, Restart, Sleep and closing the lid wait – the power menu tells you what is going on.
-- **The Setup Wizard keeps Firefox unless you ask.** Opening the wizard again no longer removes Firefox just because
-  another browser is your default – it only does so when you pick a new browser, and asks first. "Next" after a
-  wrong Wi-Fi password now goes on instead of trying the same password again.
-- **Installs keep going when the window closes.** If the Setup Wizard or the Software Center ends during an
-  install, the install still finishes.
-- **Choosing a Wi-Fi band can't leave you offline.** If your network doesn't connect with "5 GHz only" or "2.4 GHz
-  only", Control Center → Wi-Fi puts the previous setting back.
-- **SOS Bridge is more careful.** Windows programs in a folder with ":" in its name start, a damaged SOS Bridge
-  setup with programs in it is never deleted, and its log no longer grows without end.
-- **LibreOffice is easy to read in dark mode.** Bold, italic and many other buttons were dark on dark. The icons now
-  follow light and dark mode, unless you picked an icon set yourself.
-- **Docks with two monitors.** If only one of your two saved monitors is plugged in, it turns on instead of staying dark.
-- **"Up to date" only when it is true.** Software Updates no longer mistakes the login page of a hotel or train Wi-Fi
-  for a finished check, and after a power cut in the middle of an update it offers to repair the installation.
-- **You can sign in when the disk is full.** Before, the login screen came right back, without a word.
-- **Monitors plugged in or out while the screen is locked** work after unlocking. Before, the desktop could stay black.
-- **Small things:** a USB stick that can't be opened now says so, restore points keep umlauts and accents in their
-  names, computers without Bluetooth say so at once, the Sound menu shows outputs without ports by name, a new display
-  scale keeps Do Not Disturb on, and "Install now" no longer says "up to date" when it could not reach every update
-  source.
-## Changed in 1.2.4
-- **Tidier inside, part 2.** The second half of the cleanup before Simple OS 2.0 on Debian 13 – your desktop works
-  as before.
+# Simple OS 2.0
+## New in 2.0 "Rigi"
+- **A new base: Debian 13.** The same calm desktop with newer versions of the programs underneath, and security
+  updates for years to come.
+- **The Rigi look.** Peach is the new accent color of menus, taskbar and windows. The wallpaper shows the view from the
+  Rigi in Switzerland, with the moon at night and the sun by day. You can pick another color or picture in Control
+  Center → Appearance.
+- **A newer NVIDIA driver** for current GeForce cards, in Control Center → System & Updates → Hardware & Drivers.
+- **Older NVIDIA cards stay with the open-source driver.** Debian 13 has no NVIDIA driver any more for most cards of the
+  GeForce 600 and 700 series. Hardware & Drivers tells you if yours is one of them.
