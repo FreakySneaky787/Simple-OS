@@ -57,8 +57,8 @@ PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
 usage() { echo "Usage: $0 [--browser firefox|chromium|mullvad] [--purge-firefox] [--office libreoffice|onlyoffice|none] [--gaming] [--bridge] [--devtools] | --repos | --upgrade | --refresh | --language | --locale LOCALE [--formats LOCALE] | --firewall on|off | --drivers PACKAGE…" >&2; exit 2; }
 # The only packages --drivers may install (the same list as ALLOWED in simpleos-drivers)
 DRIVER_PACKAGES="firmware-linux-nonfree firmware-misc-nonfree firmware-intel-graphics firmware-amd-graphics
-firmware-realtek firmware-iwlwifi firmware-atheros firmware-brcm80211 broadcom-sta-dkms nvidia-driver
-nvidia-tesla-470-driver linux-image-amd64 linux-headers-amd64 intel-microcode amd64-microcode"
+firmware-realtek firmware-iwlwifi firmware-atheros firmware-mediatek firmware-brcm80211 broadcom-sta-dkms nvidia-driver
+linux-image-amd64 linux-headers-amd64 intel-microcode amd64-microcode"
 
 # A locale only as Debian lists it with UTF-8 ("de_CH.UTF-8 UTF-8", "sr_RS@latin UTF-8") – never free text
 LOCALE_FILE=${SIMPLEOS_LOCALE_FILE:-/etc/default/locale}
@@ -923,14 +923,11 @@ if [ "$gaming" -eq 1 ]; then
             printf '%s steam/question select I AGREE\n%s steam/license note \n' "$owner" "$owner" | debconf-set-selections
         done
         # NVIDIA driver from Debian: Steam needs its 32-bit libraries (otherwise it does not start), in exactly the
-        # driver's version. The legacy driver 470 (Kepler, simpleos-drivers) has its own – nvidia-driver-libs:i386
-        # belongs to the current driver and did not fit it. Decided by the installed package, not the loaded module:
-        # right after installing the driver (before the restart) the module is not loaded yet, and a driver from
-        # NVIDIA's .run installer has no Debian libraries at all.
+        # driver's version. Decided by the installed package, not the loaded module: right after installing the driver
+        # (before the restart) the module is not loaded yet, and a driver from NVIDIA's .run installer has no Debian
+        # libraries at all.
         nvidia=
-        if installed nvidia-tesla-470-driver; then
-            nvidia="nvidia-tesla-470-driver-libs:i386"
-        elif installed nvidia-driver; then
+        if installed nvidia-driver; then
             nvidia="nvidia-driver-libs:i386"
         fi
         step "$(_t 'Installing Steam, Lutris and MangoHud (this can take a while)')"

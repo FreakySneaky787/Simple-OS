@@ -81,9 +81,9 @@ check "simpleos-efi-refresh: a new shim is written although GRUB could not be" "
 rm -rf "$ef/esp/EFI/Simple_OS/grubx64.efi.simpleos-new"; efr
 check "simpleos-efi-refresh: not made up for when there is room again" "grep -qx shimx64-last $ef/esp/EFI/Simple_OS/shimx64.efi && grep -qx grub-newer $ef/esp/EFI/Simple_OS/grubx64.efi"
 rm -rf "${ef:?}"
-check "helper: Steam with the NVIDIA 470 driver (Kepler) gets the 32-bit libraries of the current driver" \
-      "grep -q 'if installed nvidia-tesla-470-driver; then' /usr/local/sbin/simpleos-system-setup &&
-       grep -q 'nvidia=\"nvidia-tesla-470-driver-libs:i386\"' /usr/local/sbin/simpleos-system-setup"
+check "helper: Steam with the NVIDIA driver without its 32-bit libraries, or with the driver 470 Debian 13 does not have" \
+      "grep -q 'if installed nvidia-driver; then' /usr/local/sbin/simpleos-system-setup &&
+       grep -q 'nvidia=\"nvidia-driver-libs:i386\"' /usr/local/sbin/simpleos-system-setup && ! grep -q 470 /usr/local/sbin/simpleos-system-setup"
 check "helper: the Steam license is not accepted beforehand" "grep -q 'steam/question select I AGREE' /usr/local/sbin/simpleos-system-setup"
 # APT components: lb_config (--archive-areas) in the image; after the installation via simpleos-post-install,
 # because Calamares' sources-final only writes "main non-free-firmware" (Steam is in contrib)

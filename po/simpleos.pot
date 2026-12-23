@@ -44,7 +44,7 @@ msgstr ""
 msgid "Backups are not available (pkexec missing)."
 msgstr ""
 
-#: usr/local/bin/simpleos-backup:65 usr/local/bin/simpleos-drivers:359 usr/local/bin/simpleos-update:222
+#: usr/local/bin/simpleos-backup:65 usr/local/bin/simpleos-drivers:356 usr/local/bin/simpleos-update:222
 msgid "No password entered – nothing was changed."
 msgstr ""
 
@@ -770,183 +770,179 @@ msgstr ""
 msgid "Do Not Disturb is off – notifications are back."
 msgstr ""
 
-#: usr/local/bin/simpleos-drivers:207
+#: usr/local/bin/simpleos-drivers:206
 msgid "Virtual graphics – no driver needed"
 msgstr ""
 
-#: usr/local/bin/simpleos-drivers:210
+#: usr/local/bin/simpleos-drivers:209
 msgid "NVIDIA driver active"
 msgstr ""
 
+#: usr/local/bin/simpleos-drivers:211
+msgid "Too new for the NVIDIA driver of Debian 13 – no driver is installed for it"
+msgstr ""
+
 #: usr/local/bin/simpleos-drivers:212
-msgid "Too new for the NVIDIA driver of Debian 12 – no driver is installed for it"
+msgid "Your NVIDIA graphics card is newer than the NVIDIA driver in Debian 13 supports, so Simple OS does not install one (it would stop the graphical login). The screen works with the basic driver; full 3D speed has to wait for a newer Simple OS."
 msgstr ""
 
-#: usr/local/bin/simpleos-drivers:213
-msgid "Your NVIDIA graphics card is newer than the NVIDIA driver in Debian 12 supports, so Simple OS does not install one (it would stop the graphical login). The screen works with the basic driver; full 3D speed has to wait for a newer Simple OS."
-msgstr ""
-
-#: usr/local/bin/simpleos-drivers:223
-msgid "Open-source driver – the NVIDIA driver needs Secure Boot turned off"
+#: usr/local/bin/simpleos-drivers:217
+msgid "Open-source driver – Debian 13 has no NVIDIA driver for this card any more"
 msgstr ""
 
 #: usr/local/bin/simpleos-drivers:224
+msgid "Open-source driver – the NVIDIA driver needs Secure Boot turned off"
+msgstr ""
+
+#: usr/local/bin/simpleos-drivers:225
 msgid "Secure Boot is on, so Simple OS does not install the NVIDIA driver: your computer would refuse to load it, and the screen could stay at a basic picture. To use it, turn Secure Boot off in your computer's firmware settings (BIOS/UEFI), then open Hardware & Drivers again."
 msgstr ""
 
-#: usr/local/bin/simpleos-drivers:230
+#: usr/local/bin/simpleos-drivers:231
 msgid "Open-source driver – the NVIDIA driver is faster"
 msgstr ""
 
-#: usr/local/bin/simpleos-drivers:231
+#: usr/local/bin/simpleos-drivers:232
 msgid "NVIDIA driver installed – active after a restart"
 msgstr ""
 
 #: usr/local/bin/simpleos-drivers:234
-msgid "Open-source driver – NVIDIA 470 driver available for this card"
-msgstr ""
-
-#: usr/local/bin/simpleos-drivers:235
-msgid "NVIDIA 470 driver installed – active after a restart"
-msgstr ""
-
-#: usr/local/bin/simpleos-drivers:237
 msgid "Open-source driver (nouveau) – no newer NVIDIA driver supports this card"
 msgstr ""
 
-#: usr/local/bin/simpleos-drivers:240
+#: usr/local/bin/simpleos-drivers:237
 msgid "Secure Boot is on: the NVIDIA driver only works after you turn Secure Boot off in your computer's firmware settings (BIOS/UEFI)."
 msgstr ""
 
-#: usr/local/bin/simpleos-drivers:254
+#: usr/local/bin/simpleos-drivers:251
 msgid "No driver for this graphics chip in kernel {kver} – the screen stays at a low resolution until the newer kernel is installed"
 msgstr ""
 
-#: usr/local/bin/simpleos-drivers:257
+#: usr/local/bin/simpleos-drivers:254
 msgid "No driver for this graphics chip yet (kernel {kernel}) – the screen stays at a low resolution"
 msgstr ""
 
-#: usr/local/bin/simpleos-drivers:260
+#: usr/local/bin/simpleos-drivers:257
 msgid "Firmware missing (power saving, video decoding)"
 msgstr ""
 
-#: usr/local/bin/simpleos-drivers:261
+#: usr/local/bin/simpleos-drivers:258
 msgid "Firmware installed – active after a restart"
 msgstr ""
 
-#: usr/local/bin/simpleos-drivers:263 usr/local/bin/simpleos-drivers:266 usr/local/bin/simpleos-drivers:268 usr/local/bin/simpleos-drivers:280
+#: usr/local/bin/simpleos-drivers:260 usr/local/bin/simpleos-drivers:263 usr/local/bin/simpleos-drivers:265 usr/local/bin/simpleos-drivers:277
 msgid "Working ({driver})"
 msgstr ""
 
-#: usr/local/bin/simpleos-drivers:266 usr/local/bin/simpleos-drivers:286 usr/local/bin/simpleos-drivers:301
+#: usr/local/bin/simpleos-drivers:263 usr/local/bin/simpleos-drivers:283 usr/local/bin/simpleos-drivers:298
 msgid "Firmware missing"
 msgstr ""
 
-#: usr/local/bin/simpleos-drivers:268
+#: usr/local/bin/simpleos-drivers:265
 msgid "No driver in use"
 msgstr ""
 
-#: usr/local/bin/simpleos-drivers:283
+#: usr/local/bin/simpleos-drivers:280
 msgid "Driver installed – active after a restart"
 msgstr ""
 
-#: usr/local/bin/simpleos-drivers:283
+#: usr/local/bin/simpleos-drivers:280
 msgid "Driver missing"
 msgstr ""
 
-#: usr/local/bin/simpleos-drivers:287
+#: usr/local/bin/simpleos-drivers:284
 msgid "Driver loaded, but no Wi-Fi interface – try a restart"
 msgstr ""
 
-#: usr/local/bin/simpleos-drivers:287 usr/local/bin/simpleos-drivers:289 usr/local/bin/simpleos-drivers:303
+#: usr/local/bin/simpleos-drivers:284 usr/local/bin/simpleos-drivers:286 usr/local/bin/simpleos-drivers:300
 msgid "No driver found"
 msgstr ""
 
-#: usr/local/bin/simpleos-drivers:296
+#: usr/local/bin/simpleos-drivers:293
 msgid "USB Wi-Fi {vendor}:{product}"
 msgstr ""
 
-#: usr/local/bin/simpleos-drivers:298
+#: usr/local/bin/simpleos-drivers:295
 msgid "Working"
 msgstr ""
 
-#: usr/local/bin/simpleos-drivers:301
+#: usr/local/bin/simpleos-drivers:298
 msgid "No Wi-Fi interface – try a restart"
 msgstr ""
 
-#: usr/local/bin/simpleos-drivers:309
+#: usr/local/bin/simpleos-drivers:306
 msgid "Unknown CPU"
 msgstr ""
 
-#: usr/local/bin/simpleos-drivers:313
+#: usr/local/bin/simpleos-drivers:310
 msgid "Microcode is handled by the host (virtual machine)"
 msgstr ""
 
-#: usr/local/bin/simpleos-drivers:315
+#: usr/local/bin/simpleos-drivers:312
 msgid "No microcode package for this CPU"
 msgstr ""
 
-#: usr/local/bin/simpleos-drivers:318
+#: usr/local/bin/simpleos-drivers:315
 msgid "Microcode update missing (security and stability fixes)"
 msgstr ""
 
-#: usr/local/bin/simpleos-drivers:319
+#: usr/local/bin/simpleos-drivers:316
 msgid "Microcode up to date"
 msgstr ""
 
-#: usr/local/bin/simpleos-drivers:330 usr/local/lib/simpleos/python/simpleos/cc/pages/apps_system.py:787
+#: usr/local/bin/simpleos-drivers:327 usr/local/lib/simpleos/python/simpleos/cc/pages/apps_system.py:787
 msgid "No graphics card found"
 msgstr ""
 
-#: usr/local/bin/simpleos-drivers:331
+#: usr/local/bin/simpleos-drivers:328
 msgid "Graphics: {name} – {status}"
 msgstr ""
 
-#: usr/local/bin/simpleos-drivers:332 usr/local/lib/simpleos/python/simpleos/cc/pages/apps_system.py:789
+#: usr/local/bin/simpleos-drivers:329 usr/local/lib/simpleos/python/simpleos/cc/pages/apps_system.py:789
 msgid "No Wi-Fi adapter found"
 msgstr ""
 
-#: usr/local/bin/simpleos-drivers:334
+#: usr/local/bin/simpleos-drivers:331
 msgid "CPU: {name} – {status}"
 msgstr ""
 
-#: usr/local/bin/simpleos-drivers:335
+#: usr/local/bin/simpleos-drivers:332
 msgid "Note: {n}"
 msgstr ""
 
-#: usr/local/bin/simpleos-drivers:336
+#: usr/local/bin/simpleos-drivers:333
 msgid "Recommended: "
 msgstr ""
 
-#: usr/local/bin/simpleos-drivers:336
+#: usr/local/bin/simpleos-drivers:333
 msgid "nothing – all drivers are installed"
 msgstr ""
 
-#: usr/local/bin/simpleos-drivers:342 usr/local/bin/simpleos-drivers:342 usr/local/bin/simpleos-drivers:355
+#: usr/local/bin/simpleos-drivers:339 usr/local/bin/simpleos-drivers:339 usr/local/bin/simpleos-drivers:352
 msgid "Hardware & Drivers"
 msgstr ""
 
-#: usr/local/bin/simpleos-drivers:348
+#: usr/local/bin/simpleos-drivers:345
 msgid "All recommended drivers are already installed."
 msgstr ""
 
-#: usr/local/bin/simpleos-drivers:354
+#: usr/local/bin/simpleos-drivers:351
 msgid "Drivers installed"
 msgstr ""
 
-#: usr/local/bin/simpleos-drivers:354
+#: usr/local/bin/simpleos-drivers:351
 msgid "Installing drivers"
 msgstr ""
 
-#: usr/local/bin/simpleos-drivers:354
+#: usr/local/bin/simpleos-drivers:351
 msgid "Restart afterwards to use them"
 msgstr ""
 
-#: usr/local/bin/simpleos-drivers:357
+#: usr/local/bin/simpleos-drivers:354
 msgid "Drivers installed. Restart the computer to use them."
 msgstr ""
 
-#: usr/local/bin/simpleos-drivers:361
+#: usr/local/bin/simpleos-drivers:358
 msgid "The drivers could not be installed. Details: ~/.cache/simpleos-drivers.log"
 msgstr ""
 
@@ -2449,7 +2445,7 @@ msgstr ""
 msgid "Creating a restore point (the first one can take 10–20 minutes)"
 msgstr ""
 
-#: usr/local/sbin/simpleos-backup-helper:310 usr/local/sbin/simpleos-backup-helper:324 usr/local/sbin/simpleos-backup-helper:331 usr/local/sbin/simpleos-system-setup:331 usr/local/sbin/simpleos-system-setup:766 usr/local/sbin/simpleos-system-setup:832 usr/local/sbin/simpleos-system-setup:975 usr/local/lib/simpleos/python/simpleos/progress_protocol.py:21
+#: usr/local/sbin/simpleos-backup-helper:310 usr/local/sbin/simpleos-backup-helper:324 usr/local/sbin/simpleos-backup-helper:331 usr/local/sbin/simpleos-system-setup:331 usr/local/sbin/simpleos-system-setup:766 usr/local/sbin/simpleos-system-setup:832 usr/local/sbin/simpleos-system-setup:971 usr/local/lib/simpleos/python/simpleos/progress_protocol.py:21
 msgid "Done"
 msgstr ""
 
@@ -2688,43 +2684,43 @@ msgstr ""
 msgid "Gaming package: package lists (32-bit) could not be downloaded – check the internet connection"
 msgstr ""
 
-#: usr/local/sbin/simpleos-system-setup:936
+#: usr/local/sbin/simpleos-system-setup:932
 msgid "Installing Steam, Lutris and MangoHud (this can take a while)"
 msgstr ""
 
-#: usr/local/sbin/simpleos-system-setup:941
+#: usr/local/sbin/simpleos-system-setup:937
 msgid "Gaming package could not be installed completely"
 msgstr ""
 
-#: usr/local/sbin/simpleos-system-setup:950
+#: usr/local/sbin/simpleos-system-setup:946
 msgid "Installing SOS Bridge (Bottles – about 700 MB download)"
 msgstr ""
 
-#: usr/local/sbin/simpleos-system-setup:951
+#: usr/local/sbin/simpleos-system-setup:947
 msgid "SOS Bridge (Bottles) could not be installed"
 msgstr ""
 
-#: usr/local/sbin/simpleos-system-setup:961
+#: usr/local/sbin/simpleos-system-setup:957
 msgid "Installing developer tools (Git, compilers, Python)"
 msgstr ""
 
-#: usr/local/sbin/simpleos-system-setup:963
+#: usr/local/sbin/simpleos-system-setup:959
 msgid "developer packages could not be installed:%s"
 msgstr ""
 
-#: usr/local/sbin/simpleos-system-setup:966
+#: usr/local/sbin/simpleos-system-setup:962
 msgid "Installing the code editor VSCodium"
 msgstr ""
 
-#: usr/local/sbin/simpleos-system-setup:967
+#: usr/local/sbin/simpleos-system-setup:963
 msgid "the code editor VSCodium could not be installed"
 msgstr ""
 
-#: usr/local/sbin/simpleos-system-setup:977
+#: usr/local/sbin/simpleos-system-setup:973
 msgid "Done – not installed: %s"
 msgstr ""
 
-#: usr/local/sbin/simpleos-system-setup:980
+#: usr/local/sbin/simpleos-system-setup:976
 msgid "Finished with errors"
 msgstr ""
 

@@ -13,8 +13,7 @@ What each of Simple OS's own tools does and how (the developer overview: [DEVELO
     `python3-venv`, the code editor VSCodium from Flathub). Offline the switches are off with a hint. One that fails
     is no error screen: the helper reports `OPTIONAL-FAILED: <name>` and exits with 3, the wizard says it can be
     added later (Software Center, same names). With an NVIDIA driver from Debian, Gaming Support also installs its
-    32-bit libraries: `nvidia-driver-libs:i386`, or `nvidia-tesla-470-driver-libs:i386` for the legacy driver 470
-    (Kepler) – chosen by the installed package.
+    32-bit libraries (`nvidia-driver-libs:i386`) – decided by the installed package.
   - Menu entries for the office apps (Openbox → Apps) come from `/usr/local/lib/simpleos/office-menu`, as the
     user, into `~/.config/openbox/menu.xml` only: after the marker `<!-- simpleos-office: … -->` one block per app,
     for exactly what is installed (also from the Software Center or a terminal; removed apps lose their entries).
@@ -192,7 +191,7 @@ What each of Simple OS's own tools does and how (the developer overview: [DEVELO
   after 1.5 s; processes of other users via `pkexec simpleos-taskmanager-helper` (password), protection against
   reused PIDs (start time), the list updates immediately.
 - Hardware & Drivers (`simpleos-drivers`, Control Center → System & Updates): detects graphics (NVIDIA Maxwell+ →
-  `nvidia-driver`, Kepler → `nvidia-tesla-470-driver`), Wi-Fi firmware (Intel/Realtek/Atheros/MediaTek/Broadcom,
+  `nvidia-driver`; Kepler and older stay with the open-source driver, Debian 13 has none for them), Wi-Fi firmware (Intel/Realtek/Atheros/MediaTek/Broadcom,
   also USB) and CPU microcode; "Install Recommended Drivers" installs via `simpleos-system-setup --drivers`
   (fixed package list) with a progress window.
 - Laptop: tap to click and natural scrolling for the touchpad (mouse unchanged), closing the lid = sleep (logind,

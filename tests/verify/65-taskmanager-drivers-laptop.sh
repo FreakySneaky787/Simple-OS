@@ -112,7 +112,7 @@ INTEL_CPU = "Vendor ID:  GenuineIntel\nModel name: 12th Gen Intel(R) Core(TM) i7
 AMD_CPU = "Vendor ID:  AuthenticAMD\nModel name: AMD Ryzen 7 5800U\n"
 FW = "i915/adlp_dmc.bin\ni915/adlp_guc_70.bin\ni915/tgl_guc_70.bin"
 def run(lspci="", lsusb="", lscpu=INTEL_CPU, installed="", virt="none", wireless="", secureboot="", firmware=FW,
-        kernel="6.12.95+deb12-amd64"):
+        kernel="6.12.122+deb13-amd64"):
     return d.scan({"lspci": lspci, "lsusb": lsusb, "lscpu": lscpu, "installed": installed, "virt": virt,
                    "wireless": wireless, "secureboot": secureboot, "firmware": firmware, "kernel": kernel})
 BASE = "firmware-linux-nonfree firmware-misc-nonfree firmware-realtek firmware-iwlwifi firmware-atheros"
@@ -130,25 +130,27 @@ assert r["wifi"][0]["status"] == "Driver missing" and any("Secure Boot" in n for
 r = run(pci(("01:00.0", "3D controller", "0302", "NVIDIA Corporation GA107M [GeForce RTX 3050 Mobile]", "10de", "25a2", "nouveau")),
         installed=BASE + " intel-microcode")
 assert r["recommended"] == ["nvidia-driver", "linux-headers-amd64"] and not r["notes"], r
-# Kepler with Secure Boot on: not recommended either; NVIDIA driver installed but not loaded with Secure Boot on -> the note
-r = run(pci(("01:00.0", "VGA compatible controller", "0300", "NVIDIA Corporation GK104 [GeForce GTX 770]", "10de", "1184", "nouveau")),
-        installed=BASE + " intel-microcode", secureboot="1")
-assert r["recommended"] == [] and "Secure Boot" in r["gpu"][0]["status"], r
+# Kepler (GTX 770): Debian 13 has no driver for it any more (470 is gone) -> stays with nouveau and says so. With Secure
+# Boot on too: turning it off would not help, so it must not be named
+for sb in ("", "1"):
+    r = run(pci(("01:00.0", "VGA compatible controller", "0300", "NVIDIA Corporation GK104 [GeForce GTX 770]", "10de", "1184", "nouveau")),
+            installed=BASE + " intel-microcode", secureboot=sb)
+    assert r["recommended"] == [] and r["gpu"][0]["packages"] == [] and "Debian 13" in r["gpu"][0]["status"], r
+    assert "Secure Boot" not in r["gpu"][0]["status"] and not r["notes"], r
+# NVIDIA driver installed but not loaded with Secure Boot on -> the note
 r = run(pci(("01:00.0", "3D controller", "0302", "NVIDIA Corporation GA107M [GeForce RTX 3050 Mobile]", "10de", "25a2", "nouveau")),
         installed=BASE + " intel-microcode nvidia-driver linux-headers-amd64", secureboot="1")
 assert r["recommended"] == [] and r["gpu"][0]["status"].startswith("NVIDIA driver installed") and \
     any(n.startswith("Secure Boot is on: the NVIDIA driver only works") for n in r["notes"]), r
-# Kepler (GTX 770) -> 470 driver; Fermi (GTX 580) -> stays with nouveau; NVIDIA driver active -> nothing
-r = run(pci(("01:00.0", "VGA compatible controller", "0300", "NVIDIA Corporation GK104 [GeForce GTX 770]", "10de", "1184", "nouveau")), installed=BASE + " intel-microcode")
-assert r["recommended"] == ["nvidia-tesla-470-driver", "linux-headers-amd64"], r["recommended"]
+# Fermi (GTX 580) -> stays with nouveau; NVIDIA driver active -> nothing
 r = run(pci(("01:00.0", "VGA compatible controller", "0300", "NVIDIA Corporation GF110 [GeForce GTX 580]", "10de", "1080", "nouveau")), installed=BASE + " intel-microcode")
 assert r["recommended"] == [] and "nouveau" in r["gpu"][0]["status"], r
 r = run(pci(("01:00.0", "VGA compatible controller", "0300", "NVIDIA Corporation AD104 [GeForce RTX 4070]", "10de", "2786", "nvidia")), installed=BASE + " intel-microcode")
 assert r["recommended"] == [] and r["gpu"][0]["status"] == "NVIDIA driver active", r
-# RTX 50 (Blackwell, ID >= 0x2900): Debian 12's driver 535 does not know it -> nothing recommended, honest status + note
+# RTX 50 (Blackwell, ID >= 0x2900): Debian 13's driver 550 does not know it -> nothing recommended, honest status + note
 for dev_id, gpu in (("2b85", "GB202 [GeForce RTX 5090]"), ("2d04", "GB206 [GeForce RTX 5060 Ti]")):
     r = run(pci(("01:00.0", "VGA compatible controller", "0300", "NVIDIA Corporation " + gpu, "10de", dev_id, "nouveau")), installed=BASE + " intel-microcode")
-    assert r["recommended"] == [] and r["gpu"][0]["status"].startswith("Too new") and r["notes"], r
+    assert r["recommended"] == [] and r["gpu"][0]["status"].startswith("Too new") and "Debian 13" in r["notes"][0], r
 # Virtual machine: virtio graphics, AMD CPU -> nothing recommended, the host takes care of microcode
 r = run(pci(("00:01.0", "VGA compatible controller", "0300", "Red Hat, Inc. Virtio 1.0 GPU", "1af4", "1050", "virtio-pci")), lscpu=AMD_CPU, virt="kvm")
 assert r["recommended"] == [] and "host" in r["cpu"]["status"] and "Virtual" in r["gpu"][0]["status"], r
@@ -158,6 +160,12 @@ r = run(pci(W), installed=BASE + " intel-microcode", wireless="wlan0 iwlwifi")
 assert r["recommended"] == [] and r["wifi"][0]["status"] == "Working (wlan0)", r["wifi"]
 r = run(pci(W), installed="firmware-linux-nonfree intel-microcode")
 assert r["recommended"] == ["firmware-iwlwifi"], r["recommended"]
+# MediaTek and Ralink: their firmware is in firmware-mediatek since 2025, not in firmware-misc-nonfree any more
+for ven, dev, name in (("14c3", "7961", "MEDIATEK Corp. MT7921 802.11ax"), ("1814", "3290", "Ralink corp. RT3290 Wireless")):
+    r = run(pci(("02:00.0", "Network controller", "0280", name, ven, dev, "")), installed="firmware-linux-nonfree firmware-misc-nonfree intel-microcode")
+    assert r["recommended"] == ["firmware-mediatek"], (name, r["recommended"])
+r = run(lsusb="Bus 001 Device 003: ID 148f:5370 Ralink Technology, Corp. RT5370 Wireless Adapter\n", installed="firmware-linux-nonfree firmware-misc-nonfree intel-microcode")
+assert r["recommended"] == ["firmware-mediatek"], r["recommended"]
 # USB: Realtek Wi-Fi stick without an interface -> firmware-realtek; a wireless mouse is not Wi-Fi
 r = run(lsusb="Bus 001 Device 003: ID 0bda:8179 Realtek Semiconductor Corp. RTL8188EUS 802.11n Wireless Network Adapter\n"
               "Bus 001 Device 004: ID 145f:01d6 Trust Trust Wireless Mouse\n", installed="firmware-linux-nonfree intel-microcode")
@@ -165,14 +173,14 @@ assert r["recommended"] == ["firmware-realtek"] and len(r["wifi"]) == 1, r
 # AMD graphics without firmware, AMD CPU without microcode
 r = run(pci(("05:00.0", "VGA compatible controller", "0300", "Advanced Micro Devices, Inc. [AMD/ATI] Navi 23 [Radeon RX 6600/6600 XT/6600M]", "1002", "73ff", "amdgpu")), lscpu=AMD_CPU, installed=BASE)
 assert r["recommended"] == ["firmware-amd-graphics", "amd64-microcode"] and r["gpu"][0]["name"] == "AMD Radeon RX 6600/6600 XT/6600M", r
-# Intel Core 5 210H (Raptor Lake 0xA7AA): with kernel 6.1 no driver (800x600) -> recommend the backports kernel,
+# Intel Core 5 210H (Raptor Lake 0xA7AA): with kernel 6.1 no driver (800x600) -> recommend the current kernel,
 # although the metapackage is installed; with 6.12 bound, but firmware missing -> firmware-intel-graphics
 RPL_UNBOUND = pci(("00:02.0", "VGA compatible controller", "0300", "Intel Corporation Device", "8086", "a7aa", ""))
 RPL = pci(("00:02.0", "VGA compatible controller", "0300", "Intel Corporation Raptor Lake-P [Intel Graphics]", "8086", "a7aa", "i915"))
 I = BASE + " intel-microcode linux-image-amd64"
 r = run(RPL_UNBOUND, installed=I, kernel="6.1.0-53-amd64")
 assert r["recommended"] == ["linux-image-amd64"] and "low resolution" in r["gpu"][0]["status"] and "Raptor Lake" in r["gpu"][0]["name"], r
-r = run(RPL_UNBOUND, installed=I, kernel="6.12.95+deb12-amd64")
+r = run(RPL_UNBOUND, installed=I, kernel="6.12.122+deb13-amd64")
 assert r["recommended"] == [] and "low resolution" in r["gpu"][0]["status"], r
 r = run(RPL, installed=I, firmware="")
 assert r["recommended"] == ["firmware-intel-graphics"] and r["gpu"][0]["status"].startswith("Firmware missing"), r
@@ -180,11 +188,12 @@ r = run(RPL, installed="firmware-linux-nonfree intel-microcode linux-image-amd64
 assert r["recommended"] == ["firmware-misc-nonfree", "firmware-intel-graphics"], r["recommended"]
 r = run(RPL, installed=I)
 assert r["recommended"] == [] and r["gpu"][0]["status"] == "Working (i915)", r
-assert not d.kernel_older("6.12.95+deb12-amd64", (6, 12)) and d.kernel_older("6.1.0-53-amd64", (6, 12)) and not d.kernel_older("", (6, 12))
+assert not d.kernel_older("6.12.122+deb13-amd64", (6, 12)) and d.kernel_older("6.1.0-53-amd64", (6, 12)) and not d.kernel_older("", (6, 12))
 # the same package list as the root helper (simpleos-system-setup --drivers)
 setup = open("/usr/local/sbin/simpleos-system-setup").read()
 listed = set(re.search(r'DRIVER_PACKAGES="([^"]*)"', setup).group(1).split())
 assert listed == d.ALLOWED, (listed ^ d.ALLOWED)
+assert set(d.WIFI_FIRMWARE.values()) | set(d.USB_WIFI_FIRMWARE.values()) <= d.ALLOWED
 DRVTEST
 check "simpleos-drivers: detection wrong (NVIDIA/Kepler/Fermi, Broadcom, Intel/AMD microcode, USB Wi-Fi, VM)" "python3 $wt/drvtest.py $DRV"
 rm -f "$wt/drvtest.py"
@@ -196,6 +205,12 @@ check "simpleos-drivers --json/--summary wrong" \
       "SIMPLEOS_HW_ROOT=$dh $DRV --json | python3 -c 'import json, sys; r = json.load(sys.stdin); assert r[\"recommended\"] == [\"nvidia-driver\", \"linux-headers-amd64\", \"intel-microcode\"], r' &&
        SIMPLEOS_HW_ROOT=$dh $DRV --summary | grep -qx 'Recommended: nvidia-driver linux-headers-amd64 intel-microcode'"
 rm -rf "${dh:?}"
+# (only meaningful with downloaded package lists)
+if ls /var/lib/apt/lists/*_Packages >/dev/null 2>&1; then
+    check "simpleos-drivers: offers a package Debian does not have (the installation would fail)" \
+          "python3 -B -c 'import importlib.machinery as m, importlib.util as u, sys; l = m.SourceFileLoader(\"d\", sys.argv[1]); d = u.module_from_spec(u.spec_from_loader(\"d\", l)); l.exec_module(d); print(*sorted(d.ALLOWED), sep=\"\\n\")' $DRV > $VERIFY_TMP/allowed &&
+           [ -s $VERIFY_TMP/allowed ] && for p in \$(cat $VERIFY_TMP/allowed); do apt-cache policy \$p | grep -q '^  Candidate: [0-9]' || { echo \"no candidate: \$p\" >&2; false; break; }; done"
+fi
 check "Driver installation: allowed packages not passed to apt (progress, sources)" \
       "out=\$(SIMPLEOS_SETUP_DRYRUN=1 $SSU --drivers nvidia-driver intel-microcode 2>&1) &&
        printf '%s\n' \"\$out\" | grep -q 'apt-get .*-o APT::Status-Fd=3 install nvidia-driver intel-microcode' &&

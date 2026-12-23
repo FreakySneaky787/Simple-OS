@@ -8,19 +8,18 @@
                                      progress in simpleos-progress, then ONE notification)
 
 Detection (lspci -nnk, lsusb, lscpu, /sys/class/net/*/wireless, dpkg-query, systemd-detect-virt):
-  Graphics Intel from Gen 12 (Tiger/Alder/Raptor/Meteor Lake …): GuC/HuC/DMC firmware must be present (package
-           firmware-misc-nonfree, since firmware-nonfree 2025 from backports also firmware-intel-graphics);
-           the files themselves are checked. If no driver binds at all (chip newer than the kernel, e.g. Raptor Lake
-           0xA7AA with kernel 6.1 -> 800x600), the current kernel from backports is recommended (linux-image-amd64,
-           pinning in /etc/apt/preferences.d/simpleos-backports.pref).
-           NVIDIA from Maxwell up to Ada -> nvidia-driver; RTX 50 (Blackwell, ID >= 0x2900) -> nothing (Debian 12's
-           535 does not support it); Kepler -> nvidia-tesla-470-driver (Bookworm: 525/535 no longer
-           support Kepler); older -> stays with the free nouveau. AMD -> firmware-amd-graphics. Virtual
+  Graphics Intel from Gen 12 (Tiger/Alder/Raptor/Meteor Lake …): GuC/HuC/DMC firmware must be present (packages
+           firmware-misc-nonfree and firmware-intel-graphics); the files themselves are checked. If no driver binds
+           at all (chip newer than the kernel, e.g. Raptor Lake 0xA7AA with kernel 6.1 -> 800x600), Debian's current
+           kernel is recommended (linux-image-amd64).
+           NVIDIA from Maxwell up to Ada -> nvidia-driver; RTX 50 (Blackwell, ID >= 0x2900) -> nothing (Debian 13's
+           550 does not support it); Kepler -> nothing (its driver 470 is not in Debian 13 any more) and older
+           -> stay with the free nouveau. AMD -> firmware-amd-graphics. Virtual
            graphics (VM) -> nothing. Proprietary NVIDIA modules need linux-headers-amd64 (DKMS); with Secure Boot
            active a hint appears (dkms signs with its own key that the firmware does not know).
   Wi-Fi    device without a bound driver or without a Wi-Fi interface -> the manufacturer's firmware
            (Intel firmware-iwlwifi, Realtek firmware-realtek, Atheros/Qualcomm firmware-atheros, MediaTek/Ralink
-           firmware-misc-nonfree, Broadcom firmware-brcm80211 or broadcom-sta-dkms for the "wl" chips).
+           firmware-mediatek, Broadcom firmware-brcm80211 or broadcom-sta-dkms for the "wl" chips).
   CPU      intel-microcode / amd64-microcode (the image is built without Recommends, so often not installed);
            in a VM the host takes care of it.
   Base     firmware-linux-nonfree.
@@ -46,7 +45,7 @@ PCI_HEAD = re.compile(r"^(\S+) (.+?) \[([0-9a-f]{4})\]: (.+?) \[([0-9a-f]{4}):([
 USB_LINE = re.compile(r"^Bus \d+ Device \d+: ID ([0-9a-f]{4}):([0-9a-f]{4}) ?(.*)$")
 KEPLER = ((0x0FC0, 0x0FFF), (0x1000, 0x103F), (0x1180, 0x11FF), (0x1280, 0x12BF))
 MAXWELL_FIRST = 0x1340
-# GeForce RTX 50 (Blackwell, PCI device IDs from 0x2900): Debian 12 only has the NVIDIA 535 driver, which does not know
+# GeForce RTX 50 (Blackwell, PCI device IDs from 0x2900): Debian 13 only has the NVIDIA 550 driver, which does not know
 # these cards (the module refuses them while nouveau is blacklisted -> no graphical login)
 BLACKWELL_FIRST = 0x2900
 # Broadcom chips that only the proprietary "wl" driver (broadcom-sta-dkms) supports
@@ -54,9 +53,9 @@ BROADCOM_WL = {0x4311, 0x4312, 0x4313, 0x4315, 0x4328, 0x4329, 0x432A, 0x432B, 0
                0x4358, 0x4359, 0x4360, 0x4365, 0x43A0, 0x43B1}
 VIRTUAL_GPU_VENDORS = {"1af4", "1b36", "15ad", "80ee", "1234", "1414"}
 WIFI_FIRMWARE = {"8086": "firmware-iwlwifi", "10ec": "firmware-realtek", "168c": "firmware-atheros",
-                 "17cb": "firmware-atheros", "14c3": "firmware-misc-nonfree", "1814": "firmware-misc-nonfree"}
-USB_WIFI_FIRMWARE = {"0bda": "firmware-realtek", "0cf3": "firmware-atheros", "148f": "firmware-misc-nonfree",
-                     "0e8d": "firmware-misc-nonfree", "8087": "firmware-iwlwifi", "0a5c": "firmware-brcm80211"}
+                 "17cb": "firmware-atheros", "14c3": "firmware-mediatek", "1814": "firmware-mediatek"}
+USB_WIFI_FIRMWARE = {"0bda": "firmware-realtek", "0cf3": "firmware-atheros", "148f": "firmware-mediatek",
+                     "0e8d": "firmware-mediatek", "8087": "firmware-iwlwifi", "0a5c": "firmware-brcm80211"}
 HEADERS = "linux-headers-amd64"
 KERNEL = "linux-image-amd64"
 # Intel graphics from Gen 12: PCI device ID range -> (name, prefixes of the firmware files, one of which must be present)
@@ -77,8 +76,8 @@ INTEL_GEN12 = (
 # Everything --install may offer (simpleos-system-setup checks the same list again as root)
 ALLOWED = {"firmware-linux-nonfree", "firmware-misc-nonfree", "firmware-intel-graphics", KERNEL,
            "firmware-amd-graphics", "firmware-realtek",
-           "firmware-iwlwifi", "firmware-atheros", "firmware-brcm80211", "broadcom-sta-dkms", "nvidia-driver",
-           "nvidia-tesla-470-driver", HEADERS, "intel-microcode", "amd64-microcode"}
+           "firmware-iwlwifi", "firmware-atheros", "firmware-mediatek", "firmware-brcm80211", "broadcom-sta-dkms",
+           "nvidia-driver", HEADERS, "intel-microcode", "amd64-microcode"}
 
 
 # ---------------------------------------------------------------- Raw data
@@ -209,12 +208,14 @@ def scan(raw):
             if d["driver"] == "nvidia":
                 g["status"] = _("NVIDIA driver active")
             elif dev >= BLACKWELL_FIRST:
-                g["status"] = _("Too new for the NVIDIA driver of Debian 12 – no driver is installed for it")
-                notes.append(_("Your NVIDIA graphics card is newer than the NVIDIA driver in Debian 12 supports, so "
+                g["status"] = _("Too new for the NVIDIA driver of Debian 13 – no driver is installed for it")
+                notes.append(_("Your NVIDIA graphics card is newer than the NVIDIA driver in Debian 13 supports, so "
                              "Simple OS does not install one (it would stop the graphical login). The screen works "
                              "with the basic driver; full 3D speed has to wait for a newer Simple OS."))
-            elif (dev >= MAXWELL_FIRST or any(a <= dev <= b for a, b in KEPLER)) and secure_boot \
-                    and not {"nvidia-driver", "nvidia-tesla-470-driver"} & installed:
+            elif any(a <= dev <= b for a, b in KEPLER):
+                # before the question about Secure Boot: turning it off would not bring a driver
+                g["status"] = _("Open-source driver – Debian 13 has no NVIDIA driver for this card any more")
+            elif dev >= MAXWELL_FIRST and secure_boot and "nvidia-driver" not in installed:
                 # #248: Debian's dkms signs the module with /var/lib/dkms/mok.key but does not enroll the key (the
                 # prompt via update-secureboot-policy only exists on Ubuntu): with Secure Boot on the kernel refuses
                 # the module, while the package has already blacklisted nouveau -> a basic picture or no graphical
@@ -229,13 +230,9 @@ def scan(raw):
                 g["packages"] = need("nvidia-driver", "firmware-misc-nonfree", HEADERS)
                 g["status"] = (_("Open-source driver – the NVIDIA driver is faster") if g["packages"]
                                else _("NVIDIA driver installed – active after a restart"))
-            elif any(a <= dev <= b for a, b in KEPLER):
-                g["packages"] = need("nvidia-tesla-470-driver", "firmware-misc-nonfree", HEADERS)
-                g["status"] = (_("Open-source driver – NVIDIA 470 driver available for this card") if g["packages"]
-                               else _("NVIDIA 470 driver installed – active after a restart"))
             else:
                 g["status"] = _("Open-source driver (nouveau) – no newer NVIDIA driver supports this card")
-            if secure_boot and {"nvidia-driver", "nvidia-tesla-470-driver"} & installed and d["driver"] != "nvidia":
+            if secure_boot and "nvidia-driver" in installed and d["driver"] != "nvidia":
                 # installed before (or by hand) while Secure Boot is on: say why it is not active
                 notes.append(_("Secure Boot is on: the NVIDIA driver only works after you turn Secure Boot off "
                              "in your computer's firmware settings (BIOS/UEFI)."))
@@ -246,8 +243,8 @@ def scan(raw):
             if not d["driver"]:
                 kver = (raw.get("kernel") or "").strip()
                 if kernel_older(kver, (6, 12)):
-                    # linux-image-amd64 is always installed as a meta package -> recommend it anyway: with the
-                    # backports pinning apt raises it to the current kernel
+                    # linux-image-amd64 is always installed as a meta package -> recommend it anyway: apt raises it
+                    # to the current kernel
                     if KERNEL not in want:
                         want.append(KERNEL)
                     g["packages"] = [KERNEL]
