@@ -24,7 +24,8 @@ fi
 # does not download 32-bit package lists otherwise.
 # Firmware: a fixed list in config/package-lists/40-hardware.list.chroot instead of the automatic selection (--firmware-chroot),
 # which took every package with /lib/firmware files (Raspberry Pi boot firmware, astronomy cameras …) and packages
-# that conflict with each other (firmware-realtek-rtl8723cs-bt). --firmware-binary only puts firmware into the ISO for the Debian installer – Simple OS installs with Calamares from the live system.
+# that conflict with each other (firmware-realtek-rtl8723cs-bt). --firmware-binary only puts firmware into the ISO for
+# the Debian installer – Simple OS installs with Calamares from the live system.
 # --apt-options: never ask during the build. A conffile that already exists in the image (created by another package's
 # scripts) would otherwise stop the build at dpkg's question; the edition tool takes the Simple OS version on the
 # first installation of the package simpleos.

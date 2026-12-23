@@ -180,5 +180,9 @@ check "Installer: bootloader.conf has a setting this Calamares does not know" \
 check "Installer: the slideshow imports a QML module that is not installed – the installation would show an empty page" \
       "Q=\$(ls -d /usr/lib/*/qt6/qml) && [ -d \"\$Q/QtQml\" ] && for m in \$(sed -n 's/^import \([A-Za-z.]*\).*/\1/p' /etc/calamares/branding/simpleos/show.qml /usr/share/calamares/qml/calamares/slideshow/*.qml | sort -u); do
            d=\$(echo \$m | tr . /); [ -e \$Q/\$d/qmldir ] || [ -e /usr/share/calamares/qml/\$d/qmldir ] || { echo \"missing: \$m\" >&2; false; break; }; done"
+# Calamares 3.3 takes an empty password when nothing forbids it (Debian's own "nonempty" is ignored there)
+check "Installer: accepts an account without a password (users.conf minLength)" \
+      "python3 -c \"import re; t = open('/etc/calamares/modules/users.conf').read()
+m = re.search(r'^passwordRequirements:\\n    minLength: +([0-9]+)', t, re.M); assert m and int(m.group(1)) >= 1\""
 check "Installer: computer name suggested from the DMI model (users.conf hostname template, #193)" \
       "grep -qx '    template: \"\${first}-pc\"' /etc/calamares/modules/users.conf && grep -qx 'setRootPassword: false' /etc/calamares/modules/users.conf"
