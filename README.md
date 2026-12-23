@@ -8,22 +8,25 @@
 > [`main`](https://github.com/FreakySneaky787/Simple-OS/tree/main). Plan and timeline: [ROADMAP.md](ROADMAP.md#20-rigi--debian-13-trixie),
 > issues #50–#53. (Remove this note when 2.0 is released.)
 >
-> **What's done on `trixie`** (order and reasons: [design](docs/PORT-DEBIAN-13.md), details: [work plan](docs/PORT-DEBIAN-13-PLAN.md)):
+> **What's done on `trixie`** (order and reasons: [design](docs/PORT-DEBIAN-13.md), details: [work plan](docs/PORT-DEBIAN-13-PLAN.md)).
+> Checked in a Debian 13 container with all packages, hooks and checks of the build – **not on an ISO yet**:
 >
 > - [x] Everything of 1.2.4 is merged (release candidate, 2026-12-23)
 > - [x] The Rigi look: peach accent, wallpaper by day and night, logo colors
+> - [x] A test build that lists failed checks instead of stopping (`./build_iso.sh --test`)
+> - [x] The base: Debian 13, its own kernel and firmware, no backports
+> - [x] Our own packages: Rofi with our patches; fastfetch now comes from Debian
+> - [x] The update channel is off until 1.x and 2.x have one each (#106)
+> - [x] Drivers: what Debian 13 has for NVIDIA and Wi-Fi (no NVIDIA driver any more for Kepler cards)
+> - [x] Installer: slideshow, translations and settings for the new Calamares, our boot loader script in its new place
+> - [x] Version 2.0
 >
 > **What's left until the first test ISO:**
 >
-> - [x] A test build that lists failed checks instead of stopping (`./build_iso.sh --test`)
-> - [ ] The base: Debian 13, its own kernel and firmware, no backports
-> - [ ] Our own packages: Rofi with our patches; fastfetch now comes from Debian
-> - [ ] The update channel is off until 1.x and 2.x have one each (#106)
-> - [ ] Drivers: what Debian 13 has for NVIDIA and Wi-Fi
-> - [ ] Installer: slideshow, translations and settings for the new Calamares
-> - [ ] Version 2.0
+> - [ ] Build it (`./build_iso.sh --test`) and start it on BIOS and UEFI
 >
-> After that: make everything work and be checked again (#51), then the rebuilds under the hood.
+> After that: make everything work and be checked again (#51) – first the keyboard, a new layout does not reach the login screen
+> yet (Debian 13 does not let `localectl` set it any more) –, then the rebuilds under the hood.
 
 <p align="center"><img src="docs/sos-banner-rigi-night.png" alt="SOS – Simple Operating System. Keep it Simple." width="100%"></p>
 

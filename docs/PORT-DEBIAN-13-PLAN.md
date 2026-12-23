@@ -63,7 +63,7 @@ Files: `Containerfile`, `tools/lb_config.sh`, `build_iso.sh`, `config/package-li
 - Checks: "kernel from bookworm-backports" → "kernel ≥ 6.12 and no package with `bpo` or `deb12` in its version"; the three pin checks go
   (there is no pin); a new check: no pin file, no `bookworm` in any apt source.
 
-- [ ] Checks first, then the change; `./build_iso.sh --config-only` writes `LB_DISTRIBUTION="trixie"`. Commit.
+- [x] Checks first, then the change; `./build_iso.sh --config-only` writes `LB_DISTRIBUTION="trixie"`. Commit.
 
 ## Task 4 – our own packages
 
@@ -73,7 +73,7 @@ Files: `Containerfile`, `tools/lb_config.sh`, `build_iso.sh`, `config/package-li
 - fastfetch: `fastfetch` in `30-apps.list.chroot`, the download in `lb_config.sh` goes.
 - `etc/dkms/broadcom-sta.conf` and its check go. Hook 07: `python3.13`, `*6` instead of `*5`, checked against the files in the image.
 
-- [ ] The rofi package builds in the container, all three patches are applied. Commit.
+- [x] The rofi package builds in the container, all three patches are applied. Commit.
 
 ## Task 4b – dress rehearsal without an ISO
 
@@ -81,7 +81,11 @@ Files: `Containerfile`, `tools/lb_config.sh`, `build_iso.sh`, `config/package-li
   `localhost/simpleos-verify-trixie`. Package conflicts and broken hooks show up before the first ISO build, and tasks 5 to 8 are
   checked against Debian 13. The script is a throwaway.
 
-- [ ] Every hook runs through; the failures of the verify hook are listed under task 10.
+- [x] Every hook runs through; the failures of the verify hook are listed under task 10. (2026-12-23: 1233 packages, no conflict. One
+  hook of live-build itself, 5000-update-apt-file-cache, needs files only the real build has.)
+
+What it found, all fixed: no `ca-certificates` (no HTTPS at all), menu icons that hook 11 could not make, GNOME Software without system
+packages, and an installer that would have run Debian's own boot loader script, which needs the internet.
 
 ## Task 5 – update channel off until #106
 
@@ -90,8 +94,8 @@ Files: `Containerfile`, `tools/lb_config.sh`, `build_iso.sh`, `config/package-li
 - `build_iso.sh` writes `channel=off`. `release.sh publish` refuses as long as the source is off in the tree, also with `--no-iso`: 2.0 as
   "latest" would be offered to every 1.x system.
 
-- [ ] Test (part 90): after `post-install` the shipped `Enabled: no` is still there; one marked by hook 98 is gone.
-- [ ] Implement, commit.
+- [x] Test (part 15): after `post-install` the shipped `Enabled: no` is still there; one marked by hook 98 is gone.
+- [x] Implement, commit.
 
 ## Task 6 – drivers
 
@@ -100,9 +104,9 @@ Files: `simpleos-drivers`, `simpleos-system-setup` (`DRIVER_PACKAGES`), test 65,
 - `nvidia-tesla-470-driver` leaves both lists, and its 32-bit libraries leave the Steam installation. Kepler cards: no package, status
   "Open-source driver – Debian 13 has no NVIDIA driver for this card any more". Asked before Secure Boot: turning that off does not help them.
 - RTX 50: the same rule as today with "Debian 13" in the texts.
-- MediaTek Wi-Fi: `firmware-mediatek`; Ralink stays `firmware-misc-nonfree` if the files are there (check in the image).
+- MediaTek Wi-Fi: `firmware-mediatek`; Ralink too – its files are in the same package in Debian 13.
 
-- [ ] Test first: a Kepler card (0x1184) recommends nothing, with Secure Boot on or off, and its text does not name Secure Boot. Implement, translate, commit.
+- [x] Test first: a Kepler card (0x1184) recommends nothing, with Secure Boot on or off, and its text does not name Secure Boot. Implement, translate, commit.
 
 ## Task 7 – installer
 
@@ -110,11 +114,15 @@ Files: `simpleos-drivers`, `simpleos-system-setup` (`DRIVER_PACKAGES`), test 65,
 - `tools/calamares-l10n.sh` on `debian:trixie` with Qt 6's `lrelease`; the new `.qm` files and `CALAMARES_VERSION` 3.3.14.
 - `finished.conf`, `users.conf`, `bootloader.conf`, `locale.conf`: every key checked against the module schemas of Calamares 3.3.14.
 
-- [ ] Check: every QML import of `show.qml` can be resolved in the image. Implement, commit.
+- `/usr/share/calamares/helpers/calamares-bootloader-config` is what the installer runs now, no longer `/usr/sbin/bootloader-config`: our
+  script moves there. `trixie-backports`, which `sources-final` writes, goes again after the installation, the QML modules too.
+- An account needs a password: `minLength: 1` (Calamares 3.3 ignores `nonempty`).
+
+- [x] Check: every QML import of `show.qml` can be resolved in the image. Implement, commit.
 
 ## Task 8 – version 2.0
 
-- [ ] `tools/release.sh version 2.0`, "What's new" in three languages, `welcome*.html`, `copyright`. `tools/i18n.py check`: OK. Commit.
+- [x] `tools/release.sh version 2.0`, "What's new" in three languages, `welcome*.html`, `copyright`. `tools/i18n.py check`: OK. Commit.
 
 ## Task 9 – first ISO
 
@@ -123,11 +131,22 @@ Files: `simpleos-drivers`, `simpleos-system-setup` (`DRIVER_PACKAGES`), test 65,
 
 ## Task 10 – the verify hook green
 
+On the container of task 4b one check of all still fails (2026-12-23): `localectl`, the first item here.
+
+- [ ] Keyboard: `localectl set-x11-keymap` is "Access denied" in Debian 13 (its systemd only reads `/etc/default/keyboard`). A new layout
+  reaches the account, not the login screen; the tool says so. Needs a command of its own in `simpleos-system-setup` (root, only
+  layouts and variants XKB knows), used by `simpleos-keyboard-setup` instead of `localectl`.
+- [ ] Workarounds for Debian 12 to test again, and to drop where they are not needed: the `libreoffice` wrapper (dark icons, 7.4), hook 17
+  (gnome-keyring 42), gammastep's `-m randr`, `simpleos/defaults.py` (xdg-utils 1.1.3).
+- [ ] Test data with APT output of Debian 12 (parts 01, 10, 15, 25, 90): new recordings where the format changed (APT 3.0).
+- [ ] The upgrade from 1.x (#52) has to remove what 2.0 no longer ships: `/etc/apt/preferences.d/simpleos-backports.pref`,
+  `/etc/dkms/broadcom-sta.conf`, a Kepler card's `nvidia-tesla-470-driver`, `bookworm-backports` in the sources.
 - [ ] `tools/verify-local.sh --rebuild`, then part by part, one commit per cause.
 - [ ] `./build_iso.sh` (without `--test`): `Simple OS verify: OK`.
 
 ## Task 11 – the real programs
 
 - [ ] The list in step 3 of the design, each once on a running system in a VM.
-- [ ] Installations: BIOS, UEFI, Secure Boot, encryption, next to another system.
+- [ ] Installations: BIOS, UEFI, Secure Boot, encryption (German keyboard: the layout at the passphrase), next to another system; without a
+  network; two empty password fields are refused.
 - [ ] A full code review, then the ThinkPad E16.
