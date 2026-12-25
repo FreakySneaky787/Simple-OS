@@ -5,7 +5,7 @@ system requirements and known issues – are in [RELEASE_NOTES.md](RELEASE_NOTES
 [releases page](https://github.com/FreakySneaky787/Simple-OS/releases), which also has the notes of versions before
 1.1.
 
-## 1.2.4 – not released yet
+## 1.2.4 – 25 December 2026
 
 The second part of the cleanup before Simple OS 2.0, and fixes for what the code reviews of 1.2.3 found.
 
