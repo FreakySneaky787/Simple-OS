@@ -113,7 +113,10 @@ if [[ $START_COMMIT == unknown ]] || ! git diff --quiet "$START_COMMIT" HEAD -- 
 # ISO, but a live session of a released ISO would never see Simple OS updates; release.sh refuses it
 channel=on
 grep -q 'Simple OS update channel: .* not reachable – switched off' build/build.log && channel=off
-printf 'commit=%s\ndirty=%s\nchannel=%s\n' "$START_COMMIT" "$dirty" "$channel" > output/repo/.build-state
+# iso=: the checksum of this build's ISO. The ISO and output/repo do not always stay together (the release key can be
+# on another computer than the build) – release.sh refuses to publish output/repo with another ISO than this one
+printf 'commit=%s\ndirty=%s\nchannel=%s\niso=%s\n' "$START_COMMIT" "$dirty" "$channel" \
+    "$(cut -d' ' -f1 output/Simple-OS.iso.sha256)" > output/repo/.build-state
 
 echo "Done: output/Simple-OS.iso (log: build/build.log)"
 echo "  Checksum:     output/Simple-OS.iso.sha256  ($(cut -d' ' -f1 output/Simple-OS.iso.sha256))"

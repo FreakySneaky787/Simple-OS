@@ -21,6 +21,7 @@ logo and short form.
 | `./tools/release.sh key` | Once: create the release signing key (private key outside the repo, public key into the image) |
 | `./tools/release.sh version X.Y.Z` | Set the version of the next edition everywhere it is shown (`usr/lib/os-release`, installer branding) |
 | `./tools/release.sh sign` / `publish` | Sign `output/repo`, publish it with the ISO as GitHub release `v<VERSION>` ("latest"); every release has an ISO (#114) |
+| `./tests/release-publish.sh` | Test of `release.sh publish` in a throwaway copy, in seconds: stand-ins for the build container and `gh`, a signing key of its own – nothing is built, signed with the release key or uploaded. `publish` only takes the ISO that was built together with `output/repo`, and only with a boot test of its own. Run it after a change to `tools/release.sh` or to what `build_iso.sh` records about a build |
 
 Release: test checklist in `TESTING.md`, text for the download page in `RELEASE_NOTES.md` (its `#known-issues`
 section is the target of the installer's "Known issues" button).
@@ -100,8 +101,10 @@ Installed systems follow the newest Simple OS on their own – through **Softwar
   from the ISO build (marker `output/repo/.in-iso`, written by `build_iso.sh`).
   `build_iso.sh` also records the commit it built and whether `config/` and `tools/` were clean (`output/repo/.build-state`);
   `publish` refuses a build from uncommitted files and any change in `config/`/`tools/` after the build (the ISO and the
-  update package would not contain what the tag's source code does). Back up the signing key
-  (`~/.local/share/simpleos-release/gnupg`): installed systems only trust that key.
+  update package would not contain what the tag's source code does). The checksum of the build's ISO is recorded there
+  too: `publish` refuses any other ISO next to this `output/repo` – such as the ISO of the release before, when only
+  `output/repo` was copied to the computer with the release key (`./tests/release-publish.sh` tests it). Back up the
+  signing key (`~/.local/share/simpleos-release/gnupg`): installed systems only trust that key.
 - A new Debian base (Debian 13) is a bigger step than an edition update and is not covered by this.
 
 ## How we work
@@ -146,6 +149,8 @@ simple-os/
 │                         (dummies, self-tests, Broadway) and looks at what it shows or calls, not at its code (#259);
 │                         text checks stay only for root helpers/installer scripts (they write /etc and run apt – not
 │                         in the image), configuration files and "must never contain" rules
+├── tests/release-publish.sh   test of release.sh publish in a throwaway copy (stand-ins for the container and gh):
+│                         only the ISO built together with output/repo, with a boot test of its own, is taken
 ├── config/               source of the live-build configuration (own files only)
 │   ├── package-lists/    10-base, 12-userdirs, 15-system, 20-desktop, 30-apps, 40-hardware, 45-printing, 50-installer, 55-bootloader
 │   ├── hooks/live/       chroot hooks (00–18), 98_update_channel, binary hook 90_boot_menu (GRUB entries "Simple OS Live");

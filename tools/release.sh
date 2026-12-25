@@ -202,13 +202,21 @@ cmd_publish() {
         # without the marker build_iso.sh writes; file times do not help – live-build dates the ISO to the build start)
         (cd "$REPO" && sha256sum --quiet -c .in-iso >/dev/null 2>&1) ||
             die "output/repo is not from the ISO build – run ./build_iso.sh again, then sign and publish"
+        # … and this ISO must be the one of that build. output/repo can come from another computer than the ISO (the
+        # build on one, the release key on the other): the ISO of the release before then still lies in output/, with
+        # a boot test that passed, and nothing below would notice (found at the release of 1.2.4). build_iso.sh
+        # records the checksum of its ISO next to the package.
+        local isosum
+        isosum=$(sha256sum "$ISO" | cut -d' ' -f1)
+        [ "$(sed -n 's/^iso=//p' "$REPO/.build-state")" = "$isosum" ] ||
+            die "$ISO is not the ISO of the build that made output/repo (an older ISO still in output/?) – put that build's ISO there, with its .sha256, its package list and its boot test (output/.qemu-test), or run ./build_iso.sh again, then sign and publish"
         # Hook 98 switched the update channel off because GitHub was not reachable during the build (#233)
         [ "$(sed -n 's/^channel=//p' "$REPO/.build-state")" != off ] ||
             die "the ISO was built while the update channel was not reachable (hook 98 switched it off in the image) – build again with internet"
         # The automatic boot test (tools/qemu-test.sh, #124) must have passed with exactly this ISO, BIOS and UEFI
         local qt=output/.qemu-test
         [ -f "$qt" ] || die "no boot test of this ISO – run ./tools/qemu-test.sh first"
-        [ "$(sed -n 's/^iso=//p' "$qt")" = "$(sha256sum "$ISO" | cut -d' ' -f1)" ] ||
+        [ "$(sed -n 's/^iso=//p' "$qt")" = "$isosum" ] ||
             die "the boot test was made with another ISO – run ./tools/qemu-test.sh again"
         grep -qx 'bios=pass' "$qt" && grep -qx 'uefi=pass' "$qt" ||
             die "the boot test did not pass in both modes ($(grep -E '^(bios|uefi)=' "$qt" | tr '\n' ' ')) – see output/qemu-test/"
