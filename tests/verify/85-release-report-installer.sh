@@ -18,6 +18,12 @@ check "os-release: HOME_URL missing" "grep -qE '^HOME_URL=\"https://' /etc/os-re
 for k in productUrl supportUrl knownIssuesUrl releaseNotesUrl; do
     check "Calamares branding: $k empty" "grep -qE '^ +$k: +\"https://' /etc/calamares/branding/simpleos/branding.desc"
 done
+# Colors of the list of steps on the left: Calamares passes over a name it does not know without a word. 3.3 (Debian 13) has
+# other names than 3.2 – black on black, only the current step could be read. The names come from its own template
+cal_style() { sed -n '/^style:/,/^[a-z]/s/^  *\([A-Za-z]*\) *:.*/\1/p' "$1/branding.desc" | sort; }
+check "Installer: the colors of the list of steps have other names than this version of Calamares knows" \
+      "[ -n \"\$(cal_style /usr/share/calamares/branding/default)\" ] &&
+       [ \"\$(cal_style /etc/calamares/branding/simpleos)\" = \"\$(cal_style /usr/share/calamares/branding/default)\" ]"
 check "Calamares: supportUrl does not match BUG_REPORT_URL" \
       "[ \"\$(sed -n 's/^ *supportUrl: *\"\\(.*\\)\"/\\1/p' /etc/calamares/branding/simpleos/branding.desc)\" = \"\$(sed -n 's/^BUG_REPORT_URL=\"\\(.*\\)\"/\\1/p' /etc/os-release)\" ]"
 
