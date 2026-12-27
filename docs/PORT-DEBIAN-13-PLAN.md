@@ -137,14 +137,17 @@ On the container of task 4b no check fails any more (2026-12-27; `localectl` was
   reaches the account, not the login screen; the tool says so. Needs a command of its own in `simpleos-system-setup` (root, only
   layouts and variants XKB knows), used by `simpleos-keyboard-setup` instead of `localectl`. The login and lock screen take the layout
   from the file at every start (`greeter-screen`): udev keeps the one from the start of the computer.
-- [ ] Workarounds for Debian 12 to test again, and to drop where they are not needed:
+- [x] Workarounds for Debian 12 to test again, and to drop where they are not needed:
   - [x] Hook 17 (gnome-keyring): **needed.** Without it the first sign-in has no usable login keyring in Debian 13 either.
   - [x] gammastep's `-m randr`: **needed**, Debian 13 has the same version.
   - [x] The account's `defaults.list` (`simpleos/defaults.py`): **gone**, neither GLib nor xdg-utils 1.2.1 goes by it.
-  - [ ] The `libreoffice` wrapper (dark icons, 7.4).
-- [ ] Test data with APT output of Debian 12 (parts 01, 10, 15, 25, 90): new recordings where the format changed (APT 3.0).
+  - [x] The `libreoffice` starter (dark icons, 7.4): **gone.** LibreOffice 25.2 picks the icons by itself and changes them while it runs;
+    with the starter they vanished on a change of the look. Migration `user/210-libreoffice-icons` for accounts from 1.x.
+- [x] Test data with APT output of Debian 12 (parts 01, 15, 25, 90): recorded again with APT 3.0.4. The lines Software Updates goes by are the
+  same; new is a case with a missing key (Debian 13 checks signatures with `sqv`).
 - [ ] The upgrade from 1.x (#52) has to remove what 2.0 no longer ships: `/etc/apt/preferences.d/simpleos-backports.pref`,
-  `/etc/dkms/broadcom-sta.conf`, a Kepler card's `nvidia-tesla-470-driver`, `bookworm-backports` in the sources.
+  `/etc/dkms/broadcom-sta.conf`, a Kepler card's `nvidia-tesla-470-driver`, `bookworm-backports` in the sources. Part of the upgrade tool
+  (step 9 of the design), noted here so that it is not lost.
 - [ ] `tools/verify-local.sh --rebuild`, then part by part, one commit per cause.
 - [ ] `./build_iso.sh` (without `--test`): `Simple OS verify: OK`.
 
@@ -153,6 +156,7 @@ On the container of task 4b no check fails any more (2026-12-27; `localectl` was
 - [ ] The list in step 3 of the design, each once on a running system in a VM.
 - [ ] A new keyboard layout in Control Center: it is there on the lock screen (Super+L) and, after signing out, on the login screen, without a
   restart (so far tried with a virtual X server in a container, not with LightDM).
+- [ ] LibreOffice in dark mode: light icons, also after a change of the look while it runs (tried in a container with the desktop portal).
 - [ ] Installations: BIOS, UEFI, Secure Boot, encryption (German keyboard: the layout at the passphrase), next to another system; without a
   network; two empty password fields are refused.
 - [ ] A full code review, then the ThinkPad E16.

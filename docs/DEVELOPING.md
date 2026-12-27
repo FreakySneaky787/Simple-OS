@@ -88,7 +88,8 @@ Installed systems follow the newest Simple OS on their own – through **Softwar
     mode = Arc-Lighter and the accent in GTK apps for accounts that chose them, #158). 1.2.1: `130-lock-vt-restart`
     (asks for a restart: only a newly started X server reads the setting that stops Ctrl+Alt+F7 at the lock screen).
     1.2.2.1: `140-lock-sysrq` (the same for the magic SysRq keys at the lock screen). 2.0: `user/200-rigi-peach-accent`
-    (every account from 1.x moves to the peach accent: taskbar, Rofi, Openbox copy and theme state together).
+    (every account from 1.x moves to the peach accent: taskbar, Rofi, Openbox copy and theme state together),
+    `user/210-libreoffice-icons` (takes out the icon set that 1.2.4's LibreOffice starter wrote, #194).
   - **Files the system changes itself:** tools never write into package files under `/etc/skel` (or other conffiles)
     for everyday settings – a changed conffile is kept by dpkg and the edition tool forever. Per-account changes go
     into the home copies (merged by the edition tool), see `office-menu` below.

@@ -1,0 +1,17 @@
+#!/bin/sh
+# Simple OS 2.0 "Rigi" – LibreOffice picks its icons by itself again (#194). LibreOffice 7.4 (Simple OS 1.x) took the icons
+# for light windows in dark mode too; since 1.2.4 a starter of our own wrote the fitting set into the account's settings.
+# LibreOffice 25.2 asks the desktop for the look and changes the icons while it runs – but only as long as no set is
+# written there: the one from 1.x would stay for good, light icons on a light window after a change to light mode.
+# Taken out only if it is still the one the starter wrote; a set the person chose (Tools > Options > View) stays.
+# Runs once per account at sign-in, before LibreOffice can run. Never fails (exit 0).
+ours=${XDG_STATE_HOME:-$HOME/.local/state}/simpleos/libreoffice-icons   # what the starter wrote last
+reg=$HOME/.config/libreoffice/4/user/registrymodifications.xcu
+[ -r "$ours" ] || exit 0
+set=$(head -n 1 "$ours")
+case "$set" in
+    colibre|colibre_dark)
+        [ -f "$reg" ] && sed -i "s|<item oor:path=\"/org.openoffice.Office.Common/Misc\"><prop oor:name=\"SymbolStyle\"[^>]*><value>$set</value></prop></item>||g" "$reg" 2>/dev/null ;;
+esac
+rm -f "$ours"
+exit 0

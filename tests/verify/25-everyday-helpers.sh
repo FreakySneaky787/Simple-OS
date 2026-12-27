@@ -736,32 +736,28 @@ rm -rf "${wt:?}/home/Pictures"
 hcase /usr/local/bin/simpleos-software "flatpak missing -> notification" "" "" "" 'grep -q "Flatpak is missing" $S/notify'
 
 
-# #194: LibreOffice 7.4 takes the icons for light windows in dark mode too – our "libreoffice" (before /usr/bin in PATH)
-# writes the fitting icon set into the account's settings first
-LO=/usr/local/bin/libreoffice
-lo=$(mktemp -d); mkdir -p "$lo/icons" "$lo/bin" "$lo/home/.config/simpleos"; : > "$lo/icons/images_colibre.zip"; : > "$lo/icons/images_colibre_dark.zip"
-printf '#!/bin/sh\necho "$*" >> %s/started\n' "$lo" > "$lo/real"
-printf '#!/bin/sh\n[ -e %s/running ]\n' "$lo" > "$lo/bin/pgrep"; chmod 0755 "$lo/real" "$lo/bin/pgrep"
-loreg=$lo/home/.config/libreoffice/4/user/registrymodifications.xcu
-lorun() {  # MODE [arguments]
-    printf 'mode=%s\naccent=blue\n' "$1" > "$lo/home/.config/simpleos/theme"; shift
-    env -u XDG_STATE_HOME HOME="$lo/home" PATH="$lo/bin:$PATH" SIMPLEOS_LIBREOFFICE="$lo/real" SIMPLEOS_LIBREOFFICE_ICONS="$lo/icons" "$LO" "$@"
+# #194: LibreOffice 25.2 picks the icons that fit the look by itself (through the desktop portal) and changes them while it
+# runs. 1.2.4 had a starter for LibreOffice 7.4 that wrote the icon set into the account's settings: a written set stays
+# as it is when the look changes, dark icons on dark. The starter is gone, migration 210 takes out what it wrote
+check "LibreOffice: a starter of our own fixes the icon set, a change of the look leaves dark icons on dark (#194)" \
+      "[ ! -e /usr/local/bin/libreoffice ]"
+MIG21=/usr/share/simpleos/edition/migrations/user/210-libreoffice-icons
+lo=$(mktemp -d)
+loreg=$lo/.config/libreoffice/4/user/registrymodifications.xcu lostate=$lo/.local/state/simpleos/libreoffice-icons
+loacc() {  # the account's icon set, the one the starter wrote last
+    mkdir -p "${loreg%/*}" "${lostate%/*}"; echo "$2" > "$lostate"
+    printf '%s\n' '<?xml version="1.0" encoding="UTF-8"?>' \
+        '<oor:items xmlns:oor="http://openoffice.org/2001/registry" xmlns:xs="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">' \
+        '<item oor:path="/x"><prop oor:name="Keep" oor:op="fuse"><value>1</value></prop></item>' \
+        "<item oor:path=\"/org.openoffice.Office.Common/Misc\"><prop oor:name=\"SymbolStyle\" oor:op=\"fuse\"><value>$1</value></prop></item>" \
+        '</oor:items>' > "$loreg"; chmod 600 "$loreg"
 }
-lostyle() { grep -c 'SymbolStyle' "$loreg"; sed -n 's|.*"SymbolStyle"[^>]*><value>\([^<]*\)<.*|\1|p' "$loreg"; }
-loset() { sed -i "s|\(\"SymbolStyle\"[^>]*><value>\)[^<]*|\1$1|" "$loreg"; }
-check "LibreOffice: our starter is not the one in PATH, or does not pass on the arguments (#194)" \
-      "[ \"\$(command -v libreoffice)\" = $LO ] && lorun light --writer '/a b.odt' && grep -qx -- '--writer /a b.odt' $lo/started && [ ! -e $loreg ]"
-check "LibreOffice: a new account in dark mode does not get the light icons (#194)" \
-      "lorun dark && [ \"\$(lostyle | tr '\n' ' ')\" = '1 colibre_dark ' ] && python3 -c \"import sys, xml.dom.minidom as m; m.parse(sys.argv[1])\" $loreg &&
-       [ \"\$(stat -c %a $loreg ${loreg%/*} | tr '\n' ' ')\" = '600 700 ' ]"
-check "LibreOffice: the icons do not follow the change to light mode, or other settings are lost (#194)" \
-      "sed -i 's|</oor:items>|<item oor:path=\"/x\"><prop oor:name=\"Keep\" oor:op=\"fuse\"><value>1</value></prop></item></oor:items>|' $loreg &&
-       lorun light && [ \"\$(lostyle | tr '\n' ' ')\" = '1 colibre ' ] && grep -q Keep $loreg &&
-       python3 -c \"import sys, xml.dom.minidom as m; m.parse(sys.argv[1])\" $loreg"
-check "LibreOffice: settings written while it runs, or an icon set the person chose is replaced (#194)" \
-      "touch $lo/running && lorun dark && [ \"\$(lostyle | tail -n 1)\" = colibre ] && rm $lo/running &&
-       loset breeze && lorun dark && [ \"\$(lostyle | tail -n 1)\" = breeze ] &&
-       loset auto && lorun dark && [ \"\$(lostyle | tail -n 1)\" = colibre_dark ]"
-check "LibreOffice not installed: no clear message or exit code 127 (#194)" \
-      "SIMPLEOS_LIBREOFFICE=$lo/none $LO 2>$lo/err; [ \$? = 127 ] && grep -q 'not installed' $lo/err"
+lomig() { $ENV -i HOME="$lo" PATH=/usr/bin:/bin sh $MIG21; }
+check "migration 210-libreoffice-icons: the icon set of the 1.x starter stays, or other settings are lost (#194)" \
+      "[ -x $MIG21 ] && loacc colibre_dark colibre_dark && lomig && ! grep -q SymbolStyle $loreg && grep -q Keep $loreg && [ ! -e $lostate ] &&
+       python3 -c \"import sys, xml.dom.minidom as m; m.parse(sys.argv[1])\" $loreg && [ \"\$(stat -c %a $loreg)\" = 600 ]"
+check "migration 210-libreoffice-icons: takes out an icon set the person chose (#194)" \
+      "loacc breeze colibre_dark && lomig && grep -q '<value>breeze</value>' $loreg && [ ! -e $lostate ]"
+check "migration 210-libreoffice-icons: fails or makes files in an account without LibreOffice (#194)" \
+      "rm -rf $lo/.config $lo/.local && lomig && [ -z \"\$(ls -A $lo)\" ]"
 rm -rf "${lo:?}"
