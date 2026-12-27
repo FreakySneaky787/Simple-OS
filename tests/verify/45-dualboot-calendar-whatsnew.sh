@@ -28,6 +28,9 @@ rm -rf "$wt/efivars-win" "$wt/efivars-lin" "$wt/mock/lsblk"
 check "post-install: no local-time clock with Windows on the disk" \
       "grep -qF -- \"grep -qs -- '--class windows' /boot/grub/grub.cfg\" /usr/local/sbin/simpleos-post-install &&
        grep -qF 'hwclock --systohc --localtime' /usr/local/sbin/simpleos-post-install"
+# Debian 13 has it in a package of its own (util-linux-extra); without it the clock next to Windows was only noted as local
+# time, not set
+check "post-install: hwclock is missing (util-linux-extra)" "command -v hwclock >/dev/null"
 # Installed offline, the live session's time is Windows' local time read as UTC: hwclock must not write it back
 check "post-install: writes the hardware clock without knowing the time is right (offline dual-boot install)" \
       "grep -q 'clock_synced && hwclock --systohc --localtime' /usr/local/sbin/simpleos-post-install"

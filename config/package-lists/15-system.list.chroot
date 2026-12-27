@@ -18,3 +18,6 @@ fwupd-amd64-signed
 # initramfs-tools packs with zstd (COMPRESS=zstd in initramfs.conf) – without the program it fell back to gzip
 # ("W: No zstd … using gzip"; only recommended, and the image is built without Recommends): slower to unpack at boot
 zstd
+# hwclock: in Debian 13 a package of its own that nothing brings along. The installer sets the computer's clock with it, and
+# next to Windows simpleos-post-install writes it in local time
+util-linux-extra
