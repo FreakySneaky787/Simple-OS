@@ -166,15 +166,34 @@ On the container of task 4b no check fails any more (2026-12-27; `localectl` was
   - "Restart anyway" was only refused: systemd 257 holds a block against everybody, `systemctl -i` asks for the password.
   - `hwclock` is a package of its own (`util-linux-extra`).
   - `install-debian` is `calamares-install-debian`; mount options moved to `mount.conf` (`noatime`).
-- [ ] The keyboard picture in the installer is empty: `ckbcomp` (package `console-setup`) is missing, in 1.x too. Take it in?
+- [x] The keyboard picture in the installer was empty, in 1.x too: `console-setup` is in the package list now (`ckbcomp`). It is
+  also needed for the keyboard layout at the disk password (`setupcon`, `loadkeys`). Three checks need the next ISO.
 - [x] LibreOffice in dark mode: light icons, also after a change of the look while it runs (VM, 2026-12-27).
 - [x] Installations in a VM (2026-12-27, first test ISO): UEFI as it is; then with the corrections above put in by hand: BIOS,
   German, encrypted; Secure Boot without a network; next to another system (both start), with `noatime` in the new fstab.
 - [x] Two empty password fields are refused.
-- [ ] **#277:** the disk password is asked by GRUB with the US keyboard. With a German keyboard "zugpass1" is refused, and after
-  one attempt GRUB stops at `grub rescue>`. As in 1.x. The way to solve it is to be decided.
+- [x] **#277:** `/boot` is a partition of its own (1 GB), outside the encrypted part. The start screen asks for the disk password,
+  with the layout chosen in the installer, as often as needed, once for the system and swap. Tried with a test image in VMs: BIOS +
+  German, UEFI + Secure Boot, UEFI next to Windows. **Not solved for one case:** a BIOS PC with a large partition on a disk –
+  Calamares 3.3.14 crashes there with two partitions to make ("replace a partition"), so GRUB still asks, with the US keyboard.
+- [ ] Russian, Ukrainian and the like: chosen in the Control Center, only that layout is left. A password with Latin letters can then
+  not be typed in a password window, on the lock screen and – after the next update of the start files – at the disk password: the
+  computer stays locked (VM). With US first and Russian second (as the installer does it) all three work. To be decided.
+- [ ] The text at the disk password, "Caching passphrase for luks-…", is Debian's. A text of our own needs a script of our own in the
+  start files. To be decided.
 - [ ] Small: password windows for systemd's own actions are in English on a German system (seen: unlocking a session), although
   Debian has the German texts. Not compared with 1.x.
 - [x] Code review of the port's code (2026-12-27, by its author; without the tests, gen_branding.py and the film): one finding,
-  corrected – the helper refused layouts like `us:dvorak-intl`.
+  corrected – the helper refused layouts like `us:dvorak-intl`. That was only half of it: `simpleos-keyboard-setup` refused them
+  too, corrected as well.
+- [x] Stress test in VMs (2026-12-27), the machine switched off hard each time:
+  - Fine: power cut while the start files are built, while a kernel is installed (Software Updates finishes it), while a restore
+    point is made and while one is put back (again, then complete); `/boot` full and the disk full; memory full (only the greedy
+    program ends); 1 GB of memory; processor and disk busy; 38 rounds of themes, windows and messages (no leak); 8 times locked and
+    unlocked; 4 restarts; network gone 12 times; the year 2019 and 2038.
+  - Corrected: settings files that a power cut leaves empty kept the desktop from starting for good (`config-rescue`).
+  - Corrected, new with Debian 13: the screen locked and the lid closed right after – 50 s until the computer slept, 50 s black
+    after waking up (systemd freezes the user sessions before our sleep hook).
+  - Corrected: the crash of the installer above, found by installing again after a power cut in the middle of an installation.
+  - Only real hardware can tell: sleeping itself – the VM's firmware does not wake up reliably.
 - [ ] The next ISO (`./build_iso.sh`, without `--test`), then the ThinkPad E16.
