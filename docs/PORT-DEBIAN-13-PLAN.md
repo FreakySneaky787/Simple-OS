@@ -174,8 +174,10 @@ On the container of task 4b no check fails any more (2026-12-27; `localectl` was
 - [x] Two empty password fields are refused.
 - [x] **#277:** `/boot` is a partition of its own (1 GB), outside the encrypted part. The start screen asks for the disk password,
   with the layout chosen in the installer, as often as needed, once for the system and swap. Tried with a test image in VMs: BIOS +
-  German, UEFI + Secure Boot, UEFI next to Windows. **Not solved for one case:** a BIOS PC with a large partition on a disk –
-  Calamares 3.3.14 crashes there with two partitions to make ("replace a partition"), so GRUB still asks, with the US keyboard.
+  German, UEFI + Secure Boot, UEFI next to Windows. **Not solved for BIOS PCs whose disk is not
+  new** (it has a partition table): Calamares 3.3.14 offers "replace a partition" there, also for free space, and crashes when it
+  makes two partitions, so GRUB still asks, with the US keyboard. The cause is in Calamares: "replace" works in a second thread and
+  changes the list "Bootloader location" while it is shown. "Erase", "alongside" and UEFI PCs do not have that problem.
 - [ ] Russian, Ukrainian and the like: chosen in the Control Center, only that layout is left. A password with Latin letters can then
   not be typed in a password window, on the lock screen and – after the next update of the start files – at the disk password: the
   computer stays locked (VM). With US first and Russian second (as the installer does it) all three work. To be decided.
