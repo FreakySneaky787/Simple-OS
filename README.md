@@ -11,7 +11,7 @@
 > **What's done on `trixie`** (order and reasons: [design](docs/PORT-DEBIAN-13.md), details: [work plan](docs/PORT-DEBIAN-13-PLAN.md)).
 > Checked in a Debian 13 container with all packages, hooks and checks of the build – **not on an ISO yet**:
 >
-> - [x] Everything of 1.2.4 is merged (release candidate, 2026-12-23)
+> - [x] Everything of 1.2.4 is merged (the release of 2026-12-25)
 > - [x] The Rigi look: peach accent, wallpaper by day and night, logo colors
 > - [x] A test build that lists failed checks instead of stopping (`./build_iso.sh --test`)
 > - [x] The base: Debian 13, its own kernel and firmware, no backports

@@ -68,6 +68,10 @@ The details are in [TESTING.md](../TESTING.md) (checklist) and the developer ove
    `publish` creates a draft, uploads the ISO and the signed repository, checks everything, and only then marks it as
    "latest" – from that moment installed systems are offered the new edition. If it stops in between (network), run it
    again: it goes on with the draft and uploads only what is missing. The commit must be on `main`.
+   The ISO must be the one that was built together with `output/repo` (`build_iso.sh` records its checksum there). When
+   you sign and publish on another computer than the one that built, bring that build's ISO along, with its `.sha256`,
+   `Simple-OS.packages.txt` and `output/.qemu-test` – `publish` refuses the ISO of the release before, which may still
+   lie in `output/` there.
 9. **After publishing:** the website (section 6), close the milestone, an announcement in Discussions → Announcements
    (title "Simple OS X.Y.Z is out", the previous one is the template), thank testers in their issues. Merge `main` into
    `next` and `trixie` (section 7).

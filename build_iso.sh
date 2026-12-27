@@ -123,7 +123,10 @@ grep -q 'Simple OS update channel: .* not reachable – switched off' build/buil
 # ... or it is off in the repository (2.0 until #106)
 grep -qx 'Enabled: no' config/includes.chroot/etc/apt/sources.list.d/simpleos.sources && channel=off
 # test=1: checks may have failed. An older Simple-OS.iso can still be next to this output/repo, so release.sh asks here
-printf 'commit=%s\ndirty=%s\nchannel=%s\ntest=%s\n' "$START_COMMIT" "$dirty" "$channel" "$TEST" > output/repo/.build-state
+# iso=: the checksum of this build's ISO. The ISO and output/repo do not always stay together (the release key can be
+# on another computer than the build) – release.sh refuses to publish output/repo with another ISO than this one
+printf 'commit=%s\ndirty=%s\nchannel=%s\ntest=%s\niso=%s\n' "$START_COMMIT" "$dirty" "$channel" "$TEST" \
+    "$(cut -d' ' -f1 "output/$NAME.iso.sha256")" > output/repo/.build-state
 
 echo "Done: output/$NAME.iso (log: build/build.log)"
 echo "  Checksum:     output/$NAME.iso.sha256  ($(cut -d' ' -f1 "output/$NAME.iso.sha256"))"
