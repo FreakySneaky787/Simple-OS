@@ -8,7 +8,7 @@ from pathlib import Path
 from simpleos.i18n import _
 from simpleos.desktop import app_dirs, read_desktop
 from simpleos import defaults
-from simpleos.defaults import user_defaults_list, user_mimeapps
+from simpleos.defaults import user_mimeapps
 
 
 # ------------------------------------------------------------------ Apps: default apps, startup apps
@@ -71,8 +71,8 @@ _DEFAULTS = {}
 
 
 def read_defaults(path):
-    """{mime: desktop id} of the [Default Applications] group of a mimeapps.list/defaults.list. Read again only when
-    the file changed (#201: the Apps page read the three files once per group, ~30 reads per visit)"""
+    """{mime: desktop id} of the [Default Applications] group of a mimeapps.list. Read again only when
+    the file changed (#201: the Apps page read the files once per group, ~30 reads per visit)"""
     try:
         st = os.stat(path)
     except OSError:
@@ -103,7 +103,7 @@ def _parse_defaults(path):
 
 def current_default(mime, apps):
     """The app double click / xdg-open uses now: your choice, else Simple OS's – only an installed one"""
-    for src in (user_mimeapps(), user_defaults_list(), Path(SYSTEM_MIMEAPPS)):
+    for src in (user_mimeapps(), Path(SYSTEM_MIMEAPPS)):
         app = read_defaults(src).get(mime)
         if app in apps:
             return app

@@ -341,25 +341,25 @@ brc=0; bsel || brc=$?
 check "Browser Selector: missing browser not installed through pkexec with the progress window (#83)" \
       "[ $brc -eq 0 ] && grep -qx '/usr/local/sbin/simpleos-system-setup --browser chromium' $S/pkexec &&
        grep -q 'stack-tag:simpleos-progress' $S/notify && grep -q 'Chromium is now your default browser' $S/notify &&
-       grep -qx 'x-scheme-handler/https=chromium.desktop;' $bs/home/.config/mimeapps.list &&
-       grep -qx 'x-scheme-handler/https=chromium.desktop' $bs/data/applications/defaults.list"
+       grep -qx 'x-scheme-handler/https=chromium.desktop;' $bs/home/.config/mimeapps.list"
+# up to 1.x also in the older ~/.local/share/applications/defaults.list; nothing in Debian 13 goes by that file
+check "Browser Selector: writes the old defaults.list of the account" "[ ! -e $bs/data/applications/defaults.list ]"
 # #250: the entries go into [Default Applications], not after whatever group comes last
-printf '[Default Applications]\ntext/plain=mousepad.desktop\nx-scheme-handler/http=firefox-esr.desktop\n\n[Added Associations]\nimage/png=ristretto.desktop\n' > "$bs/data/applications/defaults.list"
+printf '[Default Applications]\ntext/plain=mousepad.desktop;\nx-scheme-handler/http=firefox-esr.desktop;\n\n[Added Associations]\nimage/png=ristretto.desktop;\n' > "$bs/home/.config/mimeapps.list"
 bsel
-check "Browser Selector: defaults.list entries land in another group than [Default Applications] (#250)" \
-      "[ \"\$(awk '/^\\[/ { g = \$0 } /^x-scheme-handler\\/https?=|^text\\/html=/ { print g \"|\" \$0 }' $bs/data/applications/defaults.list)\" = \"\$(printf '%s\\n' '[Default Applications]|x-scheme-handler/http=chromium.desktop' '[Default Applications]|x-scheme-handler/https=chromium.desktop' '[Default Applications]|text/html=chromium.desktop')\" ] &&
-       grep -qx 'image/png=ristretto.desktop' $bs/data/applications/defaults.list && grep -qx 'text/plain=mousepad.desktop' $bs/data/applications/defaults.list"
+check "Browser Selector: entries land in another group than [Default Applications] (#250)" \
+      "[ \"\$(awk '/^\\[/ { g = \$0 } /^x-scheme-handler\\/https?=|^text\\/html=/ { print g \"|\" \$0 }' $bs/home/.config/mimeapps.list)\" = \"\$(printf '%s\\n' '[Default Applications]|x-scheme-handler/http=chromium.desktop;' '[Default Applications]|x-scheme-handler/https=chromium.desktop;' '[Default Applications]|text/html=chromium.desktop;')\" ] &&
+       grep -qx 'image/png=ristretto.desktop;' $bs/home/.config/mimeapps.list && grep -qx 'text/plain=mousepad.desktop;' $bs/home/.config/mimeapps.list"
 # #207: one writer – the Browser Selector writes exactly what the Control Center's Default Apps page writes
 printf '[Default Applications]\ntext/plain=mousepad.desktop;\n' > "$bs/home/.config/mimeapps.list"
-cp "$bs/home/.config/mimeapps.list" "$bs/cc-mimeapps.list"; cp "$bs/data/applications/defaults.list" "$bs/cc-defaults.list"
+cp "$bs/home/.config/mimeapps.list" "$bs/cc-mimeapps.list"
 bsel
 check "Browser Selector and Control Center write default apps differently, XHTML included (#207)" \
       "$ENV -i HOME=$bs/cchome XDG_CONFIG_HOME=$bs/cc XDG_DATA_HOME=$bs/ccdata python3 -c \"import sys
 sys.path.insert(0, '/usr/local/lib/simpleos/python'); from simpleos import defaults; import shutil, os
-os.makedirs('$bs/cc', exist_ok=True); os.makedirs('$bs/ccdata/applications', exist_ok=True)
-shutil.copy('$bs/cc-mimeapps.list', '$bs/cc/mimeapps.list'); shutil.copy('$bs/cc-defaults.list', '$bs/ccdata/applications/defaults.list')
+os.makedirs('$bs/cc', exist_ok=True); shutil.copy('$bs/cc-mimeapps.list', '$bs/cc/mimeapps.list')
 assert defaults.set_default('chromium.desktop', ['x-scheme-handler/http', 'x-scheme-handler/https', 'text/html', 'application/xhtml+xml'])\" &&
-       cmp -s $bs/cc/mimeapps.list $bs/home/.config/mimeapps.list && cmp -s $bs/ccdata/applications/defaults.list $bs/data/applications/defaults.list &&
+       cmp -s $bs/cc/mimeapps.list $bs/home/.config/mimeapps.list &&
        grep -qx 'text/plain=mousepad.desktop;' $bs/home/.config/mimeapps.list && grep -qx 'application/xhtml+xml=chromium.desktop;' $bs/home/.config/mimeapps.list &&
        ! /usr/local/lib/simpleos/set-default chromium.desktop 2>/dev/null && ! /usr/local/lib/simpleos/set-default 'x=y.desktop' text/html 2>/dev/null"
 rm -rf "$bs"

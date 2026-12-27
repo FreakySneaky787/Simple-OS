@@ -408,7 +408,7 @@ assert calls == ['-g 802-11-wireless.band connection show id id', 'connection mo
 n, calls = fake([True])
 assert c.change_band(n, 'Home', 'auto') == 'ok' and calls[1] == 'connection modify id Home 802-11-wireless.band ' and len(calls) == 3, calls\""
 # (#76: the Wi-Fi page keeps the other networks while connected – part 45 looks at the page, NET=wifi)
-# ---- Control Center → Apps (1.0.5): default apps (mimeapps.list + defaults.list) and startup apps (XDG autostart)
+# ---- Control Center → Apps (1.0.5): default apps (mimeapps.list) and startup apps (XDG autostart)
 ap=$wt/apps
 rm -rf "$ap"; mkdir -p "$ap/share/applications" "$ap/xdg/autostart" "$wt/home/.config/autostart"
 desk() {  # id name mimetypes [extra line]
@@ -461,8 +461,10 @@ assert c.current_default('image/webp', apps) == 'gthumb.desktop' and c.current_d
 assert c.current_default('application/pdf', apps) == 'atril.desktop'
 m = open('$wt/home/.config/mimeapps.list').read()
 assert 'foo/bar=x.desktop;' in m and 'image/webp=gthumb.desktop;' in m and m.count('[Default Applications]') == 1, m
-d = open('$wt/home/.local/share/applications/defaults.list').read()
-assert 'x-scheme-handler/https=chromium.desktop' in d and 'text/html=chromium.desktop' in d, d
+assert 'x-scheme-handler/https=chromium.desktop;' in m and 'text/html=chromium.desktop;' in m, m
+import os; old = '$wt/home/.local/share/applications/defaults.list'; assert not os.path.exists(old), 'defaults.list written'
+os.makedirs(os.path.dirname(old), exist_ok=True); open(old, 'w').write('[Default Applications]\\napplication/pdf=chromium.desktop\\n')
+assert c.current_default('application/pdf', apps) == 'atril.desktop', 'shows an app of defaults.list that nothing opens'; os.remove(old)
 assert c.set_default(g['image'], 'viewnior.desktop', apps) and c.current_default('image/png', apps) == 'viewnior.desktop'
 assert c.read_defaults('$wt/home/.config/mimeapps.list')['image/webp'] == 'gthumb.desktop'
 oo, wr = 'org.onlyoffice.desktopeditors.desktop', 'libreoffice-writer.desktop'

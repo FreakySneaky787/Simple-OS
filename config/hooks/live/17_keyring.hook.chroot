@@ -1,7 +1,8 @@
 #!/bin/sh
 set -e
 # Re-run on Simple OS updates (package simpleos, edition --system): must stay idempotent.
-# Login keyring (issue #32): Debian 12 starts gnome-keyring 42 through a systemd user socket. At the FIRST login – when
+# Login keyring (issue #32): Debian starts gnome-keyring through a systemd user socket (42 in Debian 12; 48 in Debian 13
+# behaves the same, tried 2026-12-27 with and without this hook). At the FIRST login – when
 # pam_gnome_keyring creates the login keyring – a daemon started that way does not offer the new "login" collection
 # to programs for the rest of that session: Chromium, Discord & Co. asked for a password for a new keyring (and the
 # dialog often did not even appear). Without the socket pam_gnome_keyring starts the daemon itself (auto_start) and

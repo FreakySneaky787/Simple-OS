@@ -105,7 +105,7 @@ if ! installed "$id"; then
     fi
 fi
 
-# The one writer of default apps, shared with the Control Center (#207): mimeapps.list + defaults.list, the entries
+# The one writer of default apps, shared with the Control Center (#207): mimeapps.list, the entries
 # right under [Default Applications] (#250). XHTML pages too when the browser opens them – as the Control Center does
 xhtml=
 for dir in $dirs; do

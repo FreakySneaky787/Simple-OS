@@ -52,7 +52,7 @@ apply() {
         [ "$want" = off ] || sos_notify "$(_t 'Night light is not installed (gammastep missing).')" critical
         return 0
     fi
-    # -m randr: without it gammastep 2.0.9 (Debian 12) tries Wayland first, prints "Could not connect to wayland display"
+    # -m randr: without it gammastep 2.0.9 (Debian 12 and 13) tries Wayland first, prints "Could not connect to wayland display"
     # and exits with code 0 – on this X11 desktop the night light never did anything. A failure is recognized by its
     # "Error:" line as well, because the exit code stays 0.
     if [ "$want" = off ]; then

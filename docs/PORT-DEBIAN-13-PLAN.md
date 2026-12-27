@@ -137,8 +137,11 @@ On the container of task 4b no check fails any more (2026-12-27; `localectl` was
   reaches the account, not the login screen; the tool says so. Needs a command of its own in `simpleos-system-setup` (root, only
   layouts and variants XKB knows), used by `simpleos-keyboard-setup` instead of `localectl`. The login and lock screen take the layout
   from the file at every start (`greeter-screen`): udev keeps the one from the start of the computer.
-- [ ] Workarounds for Debian 12 to test again, and to drop where they are not needed: the `libreoffice` wrapper (dark icons, 7.4), hook 17
-  (gnome-keyring 42), gammastep's `-m randr`, `simpleos/defaults.py` (xdg-utils 1.1.3).
+- [ ] Workarounds for Debian 12 to test again, and to drop where they are not needed:
+  - [x] Hook 17 (gnome-keyring): **needed.** Without it the first sign-in has no usable login keyring in Debian 13 either.
+  - [x] gammastep's `-m randr`: **needed**, Debian 13 has the same version.
+  - [x] The account's `defaults.list` (`simpleos/defaults.py`): **gone**, neither GLib nor xdg-utils 1.2.1 goes by it.
+  - [ ] The `libreoffice` wrapper (dark icons, 7.4).
 - [ ] Test data with APT output of Debian 12 (parts 01, 10, 15, 25, 90): new recordings where the format changed (APT 3.0).
 - [ ] The upgrade from 1.x (#52) has to remove what 2.0 no longer ships: `/etc/apt/preferences.d/simpleos-backports.pref`,
   `/etc/dkms/broadcom-sta.conf`, a Kepler card's `nvidia-tesla-470-driver`, `bookworm-backports` in the sources.

@@ -113,7 +113,7 @@ What each of Simple OS's own tools does and how (the developer overview: [DEVELO
   pcmanfm, nm-connection-editor, blueman-manager, htop …) are hidden from the launcher by hook 07.
 - Control Center pages (1.0.5): Wi-Fi, Bluetooth (with the battery level of headphones: `bluetoothd --experimental`
   drop-in), Sound, Display, Appearance, Notifications, Mouse & Touchpad, Keyboard, Printers & Scanners, Power,
-  **Apps** (default apps → `~/.config/mimeapps.list` + `~/.local/share/applications/defaults.list`; startup apps →
+  **Apps** (default apps → `~/.config/mimeapps.list`; startup apps →
   `~/.config/autostart`, switched off with `Hidden=true`), Date & Time, Storage & Backups, Password & Security, System &
   Updates. `simpleos-control-center PAGE` opens a page; old names (e.g. `system` for the printers) still work.
 - Calendar (`simpleos-calendar`, 1.0.5): click on the taskbar clock (tint2 `clock_lclick_command`) – a GTK month view
