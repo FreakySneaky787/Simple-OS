@@ -8,6 +8,7 @@ translation, so it is made from Calamares' own .ts of exactly the installed vers
 What the fixes are about (3.3.14; 3.2 also had "EuropeBerlin" and an English partition line, both fixed there now):
   - Swiss spelling (Grösse, regelmässig …) in the German translation,
   - "Ersetze eine Partition …" as an instruction to the reader, where the page says what the installer will do,
+  - "Erstelleneue ext4 Partition": a space missing in German (every summary has that line, /boot is a partition of its own),
   - "à côté" without a space after it in French,
   - "(plusieurs secondes)" instead of the number: the French texts have three plural forms, Qt takes the first two.
 A fix whose text Calamares does not have any more stops this tool: look at the new text, then change or drop the fix.
@@ -26,6 +27,10 @@ FIXES = {
     "de": {
         "PartitionViewStep": {
             "<strong>Replace</strong> a partition with %1": "Eine Partition durch %1 <strong>ersetzen</strong>",
+        },
+        "FillGlobalStorageJob": {
+            "Set up <strong>new</strong> %2 partition with mount point <strong>%1</strong>%3":
+                "Erstelle <strong>neue</strong> %2 Partition mit Einhängepunkt <strong>%1</strong>%3",
         },
     },
     "fr": {

@@ -1,0 +1,41 @@
+#!/bin/sh
+# Simple OS – /etc/crypttab of a new encrypted installation (calamares-bootloader-config, after Calamares wrote it):
+#   crypttab-setup ROOT      ROOT = the new system
+# /boot on a partition of its own (#277): the started system asks for the disk password. Calamares then gives the system no
+# options and the swap "none" as a key file for keyscript=/bin/cat – that one never opens, and it is the resume device. Now one
+# password opens both (Debian's decrypt_keyctl: asked once, kept for 60 seconds). Other encrypted partitions (partitioned by
+# hand) are opened by systemd, which asks if their password is another one.
+# /boot inside the encrypted part: GRUB asks, the key file in the initramfs opens the rest – stays as it is.
+# Always: the option "initramfs" for the swap. Calamares puts resume=/dev/mapper/<swap> on the kernel line, but the swap is not
+# open in this chroot, so cryptsetup's initramfs hook left it out – every start then waited ~30 s for the resume device until
+# the first kernel update rebuilt the initramfs.
+FSTAB=$1/etc/fstab CRYPTTAB=$1/etc/crypttab
+[ -n "$1" ] && [ -f "$FSTAB" ] && [ -f "$CRYPTTAB" ] || exit 0
+new=$(mktemp "$CRYPTTAB.XXXXXX") || exit 1
+awk '
+    NR == FNR {
+        if ($1 ~ /^#/) next
+        mapped = sub(/^\/dev\/mapper\//, "", $1)
+        if ($2 == "/boot" && !mapped) boot = 1
+        if (mapped && $3 == "swap") swap[$1] = 1
+        if (mapped && $2 == "/") root[$1] = 1
+        next
+    }
+    /^[ \t]*(#|$)/ { print; next }
+    {
+        n++; name[n] = $1; dev[n] = $2; key[n] = $3; opt[n] = $4
+        if (boot && ($1 in root || $1 in swap)) early++
+    }
+    END {
+        for (i = 1; i <= n; i++) {
+            if (boot) {
+                key[i] = "none"; opt[i] = "luks,discard"
+                if (early > 1 && (name[i] in root || name[i] in swap)) opt[i] = opt[i] ",keyscript=decrypt_keyctl"
+            }
+            if (name[i] in swap && opt[i] !~ /(^|,)initramfs(,|$)/) opt[i] = opt[i] ",initramfs"
+            print name[i], dev[i], key[i], opt[i]
+        }
+    }' "$FSTAB" "$CRYPTTAB" > "$new" && cat "$new" > "$CRYPTTAB"
+rc=$?
+rm -f "$new"
+exit $rc

@@ -21,3 +21,6 @@ zstd
 # hwclock: in Debian 13 a package of its own that nothing brings along. The installer sets the computer's clock with it, and
 # next to Windows simpleos-post-install writes it in local time
 util-linux-extra
+# The keyboard layout before the desktop: the question for the disk password (the initramfs takes the layout along with
+# setupcon and loadkeys, #277) and the text consoles. ckbcomp draws the keyboard in the installer
+console-setup

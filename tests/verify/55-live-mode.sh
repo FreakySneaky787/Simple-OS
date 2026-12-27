@@ -53,6 +53,38 @@ check "installer: the new system is mounted without noatime (mountOptions in mou
 import yaml
 o = {m['filesystem']: m['options'] for m in yaml.safe_load(open('/etc/calamares/modules/mount.conf'))['mountOptions']}
 assert 'noatime' in o['default'], o\""
+# /boot outside the encrypted part (#277): GRUB asks for the disk password with a US keyboard, the started system with the
+# layout from the installer. Two partitions instead of one: an MBR disk takes four primary ones, Calamares only looks for
+# ONE free place and would stop after it has made Windows smaller – then no /boot of its own
+IL=/usr/local/lib/simpleos/installer-layout
+il=$(mktemp -d)
+ildisk() {  # $1 table, then partition numbers -> lsblk's answer
+    tab=$1; shift
+    printf '{"blockdevices":[{"name":"sda","type":"disk","pttype":"%s","partn":null,"children":[' "$tab"
+    sep=; for n; do printf '%s{"name":"sda%s","type":"part","pttype":"%s","partn":%s}' "$sep" "$n" "$tab" "$n"; sep=,; done
+    printf ']},{"name":"sdb","type":"disk","pttype":null,"partn":null}]}\n'
+}
+ilrun() { SIMPLEOS_LSBLK_JSON=$il/disks SIMPLEOS_PARTITION_CONF=$il/partition.conf $IL > "$il/out" 2>&1; }
+ilboot() { python3 -c "
+import yaml
+boot, root = yaml.safe_load(open('$il/partition.conf'))['partitionLayout']
+assert boot['mountPoint'] == '/boot' and boot['noEncrypt'] is True and boot['filesystem'] == 'ext4' and boot['size'] == '1G', boot
+assert root['mountPoint'] == '/' and root['size'] == '100%' and not root.get('noEncrypt') and root['filesystem'] == 'unknown', root"; }
+check "installer: no /boot of its own on an empty or GPT disk" "ildisk gpt 1 2 3 4 5 > $il/disks && ilrun && ilboot"
+check "installer: no /boot of its own on an MBR disk with two partitions" "ildisk dos 1 2 > $il/disks && ilrun && ilboot"
+check "installer: logical partitions counted as primary ones" "ildisk dos 1 2 5 6 7 > $il/disks && ilrun && ilboot"
+check "installer: MBR disk with three primary partitions: /boot would be the fifth" \
+      "ildisk dos 1 2 3 > $il/disks && ilrun && [ ! -e $il/partition.conf ]"
+check "installer: disks not readable: an old layout stays" \
+      "ildisk gpt > $il/disks && ilrun && ilboot && echo nonsense > $il/disks && ilrun && [ ! -e $il/partition.conf ]"
+check "installer: the layout is not readable for everybody" "ildisk gpt > $il/disks && (umask 077; ilrun) && [ \"\$(stat -c %a $il/partition.conf)\" = 644 ]"
+rm -rf "${il:?}"
+# Every installation with a /boot of its own shows this line in the summary; Calamares' German text has no space in it
+check "installer: the German summary says 'Erstelleneue ext4 Partition' (tools/calamares-l10n.py)" \
+      "python3 -c \"
+d = open('/usr/share/calamares/lang/calamares_de.qm', 'rb').read()
+good, bad = ('Erstelle%s<strong>neue</strong> %%2 Partition mit Einh\\u00e4ngepunkt <strong>%%1</strong>%%3' % s for s in (' ', ''))
+assert good.encode('utf-16-be') in d and bad.encode('utf-16-be') not in d\""
 # Taskbar: badge only live, between network and tray; power stays on the far right; without live exactly the default again
 mkdir -p "$lt/tb/.config/tint2"
 cp /etc/skel/.config/tint2/tint2rc "$lt/tb/.config/tint2/"
@@ -119,10 +151,13 @@ check "simpleos-post-install does not remove $IR" "grep -qx 'rm -f $IR' /usr/loc
 printf '#!/bin/sh\necho calamares-install-debian >> "$WT/installer"\n' > "$wt/mock/calamares-install-debian"
 printf '#!/bin/sh\nexit ${PGREP_RC:-1}\n' > "$wt/mock/pgrep"
 printf '#!/bin/sh\nexit 0\n' > "$wt/mock/calamares"
-chmod 0755 "$wt/mock/calamares-install-debian" "$wt/mock/pgrep" "$wt/mock/calamares"
+printf '#!/bin/sh\necho "$*" >> "$WT/sudo"\n' > "$wt/mock/sudo"
+chmod 0755 "$wt/mock/calamares-install-debian" "$wt/mock/pgrep" "$wt/mock/calamares" "$wt/mock/sudo"
 INS=/usr/local/bin/simpleos-install
 hcase "$INS" "installed system -> hint" "" "SIMPLEOS_LIVE=0" "" 'grep -q "already installed" $S/notify && [ ! -e $S/installer ]'
 hcase "$INS" "live -> calamares-install-debian" "" "SIMPLEOS_LIVE=1" "" 'grep -qx calamares-install-debian $S/installer && [ ! -s $S/notify ]'
+hcase "$INS" "the layout of the partitions is not worked out before the installer starts (#277)" "" "SIMPLEOS_LIVE=1" "" \
+    'grep -qx -- "-n /usr/local/lib/simpleos/installer-layout" $S/sudo && grep -qx calamares-install-debian $S/installer'
 hcase "$INS" "installer already running -> hint" "" "SIMPLEOS_LIVE=1 PGREP_RC=0" "" 'grep -q "already open" $S/notify && [ ! -e $S/installer ]'
 hcase "$INS" "without calamares-install-debian -> pkexec calamares" "calamares-install-debian" "SIMPLEOS_LIVE=1" "" 'grep -qx calamares $S/pkexec'
 hcase "$INS" "no installer -> hint" "calamares-install-debian calamares" "SIMPLEOS_LIVE=1" "" 'grep -q "installer is missing" $S/notify'

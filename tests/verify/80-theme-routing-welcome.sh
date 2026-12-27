@@ -329,11 +329,45 @@ check "$BLC is not the Simple OS version (the Debian original needs a package po
 check "$BLC: shell syntax error" "bash -n $BLC"
 check "Calamares: module bootloader-config does not call $BLC" "grep -q '\"$BLC\"' /usr/lib/calamares/modules/bootloader-config/module.desc"
 check "Calamares: bootloader-config not before bootloader" "awk '/^  - bootloader-config\$/{c=NR} /^  - bootloader\$/{b=NR} END{exit !(c && b && c < b)}' /etc/calamares/settings.conf"
-# Encrypted swap is the resume device on the kernel line; built in the chroot without the crypttab option "initramfs"
-# the initramfs left it out and every start of an encrypted installation waited ~30 s for it. fstab writes crypttab first.
-check "$BLC does not mark the encrypted swap for the initramfs (encrypted installations start 30 s slower)" \
-      "grep -qF '\$4 = \$4 \",initramfs\"' $BLC &&
+# Encrypted installations: what Calamares writes into /etc/crypttab does not start as it is (crypttab-setup, fstab comes first)
+CTS=/usr/local/lib/simpleos/crypttab-setup
+check "$BLC does not call $CTS, or fstab (it writes crypttab) comes later" \
+      "grep -qF '$CTS \"\$CHROOT\"' $BLC &&
        awk '/^  - fstab\$/{f=NR} /^  - bootloader-config\$/{c=NR} END{exit !(f && c && f < c)}' /etc/calamares/settings.conf"
+ct=$(mktemp -d); mkdir -p "$ct/etc"
+ctrun() { sh $CTS "$ct" > "$ct/out" 2>&1; }
+ctline() { awk -v n="$1" '$1 == n { print $3 " " $4 }' "$ct/etc/crypttab"; }
+ctboot='UUID=b0 /boot ext4 defaults,noatime 0 2'
+ctroot='/dev/mapper/luks-r / ext4 defaults,noatime 0 1'
+ctswap='/dev/mapper/luks-s swap swap defaults 0 0'
+# with /boot outside: Calamares gives the swap "none" as a key file for /bin/cat – it never opens. One password for both
+printf '%s\n' "$ctboot" "$ctroot" "$ctswap" > "$ct/etc/fstab"
+printf '# <name> <device> <password> <options>\nluks-r UUID=1 none \nluks-s UUID=2 none luks,discard,keyscript=/bin/cat\n' > "$ct/etc/crypttab"
+check "crypttab: /boot outside, system and swap: not opened with one password (or the swap not in the initramfs)" \
+      "ctrun && [ \"\$(ctline luks-r)\" = 'none luks,discard,keyscript=decrypt_keyctl' ] &&
+       [ \"\$(ctline luks-s)\" = 'none luks,discard,keyscript=decrypt_keyctl,initramfs' ] && grep -q '^# <name>' $ct/etc/crypttab"
+check "crypttab: a second run changes it again" "cp $ct/etc/crypttab $ct/one && ctrun && cmp -s $ct/one $ct/etc/crypttab"
+check "crypttab: the script for one password is not in the image" "[ -x /lib/cryptsetup/scripts/decrypt_keyctl ]"
+# only the system: the plain question ("Please unlock disk …")
+printf '%s\n' "$ctboot" "$ctroot" > "$ct/etc/fstab"; printf 'luks-r UUID=1 none \n' > "$ct/etc/crypttab"
+check "crypttab: /boot outside, only the system encrypted" "ctrun && [ \"\$(ctline luks-r)\" = 'none luks,discard' ]"
+# another encrypted partition (partitioned by hand) is opened by systemd: no key file that is not there
+printf '%s\n' "$ctboot" "$ctroot" '/dev/mapper/luks-h /home ext4 defaults 0 2' > "$ct/etc/fstab"
+printf 'luks-r UUID=1 none \nluks-h UUID=3 none luks,discard,keyscript=/bin/cat\n' > "$ct/etc/crypttab"
+check "crypttab: /boot outside, encrypted /home never opens" "ctrun && [ \"\$(ctline luks-h)\" = 'none luks,discard' ]"
+# /boot inside (GRUB opens the disk, the key file is in the initramfs): stays, only the swap goes into the initramfs – without
+# it every start waited ~30 s for the resume device
+printf '%s\n' "$ctroot" "$ctswap" > "$ct/etc/fstab"
+printf 'luks-r UUID=1 /crypto_keyfile.bin luks,discard,keyscript=/bin/cat\nluks-s UUID=2 /crypto_keyfile.bin luks,discard,keyscript=/bin/cat\n' > "$ct/etc/crypttab"
+check "crypttab: /boot inside: changed, or the swap is not in the initramfs (encrypted installations start 30 s slower)" \
+      "ctrun && [ \"\$(ctline luks-r)\" = '/crypto_keyfile.bin luks,discard,keyscript=/bin/cat' ] &&
+       [ \"\$(ctline luks-s)\" = '/crypto_keyfile.bin luks,discard,keyscript=/bin/cat,initramfs' ]"
+check "crypttab: fails without a crypttab" "rm -f $ct/etc/crypttab && ctrun && [ ! -e $ct/etc/crypttab ]"
+rm -rf "${ct:?}"
+# The question for the disk password at the start of the computer: with the layout from the installer (#277)
+for c in setupcon ckbcomp loadkeys; do
+    check "program $c missing (keyboard layout at the disk password, keyboard picture in the installer)" "command -v $c >/dev/null"
+done
 # os-prober in /etc/default/grub.d: every GRUB update from Debian turns an os-prober line in /etc/default/grub "off" again
 # (grub-pc.config sets grub2/enable_os_prober=false for ANY GRUB_DISABLE_OS_PROBER line) -> other systems vanished
 OPC=/etc/default/grub.d/simpleos-os-prober.cfg

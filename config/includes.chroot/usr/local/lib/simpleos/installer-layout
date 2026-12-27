@@ -1,0 +1,69 @@
+#!/usr/bin/python3 -I
+"""Simple OS – the partitions the installer makes (#277), run as root by simpleos-install before Calamares starts.
+
+With /boot inside the encrypted part GRUB asks for the disk password: always with a US keyboard, one attempt, then
+"grub rescue>". So /boot gets a partition of its own that is not encrypted, and the started system asks, with the layout chosen
+in the installer. Calamares cannot do that for encrypted installations only: every installation gets it. The system partition
+follows; swap (its own choice, unchanged) comes after it.
+
+Two partitions instead of one: an MBR disk takes four primary ones (the extended one counts). "Install alongside" adds them,
+Calamares only looks for ONE free place – it would make Windows smaller and then stop. So with three or more on any MBR disk
+the installer keeps to one partition, as before; also when the disks cannot be read. Never an error (exit 0).
+Tests: SIMPLEOS_LSBLK_JSON (a file with lsblk's answer), SIMPLEOS_PARTITION_CONF (the file to write)."""
+import json
+import os
+import subprocess
+import sys
+
+CONF = os.environ.get("SIMPLEOS_PARTITION_CONF", "/etc/calamares/modules/partition.conf")
+LAYOUT = """\
+# Simple OS – written by /usr/local/lib/simpleos/installer-layout when the installer starts. Only the layout: everything else
+# stays as Calamares has it.
+---
+partitionLayout:
+    - name: "boot"
+      filesystem: "ext4"
+      noEncrypt: true
+      mountPoint: "/boot"
+      size: 1G
+    - name: "root"
+      filesystem: "unknown"
+      mountPoint: "/"
+      size: 100%
+"""
+
+
+def disks():
+    fake = os.environ.get("SIMPLEOS_LSBLK_JSON")
+    if fake:
+        with open(fake) as f:
+            return json.load(f)["blockdevices"]
+    out = subprocess.run(["lsblk", "-J", "-o", "NAME,TYPE,PTTYPE,PARTN"], capture_output=True, text=True, timeout=20, check=True)
+    return json.loads(out.stdout)["blockdevices"]
+
+
+def room_for_two(disk):
+    if disk.get("type") != "disk" or disk.get("pttype") != "dos":
+        return True
+    return sum(1 for p in disk.get("children") or [] if p.get("type") == "part" and 1 <= int(p["partn"]) <= 4) <= 2
+
+
+def main():
+    try:
+        separate = all(room_for_two(d) for d in disks())
+    except (OSError, ValueError, KeyError, TypeError, subprocess.SubprocessError) as err:
+        print(f"installer-layout: disks not readable ({err}) – one partition, as before", file=sys.stderr)
+        separate = False
+    try:
+        if separate:
+            with open(CONF, "w") as f:
+                f.write(LAYOUT)
+            os.chmod(CONF, 0o644)
+        elif os.path.exists(CONF):
+            os.remove(CONF)
+    except OSError as err:
+        print(f"installer-layout: {err}", file=sys.stderr)
+    print("installer-layout: " + ("/boot on a partition of its own" if separate else "/boot on the system partition"), file=sys.stderr)
+
+
+main()

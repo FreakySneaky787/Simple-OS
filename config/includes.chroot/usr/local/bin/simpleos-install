@@ -84,6 +84,9 @@ run() {
         "$@"
     fi
 }
+# /boot on a partition of its own where the disks have room for it (#277). The live user needs no password for sudo; if this
+# fails the installer makes one partition, as before
+sudo -n /usr/local/lib/simpleos/installer-layout >&2 2>&1
 if command -v calamares-install-debian >/dev/null; then run calamares-install-debian; udiskie_again; exit 0; fi
 if command -v calamares >/dev/null && command -v pkexec >/dev/null; then run pkexec calamares; udiskie_again; exit 0; fi
 note "$(_t 'The installer is missing on this system.')"
