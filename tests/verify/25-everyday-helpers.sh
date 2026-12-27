@@ -369,6 +369,15 @@ hcase "$P" "Sign out" "" "" "4" 'grep -qx "openbox --exit" $S/power'
 # #68: "Switch user" only when another person has an account here, never in the live session
 hcase "$P" "Switch user with a second account" "" "SIMPLEOS_OTHER_USERS=1 SIMPLEOS_LIVE=0" "4" \
     '[ "$(row 0 5)" = "Switch user" ] && [ "$(row 0 6)" = "Sign out" ] && grep -qx "dm-tool switch-to-greeter" $S/power'
+kopt() { printf 'XKBLAYOUT="de"\nXKBVARIANT="T3"\n%s\n' "$1" > "$KR/keyboard"; krun "$2" && . "$KR/keyboard"; }
+check "helper --keyboard: Russian alone – the login screen and the disk password cannot take Latin letters (locked out)" \
+      "(kopt 'XKBOPTIONS=\"\"' ru && [ \"\$XKBLAYOUT|\$XKBVARIANT|\$XKBOPTIONS\" = 'us,ru|,|grp:alt_shift_toggle' ]) &&
+       (kopt '' ru:phonetic && [ \"\$XKBLAYOUT|\$XKBVARIANT|\$XKBOPTIONS\" = 'us,ru|,phonetic|grp:alt_shift_toggle' ])"
+check "helper --keyboard: own options lost, or a second way to switch added" \
+      "(kopt 'XKBOPTIONS=compose:menu' gr && [ \"\$XKBOPTIONS\" = 'compose:menu,grp:alt_shift_toggle' ]) &&
+       (kopt 'XKBOPTIONS=\"grp:caps_toggle\"' gr && [ \"\$XKBOPTIONS\" = grp:caps_toggle ])"
+check "helper --keyboard: a layout with Latin letters gets US English in front" \
+      "(kopt 'XKBOPTIONS=\"\"' rs:latin && [ \"\$XKBLAYOUT|\$XKBVARIANT|\$XKBOPTIONS\" = 'rs|latin|' ])"
 hcase "$P" "Switch user in the live session" "" "SIMPLEOS_OTHER_USERS=1 SIMPLEOS_LIVE=1" "-" '! grep -q "Switch user" $S/rofi.0'
 hcase "$P" "Restart fails -> notification" "" "POWER_RC=1" "2" 'grep -q "could not restart" $S/notify'
 # --run ACTION (#220): the same action without the menu, with the same checks (search, Control Center, Software Updates)

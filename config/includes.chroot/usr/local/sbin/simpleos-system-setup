@@ -728,7 +728,8 @@ if [ -n "$locale" ]; then
 fi
 
 # Keyboard layout of the system (simpleos-keyboard-setup): only the lines XKBLAYOUT and XKBVARIANT; the model, the options
-# and comments stay as the installer or a person wrote them. /etc/vconsole.conf is a link to this file (systemd).
+# and comments stay as the installer or a person wrote them. A layout without Latin letters comes with US English in front of
+# it (xkb.sh) and, if there is none, an option to switch. /etc/vconsole.conf is a link to this file (systemd).
 # No "udevadm trigger", which keyboard(5) suggests: every running X server would drop its mice, touchpads and keyboards
 # and add them again with the default settings. The login and lock screen read the file when they start (greeter-screen)
 if [ -n "$keyboard" ]; then
@@ -736,13 +737,18 @@ if [ -n "$keyboard" ]; then
     _src=$KEYBOARD_FILE
     [ -r "$_src" ] || _src=/dev/null
     _new=$(mktemp "$KEYBOARD_FILE.XXXXXX") || exit 1
-    awk -v l="${keyboard%%:*}" -v v="$_v" '
+    sos_xkb_pair "${keyboard%%:*}" "$_v"
+    awk -v l="$_xl" -v v="$_xv" -v o="$_xo" '
         function put(k, x) { if (!(k in done)) print k "=\"" x "\""; done[k] = 1 }
         /^XKBLAYOUT=/  { put("XKBLAYOUT", l); next }
         /^XKBVARIANT=/ { put("XKBVARIANT", v); next }
         /^XKBMODEL=/   { done["XKBMODEL"] = 1 }
+        o != "" && /^XKBOPTIONS=/ {
+            x = substr($0, 12); gsub(/["\047]/, "", x)
+            put("XKBOPTIONS", x ~ /grp:/ ? x : (x == "" ? "" : x ",") o); next
+        }
         { print }
-        END { put("XKBMODEL", "pc105"); put("XKBLAYOUT", l); put("XKBVARIANT", v) }' "$_src" > "$_new" &&
+        END { put("XKBMODEL", "pc105"); put("XKBLAYOUT", l); put("XKBVARIANT", v); if (o != "") put("XKBOPTIONS", o) }' "$_src" > "$_new" &&
         chmod 0644 "$_new" && mv -f "$_new" "$KEYBOARD_FILE" ||
         { rm -f "$_new"; echo "ERROR: $KEYBOARD_FILE could not be written" >&2; exit 1; }
     exit 0

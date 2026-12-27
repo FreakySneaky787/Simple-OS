@@ -49,7 +49,11 @@ keyboard() {
     KEYBOARD_FILE=${SIMPLEOS_KEYBOARD_FILE:-/etc/default/keyboard}
     layout=$(kbd_var XKBLAYOUT) model=$(kbd_var XKBMODEL) options=$(kbd_var XKBOPTIONS)
     [ -n "$layout" ] || return 0
-    set -- -layout "$layout" -variant "$(kbd_var XKBVARIANT)"
+    # Russian or Greek alone (1.x wrote it so): a password in Latin letters could not be typed here
+    _xl=$layout _xv=$(kbd_var XKBVARIANT) _xo=
+    [ -r /usr/local/lib/simpleos/xkb.sh ] && . /usr/local/lib/simpleos/xkb.sh && sos_xkb_pair "$layout" "$_xv"
+    case "$options" in *grp:*) ;; *) options=$options${options:+${_xo:+,}}$_xo ;; esac
+    set -- -layout "$_xl" -variant "$_xv"
     [ -n "$model" ] && set -- "$@" -model "$model"
     set -- "$@" -option ""   # an empty one first: it clears what is set
     [ -n "$options" ] && set -- "$@" -option "$options"

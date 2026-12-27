@@ -385,7 +385,8 @@ KB=/usr/local/bin/simpleos-keyboard-setup
 check "$KB: missing/syntax error" "[ -x $KB ] && sh -n $KB"
 printf '#!/bin/sh\necho "setxkbmap $*" >> "$WT/setxkbmap"\n[ "$1" = -query ] && printf "rules:      evdev\\nlayout:     us\\n"\nexit 0\n' > "$wt/mock/setxkbmap"
 printf '#!/bin/sh\n[ "$*" = "list --id-only Virtual core XTEST keyboard" ] && echo 5\nexit 0\n' > "$wt/mock/xinput"
-printf '#!/bin/sh\necho "xkbcomp $*" >> "$WT/xkbcomp"\ncat >/dev/null\nexit 0\n' > "$wt/mock/xkbcomp"
+# -xkb: xkb.sh asks the real one what a layout can type
+printf '#!/bin/sh\n[ "$1" = -xkb ] && exec /usr/bin/xkbcomp "$@"\necho "xkbcomp $*" >> "$WT/xkbcomp"\ncat >/dev/null\nexit 0\n' > "$wt/mock/xkbcomp"
 chmod 0755 "$wt/mock/setxkbmap" "$wt/mock/xinput" "$wt/mock/xkbcomp"
 KBC=$wt/home/.config/simpleos/keyboard
 rm -f "$KBC"
@@ -409,6 +410,22 @@ done
 hcase "$KB --set de" "back to German" "" "DISPLAY=:0" "" 'grep -qx "layout=de" '"$KBC"
 hcase "$KB --set xx:yy" "unknown layout -> hint, nothing changed" "" "DISPLAY=:0" "" \
     'grep -q "not available" $S/notify && [ ! -e $S/setxkbmap ] && [ ! -e $S/pkexec ] && grep -qx "layout=de" '"$KBC"
+# Russian alone cannot type a password with Latin letters: not in the password window, not on the lock screen, not for the
+# encrypted disk – locked out. US English comes first then, as the installer does it, and Alt+Shift switches
+hcase "$KB --set ru" "Russian alone, without US English in front of it (locked out), or no hint how to switch" "" "DISPLAY=:0" "" \
+    'grep -qx "setxkbmap -layout us,ru -variant , -option grp:alt_shift_toggle" $S/setxkbmap && grep -qx "layout=ru" '"$KBC"' &&
+     grep -qx "/usr/local/sbin/simpleos-system-setup --keyboard ru:" $S/pkexec && grep -q "Keyboard layout: Russian" $S/notify && grep -q "Alt+Shift" $S/notify'
+hcase "$KB --apply" "login of an account that chose Russian: not with US English" "" "DISPLAY=:0" "" \
+    'grep -qx "setxkbmap -layout us,ru -variant , -option grp:alt_shift_toggle" $S/setxkbmap'
+hcase "$KB --status" "Russian chosen, something else shown" "" "" "" '[ "$(cat $S/out)" = "$(printf "ru\t")" ]'
+hcase "$KB --set rs:latin" "Serbian in Latin letters: US English put in front, or the hint shown" "" "DISPLAY=:0" "" \
+    'grep -qx "setxkbmap -layout rs -variant latin" $S/setxkbmap && ! grep -q "Alt+Shift" $S/notify'
+rm -f "$KBC"
+printf '#!/bin/sh\necho "setxkbmap $*" >> "$WT/setxkbmap"\n[ "$1" = -query ] && printf "layout:     us,ua\nvariant:    ,\noptions:    grp:caps_toggle\n"\nexit 0\n' > "$wt/mock/setxkbmap"
+hcase "$KB --status" "installed in Ukrainian (us,ua): shown as English (US)" "" "DISPLAY=:0" "" '[ "$(cat $S/out)" = "$(printf "ua\t")" ]'
+hcase "$KB --set gr" "another way to switch layouts is chosen already: a second one added" "" "DISPLAY=:0" "" \
+    'grep -qx "setxkbmap -layout us,gr -variant ," $S/setxkbmap'
+hcase "$KB --set de" "back to German" "" "DISPLAY=:0" "" 'grep -qx "layout=de" '"$KBC"' && grep -qx "setxkbmap -layout de -variant " $S/setxkbmap'
 check "simpleos-keyboard-setup: special characters accepted" "HOME=$wt/home $KB --set 'de;id' >/dev/null 2>&1; [ \$? -eq 2 ]"
 check "simpleos-keyboard-setup: an option instead of a layout accepted" "HOME=$wt/home $KB --set '-option' >/dev/null 2>&1; [ \$? -eq 2 ]"
 check "simpleos-keyboard-setup: common layouts missing (de, ch, ch:fr, us, us:intl …)" \

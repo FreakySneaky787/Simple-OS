@@ -51,6 +51,9 @@ check "greeter-screen: the login screen does not take the layout of /etc/default
        [ \"\$(cat $gk/xkb)\" = '[-layout][us,ru][-variant][,phonetic][-model][pc105][-option][][-option][grp:alt_shift_toggle]' ]"
 check "greeter-screen: layout without a variant and options" \
       "printf 'XKBLAYOUT=de\nXKBVARIANT=\"\"\n' > $gk/keyboard && gkrun && [ \"\$(cat $gk/xkb)\" = '[-layout][de][-variant][][-option][]' ]"
+check "greeter-screen: Russian alone in the file (1.x wrote it so) – no password with Latin letters, locked out" \
+      "printf 'XKBLAYOUT=\"ru\"\nXKBVARIANT=\"\"\nXKBOPTIONS=\"compose:menu\"\n' > $gk/keyboard && gkrun &&
+       [ \"\$(cat $gk/xkb)\" = '[-layout][us,ru][-variant][,][-option][][-option][compose:menu,grp:alt_shift_toggle]' ]"
 check "greeter-screen: sets a layout although the system has none" \
       "rm -f $gk/keyboard && gkrun && [ ! -e $gk/xkb ] && printf 'XKBLAYOUT=\"\"\n' > $gk/keyboard && gkrun && [ ! -e $gk/xkb ]"
 rm -rf "${gk:?}"
