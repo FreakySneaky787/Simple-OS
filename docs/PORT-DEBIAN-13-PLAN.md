@@ -126,8 +126,8 @@ Files: `simpleos-drivers`, `simpleos-system-setup` (`DRIVER_PACKAGES`), test 65,
 
 ## Task 9 – first ISO
 
-- [ ] The maintainer runs `./build_iso.sh --test` on `trixie`.
-- [ ] `tools/qemu-test.sh` with the test ISO, BIOS and UEFI: the desktop comes up. That is the end of step 2.
+- [x] The maintainer runs `./build_iso.sh --test` on `trixie` (2026-12-27, commit 74dc16e, ISO 83db4138, 1.6 GB).
+- [x] `tools/qemu-test.sh` with the test ISO, BIOS and UEFI: the desktop comes up (20 s, no failed service). That is the end of step 2.
 
 ## Task 10 – the verify hook green
 
@@ -148,7 +148,8 @@ On the container of task 4b no check fails any more (2026-12-27; `localectl` was
 - [ ] The upgrade from 1.x (#52) has to remove what 2.0 no longer ships: `/etc/apt/preferences.d/simpleos-backports.pref`,
   `/etc/dkms/broadcom-sta.conf`, a Kepler card's `nvidia-tesla-470-driver`, `bookworm-backports` in the sources. Part of the upgrade tool
   (step 9 of the design), noted here so that it is not lost.
-- [ ] `tools/verify-local.sh --rebuild`, then part by part, one commit per cause.
+- [x] `tools/verify-local.sh --rebuild`, then part by part, one commit per cause. Two checks failed in the build, one cause: live-build keeps
+  its own archive in `/packages` now. All 20 parts pass in the image of that build.
 - [ ] `./build_iso.sh` (without `--test`): `Simple OS verify: OK`.
 
 ## Task 11 – the real programs
