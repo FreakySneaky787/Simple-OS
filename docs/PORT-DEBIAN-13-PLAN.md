@@ -155,8 +155,14 @@ On the container of task 4b no check fails any more (2026-12-27; `localectl` was
 ## Task 11 – the real programs
 
 - [ ] The list in step 3 of the design, each once on a running system in a VM.
-- [ ] A new keyboard layout in Control Center: it is there on the lock screen (Super+L) and, after signing out, on the login screen, without a
-  restart (so far tried with a virtual X server in a container, not with LightDM).
+- [x] A new keyboard layout: it is there on the lock screen (Super+L) and, after signing out, on the login screen, without a restart
+  (2026-12-27, VM installed from the first test ISO: German, a password with z and y).
+- [x] Found with the first test ISO and corrected; **seen only with the next ISO** (two checks fail until then):
+  - The installer's list of steps was black on black (Calamares 3.3 has other names for the colors).
+  - "Restart anyway" was only refused: systemd 257 holds a block against everybody, `systemctl -i` asks for the password.
+  - `hwclock` is a package of its own (`util-linux-extra`).
+  - `install-debian` is `calamares-install-debian`; mount options moved to `mount.conf` (`noatime`).
+- [ ] The keyboard picture in the installer is empty: `ckbcomp` (package `console-setup`) is missing, in 1.x too. Take it in?
 - [ ] LibreOffice in dark mode: light icons, also after a change of the look while it runs (tried in a container with the desktop portal).
 - [ ] Installations: BIOS, UEFI, Secure Boot, encryption (German keyboard: the layout at the passphrase), next to another system; without a
   network; two empty password fields are refused.
