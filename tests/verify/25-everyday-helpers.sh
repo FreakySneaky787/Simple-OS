@@ -282,6 +282,31 @@ check "initramfs: MODULES=dep not tried at the installation, by a migration, or 
        [ -x /usr/share/simpleos/edition/migrations/system/100-initramfs-dep ] && [ -x $IDH ] && sh -n $IDH &&
        [ -x /etc/initramfs-tools/hooks/simpleos-modules ] && sh -n /etc/initramfs-tools/hooks/simpleos-modules &&
        grep -q 'manual_add_modules ahci .* nvme vmd' /etc/initramfs-tools/hooks/simpleos-modules"
+# The question for the disk password: Debian's text is "Caching passphrase for luks-<36 characters>". Only the text in the copies
+# inside the initramfs changes – what unlocks the disk stays Debian's, and so does the text if Debian changes those lines
+PT=/usr/local/lib/simpleos/disk-password-text; pt=$(mktemp -d)
+ptnew() { rm -rf "$pt/i"; mkdir -p "$pt/i/lib/cryptsetup/scripts" "$pt/i/scripts/local-top"; cp /lib/cryptsetup/functions "$pt/i/lib/cryptsetup/"
+    cp /lib/cryptsetup/scripts/decrypt_keyctl "$pt/i/lib/cryptsetup/scripts/"
+    printf 'a() {\n        if [ $rv -ne 0 ]; then\n            cryptsetup_message "ERROR: $CRYPTTAB_NAME: cryptsetup failed, bad password or options?"\n        fi\n        cryptsetup_message "$CRYPTTAB_NAME: set up successfully"\n}\n' > "$pt/i/scripts/local-top/cryptroot"
+    rm -rf "$pt/o"; cp -a "$pt/i" "$pt/o"; }
+ptnew; ptrc=0; LANG=C $PT "$pt/i" >/dev/null 2>&1 || ptrc=$?
+check "disk password: Debian's text stays (\"Caching passphrase for luks-…\")" \
+      "[ $ptrc = 0 ] && grep -qx 'PROMPT_=\"Password for the encrypted disk: \"' $pt/i/lib/cryptsetup/scripts/decrypt_keyctl &&
+       grep -q 'keyscriptarg=\"Password for the encrypted disk: \"' $pt/i/lib/cryptsetup/functions && grep -q -- '--text=\"\$\*\"' $pt/i/lib/cryptsetup/functions &&
+       grep -q 'cryptsetup_message \"Wrong password. Please try again.\"' $pt/i/scripts/local-top/cryptroot && grep -q 'cryptsetup_message \"The disk is unlocked.\"' $pt/i/scripts/local-top/cryptroot"
+check "disk password: more than the texts changed, or a file is no longer a valid script" \
+      "[ \"\$(diff -r $pt/o $pt/i | grep -c '^>')\" = 5 ] && [ \"\$(diff -r $pt/o $pt/i | grep -c '^<')\" = 5 ] && for f in lib/cryptsetup/functions lib/cryptsetup/scripts/decrypt_keyctl scripts/local-top/cryptroot; do
+       sh -n $pt/i/\$f && [ \"\$(stat -c %a $pt/i/\$f)\" = \"\$(stat -c %a $pt/o/\$f)\" ] || exit 1; done"
+# (the image has only the English locale, so gettext is played)
+mkdir "$pt/bin"; printf '#!/bin/sh\n[ "$LC_ALL|$1|$2" = "de_DE.UTF-8|--|Password for the encrypted disk" ] && printf "Passwort für die verschlüsselte Festplatte" || printf %%s "$2"\n' > "$pt/bin/gettext"; chmod 0755 "$pt/bin/gettext"
+ptnew; env -u LANGUAGE LANG=de_DE.UTF-8 PATH="$pt/bin:$PATH" $PT "$pt/i" >/dev/null 2>&1 || true
+check "disk password: not in German" "grep -qx 'PROMPT_=\"Passwort für die verschlüsselte Festplatte: \"' $pt/i/lib/cryptsetup/scripts/decrypt_keyctl"
+ptnew; printf '#!/bin/sh\necho other\n' | tee "$pt/i/lib/cryptsetup/functions" "$pt/i/scripts/local-top/cryptroot" "$pt/o/lib/cryptsetup/functions" > "$pt/o/scripts/local-top/cryptroot"; rm "$pt"/?/lib/cryptsetup/scripts/decrypt_keyctl
+check "disk password: Debian has other lines or no such file – the initramfs cannot be built, or something else changes" \
+      "$PT $pt/i >/dev/null 2>&1 && diff -r $pt/o $pt/i && $PT $pt/none >/dev/null 2>&1"
+rm -rf "${pt:?}"
+check "disk password: the hook of the initramfs is missing, runs before cryptsetup's, or can stop the build" \
+      "h=/etc/initramfs-tools/hooks/simpleos-password-text; [ -x \$h ] && sh -n \$h && \$h prereqs && grep -qF '$PT \"\$DESTDIR\" || true' \$h"
 check "initramfs: zstd missing (COMPRESS=zstd falls back to gzip)" \
       "command -v zstd >/dev/null && grep -qx 'COMPRESS=zstd' /etc/initramfs-tools/initramfs.conf"
 check "helper: --upgrade can be mixed with other actions" \
@@ -344,6 +369,15 @@ check "helper --keyboard: the old variant stays when the new layout has none" \
       "krun de && grep -qx 'XKBLAYOUT=\"de\"' $KR/keyboard && grep -qx 'XKBVARIANT=\"\"' $KR/keyboard"
 check "helper --keyboard: no /etc/default/keyboard – none is made" \
       "rm -f $KR/keyboard && krun ch && grep -qx 'XKBMODEL=\"pc105\"' $KR/keyboard && grep -qx 'XKBLAYOUT=\"ch\"' $KR/keyboard && grep -qx 'XKBVARIANT=\"\"' $KR/keyboard"
+kopt() { printf 'XKBLAYOUT="de"\nXKBVARIANT="T3"\n%s\n' "$1" > "$KR/keyboard"; krun "$2" && . "$KR/keyboard"; }
+check "helper --keyboard: Russian alone – the login screen and the disk password cannot take Latin letters (locked out)" \
+      "(kopt 'XKBOPTIONS=\"\"' ru && [ \"\$XKBLAYOUT|\$XKBVARIANT|\$XKBOPTIONS\" = 'us,ru|,|grp:alt_shift_toggle' ]) &&
+       (kopt '' ru:phonetic && [ \"\$XKBLAYOUT|\$XKBVARIANT|\$XKBOPTIONS\" = 'us,ru|,phonetic|grp:alt_shift_toggle' ])"
+check "helper --keyboard: own options lost, or a second way to switch added" \
+      "(kopt 'XKBOPTIONS=compose:menu' gr && [ \"\$XKBOPTIONS\" = 'compose:menu,grp:alt_shift_toggle' ]) &&
+       (kopt 'XKBOPTIONS=\"grp:caps_toggle\"' gr && [ \"\$XKBOPTIONS\" = grp:caps_toggle ])"
+check "helper --keyboard: a layout with Latin letters gets US English in front" \
+      "(kopt 'XKBOPTIONS=\"\"' rs:latin && [ \"\$XKBLAYOUT|\$XKBVARIANT|\$XKBOPTIONS\" = 'rs|latin|' ])"
 check "helper --keyboard: an unknown layout changes the file" \
       "kfile && ! krun xx && grep -qx 'XKBLAYOUT=\"us,ru\"' $KR/keyboard"
 check "helper --keyboard: says done although the file could not be written" \
@@ -369,15 +403,6 @@ hcase "$P" "Sign out" "" "" "4" 'grep -qx "openbox --exit" $S/power'
 # #68: "Switch user" only when another person has an account here, never in the live session
 hcase "$P" "Switch user with a second account" "" "SIMPLEOS_OTHER_USERS=1 SIMPLEOS_LIVE=0" "4" \
     '[ "$(row 0 5)" = "Switch user" ] && [ "$(row 0 6)" = "Sign out" ] && grep -qx "dm-tool switch-to-greeter" $S/power'
-kopt() { printf 'XKBLAYOUT="de"\nXKBVARIANT="T3"\n%s\n' "$1" > "$KR/keyboard"; krun "$2" && . "$KR/keyboard"; }
-check "helper --keyboard: Russian alone – the login screen and the disk password cannot take Latin letters (locked out)" \
-      "(kopt 'XKBOPTIONS=\"\"' ru && [ \"\$XKBLAYOUT|\$XKBVARIANT|\$XKBOPTIONS\" = 'us,ru|,|grp:alt_shift_toggle' ]) &&
-       (kopt '' ru:phonetic && [ \"\$XKBLAYOUT|\$XKBVARIANT|\$XKBOPTIONS\" = 'us,ru|,phonetic|grp:alt_shift_toggle' ])"
-check "helper --keyboard: own options lost, or a second way to switch added" \
-      "(kopt 'XKBOPTIONS=compose:menu' gr && [ \"\$XKBOPTIONS\" = 'compose:menu,grp:alt_shift_toggle' ]) &&
-       (kopt 'XKBOPTIONS=\"grp:caps_toggle\"' gr && [ \"\$XKBOPTIONS\" = grp:caps_toggle ])"
-check "helper --keyboard: a layout with Latin letters gets US English in front" \
-      "(kopt 'XKBOPTIONS=\"\"' rs:latin && [ \"\$XKBLAYOUT|\$XKBVARIANT|\$XKBOPTIONS\" = 'rs|latin|' ])"
 hcase "$P" "Switch user in the live session" "" "SIMPLEOS_OTHER_USERS=1 SIMPLEOS_LIVE=1" "-" '! grep -q "Switch user" $S/rofi.0'
 hcase "$P" "Restart fails -> notification" "" "POWER_RC=1" "2" 'grep -q "could not restart" $S/notify'
 # --run ACTION (#220): the same action without the menu, with the same checks (search, Control Center, Software Updates)

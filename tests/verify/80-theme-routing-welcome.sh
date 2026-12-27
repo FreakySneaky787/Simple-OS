@@ -344,13 +344,16 @@ ctswap='/dev/mapper/luks-s swap swap defaults 0 0'
 printf '%s\n' "$ctboot" "$ctroot" "$ctswap" > "$ct/etc/fstab"
 printf '# <name> <device> <password> <options>\nluks-r UUID=1 none \nluks-s UUID=2 none luks,discard,keyscript=/bin/cat\n' > "$ct/etc/crypttab"
 check "crypttab: /boot outside, system and swap: not opened with one password (or the swap not in the initramfs)" \
-      "ctrun && [ \"\$(ctline luks-r)\" = 'none luks,discard,keyscript=decrypt_keyctl' ] &&
-       [ \"\$(ctline luks-s)\" = 'none luks,discard,keyscript=decrypt_keyctl,initramfs' ] && grep -q '^# <name>' $ct/etc/crypttab"
+      "ctrun && [ \"\$(ctline luks-r)\" = 'none luks,discard,tries=0,keyscript=decrypt_keyctl' ] &&
+       [ \"\$(ctline luks-s)\" = 'none luks,discard,tries=0,keyscript=decrypt_keyctl,initramfs' ] && grep -q '^# <name>' $ct/etc/crypttab"
 check "crypttab: a second run changes it again" "cp $ct/etc/crypttab $ct/one && ctrun && cmp -s $ct/one $ct/etc/crypttab"
 check "crypttab: the script for one password is not in the image" "[ -x /lib/cryptsetup/scripts/decrypt_keyctl ]"
 # only the system: the plain question ("Please unlock disk …")
 printf '%s\n' "$ctboot" "$ctroot" > "$ct/etc/fstab"; printf 'luks-r UUID=1 none \n' > "$ct/etc/crypttab"
-check "crypttab: /boot outside, only the system encrypted" "ctrun && [ \"\$(ctline luks-r)\" = 'none luks,discard' ]"
+check "crypttab: /boot outside, only the system encrypted" "ctrun && [ \"\$(ctline luks-r)\" = 'none luks,discard,tries=0' ]"
+# tries=0: after 3 wrong passwords Debian wrote "ERROR: luks-<36 characters>: maximum number of tries exceeded" and began anew
+check "disk password: Debian's script does not know tries=0 (ask until it is right) any more" \
+      "grep -qF 'while [ \$maxtries -le 0 ] ||' /usr/share/initramfs-tools/scripts/local-top/cryptroot"
 # another encrypted partition (partitioned by hand) is opened by systemd: no key file that is not there
 printf '%s\n' "$ctboot" "$ctroot" '/dev/mapper/luks-h /home ext4 defaults 0 2' > "$ct/etc/fstab"
 printf 'luks-r UUID=1 none \nluks-h UUID=3 none luks,discard,keyscript=/bin/cat\n' > "$ct/etc/crypttab"
