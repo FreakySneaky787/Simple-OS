@@ -292,14 +292,17 @@ check "helper: --upgrade can be mixed with other actions" \
 for a in "--upgrade" "--refresh" "--repos" "--firewall on" "--firewall off" "--drivers intel-microcode nvidia-driver" \
          "--browser chromium --purge-firefox" "--browser mullvad --office onlyoffice --gaming" "--office libreoffice" "--gaming" \
          "--bridge" "--devtools" "--gaming --bridge --devtools" \
-         "--locale de_CH.UTF-8" "--locale en_US.UTF-8 --formats de_DE.UTF-8" "--locale sr_RS@latin"; do
+         "--locale de_CH.UTF-8" "--locale en_US.UTF-8 --formats de_DE.UTF-8" "--locale sr_RS@latin" \
+         "--keyboard ch:fr" "--keyboard de" "--keyboard us:"; do
     check "helper: valid call '$a' rejected" \
           "SIMPLEOS_SETUP_ARGCHECK=1 /usr/local/sbin/simpleos-system-setup $a 2>/dev/null | grep -qx 'ARGS: ok'"
 done
 for a in "--upgrade --refresh" "--repos --upgrade" "--refresh --browser mullvad" "--upgrade --office libreoffice" "--drivers" \
          "--locale" "--locale de_DE" "--locale xx_XX.UTF-8" "--locale ../de_DE.UTF-8" "--formats de_DE.UTF-8" \
          "--locale de_CH.UTF-8 --upgrade" "--locale de_CH.UTF-8 --formats de_DE" "--locale de_CH.UTF-8 --gaming" \
-         "--upgrade --bridge" "--devtools --firewall on" "--refresh --devtools"; do
+         "--upgrade --bridge" "--devtools --firewall on" "--refresh --devtools" \
+         "--keyboard" "--keyboard xx" "--keyboard ch:nope" "--keyboard de:fr" "--keyboard :fr" "--keyboard ../de" \
+         "--keyboard de --upgrade" "--keyboard de --gaming" "--keyboard de --locale de_CH.UTF-8"; do
     check "helper: invalid call '$a' accepted" "! SIMPLEOS_SETUP_ARGCHECK=1 /usr/local/sbin/simpleos-system-setup $a >/dev/null 2>&1"
 done
 # (simpleos-update installs with "--upgrade": its runs below, pkexec dummy)
@@ -328,6 +331,24 @@ check "helper --locale: locale-gen's own lines reach the progress window" \
 check "helper --locale: /etc/default/locale changed although the locales could not be generated" \
       "! LR_FAIL=1 lrun --locale de_CH.UTF-8 && grep -qx 'LANGUAGE=en_US:en' $LR/locale && ! ls $LR/locale.?* >/dev/null 2>&1"
 rm -rf "${LR:?}"
+# Keyboard layout (simpleos-keyboard-setup): --keyboard writes /etc/default/keyboard. systemd of Debian 13 only reads that
+# file ("localectl set-x11-keymap": access denied), so the login screen kept the installer's layout. Only layout and
+# variant change – the model, the options (the installer's key for switching between two layouts) and comments stay
+KR=$(mktemp -d)
+krun() { SIMPLEOS_SETUP_DRYRUN=1 SIMPLEOS_KEYBOARD_FILE=$KR/keyboard /usr/local/sbin/simpleos-system-setup --keyboard "$1" > "$KR/out" 2>&1; }
+kfile() { printf '# KEYBOARD CONFIGURATION FILE\nXKBMODEL="pc104"\nXKBLAYOUT="us,ru"\nXKBVARIANT=","\nXKBOPTIONS="grp:alt_shift_toggle"\nBACKSPACE="guess"\n' > "$KR/keyboard"; }
+check "helper --keyboard: layout or variant not written, or the file's other lines changed" \
+      "kfile && krun ch:fr && [ \"\$(cat $KR/keyboard)\" = \"\$(printf '# KEYBOARD CONFIGURATION FILE\nXKBMODEL=\"pc104\"\nXKBLAYOUT=\"ch\"\nXKBVARIANT=\"fr\"\nXKBOPTIONS=\"grp:alt_shift_toggle\"\nBACKSPACE=\"guess\"')\" ] &&
+       [ \"\$(stat -c %a $KR/keyboard)\" = 644 ] && ! ls $KR/keyboard.?* >/dev/null 2>&1"
+check "helper --keyboard: the old variant stays when the new layout has none" \
+      "krun de && grep -qx 'XKBLAYOUT=\"de\"' $KR/keyboard && grep -qx 'XKBVARIANT=\"\"' $KR/keyboard"
+check "helper --keyboard: no /etc/default/keyboard – none is made" \
+      "rm -f $KR/keyboard && krun ch && grep -qx 'XKBMODEL=\"pc105\"' $KR/keyboard && grep -qx 'XKBLAYOUT=\"ch\"' $KR/keyboard && grep -qx 'XKBVARIANT=\"\"' $KR/keyboard"
+check "helper --keyboard: an unknown layout changes the file" \
+      "kfile && ! krun xx && grep -qx 'XKBLAYOUT=\"us,ru\"' $KR/keyboard"
+check "helper --keyboard: says done although the file could not be written" \
+      "! SIMPLEOS_SETUP_DRYRUN=1 SIMPLEOS_KEYBOARD_FILE=$KR/missing/keyboard /usr/local/sbin/simpleos-system-setup --keyboard de >/dev/null 2>&1"
+rm -rf "${KR:?}"
 
 # Click paths with the same dummies as above + power, apt, pkexec, file manager (helper_mocks, 01-sandbox.sh); every
 # case: exit 0

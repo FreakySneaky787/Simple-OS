@@ -40,6 +40,19 @@ check "greeter-screen: the clock file is rewritten at every start although nothi
        [ \$(stat -c %Y $gk/confd/50-simpleos-clock.conf) -lt 1600000000 ]"
 check "LightDM: clock-format in lightdm-gtk-greeter.conf (read last, it beats the language order of greeter-screen)" \
       "! grep -q '^clock-format' /etc/lightdm/lightdm-gtk-greeter.conf && [ ! -e /etc/xdg/lightdm/lightdm-gtk-greeter.conf.d/50-simpleos-clock.conf ]"
+# The keyboard layout of the login and lock screen: /etc/default/keyboard as it is now. X takes it from udev, which read
+# the file when the keyboard was found, at the start of the computer – after a change in Control Center the lock screen
+# (an X server of its own) took the password with the old layout until the next restart
+printf '#!/bin/sh\nfor a; do printf "[%%s]" "$a"; done >> "%s/xkb"\nexit 1\n' "$gk" > "$gk/setxkbmap"; chmod 0755 "$gk/setxkbmap"
+gkrun() { rm -f "$gk/xkb"; env -i SIMPLEOS_GREETER_CONFD="$gk/confd" SIMPLEOS_LOCALE_FILE="$gk/locale" SIMPLEOS_DATE_FORMATS="$gk/df" \
+              SIMPLEOS_KEYBOARD_FILE="$gk/keyboard" SIMPLEOS_SETXKBMAP="$gk/setxkbmap" /bin/sh $GS; }
+check "greeter-screen: the login screen does not take the layout of /etc/default/keyboard (or a failing setxkbmap stops it)" \
+      "printf 'XKBMODEL=\"pc105\"\nXKBLAYOUT=\"us,ru\"\nXKBVARIANT=\",phonetic\"\nXKBOPTIONS=\"grp:alt_shift_toggle\"\n' > $gk/keyboard && gkrun &&
+       [ \"\$(cat $gk/xkb)\" = '[-layout][us,ru][-variant][,phonetic][-model][pc105][-option][][-option][grp:alt_shift_toggle]' ]"
+check "greeter-screen: layout without a variant and options" \
+      "printf 'XKBLAYOUT=de\nXKBVARIANT=\"\"\n' > $gk/keyboard && gkrun && [ \"\$(cat $gk/xkb)\" = '[-layout][de][-variant][][-option][]' ]"
+check "greeter-screen: sets a layout although the system has none" \
+      "rm -f $gk/keyboard && gkrun && [ ! -e $gk/xkb ] && printf 'XKBLAYOUT=\"\"\n' > $gk/keyboard && gkrun && [ ! -e $gk/xkb ]"
 rm -rf "${gk:?}"
 # #206: one reader of /etc/default/locale – the last line wins (like pam_env), quotes go, LANGUAGE= is not LANG=; the
 # shell (i18n.sh) and the Python tools (simpleos.syslocale) agree

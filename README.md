@@ -25,8 +25,7 @@
 >
 > - [ ] Build it (`./build_iso.sh --test`) and start it on BIOS and UEFI
 >
-> After that: make everything work and be checked again (#51) – first the keyboard, a new layout does not reach the login screen
-> yet (Debian 13 does not let `localectl` set it any more) –, then the rebuilds under the hood.
+> After that: make everything work and be checked again on a running system (#51), then the rebuilds under the hood.
 
 <p align="center"><img src="docs/sos-banner-rigi-night.png" alt="SOS – Simple Operating System. Keep it Simple." width="100%"></p>
 

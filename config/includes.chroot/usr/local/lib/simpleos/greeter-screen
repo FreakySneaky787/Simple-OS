@@ -9,9 +9,12 @@
 # /usr/local/lib/simpleos/date-formats – only when it changed. No package owns that file.
 # Scale of the login/lock screen on screens with many pixels (#41): the automatic value of simpleos-scale (nobody is
 # signed in yet, so no personal setting) as the greeter's xft-dpi and cursor size, in its own conf.d file – none at 100 %.
+# Keyboard layout: the one in /etc/default/keyboard now (Control Center → Keyboard changes it). Xorg takes it from udev,
+# which read the file when the keyboard was found, at the start of the computer: after a change the lock screen would
+# take the password with the old layout until the next restart.
 # Never an error: a failing script must not stop the login.
 # Tests: SIMPLEOS_LOCALE_FILE (instead of /etc/default/locale), SIMPLEOS_GREETER_CONFD (the conf.d folder),
-# SIMPLEOS_DATE_FORMATS (the helper), SIMPLEOS_SCALE (simpleos-scale).
+# SIMPLEOS_DATE_FORMATS (the helper), SIMPLEOS_SCALE (simpleos-scale), SIMPLEOS_KEYBOARD_FILE, SIMPLEOS_SETXKBMAP.
 PATH=/usr/bin:/bin
 command -v xset >/dev/null && xset s 120 120 +dpms dpms 120 120 120 2>/dev/null
 
@@ -41,6 +44,18 @@ scale() {
     [ "$(cat "$f" 2>/dev/null)" = "$new" ] && return 0
     mkdir -p "$CONFD" && printf '%s\n' "$new" > "$f"
 }
+kbd_var() { sed -n "s/^$1=//p" "$KEYBOARD_FILE" | tail -n 1 | tr -d "\"'"; }
+keyboard() {
+    KEYBOARD_FILE=${SIMPLEOS_KEYBOARD_FILE:-/etc/default/keyboard}
+    layout=$(kbd_var XKBLAYOUT) model=$(kbd_var XKBMODEL) options=$(kbd_var XKBOPTIONS)
+    [ -n "$layout" ] || return 0
+    set -- -layout "$layout" -variant "$(kbd_var XKBVARIANT)"
+    [ -n "$model" ] && set -- "$@" -model "$model"
+    set -- "$@" -option ""   # an empty one first: it clears what is set
+    [ -n "$options" ] && set -- "$@" -option "$options"
+    "${SIMPLEOS_SETXKBMAP:-setxkbmap}" "$@"
+}
+keyboard 2>/dev/null
 clock 2>/dev/null
 scale 2>/dev/null
 exit 0

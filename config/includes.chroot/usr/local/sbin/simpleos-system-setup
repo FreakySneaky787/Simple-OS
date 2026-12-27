@@ -35,6 +35,9 @@
 #                                    lines, the language itself without --formats), then the language packs (no
 #                                    internet: later, not an error).
 #                                    Only UTF-8 locales of /usr/share/i18n/SUPPORTED. Applies after signing out.
+#   pkexec simpleos-system-setup --keyboard LAYOUT[:VARIANT]   keyboard layout of the system (simpleos-keyboard-setup):
+#                                    layout and variant in /etc/default/keyboard, its other lines stay. The login and
+#                                    lock screen take it when they start (greeter-screen). Only what XKB knows (xkb.sh).
 #   pkexec simpleos-system-setup --drivers PACKAGE…   install drivers/firmware/microcode (simpleos-drivers
 #                                    --install); only packages from the fixed list DRIVER_PACKAGES, the sources get
 #                                    contrib/non-free added (nvidia-driver, broadcom-sta-dkms). Live lines
@@ -54,7 +57,7 @@ PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
 # All functions come first, the actions after them. The verify hook loads only this part (#197):
 #   SIMPLEOS_SETUP_LIB=1 . /usr/local/sbin/simpleos-system-setup
 
-usage() { echo "Usage: $0 [--browser firefox|chromium|mullvad] [--purge-firefox] [--office libreoffice|onlyoffice|none] [--gaming] [--bridge] [--devtools] | --repos | --upgrade | --refresh | --language | --locale LOCALE [--formats LOCALE] | --firewall on|off | --drivers PACKAGE…" >&2; exit 2; }
+usage() { echo "Usage: $0 [--browser firefox|chromium|mullvad] [--purge-firefox] [--office libreoffice|onlyoffice|none] [--gaming] [--bridge] [--devtools] | --repos | --upgrade | --refresh | --language | --locale LOCALE [--formats LOCALE] | --keyboard LAYOUT[:VARIANT] | --firewall on|off | --drivers PACKAGE…" >&2; exit 2; }
 # The only packages --drivers may install (the same list as ALLOWED in simpleos-drivers)
 DRIVER_PACKAGES="firmware-linux-nonfree firmware-misc-nonfree firmware-intel-graphics firmware-amd-graphics
 firmware-realtek firmware-iwlwifi firmware-atheros firmware-mediatek firmware-brcm80211 broadcom-sta-dkms nvidia-driver
@@ -65,6 +68,17 @@ LOCALE_FILE=${SIMPLEOS_LOCALE_FILE:-/etc/default/locale}
 utf8_locale() {
     case "$1" in ""|*[!A-Za-z0-9_.@-]*) return 1 ;; esac
     awk -v l="$1" '$1 == l && $2 == "UTF-8" { f = 1; exit } END { exit !f }' "${SIMPLEOS_SUPPORTED:-/usr/share/i18n/SUPPORTED}" 2>/dev/null
+}
+# LAYOUT[:VARIANT] only as XKB lists it (xkb.sh); without the file or the list no layout is taken
+KEYBOARD_FILE=${SIMPLEOS_KEYBOARD_FILE:-/etc/default/keyboard}
+if [ -r /usr/local/lib/simpleos/xkb.sh ]; then
+    . /usr/local/lib/simpleos/xkb.sh
+else
+    sos_xkb_known() { return 2; }
+fi
+xkb_layout() {
+    case "$1" in ""|:*|*:*:*|*[!a-z0-9_:]*) return 1 ;; esac
+    case "$1" in *:*) sos_xkb_known "${1%%:*}" "${1#*:}" ;; *) sos_xkb_known "$1" ;; esac
 }
 
 failed=0
@@ -553,7 +567,7 @@ fi
 # clears it for a new call. Tests: SIMPLEOS_TEST_INHIBIT names the program and replaces both conditions (pkexec clears
 # the environment).
 case " $* " in
-    *" --refresh "*|*" --repos "*|*" --firewall "*) ;;   # quick, nothing installed
+    *" --refresh "*|*" --repos "*|*" --firewall "*|*" --keyboard "*) ;;   # quick, nothing installed
     *)  inhibit=${SIMPLEOS_TEST_INHIBIT:-systemd-inhibit}
         if [ -z "${SIMPLEOS_INHIBITED:-}" ] && { [ -n "${SIMPLEOS_TEST_INHIBIT:-}" ] || { [ -d /run/systemd/system ] &&
                 [ -z "${SIMPLEOS_SETUP_DRYRUN:-}${SIMPLEOS_SETUP_ARGCHECK:-}" ]; }; } &&
@@ -565,7 +579,7 @@ case " $* " in
 esac
 
 browser= purge_firefox=0 office=none gaming=0 bridge=0 devtools=0 repos_only=0 upgrade=0 refresh=0 language=0 drivers=0 firewall=
-locale= formats=
+locale= formats= keyboard=
 while [ $# -gt 0 ]; do
     case "$1" in
         --drivers)       [ $# -ge 2 ] || usage; drivers=1; shift; break ;;   # rest = package names
@@ -582,6 +596,7 @@ while [ $# -gt 0 ]; do
         --firewall)      [ $# -ge 2 ] || usage; firewall=$2; shift ;;
         --locale)        [ $# -ge 2 ] || usage; locale=$2; shift ;;
         --formats)       [ $# -ge 2 ] || usage; formats=$2; shift ;;
+        --keyboard)      [ $# -ge 2 ] && [ -n "$2" ] || usage; keyboard=$2; shift ;;
         *)               usage ;;
     esac
     shift
@@ -592,8 +607,9 @@ case "$firewall" in ""|on|off) ;; *) usage ;; esac
 [ -z "$formats" ] || [ -n "$locale" ] || usage
 [ -z "$locale" ] || utf8_locale "$locale" || usage
 [ -z "$formats" ] || utf8_locale "$formats" || usage
+[ -z "$keyboard" ] || xkb_layout "$keyboard" || usage
 # Allowed combinations in ONE place: at most one action (--repos, --upgrade, --refresh, --firewall,
-# --drivers, --locale), and never together with wizard options (--browser, --purge-firefox, --office, --gaming,
+# --drivers, --locale, --keyboard), and never together with wizard options (--browser, --purge-firefox, --office, --gaming,
 # --bridge, --devtools).
 # Before, every section checked itself via a string ("$browser$gaming…" = "000") – after adding
 # --refresh a count of zeros no longer matched, and every --upgrade ended as an "invalid call" (exit 2).
@@ -601,6 +617,7 @@ actions=0
 for a in "$repos_only" "$upgrade" "$refresh" "$language" "$drivers"; do [ "$a" = 1 ] && actions=$((actions + 1)); done
 [ -n "$firewall" ] && actions=$((actions + 1))
 [ -n "$locale" ] && actions=$((actions + 1))
+[ -n "$keyboard" ] && actions=$((actions + 1))
 wizard=0
 if [ -n "$browser" ] || [ "$purge_firefox" = 1 ] || [ "$office" != none ] || [ "$gaming" = 1 ] || [ "$bridge" = 1 ] ||
    [ "$devtools" = 1 ]; then wizard=1; fi
@@ -707,6 +724,27 @@ if [ -n "$locale" ]; then
     else
         echo "language packs: package lists could not be downloaded – later via Software Updates" >&2
     fi
+    exit 0
+fi
+
+# Keyboard layout of the system (simpleos-keyboard-setup): only the lines XKBLAYOUT and XKBVARIANT; the model, the options
+# and comments stay as the installer or a person wrote them. /etc/vconsole.conf is a link to this file (systemd).
+# No "udevadm trigger", which keyboard(5) suggests: every running X server would drop its mice, touchpads and keyboards
+# and add them again with the default settings. The login and lock screen read the file when they start (greeter-screen)
+if [ -n "$keyboard" ]; then
+    case "$keyboard" in *:*) _v=${keyboard#*:} ;; *) _v= ;; esac
+    _src=$KEYBOARD_FILE
+    [ -r "$_src" ] || _src=/dev/null
+    _new=$(mktemp "$KEYBOARD_FILE.XXXXXX") || exit 1
+    awk -v l="${keyboard%%:*}" -v v="$_v" '
+        function put(k, x) { if (!(k in done)) print k "=\"" x "\""; done[k] = 1 }
+        /^XKBLAYOUT=/  { put("XKBLAYOUT", l); next }
+        /^XKBVARIANT=/ { put("XKBVARIANT", v); next }
+        /^XKBMODEL=/   { done["XKBMODEL"] = 1 }
+        { print }
+        END { put("XKBMODEL", "pc105"); put("XKBLAYOUT", l); put("XKBVARIANT", v) }' "$_src" > "$_new" &&
+        chmod 0644 "$_new" && mv -f "$_new" "$KEYBOARD_FILE" ||
+        { rm -f "$_new"; echo "ERROR: $KEYBOARD_FILE could not be written" >&2; exit 1; }
     exit 0
 fi
 

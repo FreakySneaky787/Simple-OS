@@ -131,11 +131,12 @@ Files: `simpleos-drivers`, `simpleos-system-setup` (`DRIVER_PACKAGES`), test 65,
 
 ## Task 10 – the verify hook green
 
-On the container of task 4b one check of all still fails (2026-12-23): `localectl`, the first item here.
+On the container of task 4b no check fails any more (2026-12-27; `localectl` was the last one, the first item here).
 
-- [ ] Keyboard: `localectl set-x11-keymap` is "Access denied" in Debian 13 (its systemd only reads `/etc/default/keyboard`). A new layout
+- [x] Keyboard: `localectl set-x11-keymap` is "Access denied" in Debian 13 (its systemd only reads `/etc/default/keyboard`). A new layout
   reaches the account, not the login screen; the tool says so. Needs a command of its own in `simpleos-system-setup` (root, only
-  layouts and variants XKB knows), used by `simpleos-keyboard-setup` instead of `localectl`.
+  layouts and variants XKB knows), used by `simpleos-keyboard-setup` instead of `localectl`. The login and lock screen take the layout
+  from the file at every start (`greeter-screen`): udev keeps the one from the start of the computer.
 - [ ] Workarounds for Debian 12 to test again, and to drop where they are not needed: the `libreoffice` wrapper (dark icons, 7.4), hook 17
   (gnome-keyring 42), gammastep's `-m randr`, `simpleos/defaults.py` (xdg-utils 1.1.3).
 - [ ] Test data with APT output of Debian 12 (parts 01, 10, 15, 25, 90): new recordings where the format changed (APT 3.0).
@@ -147,6 +148,8 @@ On the container of task 4b one check of all still fails (2026-12-23): `localect
 ## Task 11 – the real programs
 
 - [ ] The list in step 3 of the design, each once on a running system in a VM.
+- [ ] A new keyboard layout in Control Center: it is there on the lock screen (Super+L) and, after signing out, on the login screen, without a
+  restart (so far tried with a virtual X server in a container, not with LightDM).
 - [ ] Installations: BIOS, UEFI, Secure Boot, encryption (German keyboard: the layout at the passphrase), next to another system; without a
   network; two empty password fields are refused.
 - [ ] A full code review, then the ThinkPad E16.
