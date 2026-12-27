@@ -58,13 +58,17 @@ assert 'noatime' in o['default'], o\""
 # ONE free place and would stop after it has made Windows smaller – then no /boot of its own
 IL=/usr/local/lib/simpleos/installer-layout
 il=$(mktemp -d)
-ildisk() {  # $1 table, then partition numbers -> lsblk's answer
+ildisk() {  # $1 table, then partitions NUMBER[:FILESYSTEM:GB] -> lsblk's answer
     tab=$1; shift
     printf '{"blockdevices":[{"name":"sda","type":"disk","pttype":"%s","partn":null,"children":[' "$tab"
-    sep=; for n; do printf '%s{"name":"sda%s","type":"part","pttype":"%s","partn":%s}' "$sep" "$n" "$tab" "$n"; sep=,; done
+    sep=; for x; do
+        n=${x%%:*} f=ntfs g=40; case "$x" in *:*:*) f=${x#*:}; g=${f#*:}; f=${f%%:*} ;; esac
+        printf '%s{"name":"sda%s","type":"part","pttype":"%s","partn":%s,"fstype":"%s","size":%s000000000}' "$sep" "$n" "$tab" "$n" "$f" "$g"; sep=,
+    done
     printf ']},{"name":"sdb","type":"disk","pttype":null,"partn":null}]}\n'
 }
-ilrun() { SIMPLEOS_LSBLK_JSON=$il/disks SIMPLEOS_PARTITION_CONF=$il/partition.conf $IL > "$il/out" 2>&1; }
+mkdir "$il/efi"
+ilrun() { SIMPLEOS_EFI_DIR=$il/${1:-efi} SIMPLEOS_LSBLK_JSON=$il/disks SIMPLEOS_PARTITION_CONF=$il/partition.conf $IL > "$il/out" 2>&1; }
 ilboot() { python3 -c "
 import yaml
 boot, root = yaml.safe_load(open('$il/partition.conf'))['partitionLayout']
@@ -75,6 +79,16 @@ check "installer: no /boot of its own on an MBR disk with two partitions" "ildis
 check "installer: logical partitions counted as primary ones" "ildisk dos 1 2 5 6 7 > $il/disks && ilrun && ilboot"
 check "installer: MBR disk with three primary partitions: /boot would be the fifth" \
       "ildisk dos 1 2 3 > $il/disks && ilrun && [ ! -e $il/partition.conf ]"
+check "installer: no /boot of its own on an MBR disk with small partitions only (just \"erase\" is offered)" \
+      "ildisk dos 1:ext4:1 2:swap:4 3:ntfs:1 > $il/disks && ilrun && ilboot"
+# A PC that starts the old way (BIOS) has the list "Bootloader location" on that page. Calamares 3.3.14 crashes with it when
+# "replace a partition" makes two partitions (8 of 10 times in a VM; with one partition never). It offers that as soon as
+# there is a large partition – on such a PC everything stays as before; without one only "erase" is left, and that works
+check "installer: BIOS: no /boot of its own on an empty disk or next to small partitions" \
+      "ildisk dos > $il/disks && ilrun bios && ilboot && ildisk gpt 1:vfat:1 2:ntfs:2 > $il/disks && ilrun bios && ilboot"
+check "installer: BIOS: /boot of its own although \"replace a partition\" is offered (Calamares crashes)" \
+      "ildisk dos 1:ntfs:40 > $il/disks && ilrun bios && [ ! -e $il/partition.conf ] &&
+       ildisk gpt 1:ext4:1 2:crypto_LUKS:22 > $il/disks && ilrun bios && [ ! -e $il/partition.conf ]"
 check "installer: disks not readable: an old layout stays" \
       "ildisk gpt > $il/disks && ilrun && ilboot && echo nonsense > $il/disks && ilrun && [ ! -e $il/partition.conf ]"
 check "installer: the layout is not readable for everybody" "ildisk gpt > $il/disks && (umask 077; ilrun) && [ \"\$(stat -c %a $il/partition.conf)\" = 644 ]"

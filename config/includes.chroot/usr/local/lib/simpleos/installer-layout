@@ -6,15 +6,22 @@ With /boot inside the encrypted part GRUB asks for the disk password: always wit
 in the installer. Calamares cannot do that for encrypted installations only: every installation gets it. The system partition
 follows; swap (its own choice, unchanged) comes after it.
 
-Two partitions instead of one: an MBR disk takes four primary ones (the extended one counts). "Install alongside" adds them,
-Calamares only looks for ONE free place – it would make Windows smaller and then stop. So with three or more on any MBR disk
-the installer keeps to one partition, as before; also when the disks cannot be read. Never an error (exit 0).
-Tests: SIMPLEOS_LSBLK_JSON (a file with lsblk's answer), SIMPLEOS_PARTITION_CONF (the file to write)."""
+One partition, as before, where two would end badly. With a large partition on a disk Calamares also offers "install
+alongside" and "replace a partition", and then
+  - a PC that starts the old way (BIOS): "replace" crashes Calamares 3.3.14 when it makes two partitions (its list
+    "Bootloader location", which UEFI PCs do not have, is changed from a second thread);
+  - an MBR disk with three or more primary partitions (it takes four, the extended one counts): Calamares only looks for
+    ONE free place – it would make Windows smaller and then stop.
+Without a large partition only "erase disk" is left, which works everywhere. Also one partition when the disks cannot be
+read. Never an error (exit 0).
+Tests: SIMPLEOS_LSBLK_JSON (a file with lsblk's answer), SIMPLEOS_EFI_DIR (exists on UEFI PCs), SIMPLEOS_PARTITION_CONF (the
+file to write)."""
 import json
 import os
 import subprocess
 import sys
 
+EFI = os.environ.get("SIMPLEOS_EFI_DIR", "/sys/firmware/efi")
 CONF = os.environ.get("SIMPLEOS_PARTITION_CONF", "/etc/calamares/modules/partition.conf")
 LAYOUT = """\
 # Simple OS – written by /usr/local/lib/simpleos/installer-layout when the installer starts. Only the layout: everything else
@@ -38,19 +45,24 @@ def disks():
     if fake:
         with open(fake) as f:
             return json.load(f)["blockdevices"]
-    out = subprocess.run(["lsblk", "-J", "-o", "NAME,TYPE,PTTYPE,PARTN"], capture_output=True, text=True, timeout=20, check=True)
+    out = subprocess.run(["lsblk", "-J", "-o", "NAME,TYPE,PTTYPE,PARTN,SIZE", "-b"], capture_output=True, text=True, timeout=20, check=True)
     return json.loads(out.stdout)["blockdevices"]
 
 
-def room_for_two(disk):
-    if disk.get("type") != "disk" or disk.get("pttype") != "dos":
+BIG = 8 * 10**9   # Calamares offers only partitions of more than 15 GB; far below it, to be safe
+
+
+def two_fit(disk):
+    parts = [p for p in disk.get("children") or [] if p.get("type") == "part"]
+    if not any(int(p["size"]) >= BIG for p in parts):
         return True
-    return sum(1 for p in disk.get("children") or [] if p.get("type") == "part" and 1 <= int(p["partn"]) <= 4) <= 2
+    primary = sum(1 <= int(p["partn"]) <= 4 for p in parts)
+    return os.path.isdir(EFI) and not (disk.get("pttype") == "dos" and primary >= 3)
 
 
 def main():
     try:
-        separate = all(room_for_two(d) for d in disks())
+        separate = all(two_fit(d) for d in disks())
     except (OSError, ValueError, KeyError, TypeError, subprocess.SubprocessError) as err:
         print(f"installer-layout: disks not readable ({err}) – one partition, as before", file=sys.stderr)
         separate = False
