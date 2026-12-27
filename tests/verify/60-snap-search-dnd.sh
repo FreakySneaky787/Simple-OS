@@ -540,9 +540,9 @@ cr_new; printf '# mine\nxterm &\n' > "$crc/openbox/autostart"; sed -i 's/<number
 check "Sign-in: the settings rescue touches files of the account that are fine, or brings back a deleted one" \
       "a=\$(cd $crc && find . -type f -exec stat -c '%n %Y %i %s' {} + | sort) && [ \"\$(cr_run)\" = survived ] &&
        [ \"\$(cd $crc && find . -type f -exec stat -c '%n %Y %i %s' {} + | sort)\" = \"\$a\" ]"
-cr_new; mkdir -p "$crc/dunst" "$crc/rofi" "$crc/autostart"; : > "$crc/dunst/dunstrc"; : > "$crc/autostart/blueman.desktop"; printf '/* mine */\n' > "$crc/rofi/config.rasi"
-check "Sign-in: another empty settings file from Simple OS stays empty, or an emptied autostart entry (switched off) comes back" \
-      "[ \"\$(cr_run)\" = survived ] && cmp $crc/dunst/dunstrc /etc/skel/.config/dunst/dunstrc && [ ! -s $crc/autostart/blueman.desktop ] &&
+cr_new; mkdir -p "$crc/dunst" "$crc/rofi" "$crc/autostart"; : > "$crc/dunst/dunstrc"; mkdir "$crc/gtk-3.0"; head -c 4000 /dev/urandom > "$crc/gtk-3.0/settings.ini"; : > "$crc/autostart/blueman.desktop"; printf '/* mine */\n' > "$crc/rofi/config.rasi"
+check "Sign-in: another empty or unreadable settings file from Simple OS stays that way, or an emptied autostart entry (switched off) comes back" \
+      "[ \"\$(cr_run)\" = survived ] && cmp $crc/dunst/dunstrc /etc/skel/.config/dunst/dunstrc && cmp $crc/gtk-3.0/settings.ini /etc/skel/.config/gtk-3.0/settings.ini && [ ! -s $crc/autostart/blueman.desktop ] &&
        grep -q mine $crc/rofi/config.rasi && [ ! -e $crc/picom/picom.conf ]"
 cr_new; : > "$crc/tint2/tint2rc"; printf 'mode=dark\naccent=blue\n' > "$crc/simpleos/theme"
 check "Sign-in: a taskbar that was brought back loses the account's accent color" \

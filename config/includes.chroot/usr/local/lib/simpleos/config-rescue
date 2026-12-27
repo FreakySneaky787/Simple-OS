@@ -26,12 +26,12 @@ rescue openbox/rc.xml '</openbox_config>'
 rescue openbox/menu.xml '</openbox_menu>'
 rescue openbox/autostart
 rescue tint2/tint2rc
-# The others that Simple OS brings (notifications, search, terminal …): only when they are empty. Not autostart/ – an
-# emptied entry there is a way to switch a program off.
+# The others that Simple OS brings (notifications, search, terminal …). Not autostart/ – an emptied entry there is a way
+# to switch a program off.
 for f in dunst/dunstrc fastfetch/config.jsonc gtk-3.0/settings.ini gtk-4.0/settings.ini kitty/kitty.conf \
          libfm/libfm.conf pcmanfm/default/desktop-items-0.conf pcmanfm/default/pcmanfm.conf picom/picom.conf \
          rofi/config.rasi Thunar/uca.xml user-dirs.dirs xsettingsd/xsettingsd.conf; do
-    [ -s "$CONF/$f" ] || rescue "$f"
+    rescue "$f"
 done
 # The translated menu is made from menu.xml: gone, 83simpleos-menu-lang makes it again
 m=$CONF/openbox/menu-simpleos.xml
