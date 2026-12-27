@@ -238,6 +238,14 @@ check "xfce4-power-manager does not leave the lid to logind" \
 # via D-Bus (Session.Lock = dm-tool lock) and waits until the lock screen is in front (active VT), at most 3 s.
 # #96: not a second time – not when the lock screen is in front already, a lock was just started (power menu "Sleep",
 # marker of simpleos-power --lock-now) or xss-lock locks it; then it only waits and locks only if the lock screen never comes
+# Debian 13 (systemd 256 and later): every sleep first freezes all user sessions, then runs the sleep hooks. A login screen
+# that is just starting (locked, and the lid closed half a second later) then waits for the thaw and the hook waits for
+# LightDM: 50 s until the computer sleeps, 50 s black screen after waking up. Every way to sleep has it switched off
+check "sleep: systemd freezes the user sessions while the lock screen starts (computer sleeps only after 50 s)" \
+      "(for u in suspend hibernate hybrid-sleep suspend-then-hibernate; do
+           [ -f /usr/lib/systemd/system/systemd-\$u.service ] || exit 1
+           cat /usr/lib/systemd/system/systemd-\$u.service.d/*.conf 2>/dev/null | grep -qx 'Environment=SYSTEMD_SLEEP_FREEZE_USER_SESSIONS=false' || exit 1; done) &&
+       grep -qa SYSTEMD_SLEEP_FREEZE_USER_SESSIONS /usr/lib/systemd/systemd-sleep"
 SL=/usr/lib/systemd/system-sleep/simpleos-lock
 check "Lock before sleep: hook missing/not executable/syntax error" "[ -x $SL ] && sh -n $SL"
 check "Lock before sleep: LightDM does not allow Session.Lock over D-Bus / busctl missing" \
