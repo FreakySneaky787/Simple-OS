@@ -76,11 +76,11 @@ case "$*" in *--assume-no*)
 esac
 case "$*" in
     "-s full-upgrade")
-        echo "Inst linux-image-amd64 [6.12.48] (6.12.57 Debian Backports [amd64])"
-        echo "Inst linux-image-6.12.57+deb12-amd64 (6.12.57 Debian Backports [amd64])"
-        [ "$APTSIM" = remove ] && { echo "Inst firmware-misc-nonfree [1] (2 Debian Backports [all])"; echo "Remv firmware-old [1]"; } ;;
+        echo "Inst linux-image-amd64 [6.12.107-1] (6.12.122-1 Debian-Security:13/stable-security [amd64])"
+        echo "Inst linux-image-6.12.122+deb13-amd64 (6.12.122-1 Debian-Security:13/stable-security [amd64])"
+        [ "$APTSIM" = remove ] && { echo "Inst firmware-misc-nonfree [1] (2 Debian:13.8/stable [all])"; echo "Remv firmware-old [1]"; } ;;
     "-s upgrade --with-new-pkgs")
-        echo "Inst linux-image-amd64 [6.12.48] (6.12.57 Debian Backports [amd64])" ;;
+        echo "Inst linux-image-amd64 [6.12.107-1] (6.12.122-1 Debian-Security:13/stable-security [amd64])" ;;
     *) exit "${APTRC:-0}" ;;
 esac
 exit 0
@@ -99,7 +99,7 @@ check "helper: held-back updates not reported (HELD:)" \
       "urun remove 0 0 'sos_apt_sim; report_held' && grep -qx 'HELD: 1' $uw/out && grep -q 'removed): firmware-misc-nonfree\$' $uw/out &&
        urun none 0 0 'sos_apt_sim; report_held' && ! grep -q HELD $uw/out"
 check "helper: kernel update without a restart marker (/run/reboot-required)" \
-      "rm -f $uw/reboot*; urun '' 0 0 'sos_apt_sim; printf \"%s\\n\" \"\$SOS_SIM\" | sim_pkgs | mark_reboot' && [ -e $uw/reboot ] && grep -qx 'linux-image-6.12.57+deb12-amd64' $uw/reboot.pkgs &&
+      "rm -f $uw/reboot*; urun '' 0 0 'sos_apt_sim; printf \"%s\\n\" \"\$SOS_SIM\" | sim_pkgs | mark_reboot' && [ -e $uw/reboot ] && grep -qx 'linux-image-6.12.122+deb13-amd64' $uw/reboot.pkgs &&
        { rm -f $uw/reboot*; urun '' 0 0 'printf \"tzdata\\ncurl\\n\" | mark_reboot' && [ ! -e $uw/reboot ]; }"   # { }: #251
 check "drivers: a failed apt-get reports success (linux-image-amd64 is always installed)" \
       "! urun '' 100 0 'install_drivers linux-image-amd64' && ! grep -q 'STEP: Done' $uw/out && grep -q 'apt-get failed' $uw/out"
@@ -120,7 +120,7 @@ check "helper: no summary from apt (lock, error) stops the update instead of lea
 URUN_ENV="SIMPLEOS_SETUP_FREE_ROOT_MB=5000 SIMPLEOS_SETUP_BOOT=1 SIMPLEOS_SETUP_FREE_BOOT_MB=100"
 check "helper: a new kernel with a full /boot partition not noticed" \
       "! urun '' 0 0 'space_ok full \"tzdata
-linux-image-6.12.57+deb12-amd64\"' && grep -qx 'NOSPACE: /boot 150 100' $uw/out &&
+linux-image-6.12.122+deb13-amd64\"' && grep -qx 'NOSPACE: /boot 150 100' $uw/out &&
        urun '' 0 0 'space_ok full tzdata' && ! grep -q NOSPACE $uw/out"
 URUN_ENV="SIMPLEOS_SETUP_FREE_ROOT_MB=1400"
 check "helper: space after the restore point not checked again" \

@@ -96,16 +96,16 @@ check "helper: --repos missing" "grep -q -- '--repos)' /usr/local/sbin/simpleos-
 # with "debian" in its path or the live medium, and never writes a short file (awk failed / empty result)
 ER=$(mktemp -d); mkdir -p "$ER/apt/sources.list.d" "$ER/bin"
 cat > "$ER/apt/sources.list" <<'ERS'
-deb http://deb.debian.org/debian bookworm main non-free-firmware
-deb [signed-by=/usr/share/keyrings/winehq.key] https://dl.winehq.org/wine-builds/debian/ bookworm main
-deb http://security.debian.org/debian-security bookworm-security main
-deb file:/run/live/medium bookworm main
-# deb http://deb.debian.org/debian bookworm-backports main
+deb http://deb.debian.org/debian trixie main non-free-firmware
+deb [signed-by=/usr/share/keyrings/winehq.key] https://dl.winehq.org/wine-builds/debian/ trixie main
+deb http://security.debian.org/debian-security trixie-security main
+deb file:/run/live/medium trixie main
+# deb http://deb.debian.org/debian trixie-backports main
 ERS
 cat > "$ER/apt/sources.list.d/mixed.sources" <<'ERS'
 Types: deb
 URIs: https://ftp.de.debian.org/debian/
-Suites: bookworm-updates
+Suites: trixie-updates
 Components: main
 
 Types: deb
@@ -119,13 +119,13 @@ ensure_repos "$ER/apt" >/dev/null; echo "rc=$?"
 ERR
 check "APT sources: contrib/non-free not added to Debian's servers (classic + deb822 stanza) (#233)" \
       "env ER=$ER SETUPLIB=$SETUPLIB sh $ER/run.sh | grep -qx 'rc=0' &&
-       grep -qx 'deb http://deb.debian.org/debian bookworm main non-free-firmware contrib non-free' $ER/apt/sources.list &&
-       grep -qx 'deb http://security.debian.org/debian-security bookworm-security main contrib non-free non-free-firmware' $ER/apt/sources.list &&
+       grep -qx 'deb http://deb.debian.org/debian trixie main non-free-firmware contrib non-free' $ER/apt/sources.list &&
+       grep -qx 'deb http://security.debian.org/debian-security trixie-security main contrib non-free non-free-firmware' $ER/apt/sources.list &&
        [ \$(grep -c '^Components: main contrib non-free non-free-firmware\$' $ER/apt/sources.list.d/mixed.sources) -eq 1 ] &&
        sed -n '1,4p' $ER/apt/sources.list.d/mixed.sources | grep -qx 'Components: main contrib non-free non-free-firmware'"
 check "APT sources: a third-party repository, the live medium or a comment changed (#233)" \
-      "grep -qx 'deb \[signed-by=/usr/share/keyrings/winehq.key\] https://dl.winehq.org/wine-builds/debian/ bookworm main' $ER/apt/sources.list &&
-       grep -qx 'deb file:/run/live/medium bookworm main' $ER/apt/sources.list && grep -qx '# deb http://deb.debian.org/debian bookworm-backports main' $ER/apt/sources.list &&
+      "grep -qx 'deb \[signed-by=/usr/share/keyrings/winehq.key\] https://dl.winehq.org/wine-builds/debian/ trixie main' $ER/apt/sources.list &&
+       grep -qx 'deb file:/run/live/medium trixie main' $ER/apt/sources.list && grep -qx '# deb http://deb.debian.org/debian trixie-backports main' $ER/apt/sources.list &&
        sed -n '6,\$p' $ER/apt/sources.list.d/mixed.sources | grep -qx 'Components: main' && ! ls -A $ER/apt | grep -q simpleos-repos"
 cp "$ER/apt/sources.list" "$ER/before"; sed -i 's/ contrib non-free non-free-firmware$//; s/ non-free-firmware contrib non-free$/ non-free-firmware/' "$ER/apt/sources.list"
 cp "$ER/apt/sources.list" "$ER/short-before"

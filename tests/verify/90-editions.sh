@@ -50,8 +50,8 @@ cp "$SETUPLIB" "$ew/fn.sh"
 printf 'URIs: https://github.com/x/y/releases/latest/download/\n' > "$ew/src"
 cat > "$ew/apt-get" <<'MOCK'
 #!/bin/sh
-echo "Hit:1 http://deb.debian.org/debian bookworm InRelease"
-[ "$M" = deb ] && echo "E: Failed to fetch http://deb.debian.org/debian/dists/bookworm/InRelease  Hash Sum mismatch"
+echo "Hit:1 http://deb.debian.org/debian trixie InRelease"
+[ "$M" = deb ] && echo "E: Failed to fetch http://deb.debian.org/debian/dists/trixie/InRelease  Hash Sum mismatch"
 echo "E: The repository 'https://github.com/x/y/releases/latest/download ./ Release' does not have a Release file."
 exit 100
 MOCK
@@ -60,122 +60,136 @@ check "helper: a failing Simple OS source blocks Debian's updates" \
       "M=sos sh -c '. $ew/fn.sh; SOS_SOURCE=$ew/src APT_GET=$ew/apt-get apt_update_once' 2>/dev/null"
 check "helper: a Debian error is ignored together with the Simple OS source" \
       "! M=deb sh -c '. $ew/fn.sh; SOS_SOURCE=$ew/src APT_GET=$ew/apt-get apt_update_once' 2>/dev/null"
-# Each source on its own (#226, #227) – the lines are apt 2.6's own (bookworm, 2026-12-18): a source that is gone for
-# good (removed suite, one day bookworm-backports) is named and skipped, the other updates go on; a source that was
+# Each source on its own (#226, #227) – the lines are apt 3.0.4's own (Debian 13, recorded 2026-12-27; thirdmirror is
+# "third" with another name for Debian's server): a source that is gone for good (removed suite) is named and skipped, the other updates go on; a source that was
 # not reached this time (offline, DNS) is no "up to date" (apt exits 0 then); apt itself failing stops
 cat > "$ew/apt-get" <<'MOCK'
 #!/bin/sh
 case "$M" in
 gone) cat <<'OUT'
-Get:1 http://deb.debian.org/debian bookworm InRelease [151 kB]
-Ign:4 http://deb.debian.org/debian bookworm-backports InRelease
-Err:5 http://deb.debian.org/debian bookworm-backports Release
+Hit:1 http://deb.debian.org/debian trixie InRelease
+Ign:2 http://deb.debian.org/debian trixie-removed InRelease
+Err:6 http://deb.debian.org/debian trixie-removed Release
   404  Not Found [IP: 146.75.118.132 80]
-Get:6 http://deb.debian.org/debian bookworm/main amd64 Packages [8790 kB]
 Reading package lists...
-E: The repository 'http://deb.debian.org/debian bookworm-backports Release' does not have a Release file.
+E: The repository 'http://deb.debian.org/debian trixie-removed Release' does not have a Release file.
 OUT
     exit 100 ;;
 offline) cat <<'OUT'
-Ign:1 http://deb.debian.org/debian bookworm InRelease
-Err:1 http://deb.debian.org/debian bookworm InRelease
+Err:1 http://deb.debian.org/debian trixie InRelease
   Temporary failure resolving 'deb.debian.org'
-Err:3 http://deb.debian.org/debian-security bookworm-security InRelease
-  Temporary failure resolving 'deb.debian.org'
+Err:2 http://security.debian.org/debian-security trixie-security InRelease
+  Temporary failure resolving 'security.debian.org'
 Reading package lists...
-W: Failed to fetch http://deb.debian.org/debian/dists/bookworm/InRelease  Temporary failure resolving 'deb.debian.org'
-W: Failed to fetch http://deb.debian.org/debian-security/dists/bookworm-security/InRelease  Temporary failure resolving 'deb.debian.org'
+W: Failed to fetch http://deb.debian.org/debian/dists/trixie/InRelease  Temporary failure resolving 'deb.debian.org'
+W: Failed to fetch http://security.debian.org/debian-security/dists/trixie-security/InRelease  Temporary failure resolving 'security.debian.org'
 W: Some index files failed to download. They have been ignored, or old ones used instead.
 OUT
     exit 0 ;;
 security) cat <<'OUT'
-Get:1 http://deb.debian.org/debian bookworm InRelease [151 kB]
-Err:3 http://deb.debian.org/debian-security bookworm-security InRelease
-  Could not connect to deb.debian.org:80 (151.101.2.132), connection timed out
+Err:1 http://security.debian.org/debian-security trixie-security InRelease
+  Could not connect to security.debian.org:80 (127.0.0.1). - connect (111: Connection refused)
+Hit:2 http://deb.debian.org/debian trixie InRelease
 Reading package lists...
-W: Failed to fetch http://deb.debian.org/debian-security/dists/bookworm-security/InRelease  Could not connect to deb.debian.org:80 (151.101.2.132), connection timed out
+W: Failed to fetch http://security.debian.org/debian-security/dists/trixie-security/InRelease  Could not connect to security.debian.org:80 (127.0.0.1). - connect (111: Connection refused)
 W: Some index files failed to download. They have been ignored, or old ones used instead.
 OUT
     exit 0 ;;
 github) cat <<'OUT'
-Ign:1 https://github.com/x/y/releases/latest/download ./ InRelease
-Get:2 http://deb.debian.org/debian bookworm InRelease [151 kB]
 Err:1 https://github.com/x/y/releases/latest/download ./ InRelease
-  Could not resolve 'github.com'
+  Could not connect to github.com:443 (127.0.0.1). - connect (111: Connection refused)
+Hit:2 http://deb.debian.org/debian trixie InRelease
 Reading package lists...
-W: Failed to fetch https://github.com/x/y/releases/latest/download/./InRelease  Could not resolve 'github.com'
+W: Failed to fetch https://github.com/x/y/releases/latest/download/./InRelease  Could not connect to github.com:443 (127.0.0.1). - connect (111: Connection refused)
 W: Some index files failed to download. They have been ignored, or old ones used instead.
 OUT
     exit 0 ;;
 third) cat <<'OUT'
-Ign:1 http://repo.dead-host.invalid/apt stable InRelease
-Hit:2 http://deb.debian.org/debian bookworm InRelease
-Get:3 http://security.debian.org/debian-security bookworm-security InRelease [48.0 kB]
 Err:1 http://repo.dead-host.invalid/apt stable InRelease
   Could not resolve 'repo.dead-host.invalid'
+Hit:2 http://deb.debian.org/debian trixie InRelease
+Get:3 http://security.debian.org/debian-security trixie-security InRelease [43.4 kB]
+Get:5 http://security.debian.org/debian-security trixie-security/main amd64 Packages [322 kB]
+Get:6 http://security.debian.org/debian-security trixie-security/main Translation-en [190 kB]
 Reading package lists...
 W: Failed to fetch http://repo.dead-host.invalid/apt/dists/stable/InRelease  Could not resolve 'repo.dead-host.invalid'
 W: Some index files failed to download. They have been ignored, or old ones used instead.
 OUT
     exit 0 ;;
 thirdmirror) cat <<'OUT'
-Hit:1 http://mirror.example.net/debian bookworm InRelease
-Err:2 http://repo.dead-host.invalid/apt stable InRelease
+Err:1 http://repo.dead-host.invalid/apt stable InRelease
   Could not resolve 'repo.dead-host.invalid'
+Hit:2 http://mirror.example.net/debian trixie InRelease
 Reading package lists...
 W: Failed to fetch http://repo.dead-host.invalid/apt/dists/stable/InRelease  Could not resolve 'repo.dead-host.invalid'
 W: Some index files failed to download. They have been ignored, or old ones used instead.
 OUT
     exit 0 ;;
 mirrordown) cat <<'OUT'
-Get:1 http://security.debian.org/debian-security bookworm-security InRelease [48.0 kB]
-Err:2 http://mirror.example.net/debian bookworm InRelease
-  Could not connect to mirror.example.net:80 (192.0.2.7), connection timed out
+Err:1 http://mirror.example.net/debian trixie InRelease
+  Could not connect to mirror.example.net:80 (127.0.0.1). - connect (111: Connection refused)
+Get:2 http://security.debian.org/debian-security trixie-security InRelease [43.4 kB]
+Get:3 http://security.debian.org/debian-security trixie-security/main amd64 Packages [322 kB]
+Get:4 http://security.debian.org/debian-security trixie-security/main Translation-en [190 kB]
 Reading package lists...
-W: Failed to fetch http://mirror.example.net/debian/dists/bookworm/InRelease  Could not connect to mirror.example.net:80 (192.0.2.7), connection timed out
+W: Failed to fetch http://mirror.example.net/debian/dists/trixie/InRelease  Could not connect to mirror.example.net:80 (127.0.0.1). - connect (111: Connection refused)
 W: Some index files failed to download. They have been ignored, or old ones used instead.
 OUT
     exit 0 ;;
 thirdoffline) cat <<'OUT'
-Err:1 http://deb.debian.org/debian bookworm InRelease
-  Temporary failure resolving 'deb.debian.org'
-Err:2 http://repo.dead-host.invalid/apt stable InRelease
+Err:1 http://repo.dead-host.invalid/apt stable InRelease
   Temporary failure resolving 'repo.dead-host.invalid'
+Err:2 http://deb.debian.org/debian trixie InRelease
+  Temporary failure resolving 'deb.debian.org'
 Reading package lists...
-W: Failed to fetch http://deb.debian.org/debian/dists/bookworm/InRelease  Temporary failure resolving 'deb.debian.org'
+W: Failed to fetch http://deb.debian.org/debian/dists/trixie/InRelease  Temporary failure resolving 'deb.debian.org'
 W: Failed to fetch http://repo.dead-host.invalid/apt/dists/stable/InRelease  Temporary failure resolving 'repo.dead-host.invalid'
 W: Some index files failed to download. They have been ignored, or old ones used instead.
 OUT
     exit 0 ;;
 portal) cat <<'OUT'
-Get:1 http://deb.debian.org/debian bookworm InRelease [80 B]
-Get:2 http://repo.dead-host.invalid/apt stable InRelease [80 B]
-Err:1 http://deb.debian.org/debian bookworm InRelease
+Get:1 http://deb.debian.org/debian trixie InRelease [79 B]
+Err:1 http://deb.debian.org/debian trixie InRelease
   Clearsigned file isn't valid, got 'NOSPLIT' (does the network require authentication?)
+Get:2 http://repo.dead-host.invalid/apt stable InRelease [79 B]
 Err:2 http://repo.dead-host.invalid/apt stable InRelease
   Clearsigned file isn't valid, got 'NOSPLIT' (does the network require authentication?)
 Reading package lists...
-E: Failed to fetch http://deb.debian.org/debian/dists/bookworm/InRelease  Clearsigned file isn't valid, got 'NOSPLIT' (does the network require authentication?)
-E: The repository 'http://deb.debian.org/debian bookworm InRelease' is no longer signed.
+E: Failed to fetch http://deb.debian.org/debian/dists/trixie/InRelease  Clearsigned file isn't valid, got 'NOSPLIT' (does the network require authentication?)
+E: The repository 'http://deb.debian.org/debian trixie InRelease' is no longer signed.
 E: Failed to fetch http://repo.dead-host.invalid/apt/dists/stable/InRelease  Clearsigned file isn't valid, got 'NOSPLIT' (does the network require authentication?)
 E: The repository 'http://repo.dead-host.invalid/apt stable InRelease' is not signed.
 OUT
     exit 100 ;;
 thirdparked) cat <<'OUT'
-Hit:1 http://deb.debian.org/debian bookworm InRelease
-Get:2 http://repo.dead-host.invalid/apt stable InRelease [80 B]
-Err:2 http://repo.dead-host.invalid/apt stable InRelease
+Get:1 http://repo.dead-host.invalid/apt stable InRelease [79 B]
+Err:1 http://repo.dead-host.invalid/apt stable InRelease
   Clearsigned file isn't valid, got 'NOSPLIT' (does the network require authentication?)
+Hit:2 http://deb.debian.org/debian trixie InRelease
 Reading package lists...
 E: Failed to fetch http://repo.dead-host.invalid/apt/dists/stable/InRelease  Clearsigned file isn't valid, got 'NOSPLIT' (does the network require authentication?)
 E: The repository 'http://repo.dead-host.invalid/apt stable InRelease' is not signed.
 OUT
     exit 100 ;;
-lock) echo "E: Could not get lock /var/lib/apt/lists/lock. It is held by process 4711 (apt-get)"
+thirdkey) cat <<'OUT'
+Get:1 http://repo.dead-host.invalid/apt stable InRelease [47.3 kB]
+Err:1 http://repo.dead-host.invalid/apt stable InRelease
+  Sub-process /usr/bin/sqv returned an error code (1), error message is: Missing key 4CB50190207B4758A3F73A796ED0E7B82643E131, which is needed to verify signature. Missing key B8E5F13176D2A7A75220028078DBA3BC47EF2265, which is needed to verify signature.
+Hit:2 http://deb.debian.org/debian trixie InRelease
+Reading package lists...
+W: OpenPGP signature verification failed: http://repo.dead-host.invalid/apt stable InRelease: Sub-process /usr/bin/sqv returned an error code (1), error message is: Missing key 4CB50190207B4758A3F73A796ED0E7B82643E131, which is needed to verify signature. Missing key B8E5F13176D2A7A75220028078DBA3BC47EF2265, which is needed to verify signature.
+E: The repository 'http://repo.dead-host.invalid/apt stable InRelease' is not signed.
+OUT
+    exit 100 ;;
+lock) cat <<'OUT'
+Reading package lists...
+E: Could not get lock /var/lib/apt/lists/lock. It is held by process 5 (python3)
+E: Unable to lock directory /var/lib/apt/lists/
+OUT
     exit 100 ;;
 esac
 MOCK
-# apt-cache policy as apt 2.6 prints it: a Debian mirror somebody chose (not on debian.org) and a third-party source
+# apt-cache policy as apt 3.0 prints it: a Debian mirror somebody chose (not on debian.org) and a third-party source
 cat > "$ew/apt-cache" <<'MOCK'
 #!/bin/sh
 cat <<'OUT'
@@ -185,8 +199,8 @@ Package files:
  500 http://repo.dead-host.invalid/apt stable/main amd64 Packages
      release o=Docker,a=stable,l=Docker CE,c=main,b=amd64
      origin repo.dead-host.invalid
- 500 http://mirror.example.net/debian bookworm/main amd64 Packages
-     release v=12.8,o=Debian,a=stable,n=bookworm,l=Debian,c=main,b=amd64
+ 500 http://mirror.example.net/debian trixie/main amd64 Packages
+     release v=13.8,o=Debian,a=stable,n=trixie,l=Debian,c=main,b=amd64
      origin mirror.example.net
 Pinned packages:
 OUT
@@ -194,18 +208,18 @@ MOCK
 chmod 0755 "$ew/apt-get" "$ew/apt-cache"
 auo() { M=$1 sh -c ". $ew/fn.sh; SOS_SOURCE=$ew/src APT_GET=$ew/apt-get APT_CACHE=$ew/apt-cache apt_update_once" 2>"$ew/log.$1"; }
 check "helper: a removed Debian suite stops every update, also the Simple OS fix (#226)" \
-      "auo gone && grep -q 'bookworm-backports' $ew/log.gone"
+      "auo gone && grep -q 'trixie-removed' $ew/log.gone"
 check "helper: no network counts as checked – 'Your system is up to date' without a check (#227)" \
       "auo offline; [ \$? -eq 1 ]"
 check "helper: a security mirror that was not reached counts as checked (#227)" "auo security; [ \$? -eq 1 ]"
 check "helper: GitHub not reached this time stops the Debian updates" "auo github"
-# Review 2026-12-18: a third-party source that fails on every check (server gone, key expired) – apt 2.6's own lines
+# Review 2026-12-18: a third-party source that fails on every check (server gone, key expired) – apt's own lines
 check "helper: a dead third-party source makes every check 'could not be checked' although Debian answered" \
       "auo third && grep -q 'not reached: http://repo.dead-host.invalid/apt stable – not a Debian' $ew/log.third"
 check "helper: a dead third-party source is ignored although no Debian source answered (offline) (#227)" \
       "auo thirdoffline; [ \$? -eq 1 ] && grep -c 'not reached this time' $ew/log.thirdoffline | grep -qx 2"
 check "helper: a Debian mirror outside debian.org is not known as Debian's (apt's Origin) – down = 'up to date' (#227), or a dead third-party source beside it = never checked" \
-      "auo mirrordown; [ \$? -eq 1 ] && grep -q 'not reached this time: http://mirror.example.net/debian bookworm' $ew/log.mirrordown && auo thirdmirror && grep -q 'not a Debian' $ew/log.thirdmirror"
+      "auo mirrordown; [ \$? -eq 1 ] && grep -q 'not reached this time: http://mirror.example.net/debian trixie' $ew/log.mirrordown && auo thirdmirror && grep -q 'not a Debian' $ew/log.thirdmirror"
 check "helper: apt itself failing (lock) counts as usable package lists" "auo lock; [ \$? -eq 2 ]"
 # apt_get_update: usable lists -> 0; the time stamp (no new check for 30 minutes) only when everything came
 mkdir -p "$ew/bin"; printf '#!/bin/sh\nexit 0\n' > "$ew/bin/sleep"; chmod 0755 "$ew/bin/sleep"
@@ -216,8 +230,11 @@ check "helper: a dead third-party source leaves no time stamp (two apt-get updat
 check "helper: time stamp without network – no new check for 30 minutes (#227)" "[ \"\$(agu offline)\" = '0 0' ] && [ ! -e $ew/stamp.offline ]"
 # apt's own lines behind the login page of a hotel or train Wi-Fi: every address answers with a web page
 check "helper: the login page of a Wi-Fi hotspot counts as a removed Debian source – 'Your system is up to date' without a check" \
-      "auo portal; [ \$? -eq 1 ] && grep -q 'not reached this time: http://deb.debian.org/debian bookworm' $ew/log.portal && [ \"\$(agu portal)\" = '0 0' ] && [ ! -e $ew/stamp.portal ]"
+      "auo portal; [ \$? -eq 1 ] && grep -q 'not reached this time: http://deb.debian.org/debian trixie' $ew/log.portal && [ \"\$(agu portal)\" = '0 0' ] && [ ! -e $ew/stamp.portal ]"
 check "helper: a third-party source that answers with a web page stops the Debian updates" "auo thirdparked && grep -q 'not a Debian' $ew/log.thirdparked"
+# Debian 13 checks signatures with sqv: other words than gpgv's, the same two lines to go by
+check "helper: a third-party source whose key is missing or expired stops the Debian updates" \
+      "auo thirdkey && grep -q 'it fails for good: http://repo.dead-host.invalid/apt stable' $ew/log.thirdkey && [ \"\$(agu thirdkey)\" = '0 1' ]"
 check "helper: --refresh reports success although not every source was reached (#227)" \
       "sed -n '/^if \[ \"\$refresh\" -eq 1 \]; then/,/^fi/p' /usr/local/sbin/simpleos-system-setup | grep -q '\"\$APT_FRESH\" = 1 ] || '"
 rm -rf "${ew:?}"

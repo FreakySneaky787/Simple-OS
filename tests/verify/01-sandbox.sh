@@ -157,10 +157,10 @@ for p in firefox-esr libc6 openssl tzdata linux-image-amd64 curl; do
     echo "Inst $p [1.0] (1.1 Debian-Security:12/stable-security [amd64])"
     i=$((i + 1))
 done
-[ "${UPDATES:-0}" -gt 0 ] && echo "Inst linux-image-6.12.57+deb12-amd64 (6.12.57 Debian Backports [amd64])"
+[ "${UPDATES:-0}" -gt 0 ] && echo "Inst linux-image-6.12.122+deb13-amd64 (6.12.122-1 Debian-Security:13/stable-security [amd64])"
 [ "$NEWEDITION" = 1 ] && echo "Inst simpleos [1.0.7] (1.1+20261107120000 Simple OS:./ [all])"
 if [ "$*" = "-s full-upgrade" ] && [ "$NEEDREMOVE" = 1 ]; then
-    echo "Inst firmware-misc-nonfree [1] (2 Debian Backports [all])"; echo "Remv firmware-old [1]"
+    echo "Inst firmware-misc-nonfree [1] (2 Debian:13.8/stable [all])"; echo "Remv firmware-old [1]"
 fi
 exit 0
 MOCK
