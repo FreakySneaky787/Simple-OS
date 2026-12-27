@@ -401,9 +401,16 @@ hcase "$KB --status" "status" "" "" "" '[ "$(cat $S/out)" = "$(printf "ch\tfr")"
 hcase "$KB --apply" "login: apply the saved layout" "" "DISPLAY=:0" "" 'grep -qx "setxkbmap -layout ch -variant fr" $S/setxkbmap && [ ! -s $S/notify ]'
 hcase "$KB --set de" "password cancelled -> only for the account, reported honestly" "" "DISPLAY=:0 PKEXEC_RC=126" "" \
     'grep -qx "layout=de" '"$KBC"' && grep -q "for your account (the login screen keeps its layout)" $S/notify'
+# "-" and capital letters are in XKB's names too; the exact check is the one against its list
+for k in us:dvorak-intl de:T3; do
+    hcase "$KB --set $k" "layout with - or a capital letter refused" "" "DISPLAY=:0" "" \
+        "grep -qx 'setxkbmap -layout ${k%%:*} -variant ${k#*:}' \$S/setxkbmap && grep -qx '/usr/local/sbin/simpleos-system-setup --keyboard $k' \$S/pkexec"
+done
+hcase "$KB --set de" "back to German" "" "DISPLAY=:0" "" 'grep -qx "layout=de" '"$KBC"
 hcase "$KB --set xx:yy" "unknown layout -> hint, nothing changed" "" "DISPLAY=:0" "" \
     'grep -q "not available" $S/notify && [ ! -e $S/setxkbmap ] && [ ! -e $S/pkexec ] && grep -qx "layout=de" '"$KBC"
 check "simpleos-keyboard-setup: special characters accepted" "HOME=$wt/home $KB --set 'de;id' >/dev/null 2>&1; [ \$? -eq 2 ]"
+check "simpleos-keyboard-setup: an option instead of a layout accepted" "HOME=$wt/home $KB --set '-option' >/dev/null 2>&1; [ \$? -eq 2 ]"
 check "simpleos-keyboard-setup: common layouts missing (de, ch, ch:fr, us, us:intl …)" \
       "out=\$(HOME=$wt/home $KB --list) && miss=0 && for k in us: us:intl de: de:nodeadkeys ch: ch:fr at: fr: gb:; do
        printf '%s\n' \"\$out\" | cut -f1 | grep -qx \"\$k\" || miss=1; done; [ \$miss -eq 0 ]"

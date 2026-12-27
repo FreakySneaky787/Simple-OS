@@ -82,7 +82,7 @@ sync_xtest() {
 set_layout() {  # $1 "layout[:variant]"
     l=${1%%:*} v=
     case "$1" in *:*) v=${1#*:} ;; esac
-    case "$l$v" in *[!a-z0-9_]*|'') echo "Invalid: $1" >&2; exit 2 ;; esac
+    case "$l$v" in *[!A-Za-z0-9_-]*|''|-*) echo "Invalid: $1" >&2; exit 2 ;; esac
     known "$l" "$v" || { sos_notify "$(printf "$(_t 'This keyboard layout is not available: %s')" "$1")" critical; return 0; }
     if ! apply_x "$l" "$v"; then
         sos_notify "$(_t 'The keyboard layout could not be changed.')" critical
