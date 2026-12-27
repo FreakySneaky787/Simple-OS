@@ -14,33 +14,45 @@ if [ ! -d /run/live/medium ]; then
 fi
 mkdir -p "$lt/home/Desktop" "$lt/home/.config/openbox"
 cp /etc/skel/.config/openbox/menu.xml "$lt/home/.config/openbox/"
-touch "$lt/home/Desktop/install-debian.desktop"
+touch "$lt/home/Desktop/calamares-install-debian.desktop"
 LS="env -u DISPLAY -u XDG_CONFIG_HOME HOME=$lt/home XDG_RUNTIME_DIR=$lt"
 $LS SIMPLEOS_LIVE=1 $LV --setup
 check "live: desktop icon 'Install Simple OS' missing or not executable" \
       "[ -x $lt/home/Desktop/simpleos-install.desktop ] && cmp -s /usr/share/applications/simpleos-install.desktop $lt/home/Desktop/simpleos-install.desktop"
-check "live: Debian's 'Install Debian' icon still on the desktop" "[ ! -e $lt/home/Desktop/install-debian.desktop ]"
+check "live: Debian's 'Install Debian' icon still on the desktop" "[ ! -e $lt/home/Desktop/calamares-install-debian.desktop ]"
 check "live: installer entry removed from the menu" "grep -q 'simpleos-installer-begin' $lt/home/.config/openbox/menu.xml"
 $LS SIMPLEOS_LIVE=0 $LV --setup
 check "installed: desktop icon 'Install Simple OS' still there" "[ ! -e $lt/home/Desktop/simpleos-install.desktop ]"
 check "installed: installer entry still in the menu" \
       "! grep -q 'simpleos-install' $lt/home/.config/openbox/menu.xml && python3 -c 'import sys, xml.dom.minidom as m; m.parse(sys.argv[1])' $lt/home/.config/openbox/menu.xml"
 check "installer: USB drives stay mounted / udiskie mounts them again during the install (#166)" \
-      "grep -qF 'pkill -u \"\$(id -u)\" -x udiskie' /usr/local/bin/simpleos-install && grep -q 'run install-debian; udiskie_again' /usr/local/bin/simpleos-install"
+      "grep -qF 'pkill -u \"\$(id -u)\" -x udiskie' /usr/local/bin/simpleos-install && grep -q 'run calamares-install-debian; udiskie_again' /usr/local/bin/simpleos-install"
 # A 64-bit PC with 32-bit UEFI (some tablets and small laptops) starts the ISO, but the installer cannot make its disk
 # start: it failed after the disk was erased. Now it says so before
-printf '#!/bin/sh\necho "$*" >> "$WT/installer"\n' > "$wt/mock/install-debian"; chmod 0755 "$wt/mock/install-debian"
+printf '#!/bin/sh\necho "$*" >> "$WT/installer"\n' > "$wt/mock/calamares-install-debian"; chmod 0755 "$wt/mock/calamares-install-debian"
 echo 32 > "$wt/fw"
 hcase "/usr/local/bin/simpleos-install" "32-bit UEFI: stops before the disk is touched" "" "SIMPLEOS_CMDLINE=$lt/live SIMPLEOS_FW_SIZE=$wt/fw" "" \
     '[ ! -e $S/installer ] && grep -q "32-bit UEFI" $S/notify'
 echo 64 > "$wt/fw"
 hcase "/usr/local/bin/simpleos-install" "64-bit UEFI: the installer starts" "" "SIMPLEOS_CMDLINE=$lt/live SIMPLEOS_FW_SIZE=$wt/fw" "" '[ -e $S/installer ]'
-rm -f "$wt/mock/install-debian" "$wt/fw"
+rm -f "$wt/mock/calamares-install-debian" "$wt/fw"
 check "installer launcher: wrong Exec" "grep -qx 'Exec=/usr/local/bin/simpleos-install' /usr/share/applications/simpleos-install.desktop"
 check "installer launcher: icon missing" "[ -n \"\$(ls /usr/share/icons/Papirus-Dark/*/apps/system-os-installer.svg 2>/dev/null)\" ]"
 check "simpleos-post-install does not remove the installer launcher" "grep -q '/usr/share/applications/simpleos-install.desktop' /usr/local/sbin/simpleos-post-install"
+# The names come from Debian's package: it renamed both in Debian 13 (install-debian -> calamares-install-debian). Nobody
+# noticed – the mocks here had the old name, the launcher fell back to a plain "pkexec calamares", the entry was not hidden
 check "launcher: Debian's 'Install Debian' not hidden" \
-      "[ ! -f /usr/share/applications/install-debian.desktop ] || grep -qx 'NoDisplay=true' /usr/local/share/applications/install-debian.desktop"
+      "[ -n \"\$(dpkg -L calamares-settings-debian | grep '^/usr/share/applications/.*\\.desktop\$')\" ] &&
+       (for d in \$(dpkg -L calamares-settings-debian | grep '^/usr/share/applications/.*\\.desktop\$'); do
+           grep -qx 'NoDisplay=true' /usr/local/share/applications/\${d##*/} || exit 1; done)"
+check "installer launcher: Debian's wrapper (it puts the live fstab away) has another name than the one we call" \
+      "w=\$(sed -n 's/^if command -v \\([a-z-]*install-debian\\) .*/\\1/p' /usr/local/bin/simpleos-install) && [ -n \"\$w\" ] &&
+       dpkg -L calamares-settings-debian | grep -qx \"/usr/bin/\$w\""
+# Calamares 3.3 reads the mount options from mount.conf; Debian's settings still have them in fstab.conf, nobody reads them
+check "installer: the new system is mounted without noatime (mountOptions in mount.conf)" "python3 -c \"
+import yaml
+o = {m['filesystem']: m['options'] for m in yaml.safe_load(open('/etc/calamares/modules/mount.conf'))['mountOptions']}
+assert 'noatime' in o['default'], o\""
 # Taskbar: badge only live, between network and tray; power stays on the far right; without live exactly the default again
 mkdir -p "$lt/tb/.config/tint2"
 cp /etc/skel/.config/tint2/tint2rc "$lt/tb/.config/tint2/"
@@ -103,17 +115,17 @@ check "installer: time zone default New York / GeoIP request to an outside serve
 check "$IR: imports something only after the window (could not be loaded after the stick is pulled)" \
       "! sed -n '/^def restart/,/^def ask/p' $IR | grep -q 'import'"
 check "simpleos-post-install does not remove $IR" "grep -qx 'rm -f $IR' /usr/local/sbin/simpleos-post-install"
-# Installer launcher: only live, only once; install-debian (removes the live fstab), otherwise pkexec calamares
-printf '#!/bin/sh\necho install-debian >> "$WT/installer"\n' > "$wt/mock/install-debian"
+# Installer launcher: only live, only once; calamares-install-debian (removes the live fstab), otherwise pkexec calamares
+printf '#!/bin/sh\necho calamares-install-debian >> "$WT/installer"\n' > "$wt/mock/calamares-install-debian"
 printf '#!/bin/sh\nexit ${PGREP_RC:-1}\n' > "$wt/mock/pgrep"
 printf '#!/bin/sh\nexit 0\n' > "$wt/mock/calamares"
-chmod 0755 "$wt/mock/install-debian" "$wt/mock/pgrep" "$wt/mock/calamares"
+chmod 0755 "$wt/mock/calamares-install-debian" "$wt/mock/pgrep" "$wt/mock/calamares"
 INS=/usr/local/bin/simpleos-install
 hcase "$INS" "installed system -> hint" "" "SIMPLEOS_LIVE=0" "" 'grep -q "already installed" $S/notify && [ ! -e $S/installer ]'
-hcase "$INS" "live -> install-debian" "" "SIMPLEOS_LIVE=1" "" 'grep -qx install-debian $S/installer && [ ! -s $S/notify ]'
+hcase "$INS" "live -> calamares-install-debian" "" "SIMPLEOS_LIVE=1" "" 'grep -qx calamares-install-debian $S/installer && [ ! -s $S/notify ]'
 hcase "$INS" "installer already running -> hint" "" "SIMPLEOS_LIVE=1 PGREP_RC=0" "" 'grep -q "already open" $S/notify && [ ! -e $S/installer ]'
-hcase "$INS" "without install-debian -> pkexec calamares" "install-debian" "SIMPLEOS_LIVE=1" "" 'grep -qx calamares $S/pkexec'
-hcase "$INS" "no installer -> hint" "install-debian calamares" "SIMPLEOS_LIVE=1" "" 'grep -q "installer is missing" $S/notify'
+hcase "$INS" "without calamares-install-debian -> pkexec calamares" "calamares-install-debian" "SIMPLEOS_LIVE=1" "" 'grep -qx calamares $S/pkexec'
+hcase "$INS" "no installer -> hint" "calamares-install-debian calamares" "SIMPLEOS_LIVE=1" "" 'grep -q "installer is missing" $S/notify'
 # #62/#64: shutdown/sleep blocked while it runs; mounted partitions under /media unmounted first – internal drives
 # and (#166) USB drives, the live medium stays; an internal one in use -> hint, no installer; a USB one in use is left
 # alone; a second start while the first one is still starting (lock) -> hint
@@ -148,11 +160,11 @@ exit ${UNMOUNT_RC:-0}
 ' > "$wt/mock/umount"
 chmod 0755 "$wt/mock/systemd-inhibit" "$wt/mock/findmnt" "$wt/mock/lsblk" "$wt/mock/udisksctl" "$wt/mock/umount"
 hcase "$INS" "installer runs with shutdown/sleep/lid blocked" "" "SIMPLEOS_LIVE=1" "" \
-    'grep -qx install-debian $S/installer && grep -q -- "--what=shutdown:sleep:idle:handle-power-key:.*handle-lid-switch .*--mode=block install-debian" $S/inhibit'
+    'grep -qx calamares-install-debian $S/installer && grep -q -- "--what=shutdown:sleep:idle:handle-power-key:.*handle-lid-switch .*--mode=block calamares-install-debian" $S/inhibit'
 hcase "$INS" "internal and USB partitions unmounted, live medium not (#166)" "" "SIMPLEOS_LIVE=1" "" \
-    '[ "$(cat $S/unmount | tr "\n" " ")" = "udisksctl unmount -b /dev/sda5 --no-user-interaction udisksctl unmount -b /dev/sdb1 --no-user-interaction " ] && grep -qx install-debian $S/installer'
+    '[ "$(cat $S/unmount | tr "\n" " ")" = "udisksctl unmount -b /dev/sda5 --no-user-interaction udisksctl unmount -b /dev/sdb1 --no-user-interaction " ] && grep -qx calamares-install-debian $S/installer'
 hcase "$INS" "USB partition in use -> installer starts anyway, no hint (#166)" "" "SIMPLEOS_LIVE=1 UNMOUNT_FAIL=sdb1" "" \
-    'grep -qx install-debian $S/installer && [ ! -s $S/notify ]'
+    'grep -qx calamares-install-debian $S/installer && [ ! -s $S/notify ]'
 hcase "$INS" "internal partition in use -> hint, no installer" "" "SIMPLEOS_LIVE=1 UNMOUNT_RC=1" "" \
     'grep -q "still in use: Data\." $S/notify && [ ! -e $S/installer ]'
 ln -s "$(command -v flock)" "$wt/sys/flock"
@@ -163,7 +175,7 @@ sleep 1
 hcase "$INS" "second start while the first one is starting -> hint" "" "SIMPLEOS_LIVE=1 XDG_RUNTIME_DIR=$wt/rundir" "" \
     'grep -q "already open" $S/notify && [ ! -e $S/installer ]'
 wait $lockpid || true
-hcase "$INS" "lock free -> installer starts" "" "SIMPLEOS_LIVE=1 XDG_RUNTIME_DIR=$wt/rundir" "" 'grep -qx install-debian $S/installer'
+hcase "$INS" "lock free -> installer starts" "" "SIMPLEOS_LIVE=1 XDG_RUNTIME_DIR=$wt/rundir" "" 'grep -qx calamares-install-debian $S/installer'
 rm -f "$wt/sys/flock" "$wt/mock/systemd-inhibit" "$wt/mock/findmnt" "$wt/mock/lsblk" "$wt/mock/udisksctl" "$wt/mock/umount"
 # Power menu while the installer runs: asks once more, "Keep installing"/Esc does nothing
 hcase "$P" "installer running: shut down -> warning" "" "PGREP_RC=0" "3 -" \

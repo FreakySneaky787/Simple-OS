@@ -31,7 +31,7 @@ case "${1:-}" in
     --check) is_live; exit $? ;;
     --setup)
         desk=$(desktop_dir)
-        rm -f "$desk/install-debian.desktop"
+        rm -f "$desk/calamares-install-debian.desktop"
         if is_live; then
             mkdir -p "$desk"
             if [ -f /usr/share/applications/simpleos-install.desktop ]; then

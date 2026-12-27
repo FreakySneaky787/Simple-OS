@@ -1,11 +1,11 @@
 #!/bin/sh
 # Simple OS – start the installer (desktop icon, top of the menu, taskbar badge, Welcome banner)
-# Debian's wrapper install-debian calls "pkexec calamares" and removes the live fstab first (otherwise
+# Debian's wrapper calamares-install-debian calls "pkexec calamares" and removes the live fstab first (otherwise
 # partitioning stumbles); if it is missing, pkexec calamares directly. Only in the live session, only once.
 # Safety while it runs (#62, #64 – an interrupted resize left every system on the disk unable to start):
 #   - only one installer: a lock held for the whole run. pgrep alone missed a double click, the icon plus the
 #     Welcome button: between the click and the Calamares window there is no calamares process yet. Calamares
-#     itself then quits ("already running"), but the second install-debian went on: it put the live /etc/fstab
+#     itself then quits ("already running"), but the second calamares-install-debian went on: it put the live /etc/fstab
 #     back while the first installer was partitioning and took root's access to the screen away (xhost -)
 #   - partitions of this computer's drives that are mounted (opened in the file manager) are unmounted first:
 #     Calamares cannot shrink, replace or format a mounted partition. If one is in use: a clear hint instead
@@ -84,7 +84,7 @@ run() {
         "$@"
     fi
 }
-if command -v install-debian >/dev/null; then run install-debian; udiskie_again; exit 0; fi
+if command -v calamares-install-debian >/dev/null; then run calamares-install-debian; udiskie_again; exit 0; fi
 if command -v calamares >/dev/null && command -v pkexec >/dev/null; then run pkexec calamares; udiskie_again; exit 0; fi
 note "$(_t 'The installer is missing on this system.')"
 udiskie_again

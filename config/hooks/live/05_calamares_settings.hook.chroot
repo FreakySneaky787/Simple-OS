@@ -22,3 +22,12 @@ INST
 mv "$CONF.new" "$CONF"
 grep -q '^  - removeuser$' "$CONF"
 grep -q '^  - shellprocess@simpleos-cleanup$' "$CONF"
+# noatime (no write for every file that is only read), as in 1.x: Calamares 3.3 takes the mount options from mount.conf,
+# Debian's settings still have them in fstab.conf, where nobody reads them – the new system had only "defaults"
+MOUNT=/etc/calamares/modules/mount.conf
+grep -q '^mountOptions:' "$MOUNT" || cat >> "$MOUNT" <<'OPT'
+
+mountOptions:
+    - filesystem: default
+      options: [ defaults, noatime ]
+OPT
