@@ -108,7 +108,7 @@ check "simpleos-power --shut-down: password needed -> screen not back on before 
       '[ "$(cat $S/xset)" = "xset dpms force off
 xset dpms force on
 xset s 300 300 +dpms dpms 300 300 300" ] && [ "$(cat $S/power)" = "systemctl --no-ask-password poweroff
-systemctl poweroff" ]'
+systemctl -i poweroff" ]'
 rc=0; pwr pc POWER_RC=1 -- --restart || rc=$?   # '|| rc=$?': a bare failing call ends the hook silently under set -e
 check "simpleos-power --restart: refused, but exit code 0 (callers would not tell the user)" "[ $rc -ne 0 ]"
 # (since #220 they go through the power menu, which restarts through simpleos-power)

@@ -169,9 +169,9 @@ rm -f "$wt/sys/flock" "$wt/mock/systemd-inhibit" "$wt/mock/findmnt" "$wt/mock/ls
 hcase "$P" "installer running: shut down -> warning" "" "PGREP_RC=0" "3 -" \
     '[ "$(row 1 1)" = "Keep installing" ] && [ "$(row 1 2)" = "Shut down anyway" ] && [ ! -s $S/power ]'
 hcase "$P" "installer running: Keep installing" "" "PGREP_RC=0" "3 0" '[ ! -s $S/power ]'
-hcase "$P" "installer running: shut down anyway" "" "PGREP_RC=0" "3 1" 'grep -qx "systemctl poweroff" $S/power'
-hcase "$P" "installer running: restart anyway" "" "PGREP_RC=0" "2 1" 'grep -qx "systemctl reboot" $S/power'
+hcase "$P" "installer running: shut down anyway" "" "PGREP_RC=0" "3 1" 'grep -qx "systemctl -i poweroff" $S/power'
+hcase "$P" "installer running: restart anyway" "" "PGREP_RC=0" "2 1" 'grep -qx "systemctl -i reboot" $S/power'
 hcase "$P" "installer running: Lock does not ask" "" "PGREP_RC=0 SIMPLEOS_LIVE=0" "0" 'grep -qx "dm-tool lock" $S/power && [ ! -e $S/rofi.1 ]'
-hcase "$P" "installer not running: shut down at once" "" "PGREP_RC=1" "3" 'grep -qx "systemctl poweroff" $S/power && [ ! -e $S/rofi.1 ]'
+hcase "$P" "installer not running: shut down at once" "" "PGREP_RC=1" "3" 'grep -qx "systemctl -i poweroff" $S/power && [ ! -e $S/rofi.1 ]'
 rm -f "$wt/mock/pgrep"
 

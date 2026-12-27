@@ -361,10 +361,10 @@ hcase "$P" "Lock in the live session: hint instead (password unknown)" "" "SIMPL
 hcase "$P --lock" "Super+L in the live session: hint instead" "" "SIMPLEOS_LIVE=1" "" '[ ! -s $S/power ] && grep -q "not locked in Live Mode" $S/notify'
 # (without XDG_VTNR/XDG_SESSION_ID, as here, --lock-now asks logind for the session first – #134; not a power action)
 hcase "$P" "Sleep locks first" "" "SIMPLEOS_LIVE=0" "1" '[ "$(grep -v "^loginctl show-" $S/power)" = "dm-tool lock
-systemctl suspend" ]'
-hcase "$P" "Sleep in the live session does not lock (password unknown)" "" "SIMPLEOS_LIVE=1" "1" '[ "$(cat $S/power)" = "systemctl suspend" ]'
-hcase "$P" "Restart" "" "" "2" 'grep -qx "systemctl reboot" $S/power'
-hcase "$P" "Shut down" "" "" "3" 'grep -qx "systemctl poweroff" $S/power'
+systemctl -i suspend" ]'
+hcase "$P" "Sleep in the live session does not lock (password unknown)" "" "SIMPLEOS_LIVE=1" "1" '[ "$(cat $S/power)" = "systemctl -i suspend" ]'
+hcase "$P" "Restart" "" "" "2" 'grep -qx "systemctl -i reboot" $S/power'
+hcase "$P" "Shut down" "" "" "3" 'grep -qx "systemctl -i poweroff" $S/power'
 hcase "$P" "Sign out" "" "" "4" 'grep -qx "openbox --exit" $S/power'
 # #68: "Switch user" only when another person has an account here, never in the live session
 hcase "$P" "Switch user with a second account" "" "SIMPLEOS_OTHER_USERS=1 SIMPLEOS_LIVE=0" "4" \
@@ -372,7 +372,7 @@ hcase "$P" "Switch user with a second account" "" "SIMPLEOS_OTHER_USERS=1 SIMPLE
 hcase "$P" "Switch user in the live session" "" "SIMPLEOS_OTHER_USERS=1 SIMPLEOS_LIVE=1" "-" '! grep -q "Switch user" $S/rofi.0'
 hcase "$P" "Restart fails -> notification" "" "POWER_RC=1" "2" 'grep -q "could not restart" $S/notify'
 # --run ACTION (#220): the same action without the menu, with the same checks (search, Control Center, Software Updates)
-hcase "$P --run restart" "--run: no menu" "" "" "" 'grep -qx "systemctl reboot" $S/power && [ ! -e $S/rofi.0 ]'
+hcase "$P --run restart" "--run: no menu" "" "" "" 'grep -qx "systemctl -i reboot" $S/power && [ ! -e $S/rofi.0 ]'
 # through simpleos-power: with a screen (DISPLAY, xset) it goes dark first and systemctl may not ask (#167)
 printf '#!/bin/sh\necho "xset $*" >> "$WT/power"\n' > "$wt/mock/xset"; chmod 0755 "$wt/mock/xset"
 hcase "$P --run restart" "the screen does not go dark before the restart (#167)" "" "DISPLAY=:9" "" \
@@ -385,7 +385,7 @@ hcase "$P --run switch" "--run switch in the live session: hint instead" "" "SIM
     '[ ! -s $S/power ] && grep -q "not available in Live Mode" $S/notify'
 hcase "$P --run shutdown" "--run asks when someone else is signed in" "" "SIMPLEOS_SIGNED_IN=Max" "0" \
     '[ "$(row 0 1)" = "Cancel" ] && grep -q "Also signed in: Max" $S/rofi.args && [ ! -s $S/power ]'
-hcase "$P --run shutdown" "--run: shut down anyway" "" "SIMPLEOS_SIGNED_IN=Max" "1" 'grep -qx "systemctl poweroff" $S/power'
+hcase "$P --run shutdown" "--run: shut down anyway" "" "SIMPLEOS_SIGNED_IN=Max" "1" 'grep -qx "systemctl -i poweroff" $S/power'
 # #249: while Simple OS installs (its helpers' block inhibitor "Simple OS" on shutdown) Shut down/Restart/Sleep ask first;
 # the power button service's own "Simple OS" inhibitor (handle-power-key only) does not count
 cat > "$wt/mock/systemd-inhibit" <<'MOCK'
@@ -399,18 +399,18 @@ MOCK
 chmod 0755 "$wt/mock/systemd-inhibit"
 hcase "$P --run shutdown" "--run asks while Simple OS installs (#249)" "" "INHIBITS=upd" "0" \
     '[ "$(row 0 1)" = "Keep working" ] && grep -q "Simple OS is installing updates or software" $S/rofi.args && [ ! -s $S/power ]'
-hcase "$P --run restart" "--run: restart anyway while Simple OS installs (#249)" "" "INHIBITS=upd" "1" 'grep -qx "systemctl reboot" $S/power'
+hcase "$P --run restart" "--run: restart anyway while Simple OS installs (#249)" "" "INHIBITS=upd" "1" 'grep -qx "systemctl -i reboot" $S/power'
 hcase "$P" "Sleep while Simple OS installs: Keep working does nothing (#249)" "" "INHIBITS=upd SIMPLEOS_LIVE=1" "1 0" '[ ! -s $S/power ]'
 hcase "$P --run shutdown" "the power button service's own inhibitor counts as installing (#249)" "" "INHIBITS=pk" "" \
-    'grep -qx "systemctl poweroff" $S/power && [ ! -e $S/rofi.0 ]'
+    'grep -qx "systemctl -i poweroff" $S/power && [ ! -e $S/rofi.0 ]'
 hcase "$P --run shutdown" "the installer's inhibitor counts as an update – a second question after its own (#271)" "" "INHIBITS=inst" "" \
-    'grep -qx "systemctl poweroff" $S/power && [ ! -e $S/rofi.0 ]'
+    'grep -qx "systemctl -i poweroff" $S/power && [ ! -e $S/rofi.0 ]'
 hcase "$P --run sleep" "Sleep anyway: locked before the password window of the suspend call could be answered (#271)" "" \
-    "INHIBITS=upd SIMPLEOS_LIVE=0" "1" '[ "$(cat $S/power)" = "systemctl suspend" ]'
+    "INHIBITS=upd SIMPLEOS_LIVE=0" "1" '[ "$(cat $S/power)" = "systemctl -i suspend" ]'
 hcase "$P --run sleep" "Sleep no longer locks first when nothing is being installed (#271)" "" "INHIBITS=pk SIMPLEOS_LIVE=0" "" \
-    'grep -q "^dm-tool lock" $S/power && [ "$(tail -n 1 $S/power)" = "systemctl suspend" ]'
+    'grep -q "^dm-tool lock" $S/power && [ "$(tail -n 1 $S/power)" = "systemctl -i suspend" ]'
 hcase "$P --run sleep" "a refused Sleep asks for the password a second time (loginctl after systemctl, #271)" "" \
-    "INHIBITS=upd SIMPLEOS_LIVE=0 POWER_RC=1" "1" '[ "$(cat $S/power)" = "systemctl suspend" ] && grep -q "Sleep is not available" $S/notify'
+    "INHIBITS=upd SIMPLEOS_LIVE=0 POWER_RC=1" "1" '[ "$(cat $S/power)" = "systemctl -i suspend" ] && grep -q "Sleep is not available" $S/notify'
 rm -f "$wt/mock/systemd-inhibit"
 check "simpleos-powermenu --run: an unknown action is not refused" \
       "env -i HOME=$wt/home PATH=/usr/bin:/bin $P --run reboot-now >/dev/null 2>&1; [ \$? = 2 ]"
@@ -482,7 +482,7 @@ hcase "$U" "restart: notification clicked, then Later -> no restart" "" \
     "UPDATES=1 NOTIFY_ACTION=default SIMPLEOS_REBOOT_FLAG=$wt/reboot-required" "0 1" \
     '[ "$(row 1 1)" = "Restart now" ] && [ "$(row 1 2)" = "Later" ] && grep -q "Save your work first" $S/rofi.args && [ ! -s $S/power ]'
 hcase "$U" "restart: only after 'Restart now'" "" "UPDATES=1 NOTIFY_ACTION=default SIMPLEOS_REBOOT_FLAG=$wt/reboot-required" "0 0" \
-    'grep -qx "systemctl reboot" $S/power'
+    'grep -qx "systemctl -i reboot" $S/power'
 hcase "$U" "restart notification open: lock released (Software Updates opens again)" "" \
     "UPDATES=1 SIMPLEOS_REBOOT_FLAG=$wt/reboot-required" "0" 'grep -q "Restart…" $S/notify && ! grep -q "Restart…" $S/lockheld 2>/dev/null'
 hcase "$U" "restart: notification dismissed -> nothing" "" "UPDATES=1 SIMPLEOS_REBOOT_FLAG=$wt/reboot-required" "0" \

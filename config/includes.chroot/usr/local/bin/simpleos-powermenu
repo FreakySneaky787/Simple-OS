@@ -73,8 +73,9 @@ power() {
         /usr/local/bin/simpleos-power "$p" >&2 2>&1 || sos_notify "$2" critical
         return 0
     fi
-    # once: a second call after a refused one opened the password window again (#271)
-    systemctl "$1" >&2 2>&1 || sos_notify "$2" critical
+    # once: a second call after a refused one opened the password window again (#271). -i: "Sleep anyway" asks for the
+    # administrator password (simpleos-power: power_off)
+    systemctl -i "$1" >&2 2>&1 || sos_notify "$2" critical
 }
 
 # Super+L: lock at once, without the menu

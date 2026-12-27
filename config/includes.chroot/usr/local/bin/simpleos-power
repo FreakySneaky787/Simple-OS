@@ -226,7 +226,9 @@ power_off() {  # $1 = reboot | poweroff
         fi
         [ $xss = 1 ] && apply_lock
     fi
-    systemctl "$1"    # once: a second call after a refused one opened the password window again (#271)
+    # once: a second call after a refused one opened the password window again (#271). -i: while a program blocks it
+    # ("Restart anyway"), logind asks for the administrator password; without -i systemd of Debian 13 only refuses
+    systemctl -i "$1"
 }
 
 case "${1:-}" in

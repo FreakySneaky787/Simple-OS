@@ -13,7 +13,7 @@
 # switches off in the hardware. Between presses it only waits in a read() on the device.
 # Messages go to the journal (journalctl -u 'simpleos-power-key@*'). Never exits because of a failed action.
 # While Simple OS installs updates, drivers or restores a point (#249: its helpers hold a block inhibitor on shutdown and
-# sleep), a press does nothing: systemctl as root here would ignore that inhibitor.
+# sleep), a press does nothing (nobody is there to answer a question).
 # Tests: SIMPLEOS_LOGINCTL / SIMPLEOS_SYSTEMCTL / SIMPLEOS_INHIBIT replace loginctl/systemctl/systemd-inhibit,
 # SIMPLEOS_POWER_KEY_PAUSE the pause after sleeping (seconds, default 5); the device may be a file with recorded events.
 PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin

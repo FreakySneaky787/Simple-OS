@@ -213,7 +213,7 @@ SARG="9^999*9^999*9^999*9^999*9^999" srch ROFI_RETV=2
 check "Search: a huge calculation crashes the window" "grep -q 'too large|info~back:' $S/out"
 # Power actions go through simpleos-powermenu --run (#220) – started on its own, so wait for its result
 SARG=x srch ROFI_RETV=1 ROFI_INFO=sys:sleep SIMPLEOS_LIVE=1
-check "Search: Sleep locks in the live session (password unknown)" "waitfor $S/power && sleep 0.3 && [ \"\$(cat $S/power)\" = 'systemctl suspend' ]"
+check "Search: Sleep locks in the live session (password unknown)" "waitfor $S/power && sleep 0.3 && [ \"\$(cat $S/power)\" = 'systemctl -i suspend' ]"
 SARG=x srch ROFI_RETV=1 ROFI_INFO=sys:lock SIMPLEOS_LIVE=1
 check "Search: Lock in the live session locks (password unknown, #220)" \
       "waitfor $S/notify && grep -q 'not locked in Live Mode' $S/notify && [ ! -e $S/power ]"
@@ -274,7 +274,7 @@ SARG="Shut down" srch ROFI_RETV=1 ROFI_INFO=sys:shutdown
 check "Search: 'Shut down' without asking" "grep -q '^Shut down now|info~do:shutdown' $S/out && grep -q '^Cancel|info~back:' $S/out && [ ! -e $S/power ]"
 check "Search: 'Shut down' without 'Save your work first'" "grep -q 'Save your work first' $S/out"
 SARG=x srch ROFI_RETV=1 ROFI_INFO=do:shutdown
-check "Search: confirmed shutdown not carried out" "waitfor $S/power && sleep 0.3 && grep -qx 'systemctl poweroff' $S/power"
+check "Search: confirmed shutdown not carried out" "waitfor $S/power && sleep 0.3 && grep -qx 'systemctl -i poweroff' $S/power"
 SARG=x srch ROFI_RETV=1 ROFI_INFO=sys:lock SIMPLEOS_LIVE=0
 check "Search: Lock not immediate" "waitfor $S/power && sleep 0.3 && grep -qx 'dm-tool lock' $S/power"
 check "Search: own copy of the power checks instead of simpleos-powermenu --run (#220)" \
