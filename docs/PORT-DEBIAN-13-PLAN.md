@@ -178,11 +178,16 @@ On the container of task 4b no check fails any more (2026-12-27; `localectl` was
   new** (it has a partition table): Calamares 3.3.14 offers "replace a partition" there, also for free space, and crashes when it
   makes two partitions, so GRUB still asks, with the US keyboard. The cause is in Calamares: "replace" works in a second thread and
   changes the list "Bootloader location" while it is shown. "Erase", "alongside" and UEFI PCs do not have that problem.
-- [ ] Russian, Ukrainian and the like: chosen in the Control Center, only that layout is left. A password with Latin letters can then
-  not be typed in a password window, on the lock screen and – after the next update of the start files – at the disk password: the
-  computer stays locked (VM). With US first and Russian second (as the installer does it) all three work. To be decided.
-- [ ] The text at the disk password, "Caching passphrase for luks-…", is Debian's. A text of our own needs a script of our own in the
-  start files. To be decided.
+- [x] Russian, Ukrainian and every other layout without Latin letters: English (US) comes first, Alt+Shift switches (decided
+  2026-12-27). Tried in a VM: password window, lock screen, disk password after `update-initramfs -u`. The start screen shows no name
+  next to the keyboard symbol then (Plymouth has no picture for "us,ru").
+- [x] The text at the disk password: "Password for the encrypted disk", "Wrong password. Please try again.", in the system's language,
+  asked until it is right (`disk-password-text`, `tries=0` in `crypttab`). Debian's scripts stay, only the texts in the copies in
+  the start files change. Tried in a VM: installation in German, 5 wrong passwords, then the right one.
+- [ ] Small: a keyboard that is connected while the login or lock screen is shown gets the installer's layout
+  (`/etc/X11/xorg.conf.d/00-keyboard.conf`), not the one chosen later. From the code, not tried.
+- [ ] Small: after a power cut right after the first sign-in the copies in `~/.local/state/simpleos/base` can be empty; `edition` then
+  takes `tint2rc` and `xsettingsd.conf` for changed by the user and no longer updates them (seen on 1.2.4, same code: #284).
 - [ ] Small: password windows for systemd's own actions are in English on a German system (seen: unlocking a session), although
   Debian has the German texts. Not compared with 1.x.
 - [x] Code review of the port's code (2026-12-27, by its author; without the tests, gen_branding.py and the film): one finding,
@@ -193,9 +198,13 @@ On the container of task 4b no check fails any more (2026-12-27; `localectl` was
     point is made and while one is put back (again, then complete); `/boot` full and the disk full; memory full (only the greedy
     program ends); 1 GB of memory; processor and disk busy; 38 rounds of themes, windows and messages (no leak); 8 times locked and
     unlocked; 4 restarts; network gone 12 times; the year 2019 and 2038.
-  - Corrected: settings files that a power cut leaves empty kept the desktop from starting for good (`config-rescue`).
+  - Corrected: with an empty `rc.xml` or `autostart` the desktop did not start any more (`config-rescue`). Files written just before
+    the cut were empty in the VM; that these two are among them was made by hand, not seen.
   - Corrected, new with Debian 13: the screen locked and the lid closed right after – 50 s until the computer slept, 50 s black
     after waking up (systemd freezes the user sessions before our sleep hook).
   - Corrected: the crash of the installer above, found by installing again after a power cut in the middle of an installation.
   - Only real hardware can tell: sleeping itself – the VM's firmware does not wake up reliably.
+- [x] Which of these errors does 1.2.4 have too (VM, 2026-12-27)? Issues, to be corrected on `next`: #282 (login screen keeps the
+  installer's layout; not in 2.0), #283 (Russian and Ukrainian), #284 (empty settings files), #285 (keyboard picture), #286
+  (`us:dvorak-intl`). Known before: #277. Not in 1.2.4: the crash of the installer (8 of 8 runs fine), the 50 s before sleep.
 - [ ] The next ISO (`./build_iso.sh`, without `--test`), then the ThinkPad E16.
