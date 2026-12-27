@@ -83,17 +83,17 @@ rm -rf "$sec_js" "$sec_js.d" "$sec_js.ok.py" "$sec_js.bad.py"
 # APT trust: every source signed, none trusted without a signature, no apt option that allows unsigned packages, and
 # Simple OS's key is the one in docs/MAINTAINING.md (any key passed before)
 # While the image is built, live-build adds its own local archive of packages.chroot (packages.list:
-# "deb [ trusted=yes ] file:/root/packages ./") and its 00secure (the options set to "false") – it removes both when
+# "deb [ trusted=yes ] file:/packages ./") and its 00secure (the options set to "false") – it removes both when
 # the build ends; only that exact line is not counted
 check "security: an APT source is trusted without a signature (trusted=yes / Trusted: yes) or has no Signed-By" \
       "! grep -rsiE '^[[:space:]]*Trusted:[[:space:]]*yes|\\[[^]]*trusted=yes' /etc/apt/sources.list /etc/apt/sources.list.d/ |
-         grep -qvx '/etc/apt/sources.list.d/packages.list:deb \\[ trusted=yes \\] file:/root/packages \\./' &&
+         grep -qvx '/etc/apt/sources.list.d/packages.list:deb \\[ trusted=yes \\] file:/packages \\./' &&
        (for s in /etc/apt/sources.list.d/*.sources; do grep -q '^Signed-By: /usr/share/keyrings/' \"\$s\" || exit 1; done)"
 # #273: a "deb" line of a .list file needs signed-by= too, or it must be Debian's own archive (its keys are the only ones
 # in trusted.gpg.d, next check) or live-build's local one from above
 check "security: a line in sources.list(.d) is neither Debian's nor signed-by= a key of its own (#273)" \
       "! cat /etc/apt/sources.list /etc/apt/sources.list.d/*.list 2>/dev/null | grep -E '^[[:space:]]*deb(-src)?[[:space:]]' |
-         grep -vxF 'deb [ trusted=yes ] file:/root/packages ./' | grep -vE '^[^]]*signed-by=/usr/share/keyrings/' |
+         grep -vxF 'deb [ trusted=yes ] file:/packages ./' | grep -vE '^[^]]*signed-by=/usr/share/keyrings/' |
          grep -vE '^deb(-src)? +https?://(deb|security|ftp|archive)\\.debian\\.org/' | grep ."
 check "security: a key that every APT source may use is not from Debian's keyring package (trusted.gpg, trusted.gpg.d, #273)" \
       "[ ! -s /etc/apt/trusted.gpg ] && ls /etc/apt/trusted.gpg.d/*.asc >/dev/null &&
