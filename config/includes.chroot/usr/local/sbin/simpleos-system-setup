@@ -77,7 +77,7 @@ else
     sos_xkb_known() { return 2; }
 fi
 xkb_layout() {
-    case "$1" in ""|:*|*:*:*|*[!a-z0-9_:]*) return 1 ;; esac
+    case "$1" in ""|:*|*:*:*|*[!A-Za-z0-9_:-]*) return 1 ;; esac
     case "$1" in *:*) sos_xkb_known "${1%%:*}" "${1#*:}" ;; *) sos_xkb_known "$1" ;; esac
 }
 

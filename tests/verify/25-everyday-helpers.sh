@@ -293,7 +293,7 @@ for a in "--upgrade" "--refresh" "--repos" "--firewall on" "--firewall off" "--d
          "--browser chromium --purge-firefox" "--browser mullvad --office onlyoffice --gaming" "--office libreoffice" "--gaming" \
          "--bridge" "--devtools" "--gaming --bridge --devtools" \
          "--locale de_CH.UTF-8" "--locale en_US.UTF-8 --formats de_DE.UTF-8" "--locale sr_RS@latin" \
-         "--keyboard ch:fr" "--keyboard de" "--keyboard us:"; do
+         "--keyboard ch:fr" "--keyboard de" "--keyboard us:" "--keyboard us:dvorak-intl" "--keyboard de:T3"; do
     check "helper: valid call '$a' rejected" \
           "SIMPLEOS_SETUP_ARGCHECK=1 /usr/local/sbin/simpleos-system-setup $a 2>/dev/null | grep -qx 'ARGS: ok'"
 done
@@ -301,7 +301,7 @@ for a in "--upgrade --refresh" "--repos --upgrade" "--refresh --browser mullvad"
          "--locale" "--locale de_DE" "--locale xx_XX.UTF-8" "--locale ../de_DE.UTF-8" "--formats de_DE.UTF-8" \
          "--locale de_CH.UTF-8 --upgrade" "--locale de_CH.UTF-8 --formats de_DE" "--locale de_CH.UTF-8 --gaming" \
          "--upgrade --bridge" "--devtools --firewall on" "--refresh --devtools" \
-         "--keyboard" "--keyboard xx" "--keyboard ch:nope" "--keyboard de:fr" "--keyboard :fr" "--keyboard ../de" \
+         "--keyboard" "--keyboard xx" "--keyboard ch:nope" "--keyboard de:fr" "--keyboard :fr" "--keyboard ../de" "--keyboard -de" \
          "--keyboard de --upgrade" "--keyboard de --gaming" "--keyboard de --locale de_CH.UTF-8"; do
     check "helper: invalid call '$a' accepted" "! SIMPLEOS_SETUP_ARGCHECK=1 /usr/local/sbin/simpleos-system-setup $a >/dev/null 2>&1"
 done
