@@ -154,7 +154,11 @@ On the container of task 4b no check fails any more (2026-12-27; `localectl` was
 
 ## Task 11 – the real programs
 
-- [ ] The list in step 3 of the design, each once on a running system in a VM.
+- [x] The list in step 3 of the design on a running system in a VM (2026-12-27): Software Updates (9 updates), restore points
+  (made and restored with Timeshift 24, on an encrypted disk, while the block is held), night light, network (also without),
+  the lock screen (all ways around it that 1.2.1 and 1.2.2.1 closed stay closed, also for a second account).
+- [ ] The rest of that list needs hardware or a download: power settings (they start only with a battery), Bluetooth, sound with
+  a real output, installing a Flatpak app (Flathub answers).
 - [x] A new keyboard layout: it is there on the lock screen (Super+L) and, after signing out, on the login screen, without a restart
   (2026-12-27, VM installed from the first test ISO: German, a password with z and y).
 - [x] Found with the first test ISO and corrected; **seen only with the next ISO** (two checks fail until then):
@@ -163,7 +167,14 @@ On the container of task 4b no check fails any more (2026-12-27; `localectl` was
   - `hwclock` is a package of its own (`util-linux-extra`).
   - `install-debian` is `calamares-install-debian`; mount options moved to `mount.conf` (`noatime`).
 - [ ] The keyboard picture in the installer is empty: `ckbcomp` (package `console-setup`) is missing, in 1.x too. Take it in?
-- [ ] LibreOffice in dark mode: light icons, also after a change of the look while it runs (tried in a container with the desktop portal).
-- [ ] Installations: BIOS, UEFI, Secure Boot, encryption (German keyboard: the layout at the passphrase), next to another system; without a
-  network; two empty password fields are refused.
-- [ ] A full code review, then the ThinkPad E16.
+- [x] LibreOffice in dark mode: light icons, also after a change of the look while it runs (VM, 2026-12-27).
+- [x] Installations in a VM (2026-12-27, first test ISO): UEFI as it is; then with the corrections above put in by hand: BIOS,
+  German, encrypted; Secure Boot without a network; next to another system (both start), with `noatime` in the new fstab.
+- [x] Two empty password fields are refused.
+- [ ] **#277:** the disk password is asked by GRUB with the US keyboard. With a German keyboard "zugpass1" is refused, and after
+  one attempt GRUB stops at `grub rescue>`. As in 1.x. The way to solve it is to be decided.
+- [ ] Small: password windows for systemd's own actions are in English on a German system (seen: unlocking a session), although
+  Debian has the German texts. Not compared with 1.x.
+- [x] Code review of the port's code (2026-12-27, by its author; without the tests, gen_branding.py and the film): one finding,
+  corrected – the helper refused layouts like `us:dvorak-intl`.
+- [ ] The next ISO (`./build_iso.sh`, without `--test`), then the ThinkPad E16.
