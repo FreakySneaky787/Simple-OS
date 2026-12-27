@@ -353,7 +353,8 @@ printf '%s\n' "$ctboot" "$ctroot" > "$ct/etc/fstab"; printf 'luks-r UUID=1 none 
 check "crypttab: /boot outside, only the system encrypted" "ctrun && [ \"\$(ctline luks-r)\" = 'none luks,discard,tries=0' ]"
 # tries=0: after 3 wrong passwords Debian wrote "ERROR: luks-<36 characters>: maximum number of tries exceeded" and began anew
 check "disk password: Debian's script does not know tries=0 (ask until it is right) any more" \
-      "grep -qF 'while [ \$maxtries -le 0 ] ||' /usr/share/initramfs-tools/scripts/local-top/cryptroot"
+      "dpkg-deb --fsys-tarfile /usr/share/simpleos/bootloader-debs/cryptsetup-initramfs_*.deb | tar -xO ./usr/share/initramfs-tools/scripts/local-top/cryptroot |
+       grep -F 'while [ \$maxtries -le 0 ] ||' > /dev/null"
 # another encrypted partition (partitioned by hand) is opened by systemd: no key file that is not there
 printf '%s\n' "$ctboot" "$ctroot" '/dev/mapper/luks-h /home ext4 defaults 0 2' > "$ct/etc/fstab"
 printf 'luks-r UUID=1 none \nluks-h UUID=3 none luks,discard,keyscript=/bin/cat\n' > "$ct/etc/crypttab"
