@@ -384,6 +384,23 @@ check "helper --keyboard: an unknown layout changes the file" \
       "kfile && ! krun xx && grep -qx 'XKBLAYOUT=\"us,ru\"' $KR/keyboard"
 check "helper --keyboard: says done although the file could not be written" \
       "! SIMPLEOS_SETUP_DRYRUN=1 SIMPLEOS_KEYBOARD_FILE=$KR/missing/keyboard /usr/local/sbin/simpleos-system-setup --keyboard de >/dev/null 2>&1"
+# With an encrypted disk (/boot outside, #277) the start asks for its password with the layout that is in the initramfs. It
+# kept the old layout until the next kernel update made a new initramfs, and changed only then: the right password
+# was refused at every start. crypttab "none" = the start asks; a key file = GRUB asked, with its US keyboard
+printf '#!/bin/sh\necho "$* $(sed -n s/^XKBLAYOUT=//p %s/keyboard)" >> %s/ui\necho "update-initramfs: Generating"\nexit ${UI_RC:-0}\n' "$KR" "$KR" > "$KR/update-initramfs"
+printf '#!/bin/sh\necho "$*" >> %s/inhibit\nwhile case "$1" in --*) true ;; *) false ;; esac; do shift; done\nexec "$@"\n' "$KR" > "$KR/inhibit-mock"
+chmod 0755 "$KR/update-initramfs" "$KR/inhibit-mock"
+kdisk() { printf '# crypttab\n%s\n' "$1" > "$KR/crypttab"; rm -f "$KR/ui" "$KR/inhibit"; kfile
+    SIMPLEOS_SETUP_DRYRUN=1 SIMPLEOS_KEYBOARD_FILE=$KR/keyboard SIMPLEOS_CRYPTTAB=$KR/crypttab SIMPLEOS_UPDATE_INITRAMFS=$KR/update-initramfs \
+        SIMPLEOS_TEST_INHIBIT=$KR/inhibit-mock /usr/local/sbin/simpleos-system-setup --keyboard de > "$KR/out" 2>/dev/null; }
+check "helper --keyboard: encrypted disk – the start asks for the password with the old layout until a kernel update" \
+      "kdisk 'luks-1 UUID=1 none luks,discard,tries=0' && [ \"\$(cat $KR/ui)\" = '-u -k all \"de\"' ] && [ \"\$(cat $KR/out)\" = disk-password ]"
+check "helper --keyboard: encrypted disk – the computer can be switched off while the initramfs is made" \
+      "kdisk 'luks-1 UUID=1 none luks,discard,tries=0' && grep -q -- '--what=shutdown:sleep' $KR/inhibit"
+check "helper --keyboard: a new initramfs without an encrypted disk, or where GRUB asks for the password" \
+      "kdisk '' && kdisk 'luks-1 UUID=1 /crypto_keyfile.bin luks,discard,keyscript=/bin/cat' && [ ! -e $KR/ui ] && [ ! -e $KR/inhibit ] && [ ! -s $KR/out ]"
+check "helper --keyboard: the initramfs could not be made – login screen and disk password have different layouts, or says done" \
+      "! UI_RC=1 kdisk 'luks-1 UUID=1 none luks,discard,tries=0' && [ -s $KR/ui ] && grep -qx 'XKBLAYOUT=\"us,ru\"' $KR/keyboard && [ ! -s $KR/out ] && ! ls $KR/keyboard.?* >/dev/null 2>&1"
 rm -rf "${KR:?}"
 
 # Click paths with the same dummies as above + power, apt, pkexec, file manager (helper_mocks, 01-sandbox.sh); every

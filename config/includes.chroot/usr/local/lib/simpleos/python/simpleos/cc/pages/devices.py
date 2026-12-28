@@ -148,7 +148,8 @@ class KeyboardPage(Page):
             kb.append(cur, cur.replace(":", " – ") or _("Unknown"))
             kb.set_active_id(cur)
         kb.connect("changed", lambda combo: combo.get_active_id() and bg(
-            lambda lay=combo.get_active_id(): cmd("simpleos-keyboard-setup", "--set", lay, timeout=120), lambda _r: None))
+            # with an encrypted disk it makes a new initramfs and waits for a running update first
+            lambda lay=combo.get_active_id(): cmd("simpleos-keyboard-setup", "--set", lay, timeout=900), lambda _r: None))
         self.put(card([(_("Keyboard layout"), _("Applies right away – also on the login screen"), kb)]))
         self.put(card([(_("Keyboard shortcuts"), _("Super+H shows them at any time"),
                         spawn_button(_("Show"), "simpleos-help"))]))

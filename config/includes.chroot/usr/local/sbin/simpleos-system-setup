@@ -38,6 +38,8 @@
 #   pkexec simpleos-system-setup --keyboard LAYOUT[:VARIANT]   keyboard layout of the system (simpleos-keyboard-setup):
 #                                    layout and variant in /etc/default/keyboard, its other lines stay. The login and
 #                                    lock screen take it when they start (greeter-screen). Only what XKB knows (xkb.sh).
+#                                    Where the start asks for the password of an encrypted disk (#277) it also makes the
+#                                    initramfs anew (that question takes the layout from there) and prints disk-password.
 #   pkexec simpleos-system-setup --drivers PACKAGE…   install drivers/firmware/microcode (simpleos-drivers
 #                                    --install); only packages from the fixed list DRIVER_PACKAGES, the sources get
 #                                    contrib/non-free added (nvidia-driver, broadcom-sta-dkms). Live lines
@@ -79,6 +81,12 @@ fi
 xkb_layout() {
     case "$1" in ""|:*|*:*:*|*[!A-Za-z0-9_:-]*) return 1 ;; esac
     case "$1" in *:*) sos_xkb_known "${1%%:*}" "${1#*:}" ;; *) sos_xkb_known "$1" ;; esac
+}
+# Does the started system ask for the password of an encrypted disk (#277, crypttab-setup)? With a key file GRUB asked for it
+# before, always with a US keyboard. Tests: SIMPLEOS_CRYPTTAB, SIMPLEOS_UPDATE_INITRAMFS (pkexec clears the environment)
+CRYPTTAB=${SIMPLEOS_CRYPTTAB:-/etc/crypttab}
+disk_question() {
+    awk '!/^[ \t]*(#|$)/ && ($3 == "" || $3 == "none" || $3 == "-") { f = 1; exit } END { exit !f }' "$CRYPTTAB" 2>/dev/null
 }
 
 failed=0
@@ -566,8 +574,13 @@ fi
 # can't be reached, and the update would fail without a word); once – SIMPLEOS_INHIBITED reaches the child, pkexec
 # clears it for a new call. Tests: SIMPLEOS_TEST_INHIBIT names the program and replaces both conditions (pkexec clears
 # the environment).
+_quick=
 case " $* " in
-    *" --refresh "*|*" --repos "*|*" --firewall "*|*" --keyboard "*) ;;   # quick, nothing installed
+    *" --refresh "*|*" --repos "*|*" --firewall "*) _quick=1 ;;   # nothing installed
+    *" --keyboard "*) disk_question || _quick=1 ;;   # with an encrypted disk: a new initramfs
+esac
+case "$_quick" in
+    1) ;;
     *)  inhibit=${SIMPLEOS_TEST_INHIBIT:-systemd-inhibit}
         if [ -z "${SIMPLEOS_INHIBITED:-}" ] && { [ -n "${SIMPLEOS_TEST_INHIBIT:-}" ] || { [ -d /run/systemd/system ] &&
                 [ -z "${SIMPLEOS_SETUP_DRYRUN:-}${SIMPLEOS_SETUP_ARGCHECK:-}" ]; }; } &&
@@ -736,6 +749,9 @@ if [ -n "$keyboard" ]; then
     case "$keyboard" in *:*) _v=${keyboard#*:} ;; *) _v= ;; esac
     _src=$KEYBOARD_FILE
     [ -r "$_src" ] || _src=/dev/null
+    # One at a time: two choices right after each other would write the same initramfs
+    if disk_question; then exec 9< "$CRYPTTAB"; flock 9; fi
+    _old=$(cat "$_src"; echo x)   # x: $( ) drops empty lines at the end
     _new=$(mktemp "$KEYBOARD_FILE.XXXXXX") || exit 1
     sos_xkb_pair "${keyboard%%:*}" "$_v"
     awk -v l="$_xl" -v v="$_xv" -v o="$_xo" '
@@ -751,6 +767,18 @@ if [ -n "$keyboard" ]; then
         END { put("XKBMODEL", "pc105"); put("XKBLAYOUT", l); put("XKBVARIANT", v); if (o != "") put("XKBOPTIONS", o) }' "$_src" > "$_new" &&
         chmod 0644 "$_new" && mv -f "$_new" "$KEYBOARD_FILE" ||
         { rm -f "$_new"; echo "ERROR: $KEYBOARD_FILE could not be written" >&2; exit 1; }
+    # The question for the password of the encrypted disk takes the layout from the initramfs: made anew now, for every kernel.
+    # It kept the old layout until the next kernel update and changed only then – the right password was refused.
+    # If that fails the old file comes back, so that the login screen and the disk password stay the same.
+    if disk_question; then
+        apt_wait >&2
+        if ! "${SIMPLEOS_UPDATE_INITRAMFS:-update-initramfs}" -u -k all >&2; then
+            if [ "$_src" = /dev/null ]; then rm -f "$KEYBOARD_FILE"; else printf '%s' "${_old%x}" > "$KEYBOARD_FILE"; fi
+            echo "ERROR: the initramfs could not be made – the keyboard layout stays as it was" >&2
+            exit 1
+        fi
+        echo disk-password   # simpleos-keyboard-setup tells the person
+    fi
     exit 0
 fi
 

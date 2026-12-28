@@ -398,6 +398,9 @@ hcase "$KB --set ch:fr" "Swiss French: right away, account, system-wide" "" "DIS
     'grep -qx "setxkbmap -layout ch -variant fr" $S/setxkbmap && grep -qx "/usr/local/sbin/simpleos-system-setup --keyboard ch:fr" $S/pkexec &&
      grep -qx "layout=ch" '"$KBC"' && grep -qx "variant=fr" '"$KBC"' && grep -q "Keyboard layout: Swiss French" $S/notify &&
      grep -qx "xkbcomp -w 0 -i 5 - :0" $S/xkbcomp'
+hcase "$KB --set ch:fr" "encrypted disk: not said that its password is typed with the new layout too" "" "DISPLAY=:0 PKEXEC_OUT=disk-password" "" \
+    'grep -q "Keyboard layout: Swiss French" $S/notify && grep -q "encrypted disk" $S/notify'
+hcase "$KB --set ch:fr" "no encrypted disk: speaks of one" "" "DISPLAY=:0" "" '! grep -q "encrypted disk" $S/notify'
 hcase "$KB --status" "status" "" "" "" '[ "$(cat $S/out)" = "$(printf "ch\tfr")" ]'
 hcase "$KB --apply" "login: apply the saved layout" "" "DISPLAY=:0" "" 'grep -qx "setxkbmap -layout ch -variant fr" $S/setxkbmap && [ ! -s $S/notify ]'
 hcase "$KB --set de" "password cancelled -> only for the account, reported honestly" "" "DISPLAY=:0 PKEXEC_RC=126" "" \

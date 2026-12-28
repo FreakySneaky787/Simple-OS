@@ -49,7 +49,8 @@ What each of Simple OS's own tools does and how (the developer overview: [DEVELO
 - Keyboard layout (`simpleos-keyboard-setup`, Control Center → Keyboard, Menu → Settings → Keyboard): common layouts including
   variants (Swiss German/French, German without dead keys, US international …), applied at once with `setxkbmap`,
   for the account and system-wide (`simpleos-system-setup --keyboard` writes `/etc/default/keyboard`; the login and lock
-  screen read it at every start, `greeter-screen`).
+  screen read it at every start, `greeter-screen`). With an encrypted disk the helper also makes the initramfs anew: the
+  question for the disk password takes the layout from there.
 - Monitor plugged in later (`simpleos-display --watch`, Openbox autostart): Xorg only reports a new screen, it stays dark
   until someone configures it. The watcher waits for udev's DRM events (no polling), switches the new screen on to the
   right of the existing ones with a hint (Super+P changes the layout), releases unplugged ones and turns all screens on
