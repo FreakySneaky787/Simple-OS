@@ -685,6 +685,8 @@ class Wizard(Gtk.Window):
 
     def on_skip(self, _btn):
         self.mark_done()
+        # no design chosen: the default accent for the apps that start from now on
+        run(["simpleos-theme", "--xsettings"], wait=False)
         Gtk.main_quit()
 
     def system_changes(self):

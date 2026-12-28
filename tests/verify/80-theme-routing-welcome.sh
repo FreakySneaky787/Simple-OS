@@ -138,15 +138,22 @@ check "gtk-accent: blue (Arc's own) still writes a block / removes your own line
        ! grep -q simpleos-accent \$c && grep -q 'label { font-weight: bold; }' \$c"
 # 2.0: peach is the default, but Arc's own color is blue. A new account that skips the Setup Wizard, and the live session, had
 # peach menus and blue switches, check boxes and selected rows. The start of the settings service (autostart) writes the
-# rules as long as no design was chosen
-gan() { rm -rf "${gah:?}"; mkdir -p "$gah"; cp -a /etc/skel/. "$gah/"; [ -z "$1" ] || { mkdir -p "$gah/.config/simpleos"; printf 'mode=dark\naccent=%s\n' "$1" > "$gah/.config/simpleos/theme"; }
-    env -i HOME="$gah" PATH=/usr/local/bin:/usr/bin:/bin /usr/local/bin/simpleos-theme --xsettings; }
-check "simpleos-theme --xsettings: new account or live session – switches and selected rows blue instead of peach" \
-      "gan '' && grep -q 'gtk-accent/peach-dark/' $gah/.config/gtk-3.0/gtk.css && [ -s $gah/.config/xsettingsd/xsettingsd.conf ]"
+# rules as long as no design was chosen. Not before the wizard is done: the account's rules win over the ones the wizard
+# shows a click with, its preview of another accent stayed peach
+gan() { rm -rf "${gah:?}"; mkdir -p "$gah"; cp -a /etc/skel/. "$gah/"; mkdir -p "$gah/.config/simpleos"; [ "$1" != done ] || touch "$gah/.config/simpleos/wizard-done"
+    [ -z "$2" ] || printf 'mode=dark\naccent=%s\n' "$2" > "$gah/.config/simpleos/theme"; gax "$3"; }
+gax() { env -i HOME="$gah" SIMPLEOS_LIVE="${1:-0}" PATH=/usr/local/bin:/usr/bin:/bin /usr/local/bin/simpleos-theme --xsettings; }
+gac=$gah/.config/gtk-3.0/gtk.css
+check "simpleos-theme --xsettings: live session – switches and selected rows blue instead of peach" \
+      "gan '' '' 1 && grep -q 'gtk-accent/peach-dark/' $gac && [ -s $gah/.config/xsettingsd/xsettingsd.conf ]"
+check "simpleos-theme --xsettings: Setup Wizard skipped – switches and selected rows blue instead of peach" \
+      "gan done '' && grep -q 'gtk-accent/peach-dark/' $gac"
 check "simpleos-theme --xsettings: made again at every sign-in" \
-      "m=\$(stat -c '%Y %i' $gah/.config/gtk-3.0/gtk.css) && env -i HOME=$gah PATH=/usr/local/bin:/usr/bin:/bin /usr/local/bin/simpleos-theme --xsettings && [ \"\$(stat -c '%Y %i' $gah/.config/gtk-3.0/gtk.css)\" = \"\$m\" ]"
+      "m=\$(stat -c '%Y %i' $gac) && gax && [ \"\$(stat -c '%Y %i' $gac)\" = \"\$m\" ]"
+check "simpleos-theme --xsettings: accent rules before the Setup Wizard is done – its preview of another accent stays peach" \
+      "gan '' '' && [ ! -e $gac ]"
 check "simpleos-theme --xsettings: writes accent rules although the account chose its design" \
-      "gan blue && [ ! -e $gah/.config/gtk-3.0/gtk.css ] && gan green && [ ! -e $gah/.config/gtk-3.0/gtk.css ]"
+      "gan done blue && [ ! -e $gac ] && gan done green && [ ! -e $gac ]"
 rm -rf "$gah"
 # #158: migration 160 runs simpleos-theme once with the account's choice (light, pink) – it gives the accent to GTK
 # apps (gtk-accent's block in gtk.css) and the light Arc theme
@@ -186,6 +193,13 @@ g = N(mode='dark', accent='green', css=N(load_from_data=lambda b: None), accent_
       load_accent_rules=lambda key, rules: loaded.append(key))
 w.Wizard.apply_css(g); assert loaded == [('green', 'dark')] and started == [], (loaded, started)
 g.accent = 'mauve'; w.Wizard.apply_css(g); assert started == [1] and loaded == [('green', 'dark')], (loaded, started)\" 2>/dev/null"
+check "Setup Wizard: skipped – switches and selected rows stay blue until the next sign-in, or the design comes before the wizard is done" \
+      "python3 -c \"$WZ
+calls = []
+w.window.Gtk = type('G', (), {'main_quit': staticmethod(lambda: calls.append('quit'))})
+w.window.run = lambda cmd, wait=True: calls.append((*cmd, wait))
+f = type('F', (), {'mark_done': lambda self: calls.append('done')})()
+w.Wizard.on_skip(f, None); assert calls == ['done', ('simpleos-theme', '--xsettings', False), 'quit'], calls\" 2>/dev/null"
 theme_home
 tcase "--xsettings at login" "DISPLAY=:0" "--xsettings" 'grep -qx "Net/ThemeName \"Arc-Dark\"" '"$XSD"' && waitfor $S/xsd && grep -q "^xsettingsd -c " $S/xsd'
 check "skel: gtk-application-prefer-dark-theme not 0 (GTK reads the value only at start -> no live switch to light)" \
