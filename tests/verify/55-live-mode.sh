@@ -148,7 +148,15 @@ sed "s#\"/tmp/calamares-root-\")\(.*\)target.count(\"/\") == 2#\"$irr/tmp/calama
 check "$IR: the restart window is not in the new system's language (#160)" \
       "env -i SIMPLEOS_RESTART_DRYRUN=1 SIMPLEOS_MOUNTS=$irr/mounts SIMPLEOS_LIVE_MEDIUM_DEV= python3 $irr/ir.py --no-dialog 2>&1 >/dev/null | grep -qx 'language: de_DE | Simple OS ist installiert' &&
        env -i SIMPLEOS_RESTART_DRYRUN=1 SIMPLEOS_MOUNTS=/dev/null SIMPLEOS_RESTART_LANG=fr_FR.UTF-8 SIMPLEOS_LIVE_MEDIUM_DEV= python3 $IR --no-dialog 2>&1 >/dev/null | grep -q '^language: fr_FR | Simple OS est install'"
+# Calamares 3.3 has unmounted the new system by then: the installer keeps its language file outside
+check "$IR: English after a German installation when the new system is unmounted already (Calamares 3.3)" \
+      "env -i SIMPLEOS_RESTART_DRYRUN=1 SIMPLEOS_MOUNTS=/dev/null SIMPLEOS_RESTART_LOCALE_FILE=$irr/tmp/calamares-root-x9/etc/default/locale SIMPLEOS_LIVE_MEDIUM_DEV= python3 $IR --no-dialog 2>&1 >/dev/null | grep -qx 'language: de_DE | Simple OS ist installiert'"
+check "installer: the new system's language file is not kept where $IR looks for it" \
+      "grep -qF 'cp \"\$CHROOT/etc/default/locale\" /run/simpleos-installer-locale' /usr/share/calamares/helpers/calamares-bootloader-config && grep -qF '/run/simpleos-installer-locale' $IR"
 rm -rf "$irr"
+# Calamares 3.3 has an "About" button below the list of steps, black on our dark side bar
+check "installer: the About button is black on dark" \
+      "grep -q '#aboutButton.*color: *#CDD6F4' /etc/calamares/branding/simpleos/stylesheet.qss"
 # #160: the slideshow stayed English in a German/French installation (no branding translations)
 for l in de fr; do
     check "installer: slideshow translation $l missing (#160)" \

@@ -299,8 +299,10 @@ check "disk password: more than the texts changed, or a file is no longer a vali
        sh -n $pt/i/\$f && [ \"\$(stat -c %a $pt/i/\$f)\" = \"\$(stat -c %a $pt/o/\$f)\" ] || exit 1; done"
 # (the image has only the English locale, so gettext is played)
 mkdir "$pt/bin"; printf '#!/bin/sh\n[ "$LC_ALL|$1|$2" = "de_DE.UTF-8|--|Password for the encrypted disk" ] && printf "Passwort für die verschlüsselte Festplatte" || printf %%s "$2"\n' > "$pt/bin/gettext"; chmod 0755 "$pt/bin/gettext"
-ptnew; env -u LANGUAGE LANG=de_DE.UTF-8 PATH="$pt/bin:$PATH" $PT "$pt/i" >/dev/null 2>&1 || true
-check "disk password: not in German" "grep -qx 'PROMPT_=\"Passwort für die verschlüsselte Festplatte: \"' $pt/i/lib/cryptsetup/scripts/decrypt_keyctl"
+# The language of the system that is being installed: the installer runs with LANG=en_US.UTF-8, so a German installation asked in English
+ptnew; echo 'LANG=de_DE.UTF-8' > "$pt/locale"
+env LANGUAGE=en LANG=en_US.UTF-8 SIMPLEOS_LOCALE_FILE="$pt/locale" PATH="$pt/bin:$PATH" $PT "$pt/i" >/dev/null 2>&1 || true
+check "disk password: not in German on a German system when the installer runs in English" "grep -qx 'PROMPT_=\"Passwort für die verschlüsselte Festplatte: \"' $pt/i/lib/cryptsetup/scripts/decrypt_keyctl"
 ptnew; printf '#!/bin/sh\necho other\n' | tee "$pt/i/lib/cryptsetup/functions" "$pt/i/scripts/local-top/cryptroot" "$pt/o/lib/cryptsetup/functions" > "$pt/o/scripts/local-top/cryptroot"; rm "$pt"/?/lib/cryptsetup/scripts/decrypt_keyctl
 check "disk password: Debian has other lines or no such file – the initramfs cannot be built, or something else changes" \
       "$PT $pt/i >/dev/null 2>&1 && diff -r $pt/o $pt/i && $PT $pt/none >/dev/null 2>&1"

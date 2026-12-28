@@ -150,7 +150,7 @@ On the container of task 4b no check fails any more (2026-12-27; `localectl` was
   (step 9 of the design), noted here so that it is not lost.
 - [x] `tools/verify-local.sh --rebuild`, then part by part, one commit per cause. Two checks failed in the build, one cause: live-build keeps
   its own archive in `/packages` now. All 20 parts pass in the image of that build.
-- [ ] `./build_iso.sh` (without `--test`): `Simple OS verify: OK`.
+- [x] `./build_iso.sh` (without `--test`): `Simple OS verify: OK` (2026-12-28, commit 87e741a, ISO d8529e9d, 1.7 GB).
 
 ## Task 11 – the real programs
 
@@ -207,4 +207,12 @@ On the container of task 4b no check fails any more (2026-12-27; `localectl` was
 - [x] Which of these errors does 1.2.4 have too (VM, 2026-12-27)? Issues, to be corrected on `next`: #282 (login screen keeps the
   installer's layout; not in 2.0), #283 (Russian and Ukrainian), #284 (empty settings files), #285 (keyboard picture), #286
   (`us:dvorak-intl`). Known before: #277. Not in 1.2.4: the crash of the installer (8 of 8 runs fine), the 50 s before sleep.
-- [ ] The next ISO (`./build_iso.sh`, without `--test`), then the ThinkPad E16.
+- [x] The next ISO (2026-12-28, 87e741a) in VMs: boot test BIOS and UEFI; German, encrypted, on an empty disk, UEFI and BIOS (`/boot`
+  is a partition of its own on both, a password with z and y, no failed service, nothing of the installer left). What the first
+  test ISO showed is corrected in it: list of steps, keyboard picture, `hwclock`.
+- [x] Found with that ISO and corrected, tried in a VM with the corrections put in by hand; **in an ISO only with the next one**:
+  - The disk password was asked for in English after a German installation: the installer runs in English and
+    `disk-password-text` went by its language, not by the new system's.
+  - So was the window "Simple OS is installed": Calamares 3.3 has unmounted the new system before, the language file is kept now.
+  - The installer's "About" button was black on dark.
+- [ ] Full code review, one more ISO, then the ThinkPad E16.

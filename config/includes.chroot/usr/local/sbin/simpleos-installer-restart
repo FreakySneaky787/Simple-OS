@@ -12,7 +12,8 @@ the VM: its root under /tmp/calamares-root-*). It is unmounted now, while progra
 medium – so even the restart through the kernel leaves its file systems clean.
 Without a screen or GTK: a normal restart, as before.
 Tests: SIMPLEOS_RESTART_DRYRUN=1 prints the decisions instead of acting; SIMPLEOS_LIVE_MEDIUM_DEV replaces the
-device of the live medium (empty = unknown), SIMPLEOS_MOUNTS replaces /proc/self/mounts; --no-dialog skips the window.
+device of the live medium (empty = unknown), SIMPLEOS_MOUNTS replaces /proc/self/mounts, SIMPLEOS_RESTART_LOCALE_FILE
+replaces /run/simpleos-installer-locale; --no-dialog skips the window.
 """
 # Everything is imported before the window opens: after the stick is pulled, nothing more can be loaded from it
 import errno
@@ -26,7 +27,9 @@ import gettext
 DRYRUN = os.environ.get("SIMPLEOS_RESTART_DRYRUN") == "1"
 MOUNTS = os.environ.get("SIMPLEOS_MOUNTS", "/proc/self/mounts")
 # Translations (#43): the language of the NEW system (#160) – the live session (and Calamares' process) is English
-# even when German was chosen in the installer; set_language() reads it from the new system before it is unmounted
+# even when German was chosen in the installer. set_language() reads it from the new system if that is still mounted, else
+# from the copy that calamares-bootloader-config made (Calamares 3.3 unmounts the new system before this runs)
+LOCALE_COPY = os.environ.get("SIMPLEOS_RESTART_LOCALE_FILE", "/run/simpleos-installer-locale")
 sys.dont_write_bytecode = True  # the shared module (#198): no __pycache__ in /usr/local (#99)
 sys.path.insert(0, "/usr/local/lib/simpleos/python")
 from simpleos.i18n import _  # noqa: E402  translations (#43): the system language, else English
@@ -40,6 +43,7 @@ def set_language():
         for _dev, target in mounts():
             if target.startswith("/tmp/calamares-root-") and target.count("/") == 2:
                 lang = syslocale.value("LANG", os.path.join(target, "etc/default/locale")) or lang
+        lang = lang or syslocale.value("LANG", LOCALE_COPY)
     code = lang.split(".")[0].split("@")[0]
     if code and code not in ("C", "POSIX"):
         _ = gettext.translation("simpleos", "/usr/share/locale", languages=[code, code.split("_")[0]],

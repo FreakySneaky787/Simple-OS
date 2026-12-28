@@ -37,6 +37,9 @@ install_deb() {
 
 need dpkg sh
 
+# The language of the new system for the window at the end (simpleos-installer-restart): it is unmounted by then
+cp "$CHROOT/etc/default/locale" /run/simpleos-installer-locale 2>/dev/null || true
+
 # Encryption: luks tools into the initramfs and safe permissions for the initramfs (Calamares recreates it
 # later, here only the setting)
 if [ "$(findmnt -n -o SOURCE "$CHROOT" | cut -c -16)" = "/dev/mapper/luks" ]; then
