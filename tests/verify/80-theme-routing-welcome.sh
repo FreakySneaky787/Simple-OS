@@ -136,6 +136,17 @@ check "gtk-accent: images of older choices are kept forever (#169)" \
 check "gtk-accent: blue (Arc's own) still writes a block / removes your own lines (#158)" \
       "env -i HOME=$gah PATH=/usr/bin:/bin $GA --accent blue --mode dark && c=$gah/.config/gtk-3.0/gtk.css &&
        ! grep -q simpleos-accent \$c && grep -q 'label { font-weight: bold; }' \$c"
+# 2.0: peach is the default, but Arc's own color is blue. A new account that skips the Setup Wizard, and the live session, had
+# peach menus and blue switches, check boxes and selected rows. The start of the settings service (autostart) writes the
+# rules as long as no design was chosen
+gan() { rm -rf "${gah:?}"; mkdir -p "$gah"; cp -a /etc/skel/. "$gah/"; [ -z "$1" ] || { mkdir -p "$gah/.config/simpleos"; printf 'mode=dark\naccent=%s\n' "$1" > "$gah/.config/simpleos/theme"; }
+    env -i HOME="$gah" PATH=/usr/local/bin:/usr/bin:/bin /usr/local/bin/simpleos-theme --xsettings; }
+check "simpleos-theme --xsettings: new account or live session – switches and selected rows blue instead of peach" \
+      "gan '' && grep -q 'gtk-accent/peach-dark/' $gah/.config/gtk-3.0/gtk.css && [ -s $gah/.config/xsettingsd/xsettingsd.conf ]"
+check "simpleos-theme --xsettings: made again at every sign-in" \
+      "m=\$(stat -c '%Y %i' $gah/.config/gtk-3.0/gtk.css) && env -i HOME=$gah PATH=/usr/local/bin:/usr/bin:/bin /usr/local/bin/simpleos-theme --xsettings && [ \"\$(stat -c '%Y %i' $gah/.config/gtk-3.0/gtk.css)\" = \"\$m\" ]"
+check "simpleos-theme --xsettings: writes accent rules although the account chose its design" \
+      "gan blue && [ ! -e $gah/.config/gtk-3.0/gtk.css ] && gan green && [ ! -e $gah/.config/gtk-3.0/gtk.css ]"
 rm -rf "$gah"
 # #158: migration 160 runs simpleos-theme once with the account's choice (light, pink) – it gives the accent to GTK
 # apps (gtk-accent's block in gtk.css) and the light Arc theme

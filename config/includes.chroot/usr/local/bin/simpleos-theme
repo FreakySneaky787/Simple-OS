@@ -2,7 +2,8 @@
 # Simple OS – apply the design (used by the Setup Wizard, but also works directly):
 #   simpleos-theme [--mode dark|light] [--accent blue|mauve|pink|green|peach|teal] [--show]
 #   simpleos-theme --pick    selection via Rofi (launcher "Appearance")
-#   simpleos-theme --xsettings   Openbox autostart: start the XSETTINGS service (xsettingsd) with the current design
+#   simpleos-theme --xsettings   Openbox autostart: start the XSETTINGS service (xsettingsd) with the current design; as long
+#                                as no design was chosen (new account, live session) also the accent of GTK 3 apps, once
 #   simpleos-theme --openbox-theme   only write the Openbox theme copy again (simpleos-scale after a change of the scale)
 #   simpleos-theme … --no-wallpaper   do not touch the wallpaper (simpleos-wallpaper-schedule sets it itself)
 # --mode   light (Catppuccin Latte, GTK theme Arc-Lighter) / dark (Mocha, Arc-Dark) – immediately in the running session:
@@ -62,6 +63,12 @@ while [ $# -gt 0 ]; do
         --xsettings)
             case "$mode" in light) write_xsettings Arc-Lighter Papirus-Light ;; *) write_xsettings Arc-Dark Papirus-Dark ;; esac
             reload_xsettings
+            # Peach is the default accent, Arc's own is blue: without these rules the switches, check boxes and selected rows of
+            # a new account that skips the Setup Wizard, and of the live session, are blue below peach menus
+            if [ ! -e "$STATE" ] && [ -x /usr/local/lib/simpleos/gtk-accent ] &&
+               ! grep -qs 'simpleos-accent begin' "$HOME/.config/gtk-3.0/gtk.css"; then
+                /usr/local/lib/simpleos/gtk-accent --accent "$accent" --mode "$mode" || true
+            fi
             exit 0 ;;
         --openbox-theme) openbox_only=1; shift ;;
         --pick)
