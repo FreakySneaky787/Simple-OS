@@ -215,4 +215,13 @@ On the container of task 4b no check fails any more (2026-12-27; `localectl` was
     `disk-password-text` went by its language, not by the new system's.
   - So was the window "Simple OS is installed": Calamares 3.3 has unmounted the new system before, the language file is kept now.
   - The installer's "About" button was black on dark.
-- [ ] Full code review, one more ISO, then the ThinkPad E16.
+- [x] Full code review of everything changed since 1.2.4 (2026-12-28, without the film). Corrected, each with a test; **in an ISO only
+  with the next one**:
+  - After a change of the keyboard layout the question for the disk password kept the old one until the next kernel update, and
+    refused the usual keys from then on. The initramfs is made anew right away (VM: the error, then the correction).
+  - Switches and selected rows were blue in the live session and in an account that skipped the Setup Wizard (VM).
+  - `config-rescue` brought `user-dirs.dirs` back with English names for German or French folders (VM).
+  - `tests/release-publish.sh` covers all locks of `publish`; the test of three was missing.
+  - The checks themselves: 17 errors put in on purpose, all 17 reported.
+- [ ] Found on the way, in 1.2.4 too: #287 (Setup Wizard opened again: the preview keeps the old accent color).
+- [ ] One more ISO, tried in VMs, then the ThinkPad E16.
