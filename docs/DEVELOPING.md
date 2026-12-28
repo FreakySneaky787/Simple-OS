@@ -23,7 +23,7 @@ logo and short form.
 | `./tools/release.sh key` | Once: create the release signing key (private key outside the repo, public key into the image) |
 | `./tools/release.sh version X.Y.Z` | Set the version of the next edition everywhere it is shown (`usr/lib/os-release`, installer branding) |
 | `./tools/release.sh sign` / `publish` | Sign `output/repo`, publish it with the ISO as GitHub release `v<VERSION>` ("latest"); every release has an ISO (#114) |
-| `./tests/release-publish.sh` | Test of `release.sh publish` in a throwaway copy, in seconds: stand-ins for the build container and `gh`, a signing key of its own – nothing is built, signed with the release key or uploaded. `publish` only takes the ISO that was built together with `output/repo`, and only with a boot test of its own. Run it after a change to `tools/release.sh` or to what `build_iso.sh` records about a build |
+| `./tests/release-publish.sh` | Test of `release.sh publish` in a throwaway copy, in seconds: stand-ins for the build container and `gh`, a signing key of its own – nothing is built, signed with the release key or uploaded. `publish` only takes the ISO that was built together with `output/repo`, and only with a boot test of its own; never a test build, and never while the update channel is off. Run it after a change to `tools/release.sh` or to what `build_iso.sh` records about a build |
 
 Release: test checklist in `TESTING.md`, text for the download page in `RELEASE_NOTES.md` (its `#known-issues`
 section is the target of the installer's "Known issues" button).

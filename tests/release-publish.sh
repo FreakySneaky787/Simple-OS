@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Simple OS – test of the release tools: ./tools/release.sh publish only takes the ISO that was built together with
-# output/repo, and only with a boot test of its own.
+# output/repo, and only with a boot test of its own; never a test build, and never with the update channel switched off.
 #   ./tests/release-publish.sh
 #
 # The build_iso.sh and release.sh of this folder run in a throwaway copy: with a stand-in for the container (it leaves
@@ -77,7 +77,7 @@ chmod +x "$tmp/bin/container" "$tmp/bin/gh"
 # build N: the ISO and output/repo as ./build_iso.sh leaves them, then the boot test's record of this ISO (the lines of
 # output/.qemu-test that publish reads, both modes passed) and the signature
 build() {
-    T_BUILD=$1 CONTAINER_CMD=$tmp/bin/container ./build_iso.sh > "$tmp/out" 2>&1 ||
+    T_BUILD=$1 CONTAINER_CMD=$tmp/bin/${CONTAINER:-container} ./build_iso.sh > "$tmp/out" 2>&1 ||
         { failed "build_iso.sh did not run through"; exit 1; }
     printf 'iso=%s\ncommit=%s\nbios=pass\nuefi=pass\n' "$(sha256sum output/Simple-OS.iso | cut -d' ' -f1)" \
         "$(git rev-parse HEAD)" > output/.qemu-test
@@ -112,6 +112,40 @@ if drafted; then failed "publish would have uploaded the ISO of another build"
 elif ! grep -q 'is not the ISO of the build that made output/repo' "$tmp/out"; then
     failed "publish stopped, but not because of the ISO"
 else ok "the ISO of another build is refused"; fi
+
+# refused NAME TEXT: publish stopped before the draft, and for this reason
+refused() {
+    if drafted; then failed "publish would have gone on: $1"
+    elif ! grep -q "$2" "$tmp/out"; then failed "publish stopped, but not because of: $1"
+    else ok "$1 is refused"; fi
+}
+# --- 4. output/repo of a test build (./build_iso.sh --test: checks may have failed), with the ISO of a normal build still
+# in output/ under its own name
+sed 's/Simple OS verify: OK/Simple OS verify: finished (test build)/' "$tmp/bin/container" > "$tmp/bin/container-test"
+chmod +x "$tmp/bin/container-test"
+build 3
+cp output/Simple-OS.iso "$tmp/build3.iso"
+T_BUILD=4 CONTAINER_CMD=$tmp/bin/container-test ./build_iso.sh --test > "$tmp/out" 2>&1 || failed "build_iso.sh --test did not run through"
+cmp -s output/Simple-OS.iso "$tmp/build3.iso" || failed "a test build replaced Simple-OS.iso"
+publish
+refused "a test build" 'is from a test build'
+
+# --- 5. GitHub was not reachable during the build: hook 98 switched the update channel off in the image (#233)
+sed "/Simple OS verify: OK/a echo 'Simple OS update channel: x not reachable – switched off in the image' >> build/build.log" \
+    "$tmp/bin/container" > "$tmp/bin/container-off"
+chmod +x "$tmp/bin/container-off"
+CONTAINER=container-off build 5
+publish
+refused "an ISO with the update channel switched off by the build" 'update channel was not reachable'
+
+# --- 6. The update channel is off in the tree: 2.x has none of its own yet, and "latest" is the channel of every 1.x system
+# (Debian 12) – published now, 2.0 would be offered to them as a normal update (#106)
+echo 'Enabled: no' >> config/includes.chroot/etc/apt/sources.list.d/simpleos.sources
+git -c user.name=test -c user.email=test@invalid -c commit.gpgsign=false commit -q -a -m "channel off"
+git push -q origin main
+build 6
+publish
+refused "a release while the update channel is off in the tree (#106)" 'update channel is switched off in'
 
 [ "$rc" = 0 ] && echo "release-publish: all passed" || echo "release-publish: FAILED – see above" >&2
 exit "$rc"
