@@ -33,6 +33,8 @@ for f in dunst/dunstrc fastfetch/config.jsonc gtk-3.0/settings.ini gtk-4.0/setti
          rofi/config.rasi Thunar/uca.xml user-dirs.dirs xsettingsd/xsettingsd.conf; do
     rescue "$f"
 done
+# The names of the home folders: /etc/skel has the English ones, the folders may be called Schreibtisch, Dokumente … (#157)
+case "$restored" in *user-dirs.dirs*) /usr/local/lib/simpleos/home-folders --found ;; esac
 # The translated menu is made from menu.xml: gone, 83simpleos-menu-lang makes it again
 m=$CONF/openbox/menu-simpleos.xml
 [ ! -f "$m" ] || fine "$m" '</openbox_menu>' || { rm -f "$m"; restored="$restored openbox/menu-simpleos.xml"; }
