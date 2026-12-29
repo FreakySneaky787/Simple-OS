@@ -164,5 +164,12 @@ q = open('$CL/calamares_de.qm', 'rb').read(); f = open('$CL/calamares_fr.qm', 'r
 has = lambda d, t: t.encode('utf-16-be') in d
 assert has(q, 'Zeitzone auf %1/%2 setzen.') and has(q, 'und %1 installieren.') and has(q, 'Größe') and not has(q, 'Grösse')
 assert has(f, 'Définir le fuseau horaire sur %1/%2.') and has(f, 'et installer %1.')\""
+# #288: Calamares takes an empty password when nothing forbids it
+check "Installer: accepts an account without a password (users.conf minLength)" \
+      "python3 -c \"import re; t = open('/etc/calamares/modules/users.conf').read()
+m = re.search(r'^passwordRequirements:\\n    minLength: +([0-9]+)', t, re.M); assert m and int(m.group(1)) >= 1\""
+# #285: the picture on the keyboard page is drawn from what ckbcomp prints (package console-setup)
+check "Installer: no picture of the keyboard (ckbcomp of console-setup, #285)" \
+      "ckbcomp -model pc106 -layout ch -variant fr -compact 2>/dev/null | grep -q '^keycode'"
 check "Installer: computer name suggested from the DMI model (users.conf hostname template, #193)" \
       "grep -qx '    template: \"\${first}-pc\"' /etc/calamares/modules/users.conf && grep -qx 'setRootPassword: false' /etc/calamares/modules/users.conf"
