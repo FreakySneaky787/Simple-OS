@@ -389,8 +389,13 @@ the keyboard "English (US)":
       stay, a second run changes nothing. From 1.2 to 1.2.3 it takes longer: the new boot splash goes into the initramfs.
 - [x] **Light mode + green, `config.rasi`, `settings.ini`, `xsettingsd.conf` emptied** (VM): light and green after signing in.
       Locked and unlocked twice. Nearly full disk (0–80 KB free, container): mode and accent are not lost.
-- [ ] **On the ISO of 1.2.5:** the installer's keyboard picture and password rule again; a new installation in German and one with
-      the Russian keyboard: sign in, lock, unlock.
+- [x] **First ISO of 1.2.5** (017ff73, not the final one): keyboard picture and password rule are right; installed in German (UEFI)
+      and with the Russian keyboard (BIOS, `us,ru`, Alt+Shift): signed in, locked, unlocked, no failed service. Found with it:
+      `console-setup.service` failed in the BIOS boot test, because `setupcon` keeps its temporary file in `/tmp` while
+      `systemd-tmpfiles` empties it (6 of 6 when both run at once) – the services are off now, the installation removes the
+      package; and the black "About" button (#289).
+- [ ] **On the final ISO of 1.2.5:** `tools/qemu-test.sh` in BIOS and UEFI, one installation, sign in, lock, unlock.
 - [ ] **ThinkPad E16:** Control Center → Keyboard → another layout, Super+L, unlock; again after closing and opening the lid.
-- [ ] **On the ISO of 1.2.5, encrypted, in German:** `console-setup` now puts the chosen layout into the initramfs. The disk password
-      is still asked once, by GRUB, with the US keyboard (#277), and the start takes no longer than with 1.2.4.
+- [x] **Encrypted, in German** (first ISO, new `simpleos-post-install`, UEFI): GRUB asks once for the disk password, with the US
+      keyboard (#277), nothing asks again; signed in, no failed service. The keyboard files that the installation leaves in the
+      initramfs cost nothing: 10.1 s from `/init` to the mounted disk, 9.7 s without them.
