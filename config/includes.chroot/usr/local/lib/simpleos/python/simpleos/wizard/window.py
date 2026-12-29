@@ -99,13 +99,15 @@ class Wizard(Gtk.Window):
         self.open_store = False
         self.busy = False
 
+        # above the account's gtk.css (PRIORITY_USER), which has the accent of before: opened again, the preview of another
+        # accent kept the old one (#287)
         self.css = Gtk.CssProvider()
         Gtk.StyleContext.add_provider_for_screen(
-            Gdk.Screen.get_default(), self.css, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
+            Gdk.Screen.get_default(), self.css, Gtk.STYLE_PROVIDER_PRIORITY_USER + 2)
         # radio buttons, switches, progress bar in the accent (gtk-accent's rules, below the wizard's own)
         self.accent_css = Gtk.CssProvider()
         Gtk.StyleContext.add_provider_for_screen(
-            Gdk.Screen.get_default(), self.accent_css, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION - 1)
+            Gdk.Screen.get_default(), self.accent_css, Gtk.STYLE_PROVIDER_PRIORITY_USER + 1)
         self.accent_rules = {}     # (accent, mode) -> gtk-accent's CSS rules (#202)
         self.apply_css(wait=True)
 
@@ -452,7 +454,7 @@ class Wizard(Gtk.Window):
         provider.load_from_data("".join(
             f".simpleos .swatch-{n} {{ background-color: {h}; }}" for n, h in ACCENTS).encode())
         Gtk.StyleContext.add_provider_for_screen(
-            Gdk.Screen.get_default(), provider, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION + 1)
+            Gdk.Screen.get_default(), provider, Gtk.STYLE_PROVIDER_PRIORITY_USER + 3)
         for name, _hex in ACCENTS:
             swatch = Gtk.RadioButton.new_from_widget(group)
             group = group or swatch

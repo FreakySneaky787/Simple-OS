@@ -133,9 +133,22 @@ p.load_from_data(open(sys.argv[1], 'rb').read()); assert not e, e\" \$c 2>/dev/n
 check "gtk-accent: images of older choices are kept forever (#169)" \
       "env -i HOME=$gah PATH=/usr/bin:/bin $GA --accent teal --mode dark && d=$gah/.local/share/simpleos/gtk-accent &&
        [ -d \$d/teal-dark ] && [ -d \$d/green-dark ] && [ ! -e \$d/green-light ]"
+# #287: the Setup Wizard's preview lies above the account's gtk.css. For blue there was nothing to lay there: green stayed
+check "gtk-accent --preview: blue is not Arc's own again over another accent, or not every rule of it comes (#287)" \
+      "ga() { env -i HOME=$gah PATH=/usr/bin:/bin $GA --mode dark \"\$@\"; } && ga --preview --accent blue > $gah/pb && ga --show --accent green > $gah/pg &&
+       grep -q '^@define-color theme_selected_bg_color #5294e2;' $gah/pb && ! grep -qi '#40a02b' $gah/pb && grep -q '#4dadd4' $gah/pb &&
+       r() { grep -v '^@define\|^/\*' \"\$1\" | sed 's/ {.*//' | sort -u; } && r $gah/pb > $gah/rb && r $gah/pg > $gah/rg && [ -s $gah/rb ] && cmp $gah/rb $gah/rg &&
+       python3 -c \"import sys, gi; gi.require_version('GdkPixbuf', '2.0'); gi.require_version('Gio', '2.0'); from gi.repository import GdkPixbuf, Gio, GLib
+d = Gio.Resource.load('/usr/share/themes/Arc-Dark/gtk-3.0/gtk.gresource').lookup_data('/org/gnome/arc-theme/assets/radio-checked-dark.png', 0).get_data()
+l = GdkPixbuf.PixbufLoader.new_with_type('png'); l.write(d); l.close()
+assert l.get_pixbuf().get_pixels() == GdkPixbuf.Pixbuf.new_from_file('$gah/.local/share/simpleos/gtk-accent/blue-dark/radio-checked-dark.png').get_pixels()\""
+check "gtk-accent --preview: another accent differs from the block that is written (#287)" \
+      "[ \"\$(env -i HOME=$gah PATH=/usr/bin:/bin $GA --mode dark --accent green --preview)\" = \"\$(cat $gah/pg)\" ]"
 check "gtk-accent: blue (Arc's own) still writes a block / removes your own lines (#158)" \
       "env -i HOME=$gah PATH=/usr/bin:/bin $GA --accent blue --mode dark && c=$gah/.config/gtk-3.0/gtk.css &&
        ! grep -q simpleos-accent \$c && grep -q 'label { font-weight: bold; }' \$c"
+check "gtk-accent --preview: blue recolors images although the account has no other accent (#287: the first sign-in waits)" \
+      "rm -rf $gah/.local && [ -z \"\$(env -i HOME=$gah PATH=/usr/bin:/bin $GA --mode dark --accent blue --preview)\" ] && [ ! -e $gah/.local ]"
 rm -rf "$gah"
 # #158: migration 160 runs simpleos-theme once with the account's choice (light, pink) – it gives the accent to GTK
 # apps (gtk-accent's block in gtk.css) and the light Arc theme

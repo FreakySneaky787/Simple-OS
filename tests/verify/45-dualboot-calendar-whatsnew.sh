@@ -539,6 +539,48 @@ MOCK
           "[ \"\$(cat $S/wz-stdout 2>/dev/null)\" = file ]"
     check "office menu: the Setup Wizard does not update the menu" "wzhas run cmd /usr/local/lib/simpleos/office-menu"
     rm -rf "$wt/wzmock"
+    # #287: opened again on an account with green, the preview of another accent stayed green – GTK gives the account's
+    # gtk.css (gtk-accent's block) a higher priority than a program's own styles. The colors as GTK draws them
+    rm -rf "$wt/wzhome"; mkdir -p "$wt/wzhome/.config/simpleos"
+    printf 'mode=dark\naccent=green\n' > "$wt/wzhome/.config/simpleos/theme"
+    env -i HOME="$wt/wzhome" PATH=/usr/bin:/bin /usr/local/lib/simpleos/gtk-accent --accent green --mode dark
+    bw_start
+    out=$($ENV -i HOME="$wt/wzhome" WT="$S" NET=eth XDG_RUNTIME_DIR="$wt/bw" PATH="$wt/mock:$wt/py:$wt/sys:/usr/bin:/bin" \
+        GDK_BACKEND=broadway BROADWAY_DISPLAY=:17 DISPLAY=:17 PYTHONPATH=/usr/local/lib/simpleos/python timeout 60 "$DRS" -- python3 -c "
+$PYLOAD
+from gi.repository import GLib, Gtk
+from simpleos.wizard import window as w
+win = w.Wizard()
+def settle(ms=300):
+    loop = GLib.MainLoop(); GLib.timeout_add(ms, loop.quit); loop.run()
+def widgets(x):
+    yield x
+    if isinstance(x, Gtk.Container):
+        for c in x.get_children():
+            yield from widgets(c)
+def bg(widget):
+    c = widget.get_style_context().get_background_color(widget.get_state_flags())
+    return '#%02x%02x%02x' % tuple(round(v * 255) for v in (c.red, c.green, c.blue))
+radios = [r for r in widgets(win) if isinstance(r, Gtk.RadioButton) and r.get_style_context().has_class('swatch')]
+bar = Gtk.ProgressBar(); win.stack.get_children()[0].add(bar); bar.show()
+seen = []
+for name in ('mauve', 'blue', 'green'):
+    key = (name, 'dark')
+    r = next(r for r in radios if r.get_style_context().has_class('swatch-' + name))
+    r.set_active(True)
+    for _ in range(100):
+        settle(100)
+        if key in win.accent_rules:
+            break
+    settle()
+    ok, sel = bar.get_style_context().lookup_color('theme_selected_bg_color')
+    seen.append(' '.join((name, bg(r), bg(win.next_btn), '#%02x%02x%02x' % tuple(round(v * 255) for v in (sel.red, sel.green, sel.blue)))))
+print(' | '.join(seen))" 2>"$wt/wzaccent.err") || out="$out $(tail -3 "$wt/wzaccent.err")"
+    kill "$bwpid" 2>/dev/null || true
+    wait "$bwpid" 2>/dev/null || true
+    check "Setup Wizard: the preview of another accent keeps the account's color (#287: circle, Next button, app widgets: $out)" \
+          "[ \"\$out\" = 'mauve #cba6f7 #cba6f7 #8839ef | blue #89b4fa #89b4fa #5294e2 | green #a6e3a1 #a6e3a1 #40a02b' ]"
+    rm -rf "$wt/wzhome"
     # simpleos.gtkui (#200): a slider dragged over three values applies once, the last value; bg() hands an
     # exception of the work to done() instead of losing it (the Software Center's windows hung on one before)
     bw_start

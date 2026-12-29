@@ -145,11 +145,12 @@ def component_installed(key, flatpaks=None):
 
 
 def accent_rules(accent, mode):
-    """gtk-accent's CSS for the app widgets in that accent and mode ("" for blue, without the tool, or on an error)"""
+    """gtk-accent's CSS for the app widgets in that accent and mode ("" for blue on an account that has no other accent,
+    without the tool, or on an error)"""
     if not os.access(GTK_ACCENT, os.X_OK) or DRYRUN:
         return ""
     try:
-        return subprocess.run([GTK_ACCENT, "--accent", accent, "--mode", mode, "--show"],
+        return subprocess.run([GTK_ACCENT, "--accent", accent, "--mode", mode, "--preview"],
                               capture_output=True, text=True, timeout=10).stdout
     except (OSError, subprocess.TimeoutExpired):
         return ""

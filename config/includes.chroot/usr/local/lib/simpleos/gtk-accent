@@ -18,6 +18,8 @@ Your own lines in gtk.css outside the block stay. Link colors and Arc's blue "in
 
   gtk-accent --accent green --mode light     write the block (or remove it for blue)
   gtk-accent --show                          print the block that would be written (tests)
+  gtk-accent --preview                       the same for the Setup Wizard, which lays it above the account's gtk.css: for
+                                             blue Arc's own colors, if that file has another accent (#287)
 Tests: SIMPLEOS_GA_HOME (home folder), SIMPLEOS_GA_THEMES (instead of /usr/share/themes).
 Never fails: exit 0, a problem is logged to ~/.cache/simpleos-theme.log.
 """
@@ -101,6 +103,16 @@ class Mapper:
             return "rgba(%d, %d, %d, %s)" % (*new, m.group(5))
         out = COLOR.sub(sub, value)
         return out if changed else None
+
+
+
+class Same(Mapper):
+    """Arc's own color: finds the same rules and images, changes nothing (--preview of blue, #287)"""
+    def __init__(self, base, hue=(0.565, 0.61)):
+        super().__init__(base, base, hue)
+
+    def rgb(self, r, g, b):
+        return (r, g, b) if super().rgb(r, g, b) else None
 
 
 def load_theme(name, css_name):
@@ -195,13 +207,16 @@ def made_before(folder, stamp):
     return {n: True for n in lines[1:]}
 
 
-def block(accent, mode):
+def block(accent, mode, preview=False):
     target = ACCENTS.get(accent)
     if target is None:
-        return None
-    mapper = Mapper(target)
-    # the suggested-action buttons get the accent too (with Arc's turquoise they stood out next to green radios)
-    suggested = Mapper(target, SUGGESTED, (0.52, 0.565))
+        if not (preview and has_block()):
+            return None
+        target, mapper, suggested = BASE, Same(BASE), Same(SUGGESTED, (0.52, 0.565))
+    else:
+        mapper = Mapper(target)
+        # the suggested-action buttons get the accent too (with Arc's turquoise they stood out next to green radios)
+        suggested = Mapper(target, SUGGESTED, (0.52, 0.565))
     light_css, light_res = load_theme("Arc-Lighter", "gtk-main-lighter.css")
     dark_css, dark_res = load_theme("Arc-Dark", "gtk-main-dark.css")
     light = declarations(light_css)
@@ -255,6 +270,14 @@ def block(accent, mode):
     return "\n".join(lines) + "\n"
 
 
+def has_block():
+    """does the account's gtk.css have an accent"""
+    try:
+        return BEGIN in GTK_CSS.read_text()
+    except OSError:
+        return False
+
+
 def previous_folder():
     """<accent>-<mode> the current block's images are in ("" if none)"""
     try:
@@ -288,7 +311,7 @@ def write(text):
 
 
 def main(argv):
-    accent, mode, show = "blue", "dark", False
+    accent, mode, show, preview = "blue", "dark", False, False
     args = list(argv[1:])
     while args:
         a = args.pop(0)
@@ -298,11 +321,13 @@ def main(argv):
             mode = args.pop(0)
         elif a == "--show":
             show = True
+        elif a == "--preview":
+            show = preview = True
     if accent not in ACCENTS or mode not in ("light", "dark"):
         log(f"unknown accent/mode {accent}/{mode}")
         return 0
     try:
-        text = block(accent, mode)
+        text = block(accent, mode, preview)
     except Exception as err:  # noqa: BLE001 – a missing theme or GTK must never stop simpleos-theme
         log(f"{accent}/{mode}: {err}")
         return 0
