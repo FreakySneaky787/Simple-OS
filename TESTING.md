@@ -359,3 +359,27 @@ Earlier on ISO 61fd3b05 (2026-12-18, b5c8ce7 – before the second review), same
       "test.exe wird gestartet …", started in Bottles.
 - [x] **Apps launcher** (#192): "Dateien" finds Thunar-Dateiverwaltung; Enter on text without a match opens the search
       with that text (no "Failed to execute").
+
+## 13. What changed in 1.2.5
+
+VM tests 2026-12-29 with the package 1.2.5+20261229132358 (no ISO yet), on a system installed from the released 1.2.4 ISO with
+the keyboard "English (US)":
+- [x] **Update from 1.2.4 with a changed layout** (#282): with 1.2.4 `simpleos-keyboard-setup --set de` → `/etc/default/keyboard`
+      `de`, `00-keyboard.conf` `us`. Package installed: migration 150 done, the installer's file is
+      `00-keyboard.conf.replaced`. After a restart the login screen has `de`, and `zypern-1` typed on a German keyboard signs in.
+- [x] **Russian** (#283): `--set ru` → the password window takes the password in Latin letters, `/etc/default/keyboard` has
+      `us,ru` + `grp:alt_shift_toggle`, the message names Alt+Shift. Lock screen: `us,ru`, unlocked.
+- [x] **USB keyboard plugged in at the lock screen** (#282, QEMU `device_add usb-kbd`): with the installer's file in place it had
+      `us` while the session had `de`; without it `de`, unlocked with it.
+- [x] **Second account, automatic sign-in**, no layout of its own: `de`.
+- [x] **Emptied settings files** (#284): `rc.xml`, `autostart`, `menu-simpleos.xml`, `tint2rc`, `user-dirs.dirs` and two copies in
+      `~/.local/state/simpleos/base` → after signing in everything is back, with the account's green accent.
+- [x] **Power cut** (#284): VM killed 6 s after the first sign-in of a new account → all 26 copies in `base` complete (1.2.4: most
+      of them empty), the empty translated menu came back at the next sign-in.
+- [x] **Setup Wizard on an account with green** (#287): mauve, blue, light + blue, light + peach – circle, "Next" and radio buttons
+      follow.
+- [x] **Installer** (#285, #288), live session of 1.2.4 with the new `users.conf` and `console-setup`: letters on the picture;
+      without a password "Password is too short" and no "Next".
+- [ ] **On the ISO of 1.2.5:** the installer's keyboard picture and password rule again; a new installation in German and one with
+      the Russian keyboard: sign in, lock, unlock.
+- [ ] **ThinkPad E16:** Control Center → Keyboard → another layout, Super+L, unlock; again after closing and opening the lid.
