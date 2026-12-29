@@ -43,6 +43,14 @@ Which computers Simple OS is known to work on, what didn't work, and how to add 
 
 Already running Simple OS? New versions arrive through **Software Updates** – no need to reinstall.
 
+## What comes next
+
+- **1.2.x** (Debian 12) keeps getting fixes. New features go into 2.0 and later.
+- **Simple OS 2.0 "Rigi"** (Debian 13) is in the works on the branch
+  [`trixie`](https://github.com/FreakySneaky787/Simple-OS/tree/trixie). Test ISOs start and install in virtual machines; the
+  test on a real computer comes next. There is no public download yet – a preview is planned for early 2027, 2.0 itself for
+  spring 2027. Plan and progress: [roadmap](ROADMAP.md).
+
 ## Testing Simple OS
 
 Thank you for testing! Every report helps, especially from real hardware.
@@ -61,6 +69,8 @@ Thank you for testing! Every report helps, especially from real hardware.
 - **Restart and shut down** from the power menu: does the screen go dark calmly, without a window flashing up?
 - **Updating from 1.2.1 or older** through Software Updates, and **installing on real hardware** (BIOS and UEFI, also next to
   Windows).
+- **Hardware we don't have:** a laptop with AMD graphics ([#49](https://github.com/FreakySneaky787/Simple-OS/issues/49)), and a
+  computer with an NVIDIA card and Secure Boot on ([#248](https://github.com/FreakySneaky787/Simple-OS/issues/248)).
 
 **How to report:**
 

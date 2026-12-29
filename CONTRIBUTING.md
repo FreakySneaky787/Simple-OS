@@ -32,8 +32,8 @@ Always make a backup (e.g. a Rescuezilla image) before installing on a disk with
 - **Open an issue first** and describe what you want to change, so we can agree on it before you spend time on it.
   Small fixes (typos, docs) can go straight to a pull request.
 - Keep pull requests **small** and about one thing.
-- **Which branch:** pull requests go to `next`, the branch for the next release – at the moment 1.2.4, the second of two cleanup releases (1.2.3, 1.2.4) before the Debian 13 port.
-  `main` only changes on release day.
+- **Which branch:** fixes for 1.x (Debian 12) go to `next`, the branch for the next 1.2.x bugfix release; work for 2.0 "Rigi"
+  (Debian 13) goes to `trixie`. Not sure? Use `next` – it is merged into `trixie` regularly. `main` only changes on release day.
 - Build and test as described in [For developers](docs/DEVELOPING.md): `./build_iso.sh`, then
   `./test_vm.sh` (BIOS) and `./test_vm.sh --uefi`.
 - Simple OS is for normal users: keep things simple, with no terminal needed for everyday tasks.
