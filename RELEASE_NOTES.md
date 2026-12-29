@@ -136,6 +136,13 @@ repository that installed systems use. You don't need to download them yourself.
   this text built in, so it can't be translated.
 - **Languages:** Simple OS's own tools are translated into German and French; in other languages they stay English while your
   apps follow the language. The keyboard layout can be changed at any time in Control Center → Keyboard.
+- **Keyboard layout changed after the installation:** the login and lock screen keep the layout chosen in the installer
+  (#282). If your password is refused there, type it as on that keyboard.
+- **Russian and Ukrainian keyboard layout** (chosen in Control Center → Keyboard): there are no Latin letters then, so a
+  password with Latin letters can't be typed in password windows (#283). Choose another layout and cancel the password window.
+- **Encrypted installation:** the question for the disk password at the start always uses the US keyboard (#277). Choose a
+  disk password without umlauts, and without letters and characters that are on other keys there (on a German keyboard: y, z and
+  most special characters).
 - **Windows programs** run with SOS Bridge only if Wine supports them: many older programs and lots of games do,
   Microsoft 365, current Adobe apps and games with kernel anti-cheat don't. Programs made for Windows itself –
   Windows installation media and setup tools, drivers, antivirus – never do. Electron apps such as the Windows
