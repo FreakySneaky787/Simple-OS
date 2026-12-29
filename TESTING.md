@@ -380,6 +380,17 @@ the keyboard "English (US)":
       follow.
 - [x] **Installer** (#285, #288), live session of 1.2.4 with the new `users.conf` and `console-setup`: letters on the picture;
       without a password "Password is too short" and no "Next".
+- [x] **Code review** (everything since 1.2.4, what depends on it, and the commits of `trixie` since then): three small errors in
+      the new code, corrected – the settings rescue left an account with light mode or another accent partly dark and blue; an
+      empty copy in `base` of a deleted file meant the whole comparison at every sign-in; migration 150 failed again at every
+      update when the layout was written by hand and XKB does not list it. 12 errors made on purpose: the checks noticed each.
+- [x] **Update from 1.2, 1.2.2.1, 1.2.3 and 1.2.4** (containers, released packages, layout changed with the old version, own
+      changes in the taskbar, `rc.xml`, `autostart`, a deleted file): `dpkg --audit` clean, 130/140/150 once each, own changes
+      stay, a second run changes nothing. From 1.2 to 1.2.3 it takes longer: the new boot splash goes into the initramfs.
+- [x] **Light mode + green, `config.rasi`, `settings.ini`, `xsettingsd.conf` emptied** (VM): light and green after signing in.
+      Locked and unlocked twice. Nearly full disk (0–80 KB free, container): mode and accent are not lost.
 - [ ] **On the ISO of 1.2.5:** the installer's keyboard picture and password rule again; a new installation in German and one with
       the Russian keyboard: sign in, lock, unlock.
 - [ ] **ThinkPad E16:** Control Center → Keyboard → another layout, Super+L, unlock; again after closing and opening the lid.
+- [ ] **On the ISO of 1.2.5, encrypted, in German:** `console-setup` now puts the chosen layout into the initramfs. The disk password
+      is still asked once, by GRUB, with the US keyboard (#277), and the start takes no longer than with 1.2.4.

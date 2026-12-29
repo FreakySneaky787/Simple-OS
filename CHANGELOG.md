@@ -25,7 +25,7 @@ Errors that were found while Simple OS moves to Debian 13, and that 1.x had too.
 - **The desktop comes back after a power cut** (issue #284). Files that are younger than about half a minute can be empty
   after a power cut. With an empty `rc.xml`, `menu.xml`, `autostart` or `tint2rc` there was no taskbar or no menu, at every
   sign-in from then on. Before the desktop starts, Simple OS now replaces its settings files that are empty, cut off or
-  unreadable with the ones it ships, keeps what was in them as `FILE.broken`, sets your accent color again and finds
+  unreadable with the ones it ships, keeps what was in them as `FILE.broken`, sets your accent color and light mode again and finds
   your home folders by their real names. An account whose merge copies were left empty gets new versions of its
   settings again, and what an update changes in your settings is written to the disk at once.
 - **The Setup Wizard shows the accent color you pick** (issue #287). Opened again on an account with another color than
