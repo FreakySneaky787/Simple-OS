@@ -112,6 +112,8 @@ installed systems use. You don't need to download them yourself.
   this text built in, so it can't be translated.
 - **Languages:** Simple OS's own tools are translated into German and French; in other languages they stay English while your
   apps follow the language. The keyboard layout can be changed at any time in Control Center → Keyboard.
+- **Encrypted installation on a PC with legacy BIOS whose disk is not new** (it already has a partition table): the disk
+  password is asked with the US keyboard there (#277). On UEFI PCs and on a new disk your own keyboard layout is used.
 - **Windows programs** run with SOS Bridge only if Wine supports them: many older programs and lots of games do,
   Microsoft 365, current Adobe apps and games with kernel anti-cheat don't. Programs made for Windows itself –
   Windows installation media and setup tools, drivers, antivirus – never do. Electron apps such as the Windows

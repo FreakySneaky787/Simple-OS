@@ -32,9 +32,8 @@ Always make a backup (e.g. a Rescuezilla image) before installing on a disk with
 - **Open an issue first** and describe what you want to change, so we can agree on it before you spend time on it.
   Small fixes (typos, docs) can go straight to a pull request.
 - Keep pull requests **small** and about one thing.
-- **Which branch:** fixes and features for 1.x (Debian 12) go to `next`, the branch for the next 1.x release (at the
-  moment 1.2.4, the second cleanup release before the Debian 13 port); work for 2.0 "Rigi" (Debian 13) goes to `trixie`.
-  Not sure? Use `next` – what is released from there is merged into `trixie` regularly. `main` only changes on release day.
+- **Which branch:** fixes for 1.x (Debian 12) go to `next`, the branch for the next 1.2.x bugfix release; work for 2.0 "Rigi"
+  (Debian 13) goes to `trixie`. Not sure? Use `next` – it is merged into `trixie` regularly. `main` only changes on release day.
 - Build and test as described in [For developers](docs/DEVELOPING.md): `./build_iso.sh`, then
   `./test_vm.sh` (BIOS) and `./test_vm.sh --uefi`.
 - Simple OS is for normal users: keep things simple, with no terminal needed for everyday tasks.
@@ -42,8 +41,9 @@ Always make a backup (e.g. a Rescuezilla image) before installing on a disk with
 
 ## 5. Translations
 
-Translations of Simple OS's own tools are planned for 1.2 (see the [roadmap](ROADMAP.md)).
-If you would like to help with a language, say so in the [Discussions](https://github.com/FreakySneaky787/Simple-OS/discussions).
+Simple OS's own tools speak German and French since 1.2 (`po/de.po`, `po/fr.po`, made with `tools/i18n.py`; the French
+translation is not yet checked by a native speaker). Corrections are welcome as pull requests. If you would like to
+add a language, say so in the [Discussions](https://github.com/FreakySneaky787/Simple-OS/discussions).
 
 ## Code of conduct
 

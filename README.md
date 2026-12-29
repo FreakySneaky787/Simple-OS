@@ -2,30 +2,28 @@
 
 > [!NOTE]
 > **You are on the branch `trixie`: work on Simple OS 2.0 "Rigi", based on Debian 13 "trixie".** The texts here
-> already describe 2.0 as planned; the code is still being moved over from Debian 12, and there is no 2.0 ISO yet
-> (first preview planned for Q1 2027). The current release is **1.2.x** (Debian 12): download the
-> [latest release](https://github.com/FreakySneaky787/Simple-OS/releases/latest) or read the README on
-> [`main`](https://github.com/FreakySneaky787/Simple-OS/tree/main). Plan and timeline: [ROADMAP.md](ROADMAP.md#20-rigi--debian-13-trixie),
-> issues #50–#53. (Remove this note when 2.0 is released.)
+> describe 2.0 as planned. There is **no public 2.0 ISO yet** (first preview planned for Q1 2027). The current release is
+> **1.2.x** (Debian 12): download the [latest release](https://github.com/FreakySneaky787/Simple-OS/releases/latest) or read the
+> README on [`main`](https://github.com/FreakySneaky787/Simple-OS/tree/main). Plan and timeline:
+> [ROADMAP.md](ROADMAP.md#20-rigi--debian-13-trixie), issues #50–#53. (Remove this note when 2.0 is released.)
 >
-> **What's done on `trixie`** (order and reasons: [design](docs/PORT-DEBIAN-13.md), details: [work plan](docs/PORT-DEBIAN-13-PLAN.md)).
-> Checked in a Debian 13 container with all packages, hooks and checks of the build – **not on an ISO yet**:
+> **State on 29 December 2026** (order and reasons: [design](docs/PORT-DEBIAN-13.md), details:
+> [work plan](docs/PORT-DEBIAN-13-PLAN.md)):
 >
-> - [x] Everything of 1.2.4 is merged (the release of 2026-12-25)
+> - [x] Everything of 1.2.4 is merged; the base is Debian 13, with its own kernel and firmware and no backports
 > - [x] The Rigi look: peach accent, wallpaper by day and night, logo colors
-> - [x] A test build that lists failed checks instead of stopping (`./build_iso.sh --test`)
-> - [x] The base: Debian 13, its own kernel and firmware, no backports
-> - [x] Our own packages: Rofi with our patches; fastfetch now comes from Debian
-> - [x] The update channel is off until 1.x and 2.x have one each (#106)
-> - [x] Drivers: what Debian 13 has for NVIDIA and Wi-Fi (no NVIDIA driver any more for Kepler cards)
-> - [x] Installer: slideshow, translations and settings for the new Calamares, our boot loader script in its new place
-> - [x] Version 2.0
+> - [x] The ISO builds with all checks passed (28 December) and starts with BIOS and UEFI
+> - [x] Installed in virtual machines: BIOS, UEFI, Secure Boot, encrypted, next to another system
+> - [x] Updates, restore points, night light, network, keyboard layouts and the lock screen tried on a running system
+> - [x] Stress test (power cuts, full disk, little memory) and a full code review; only small points are left (work plan, #287)
 >
-> **What's left until the first test ISO:**
+> **What comes next:**
 >
-> - [ ] Build it (`./build_iso.sh --test`) and start it on BIOS and UEFI
->
-> After that: make everything work and be checked again on a running system (#51), then the rebuilds under the hood.
+> - [ ] One more ISO with the corrections of the code review, tried in virtual machines
+> - [ ] The first test on a real computer (ThinkPad E16): sleep, Bluetooth, sound, power settings
+> - [ ] The rebuilds under the hood, one at a time: installer, boot and drivers first (#221, #101, #236) – the public preview
+>   can come after that –, then packaging, the session and a smaller ISO (#225)
+> - [ ] An update channel for each of 1.x and 2.x (#106; it is off in 2.0 until then), the upgrade from 1.x (#52), a beta (#53)
 
 <p align="center"><img src="docs/sos-banner-rigi-night.png" alt="SOS – Simple Operating System. Keep it Simple." width="100%"></p>
 
@@ -48,8 +46,8 @@
 
 > [!WARNING]
 > **The pictures below are a preview ("show") of the planned Rigi look, not real 2.0 screenshots.** They are
-> edited screenshots of Simple OS 1.x (Debian 12): peach accent color and the new wallpaper added by hand. **A real
-> Debian 13 port does not exist yet** (issue #50); real screenshots replace these once the first 2.0 preview ISO is out.
+> edited screenshots of Simple OS 1.x (Debian 12): peach accent color and the new wallpaper added by hand. Real
+> screenshots replace these when the first 2.0 preview ISO is out (issue #50).
 
 | | |
 |---|---|

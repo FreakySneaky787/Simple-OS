@@ -1,7 +1,7 @@
 # Simple OS – Roadmap
 
 Where Simple OS is going. It is a plan, not a promise: dates move, the order follows what real users run into.
-Last updated 2026-12-27 (this copy on the branch `trixie` follows the work on 2.0 "Rigi"). Released versions are not listed here: they are in `RELEASE_NOTES.md` and on the GitHub releases page. What to test before a release is in
+Last updated 2026-12-29 (this copy on the branch `trixie` follows the work on 2.0 "Rigi"). Released versions are not listed here: they are in `RELEASE_NOTES.md` and on the GitHub releases page. What to test before a release is in
 `TESTING.md`.
 
 ## How we release
@@ -22,24 +22,14 @@ on purpose); every fix gets a test in the verify hook (`tests/verify/`); anythin
 
 | Release | When | Condition |
 |---|---|---|
-| **1.2** (feature release) | **released 2026-11-28** | the last feature release of 1.x (`RELEASE_NOTES.md`) |
-| **1.2.1** (security hotfix) | **released 2026-11-28** | the two security fixes of the code review after 1.2 (`RELEASE_NOTES.md`) |
-| **1.2.2** (bugfix release) | **released 2026-12-10** | the other fixes of the code review and what comes in after 1.2 (`RELEASE_NOTES.md`) |
-| **1.2.2.1** (security hotfix) | **released 2026-12-17** | local root through the sleep hook and two more ways around the lock screen (GHSA-579f-4xx5-rmmj, GHSA-h8vj-xf6h-2h2j; `RELEASE_NOTES.md`) |
-| **1.2.3** (cleanup release, part 1) | **released 2026-12-19** | the cleanup of three code sweeps and the fixes that must not wait; no new features (#189; `RELEASE_NOTES.md`) |
-| **1.2.4** (cleanup release, part 2) | **released 2026-12-25** | the larger refactors and the findings of the code reviews of 2026-12-18 and 2026-12-20, no new features (#189; `RELEASE_NOTES.md`) |
+| **1.2.x** (bugfix releases) | no date yet | fixes only. Collected so far: the keyboard layout at the login and lock screen and Russian/Ukrainian (#282, #283 – together), settings files that a power cut left empty (#284), smaller ones (#285–#287); before 2.0 is published also the update channel for 1.x (#106) |
+| **2.0 preview ISO** | planned Q1 2027 | 2.0 works on the ThinkPad E16 as it does in virtual machines, and the installer, boot and driver work is done |
+| **2.0 public beta** | planned Q2 2027 | upgrade tool (#52) and update channels (#106) are there |
+| **2.0 "Rigi"** | planned for spring 2027 | the upgrade has run cleanly on several real computers (#53) |
 
 Dates are a target, not a promise (see the first paragraph). Nothing is published untested on hardware.
 
-## 1.2.3 and 1.2.4 – cleanup before the port
-
-- **Simplify the code so that it can be surveyed again** (#189): split the biggest files (Control Center, the verify hook), move duplicated logic to one place, remove dead code, list the Debian-12-only things (#107). **No new features and no changes in behavior.**
-- **Two releases instead of one (decision 2026-12-18):** the code review of 2026-12-18 added 18 issues (#241–#258); together with the open cleanup that was too much for one release.
-  - **1.2.3** (released 2026-12-19, [milestone](https://github.com/FreakySneaky787/Simple-OS/milestone/15)): the cleanup already done on `next` (shared Python module, verify hook in parts, faster sign-in and flyouts, Software Updates judging every source on its own) and the fixes that must not wait.
-  - **1.2.4** (released 2026-12-25, [milestone](https://github.com/FreakySneaky787/Simple-OS/milestone/16)): the larger refactors (Control Center, Setup Wizard, GTK tools, build side) and the findings of the code reviews of 2026-12-18 and 2026-12-20.
-- **The port to Debian 13 has started on the branch `trixie`** (2026-12-23), two days before the release of 1.2.4 (see "After 1.2").
-
-## After 1.2 – bugfixes only, the port starts slowly
+## After 1.2 – bugfixes only, and the port to Debian 13
 
 **Decision (2026-11-02): 1.2 is the last feature release of 1.x.** From then on 1.2.x only gets fixes, and the work goes
 into the Debian 13 port. Why: 1.x runs on Debian 12, whose regular security support ended on 12 July 2026; Debian LTS
@@ -82,18 +72,20 @@ How the port goes, in small steps (each step ends with something that builds and
 
 | Phase | When | What |
 |---|---|---|
-| 0. Prepare (#107) | during 1.1 to 1.2.4 | keep every new thing portable (no Debian-12-only tricks), collect the list of what breaks (picom/dunst/rofi options, NVIDIA, Calamares, Secure Boot, gammastep, live-build); no changes to the base yet |
-| 1. First build (#50) | started 2026-12-23 | `lb_config.sh` on `trixie`, package lists, no backports pins; the build runs and the ISO starts in a VM (#50) |
-| 2. Make it work (#51) | after the first build | the verify hook (`99_verify_simpleos`) green again, then the tools one by one: theme, display, drivers, installer, updates |
-| 3. Preview ISO (#50) | planned Q1 2027 – moves if 1.2 takes longer | public preview with real 2.0 screenshots, hardware tests |
+| 0. Prepare (#107) | **done** (1.1 to 1.2.4) | keep every new thing portable (no Debian-12-only tricks), collect the list of what breaks (picom/dunst/rofi options, NVIDIA, Calamares, Secure Boot, gammastep, live-build); no changes to the base yet |
+| 1. First build (#50) | **done 2026-12-27** | `lb_config.sh` on `trixie`, package lists, no backports pins; the build runs and the ISO starts in a VM, BIOS and UEFI |
+| 2. Make it work (#51) | **nearly done** | the verify hook is green since 2026-12-28; installer, updates, restore points, keyboard and lock screen checked in VMs. Left: one more ISO, then the ThinkPad E16 |
+| 2b. Rebuilds (#221, #225, #101, #113) | after that | installer, boot and drivers first, then files and packaging, the session with the lock screen last, a smaller ISO, the Rigi look |
+| 3. Preview ISO (#50) | planned Q1 2027 | can come after the installer, boot and driver part of 2b; public preview with real 2.0 screenshots, hardware tests |
 | 4. Upgrade tool and beta (#52, #106, #53) | planned Q2 2027 | "Upgrade to Simple OS 2.0" with a restore point (#52), channel split live, tested on several real machines |
 | 5. 2.0 (#53) | when 4 has run cleanly | release; 1.2.x keeps getting fixes after it, with no fixed end date (see above) |
 
 ## 2.0 "Rigi" – Debian 13 "trixie"
 
-**Status (2026-12-23):** branch `trixie` since 2026-10-24, with everything of 1.2.4; the Rigi look (peach accent, wallpaper by day
-and night, logo colors) and the texts (README, RELEASE_NOTES, TESTING) are there. The port has started: design and order
-in [docs/PORT-DEBIAN-13.md](docs/PORT-DEBIAN-13.md); the build itself is still the one of Debian 12 (#107, #50).
+**Status (2026-12-29):** steps 1 to 3 of [the design](docs/PORT-DEBIAN-13.md#the-order) are nearly done. `trixie` holds everything of
+1.2.4 and builds on Debian 13; all checks of the build pass (ISO of 2026-12-28), and it starts and installs in virtual machines with
+BIOS, UEFI, Secure Boot and encryption. Left before the rebuilds start: one more ISO with the corrections of the code review, then
+the ThinkPad E16. Details: [work plan](docs/PORT-DEBIAN-13-PLAN.md).
 
 Simple OS 1.x is built on Debian 12 "bookworm", which moved from the regular security team to Debian LTS on 12 July 2026
 (LTS supported until 30 June 2028, [debian.org](https://www.debian.org/releases/oldstable/)). Debian 13 has been the stable release since August 2025.
