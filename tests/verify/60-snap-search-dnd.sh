@@ -530,7 +530,7 @@ cr_new() { rm -rf "$crc"; mkdir -p "$crc/simpleos"; cp -r /etc/skel/.config/open
 cr_run() { env -i HOME="$crh" PATH=/usr/local/bin:/usr/bin:/bin "$@" sh -ec ". $CR79; echo survived" 2>/dev/null; }
 cr_new; for f in openbox/rc.xml openbox/menu.xml openbox/autostart openbox/menu-simpleos.xml tint2/tint2rc; do : > "$crc/$f"; done
 check "Sign-in: empty settings files of the desktop stay empty (no taskbar, no menu after a power cut)" \
-      "[ \"\$(cr_run)\" = survived ] && for f in openbox/rc.xml openbox/menu.xml openbox/autostart tint2/tint2rc; do cmp $crc/\$f /etc/skel/.config/\$f || exit 1; done &&
+      "[ \"\$(cr_run)\" = survived ] && (for f in openbox/rc.xml openbox/menu.xml openbox/autostart tint2/tint2rc; do cmp $crc/\$f /etc/skel/.config/\$f || exit 1; done) &&
        [ ! -e $crc/openbox/menu-simpleos.xml ]"
 cr_new; head -c 4000 /dev/urandom > "$crc/tint2/tint2rc"; head -c 6000 /etc/skel/.config/openbox/rc.xml > "$crc/openbox/rc.xml"; cp "$crc/openbox/rc.xml" "$crh/half"
 check "Sign-in: half-written or unreadable settings files of the desktop are not replaced, or the old one is not kept" \
@@ -547,6 +547,15 @@ check "Sign-in: another empty or unreadable settings file from Simple OS stays t
 cr_new; : > "$crc/tint2/tint2rc"; printf 'mode=dark\naccent=blue\n' > "$crc/simpleos/theme"
 check "Sign-in: a taskbar that was brought back loses the account's accent color" \
       "[ \"\$(cr_run)\" = survived ] && grep -qi '#89b4fa' $crc/tint2/tint2rc && grep -qx 'accent=blue' $crc/simpleos/theme"
+# … the search, the apps' look and the running settings have it too, and the light mode: each file alone can be the empty one
+cr_look() { cr_new; for d in rofi gtk-3.0 gtk-4.0 xsettingsd; do cp -r "/etc/skel/.config/$d" "$crc/"; done
+    env -i HOME="$crh" PATH=/usr/local/bin:/usr/bin:/bin simpleos-theme --mode light --accent green --no-wallpaper >/dev/null 2>&1; : > "$crc/$1"; }
+check "Sign-in: a settings file that was brought back makes an account with light mode and an accent partly dark and blue" \
+      "(for f in rofi/config.rasi gtk-3.0/settings.ini gtk-4.0/settings.ini xsettingsd/xsettingsd.conf; do
+           cr_look \$f; [ \"\$(cr_run)\" = survived ] && grep -qE '^ *accent: *#40a02b;' $crc/rofi/config.rasi && grep -qE '^ *bg: *#eff1f5;' $crc/rofi/config.rasi &&
+               grep -qx 'gtk-theme-name=Arc-Lighter' $crc/gtk-3.0/settings.ini && grep -qx 'gtk-theme-name=Arc-Lighter' $crc/gtk-4.0/settings.ini &&
+               grep -qx 'Net/ThemeName \"Arc-Lighter\"' $crc/xsettingsd/xsettingsd.conf && grep -qi '#a6e3a1' $crc/tint2/tint2rc &&
+               [ \"\$(cat $crc/simpleos/theme)\" = \"\$(printf 'mode=light\naccent=green')\" ] || exit 1; done)"
 # user-dirs.dirs from /etc/skel has the English names. On a German system the folders are called Schreibtisch, Dokumente … since
 # the first sign-in (home-folders, #157): the desktop was empty, and downloads and screenshots went to other folders
 cr_dirs() { cr_new; rm -rf "$crh"/[A-Z]*; mkdir -p "$crc/gtk-3.0"; for d; do mkdir -p "$crh/$d"; done; : > "$crc/user-dirs.dirs"; : > "$crc/gtk-3.0/bookmarks"; }

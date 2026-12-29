@@ -101,7 +101,9 @@ sync_files() {
         elif [ -f "$dst" ]; then
             want=$(sha "$src") have=$(sha "$dst")
             # emptied by a power cut (#284): with an empty base every line clashes, and the copy never got a new version again
-            if [ -n "$_base" ] && [ -f "$base" ] && [ ! -s "$base" ] && [ -s "$src" ]; then save_base "$src" "$base"; fi
+            if [ -n "$_base" ] && [ -f "$base" ] && [ ! -s "$base" ] && [ -s "$src" ]; then
+                save_base "$src" "$base" && log "the shipped copy of $p was empty (power cut?) – made again from this version"
+            fi
             # merge base: the version this copy is based on, else the one replaced on the first installation
             from=
             if [ -n "$_base" ] && [ -f "$base" ]; then from=$base
@@ -235,9 +237,11 @@ case "${1:-}" in
         LOG=${XDG_CACHE_HOME:-$HOME/.cache}/simpleos-edition.log
         # Nothing new since the last sign-in -> done at once (runs before every desktop start)
         stamp=$({ cat "$SHARE/version" "$SHARE/skel.history"; ls "$SHARE/migrations/user" 2>/dev/null; } | sha256sum | cut -c1-64)
-        # (a copy in base that a power cut left empty: once more, while /etc/skel is still the version it was made from)
+        # (a copy in base that a power cut left empty: once more, while /etc/skel is still the version it was made from. Not for
+        # a file you deleted or replaced by a link: sync_files leaves those alone, it would be the same again every time)
         emptied=$(find "$state/base" -type f -size 0 2>/dev/null | while IFS= read -r f; do
-            [ -s "/etc/skel/${f#"$state/base/"}" ] && echo "$f"; done)
+            p=${f#"$state/base/"}
+            [ -s "/etc/skel/$p" ] && [ -f "$HOME/$p" ] && [ ! -L "$HOME/$p" ] && echo "$f"; done)
         [ "$(cat "$state/edition" 2>/dev/null)" = "$stamp" ] && [ -z "$emptied" ] && exit 0
         mkdir -p "$state" "${LOG%/*}" 2>/dev/null
         log "Simple OS $VERSION"

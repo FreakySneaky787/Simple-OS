@@ -13,4 +13,8 @@ layout=$(chosen XKBLAYOUT) variant=$(chosen XKBVARIANT)
 [ "$layout|$variant" != "$(installed XkbLayout)|$(installed XkbVariant)" ] || exit 0
 # two layouts: from the installer or from a person, not from Control Center
 case "$layout" in ''|*,*) exit 0 ;; esac
-exec /usr/local/sbin/simpleos-system-setup --keyboard "$layout:$variant"
+/usr/local/sbin/simpleos-system-setup --keyboard "$layout:$variant"
+rc=$?
+# 2: a layout that XKB does not list, written by hand. Not from Control Center either, and refused next time too
+[ "$rc" != 2 ] || exit 0
+exit "$rc"

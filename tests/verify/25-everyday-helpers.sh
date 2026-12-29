@@ -375,6 +375,12 @@ check "migration 150-keyboard-layout: Russian alone stays alone (#283)" \
 check "migration 150-keyboard-layout: touches a system whose layout was never changed" \
       "[ -x $MIG15 ] && kmig us,ru ,phonetic us,ru ,phonetic && [ -e $KR/00-keyboard.conf ] && grep -qx 'XKBVARIANT=\",phonetic\"' $KR/keyboard &&
        rm $KR/00-keyboard.conf && SIMPLEOS_KEYBOARD_FILE=$KR/keyboard SIMPLEOS_XORG_KEYBOARD=$KR/00-keyboard.conf sh $MIG15"
+check "migration 150-keyboard-layout: a layout written by hand that Control Center does not know – fails and runs again at every update" \
+      "kmig us '' de , && [ -e $KR/00-keyboard.conf ] && grep -qx 'XKBVARIANT=\",\"' $KR/keyboard && kmig us '' mine '' && [ -e $KR/00-keyboard.conf ]"
+# (a file name so long that the helper's temporary file next to it cannot be made)
+check "migration 150-keyboard-layout: says done although the layout could not be written" \
+      "k=$KR/\$(printf %0250d 0) && printf 'Option \"XkbLayout\" \"us\"\n' > $KR/00-keyboard.conf && printf 'XKBLAYOUT=de\n' > \$k &&
+       ! SIMPLEOS_SETUP_DRYRUN=1 SIMPLEOS_KEYBOARD_FILE=\$k SIMPLEOS_XORG_KEYBOARD=$KR/00-keyboard.conf sh $MIG15 >/dev/null 2>&1 && [ -e $KR/00-keyboard.conf ]"
 rm -rf "${KR:?}"
 
 # Click paths with the same dummies as above + power, apt, pkexec, file manager (helper_mocks, 01-sandbox.sh); every

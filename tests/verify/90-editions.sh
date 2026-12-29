@@ -281,6 +281,11 @@ printf '%s  .config/tint2/tint2rc\n' "$(sha256sum < /etc/skel/.config/tint2/tint
 check "edition: a copy in base that is empty after a power cut waits for the next edition, whose changes are lost then (#284)" \
       "b=$et/ehome/.local/state/simpleos/base/.config/tint2/tint2rc && cmp \$b /etc/skel/.config/tint2/tint2rc && echo '# battery' >> $et/ehome/.config/tint2/tint2rc &&
        : > \$b && euser && cmp \$b /etc/skel/.config/tint2/tint2rc && tail -n 1 $et/ehome/.config/tint2/tint2rc | grep -qx '# battery'"
+check "edition: the log does not say that an empty copy in base was made again (#284)" \
+      "grep -q 'tint2rc.* was empty' $et/ehome/.cache/simpleos-edition.log"
+check "edition: an empty copy in base whose file the user deleted or replaced by a link: the whole comparison at every sign-in" \
+      "b=$et/ehome/.local/state/simpleos/base/.config/tint2/tint2rc t=$et/ehome/.config/tint2/tint2rc && : > \$b && rm \$t && euser && [ ! -e $et/synced ] && [ ! -e \$t ] &&
+       ln -s /etc/skel/.config/tint2/tint2rc \$t && euser && [ ! -e $et/synced ] && [ -L \$t ]"
 printf '#!/bin/sh\necho 1 >> %s/ran\n' "$et" > "$et/mig/010-old"
 chmod 0755 "$et/mig/010-old"
 emig() { sh -c ". $et/fn.sh; LOG=$et/log; run_migrations $et/mig $et/done"; }

@@ -41,9 +41,11 @@ m=$CONF/openbox/menu-simpleos.xml
 
 [ -n "$restored" ] || exit 0
 logger -t simpleos-config-rescue "brought back:$restored" 2>/dev/null
-# The files in /etc/skel have the standard accent color: put the account's own one in again
+# The files in /etc/skel have the standard accent color and the dark mode: put the account's own ones in again
 accent=$(sed -n 's/^accent=//p' "$THEME" 2>/dev/null)
-case "$restored" in *tint2rc*)
+case "$restored" in *tint2rc*|*rofi/*|*gtk-*|*xsettingsd*)
+    # (without the line simpleos-theme takes the taskbar's color for the standard one and replaces it; one that has the
+    # account's color already stays as it is)
     if [ -n "$accent" ]; then
         sed -i '/^accent=/d' "$THEME" && DISPLAY='' simpleos-theme --accent "$accent" --no-wallpaper >/dev/null 2>&1
     fi ;;
