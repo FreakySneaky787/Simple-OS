@@ -1,5 +1,17 @@
 # Simple OS
 
+<!-- simpleos-next-branch: this notice belongs to the branch "next" only. Remove it when next is merged into main for a
+     release – ./tools/release.sh publish refuses while it is here (docs/MAINTAINING.md, section 7). -->
+> **You are on the branch `next`: Simple OS 1.2.5, a bugfix release, still being worked on and tested.**
+> This is not the released Simple OS – that is the [`main` branch](https://github.com/FreakySneaky787/Simple-OS/tree/main)
+> and the [latest release](https://github.com/FreakySneaky787/Simple-OS/releases/latest). What 1.2.5 brings:
+> [milestone 1.2.5](https://github.com/FreakySneaky787/Simple-OS/milestone/17). Pull requests go here.
+>
+> **What's already done on `next`** (details in [CHANGELOG.md](CHANGELOG.md)): the keyboard layout at the login and lock
+> screen (#282), Russian and Ukrainian with English (US) (#283), settings files that a power cut left empty (#284), the
+> keyboard picture (#285) and the empty password (#288) in the installer, layouts like `us:dvorak-intl` (#286), the
+> preview of the accent color in the Setup Wizard (#287). Still to come: a code review, the ISO and the tests with it.
+
 <p align="center"><img src="docs/sos-banner.png" alt="SOS – Simple Operating System. Keep it Simple." width="100%"></p>
 
 **A fast, calm Linux desktop based on Debian 12. It sets itself up, updates itself, and you never need a terminal.**

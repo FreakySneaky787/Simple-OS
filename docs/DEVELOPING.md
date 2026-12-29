@@ -54,6 +54,8 @@ Installed systems follow the newest Simple OS on their own – through **Softwar
     schedule) – get a **3-way merge** (`diff3`, like git): the changes between the skel version the copy is based on
     (`~/.local/state/simpleos/base/`) and the new one are worked in, the user's/tools' lines stay; if both changed
     the same place the copy stays as it is ("kept" in the log). Deleted copies stay deleted, new files are added.
+    Before it, `79simpleos-config-rescue` (`lib/simpleos/config-rescue`, #284) brings back settings files that a power cut
+    left empty, cut off or unreadable; an empty copy in `base` is made again, too.
   - **System** (`--system`, from the package's postinst): `/etc` files dpkg kept although they are an unchanged
     older Simple OS version (`system.history`); files of Debian packages that dpkg would refuse in our package
     (`/etc/issue`, `/etc/motd`, `zramswap`, LightDM greeter, xfce4-power-manager – copies in `edition/system`, same rule);

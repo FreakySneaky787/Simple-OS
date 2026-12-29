@@ -1,43 +1,14 @@
-# Simple OS 1.2.4
-## Corrigé dans 1.2.4
-- **L’arrêt est de nouveau rapide.** Un programme qui ne se ferme pas – vu avec des programmes Windows lancés
-  avec SOS Bridge – a maintenant 10 secondes au lieu d’une minute et demie avant que Simple OS le ferme et éteigne.
-- **Les noms avec « & » s’affichent correctement.** Un réseau Wi-Fi, un casque, une clé USB ou un fichier nommé
-  « AT&T » ou « A&B » ne brouille plus la notification, et un nom ne peut plus changer l’aspect d’un message.
-- **La recherche gère les noms de fichiers inhabituels.** Un fichier d’une ancienne clé USB ou d’une archive ZIP
-  avec des caractères étranges dans son nom ne coupe plus la liste, un « & » dans le texte tapé ne vide plus la ligne
-  au-dessus de la liste, et quand la recherche s’arrête plus tôt dans un grand dossier personnel, elle le dit au lieu
-  de « Rien trouvé ».
-- **Pas de pilote NVIDIA tant que Secure Boot est activé.** Matériel et pilotes n’installe plus un pilote que votre
-  ordinateur refuserait de charger – il vous indique d’abord de désactiver Secure Boot.
-- **L’arrêt n’interrompt plus les mises à jour.** Pendant que Simple OS installe des mises à jour, des pilotes ou des
-  logiciels, ou travaille sur un point de restauration, l’arrêt, le redémarrage, la veille et la fermeture du capot
-  attendent – le menu d’alimentation vous dit ce qui se passe.
-- **L’assistant de configuration garde Firefox sauf si vous le demandez.** Rouvrir l’assistant ne supprime plus
-  Firefox simplement parce qu’un autre navigateur est celui par défaut – seulement si vous choisissez un nouveau
-  navigateur, et il demande d’abord. « Suivant » après un mauvais mot de passe Wi-Fi continue au lieu de réessayer
-  le même mot de passe.
-- **Les installations continuent quand la fenêtre se ferme.** Si l’assistant ou le Centre de logiciels se ferme pendant une
-  installation, celle-ci se termine quand même.
-- **Choisir une bande Wi-Fi ne vous laisse plus hors ligne.** Si votre réseau ne se connecte pas en « 5 GHz
-  uniquement » ou « 2,4 GHz uniquement », le Centre de contrôle → Wi-Fi rétablit le réglage précédent.
-- **SOS Bridge est plus prudent.** Les programmes Windows dans un dossier avec « : » dans son nom démarrent, une
-  installation SOS Bridge endommagée qui contient des programmes n’est jamais supprimée, et son journal ne grossit
-  plus sans fin.
-- **LibreOffice est bien lisible en mode sombre.** Gras, italique et beaucoup d’autres boutons étaient sombres sur fond
-  sombre. Les icônes suivent maintenant le mode clair ou sombre, sauf si vous avez choisi vous-même un jeu d’icônes.
-- **Stations d’accueil avec deux écrans.** Si un seul de vos deux écrans enregistrés est branché, il s’allume au lieu de
-  rester noir.
-- **« À jour » seulement quand c’est vrai.** « Mises à jour des logiciels » ne prend plus la page de connexion du Wi-Fi d’un hôtel ou d’un
-  train pour une vérification terminée et, après une coupure de courant en pleine mise à jour, propose de réparer
-  l’installation.
-- **Vous pouvez ouvrir une session même si le disque est plein.** Avant, l’écran de connexion revenait aussitôt, sans un mot.
-- **Les écrans branchés ou débranchés pendant le verrouillage** fonctionnent après le déverrouillage. Avant, le bureau
-  pouvait rester noir.
-- **Petites choses :** une clé USB qui ne peut pas être ouverte le signale, les points de restauration gardent les
-  accents dans leur nom, un ordinateur sans Bluetooth le dit tout de suite, le menu Son affiche par leur nom les
-  sorties sans ports, une nouvelle taille d’affichage garde « Ne pas déranger » actif, et « Installer maintenant »
-  n’annonce plus « à jour » quand une source de mises à jour n’a pas pu être jointe.
-## Modifié dans 1.2.4
-- **Plus simple à l’intérieur, deuxième partie.** La seconde moitié du nettoyage avant Simple OS 2.0 sous Debian 13 –
-  votre bureau fonctionne comme avant.
+# Simple OS 1.2.5
+## Corrigé dans 1.2.5
+- **L’écran de connexion et l’écran de verrouillage utilisent la disposition de clavier choisie.** Après un changement
+  dans Centre de contrôle → Clavier, ils gardaient celle de l’installation, et le bon mot de passe pouvait être refusé.
+- **Avec un clavier russe ou ukrainien, vous pouvez saisir votre mot de passe.** Simple OS commence maintenant par
+  l’anglais (États-Unis) et change avec Alt+Maj. Avant, un mot de passe en lettres latines ne pouvait être saisi dans
+  aucune fenêtre de mot de passe.
+- **Le bureau revient après une coupure de courant.** Juste après des changements, un fichier de réglages pouvait rester
+  vide : plus de barre des tâches ni de menu, à chaque ouverture de session. Simple OS remplace maintenant un tel fichier
+  à l’ouverture de session. Tous les autres restent tels quels.
+- **L’assistant de configuration montre la couleur d’accentuation choisie,** même si vous le rouvrez alors qu’une autre
+  couleur est utilisée.
+- **Installer Simple OS :** le programme d’installation affiche les lettres sur l’image de votre clavier et n’accepte
+  plus de compte sans mot de passe.

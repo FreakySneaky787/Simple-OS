@@ -5,6 +5,36 @@ system requirements and known issues – are in [RELEASE_NOTES.md](RELEASE_NOTES
 [releases page](https://github.com/FreakySneaky787/Simple-OS/releases), which also has the notes of versions before
 1.1.
 
+## 1.2.5 – not released yet
+
+Errors that were found while Simple OS moves to Debian 13, and that 1.x had too.
+
+### Fixed
+
+- **The login and lock screen use the keyboard layout you chose** (issue #282). Control Center → Keyboard wrote the layout
+  to `/etc/default/keyboard`, but the installer had written its own into `/etc/X11/xorg.conf.d/00-keyboard.conf`, and Xorg
+  prefers that file: the right password was refused on the login and lock screen when it had letters that are on other
+  keys. These screens now set the layout from `/etc/default/keyboard` every time they start, without a restart. The
+  installer's file goes aside (`00-keyboard.conf.replaced`) when you choose a layout, so a USB keyboard or a dock that is
+  plugged in at the lock screen gets the right one too. Computers where the layout was changed with 1.2.4 or older are
+  corrected by the update.
+- **Russian and Ukrainian keyboards can type your password** (issue #283). The layout was set alone, without Latin letters
+  and without a key to switch, so a password in Latin letters couldn't be typed in any password window. As in the
+  installer, it now comes as English (US) + Russian, starts with English and switches with Alt+Shift; a message says so.
+  Accounts that chose it earlier get it at the next sign-in. A way to switch that you set up yourself stays.
+- **The desktop comes back after a power cut** (issue #284). Files that are younger than about half a minute can be empty
+  after a power cut. With an empty `rc.xml`, `menu.xml`, `autostart` or `tint2rc` there was no taskbar or no menu, at every
+  sign-in from then on. Before the desktop starts, Simple OS now replaces its settings files that are empty, cut off or
+  unreadable with the ones it ships, keeps what was in them as `FILE.broken`, sets your accent color again and finds
+  your home folders by their real names. An account whose merge copies were left empty gets new versions of its
+  settings again, and what an update changes in your settings is written to the disk at once.
+- **The Setup Wizard shows the accent color you pick** (issue #287). Opened again on an account with another color than
+  blue, the preview kept the old one: the "Next" button, the radio buttons and the circle itself.
+- **The installer shows the letters on the picture of your keyboard** (issue #285, package `console-setup`).
+- **The installer no longer accepts an account without a password** (issue #288). Two empty fields counted as fine.
+- `simpleos-keyboard-setup --set` refused layouts with a hyphen or a capital letter in their name, such as
+  `us:dvorak-intl` and `de:T3` (issue #286).
+
 ## 1.2.4 – 25 December 2026
 
 The second part of the cleanup before Simple OS 2.0, and fixes for what the code reviews of 1.2.3 found.
