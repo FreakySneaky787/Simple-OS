@@ -149,7 +149,7 @@ cp "$PR/post-install.sh" "$PR/post-install"   # it removes itself at the end
 check "post-install: a failed installer purge skips the update channel / EFI / GRUB steps (#233)" \
       "env PATH=$PR/bin:\$PATH sh $PR/post-install 2>/dev/null && ! grep -q 'Enabled: no' $PR/etc/apt/sources.list.d/simpleos.sources &&
        grep -q '^simpleos-efi-refresh' $PR/ran && grep -q '^grub-pc-devices' $PR/ran && grep -q '^simpleos-system-setup --repos' $PR/ran &&
-       [ \$(grep -n '^grub-pc-devices' $PR/ran | cut -d: -f1) -lt \$(grep -n '^apt-get purge' $PR/ran | cut -d: -f1) ] &&
+       [ \$(grep -n '^grub-pc-devices' $PR/ran | cut -d: -f1) -lt \$(grep -n -m 1 '^apt-get purge' $PR/ran | cut -d: -f1) ] &&
        [ -e $PR/usr/share/calamares/lang/calamares_de.qm ]"
 check "post-install: Simple OS's installer translations and settings stay after the installer is removed (#265)" \
       "cp $PR/post-install.sh $PR/post-install && env PATH=$PR/bin:\$PATH PURGE_OK=1 sh $PR/post-install 2>/dev/null && [ ! -e $PR/etc/calamares ] && [ ! -e $PR/usr/share/calamares ]"

@@ -171,5 +171,13 @@ m = re.search(r'^passwordRequirements:\\n    minLength: +([0-9]+)', t, re.M); as
 # #285: the picture on the keyboard page is drawn from what ckbcomp prints (package console-setup)
 check "Installer: no picture of the keyboard (ckbcomp of console-setup, #285)" \
       "ckbcomp -model pc106 -layout ch -variant fr -compact 2>/dev/null | grep -q '^keycode'"
+# Only ckbcomp is needed. The package's services set up text consoles, which Simple OS does not use, and fail at random: setupcon
+# has its temporary file in /tmp, which systemd-tmpfiles empties at the same moment of the start (seen in the boot test)
+check "console-setup: its services run at the start and fail now and then (#285, hook 12)" \
+      "[ -e /lib/systemd/system/console-setup.service ] && [ -z \"\$(find /etc/systemd/system -name console-setup.service -o -name keyboard-setup.service)\" ]"
+check "simpleos-post-install leaves console-setup on the installed system (#285)" \
+      "awk '/^apt-get purge -y console-setup / { p = NR } /^apt-get -y autoremove/ { a = NR } END { exit !(p && a && p < a) }' /usr/local/sbin/simpleos-post-install"
+check "Installer: the button About below the list of steps is black on the dark side bar" \
+      "grep -q '^QPushButton#aboutButton { color: #CDD6F4; }' /etc/calamares/branding/simpleos/stylesheet.qss"
 check "Installer: computer name suggested from the DMI model (users.conf hostname template, #193)" \
       "grep -qx '    template: \"\${first}-pc\"' /etc/calamares/modules/users.conf && grep -qx 'setRootPassword: false' /etc/calamares/modules/users.conf"

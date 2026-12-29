@@ -30,7 +30,10 @@ Errors that were found while Simple OS moves to Debian 13, and that 1.x had too.
   settings again, and what an update changes in your settings is written to the disk at once.
 - **The Setup Wizard shows the accent color you pick** (issue #287). Opened again on an account with another color than
   blue, the preview kept the old one: the "Next" button, the radio buttons and the circle itself.
-- **The installer shows the letters on the picture of your keyboard** (issue #285, package `console-setup`).
+- **The installer shows the letters on the picture of your keyboard** (issue #285, package `console-setup`). The package is
+  only there for the picture: its services for text consoles stay off in the live system, where they failed now and then,
+  and the installation removes it together with the installer.
+- **The "About" button of the installer can be read** (issue #289): it was black on the dark side bar.
 - **The installer no longer accepts an account without a password** (issue #288). Two empty fields counted as fine.
 - `simpleos-keyboard-setup --set` refused layouts with a hyphen or a capital letter in their name, such as
   `us:dvorak-intl` and `de:T3` (issue #286).

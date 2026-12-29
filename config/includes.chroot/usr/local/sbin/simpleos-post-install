@@ -49,6 +49,8 @@ if apt-get purge -y calamares calamares-settings-debian; then
 else
     echo "simpleos-post-install: removing the installer failed (ignored)" >&2
 fi
+# The picture on the installer's keyboard page needed ckbcomp (#285); an installed Simple OS has no use for these packages
+apt-get purge -y console-setup console-setup-linux kbd || echo "simpleos-post-install: removing console-setup failed (ignored)" >&2
 # Calamares pulled in ~100 packages only it needs (Qt5, KDE Frameworks, kio, WebKit …, ~175 MB) – they would stay
 # installed and receive updates forever. Only packages nobody depends on (apt marks them automatic) go; a failure
 # here must not fail the installation.
