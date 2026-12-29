@@ -521,6 +521,51 @@ mlf=$(mktemp -d); cp "$mlt/menu.xml" "$mlf/"; mkdir "$mlf/menu-simpleos.xml"
 check "Translations: menu-lang reports success although it could not write the menu (#274: the sign-in then never tries again)" \
       "! env -i LANGUAGE=de PATH=/usr/bin:/bin /usr/local/lib/simpleos/menu-lang $mlf/menu.xml 2>/dev/null"
 rm -rf "${mlf:?}" "${mlt:?}"
+# A power cut leaves files that are younger than half a minute empty (stress test for 2.0): with an empty rc.xml, menu or
+# autostart Openbox shows an error and no desktop, at every sign-in from then on; an empty tint2rc gives a taskbar without
+# start button and clock. The sign-in brings such files back before Openbox reads them, and leaves everything else alone
+CR79=/etc/X11/Xsession.d/79simpleos-config-rescue
+crh=$(mktemp -d); crc=$crh/.config
+cr_new() { rm -rf "$crc"; mkdir -p "$crc/simpleos"; cp -r /etc/skel/.config/openbox /etc/skel/.config/tint2 "$crc/"; cp "$crc/openbox/menu.xml" "$crc/openbox/menu-simpleos.xml"; }
+cr_run() { env -i HOME="$crh" PATH=/usr/local/bin:/usr/bin:/bin "$@" sh -ec ". $CR79; echo survived" 2>/dev/null; }
+cr_new; for f in openbox/rc.xml openbox/menu.xml openbox/autostart openbox/menu-simpleos.xml tint2/tint2rc; do : > "$crc/$f"; done
+check "Sign-in: empty settings files of the desktop stay empty (no taskbar, no menu after a power cut)" \
+      "[ \"\$(cr_run)\" = survived ] && for f in openbox/rc.xml openbox/menu.xml openbox/autostart tint2/tint2rc; do cmp $crc/\$f /etc/skel/.config/\$f || exit 1; done &&
+       [ ! -e $crc/openbox/menu-simpleos.xml ]"
+cr_new; head -c 4000 /dev/urandom > "$crc/tint2/tint2rc"; head -c 6000 /etc/skel/.config/openbox/rc.xml > "$crc/openbox/rc.xml"; cp "$crc/openbox/rc.xml" "$crh/half"
+check "Sign-in: half-written or unreadable settings files of the desktop are not replaced, or the old one is not kept" \
+      "[ \"\$(cr_run)\" = survived ] && cmp $crc/openbox/rc.xml /etc/skel/.config/openbox/rc.xml && cmp $crc/tint2/tint2rc /etc/skel/.config/tint2/tint2rc &&
+       cmp $crc/openbox/rc.xml.broken $crh/half && [ -s $crc/tint2/tint2rc.broken ]"
+cr_new; printf '# mine\nxterm &\n' > "$crc/openbox/autostart"; sed -i 's/<number>4</<number>7</' "$crc/openbox/rc.xml"; printf 'panel_items = T\n# äöü\n' > "$crc/tint2/tint2rc"; rm "$crc/openbox/menu.xml"
+check "Sign-in: the settings rescue touches files of the account that are fine, or brings back a deleted one" \
+      "a=\$(cd $crc && find . -type f -exec stat -c '%n %Y %i %s' {} + | sort) && [ \"\$(cr_run)\" = survived ] &&
+       [ \"\$(cd $crc && find . -type f -exec stat -c '%n %Y %i %s' {} + | sort)\" = \"\$a\" ]"
+cr_new; mkdir -p "$crc/dunst" "$crc/rofi" "$crc/autostart"; : > "$crc/dunst/dunstrc"; mkdir "$crc/gtk-3.0"; head -c 4000 /dev/urandom > "$crc/gtk-3.0/settings.ini"; : > "$crc/autostart/blueman.desktop"; printf '/* mine */\n' > "$crc/rofi/config.rasi"
+check "Sign-in: another empty or unreadable settings file from Simple OS stays that way, or an emptied autostart entry (switched off) comes back" \
+      "[ \"\$(cr_run)\" = survived ] && cmp $crc/dunst/dunstrc /etc/skel/.config/dunst/dunstrc && cmp $crc/gtk-3.0/settings.ini /etc/skel/.config/gtk-3.0/settings.ini && [ ! -s $crc/autostart/blueman.desktop ] &&
+       grep -q mine $crc/rofi/config.rasi && [ ! -e $crc/picom/picom.conf ]"
+cr_new; : > "$crc/tint2/tint2rc"; printf 'mode=dark\naccent=blue\n' > "$crc/simpleos/theme"
+check "Sign-in: a taskbar that was brought back loses the account's accent color" \
+      "[ \"\$(cr_run)\" = survived ] && grep -qi '#89b4fa' $crc/tint2/tint2rc && grep -qx 'accent=blue' $crc/simpleos/theme"
+# user-dirs.dirs from /etc/skel has the English names. On a German system the folders are called Schreibtisch, Dokumente … since
+# the first sign-in (home-folders, #157): the desktop was empty, and downloads and screenshots went to other folders
+cr_dirs() { cr_new; rm -rf "$crh"/[A-Z]*; mkdir -p "$crc/gtk-3.0"; for d; do mkdir -p "$crh/$d"; done; : > "$crc/user-dirs.dirs"; : > "$crc/gtk-3.0/bookmarks"; }
+cr_dir() { env -i HOME="$crh" PATH=/usr/bin:/bin xdg-user-dir "$1"; }
+check "Sign-in: an empty user-dirs.dirs comes back with English names although the folders are German (empty desktop)" \
+      "cr_dirs Schreibtisch Dokumente Downloads Musik Bilder Videos Vorlagen && echo de_DE > $crc/user-dirs.locale && [ \"\$(cr_run)\" = survived ] &&
+       [ \"\$(cr_dir DESKTOP)\" = $crh/Schreibtisch ] && [ \"\$(cr_dir DOCUMENTS)\" = $crh/Dokumente ] && [ \"\$(cr_dir PICTURES)\" = $crh/Bilder ] && [ \"\$(cr_dir DOWNLOAD)\" = $crh/Downloads ]"
+check "Sign-in: … the sidebar of the file manager, emptied by the same power cut, stays empty" \
+      "grep -qx 'file://$crh/Dokumente Dokumente' $crc/gtk-3.0/bookmarks"
+check "Sign-in: an empty user-dirs.dirs and user-dirs.locale: the system's language not used, or a folder that kept its English name lost" \
+      "cr_dirs Bureau Documents Téléchargements Musique Pictures && : > $crc/user-dirs.locale && [ \"\$(cr_run LANG=fr_FR.UTF-8)\" = survived ] &&
+       [ \"\$(cr_dir DESKTOP)\" = $crh/Bureau ] && [ \"\$(cr_dir DOWNLOAD)\" = $crh/Téléchargements ] && [ \"\$(cr_dir PICTURES)\" = $crh/Pictures ] && grep -qx fr_FR $crc/user-dirs.locale"
+check "Sign-in: an empty user-dirs.dirs, and user-dirs.locale still from /etc/skel: English names for German folders" \
+      "cr_dirs Schreibtisch Dokumente && echo en_US > $crc/user-dirs.locale && [ \"\$(cr_run LANG=de_DE.UTF-8)\" = survived ] &&
+       [ \"\$(cr_dir DESKTOP)\" = $crh/Schreibtisch ] && [ \"\$(cr_dir DOCUMENTS)\" = $crh/Dokumente ] && grep -qx de_DE $crc/user-dirs.locale"
+check "Sign-in: an empty user-dirs.dirs of an English account does not come back, or own bookmarks are lost with it" \
+      "cr_dirs Desktop Documents Downloads && echo en_US > $crc/user-dirs.locale && echo 'file:///mnt Mine' > $crc/gtk-3.0/bookmarks && [ \"\$(cr_run LANG=de_DE.UTF-8)\" = survived ] &&
+       cmp $crc/user-dirs.dirs /etc/skel/.config/user-dirs.dirs && [ \"\$(cat $crc/gtk-3.0/bookmarks)\" = 'file:///mnt Mine' ]"
+rm -rf "${crh:?}"
 for home in /etc/skel /home/simple; do
     check "Translations: rc.xml does not load the translated menu first in $home" \
           "awk '/<file>menu-simpleos.xml<\\/file>/{a=NR} /<file>menu.xml<\\/file>/{b=NR} END{exit !(a && b && a < b)}' '$home/.config/openbox/rc.xml'"

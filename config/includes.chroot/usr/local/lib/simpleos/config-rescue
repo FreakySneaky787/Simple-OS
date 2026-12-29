@@ -1,0 +1,51 @@
+#!/bin/sh
+# Simple OS – bring back the desktop's settings files that a power cut left empty or half-written.
+# A file that is younger than about half a minute can be empty after a power cut. With an empty rc.xml, menu or autostart
+# Openbox only shows an error – no taskbar, no menu, at every sign-in from then on. Runs at every sign-in before Openbox
+# reads the files (/etc/X11/Xsession.d/79simpleos-config-rescue, before the edition step merges into them).
+# Broken: empty, not text, or (XML) without its last tag. Then the copy from /etc/skel; what was in the file stays as
+# FILE.broken. Your own changes and files you deleted are left alone.
+CONF=${XDG_CONFIG_HOME:-$HOME/.config}
+SKEL=/etc/skel/.config
+THEME=$CONF/simpleos/theme
+
+fine() {  # FILE [LAST TAG]
+    LC_ALL=C grep -qI . "$1" 2>/dev/null && { [ -z "$2" ] || LC_ALL=C grep -qF "$2" "$1"; }
+}
+restored=
+rescue() {  # FILE [LAST TAG]
+    [ -f "$CONF/$1" ] && [ -r "$CONF/$1" ] || return 0
+    fine "$CONF/$1" "$2" && return 0
+    [ -f "$SKEL/$1" ] || return 0
+    cp "$SKEL/$1" "$CONF/$1.simpleos-new" 2>/dev/null && fine "$CONF/$1.simpleos-new" "$2" ||
+        { rm -f "$CONF/$1.simpleos-new"; return 0; }   # disk full: leave everything as it is
+    [ ! -s "$CONF/$1" ] || cp "$CONF/$1" "$CONF/$1.broken" 2>/dev/null
+    mv -f "$CONF/$1.simpleos-new" "$CONF/$1" && restored="$restored $1"
+}
+rescue openbox/rc.xml '</openbox_config>'
+rescue openbox/menu.xml '</openbox_menu>'
+rescue openbox/autostart
+rescue tint2/tint2rc
+# The others that Simple OS brings (notifications, search, terminal …). Not autostart/ – an emptied entry there is a way
+# to switch a program off.
+for f in dunst/dunstrc fastfetch/config.jsonc gtk-3.0/settings.ini gtk-4.0/settings.ini kitty/kitty.conf \
+         libfm/libfm.conf pcmanfm/default/desktop-items-0.conf pcmanfm/default/pcmanfm.conf picom/picom.conf \
+         rofi/config.rasi Thunar/uca.xml user-dirs.dirs xsettingsd/xsettingsd.conf; do
+    rescue "$f"
+done
+# The names of the home folders: /etc/skel has the English ones, the folders may be called Schreibtisch, Dokumente … (#157)
+case "$restored" in *user-dirs.dirs*) /usr/local/lib/simpleos/home-folders --found ;; esac
+# The translated menu is made from menu.xml: gone, 83simpleos-menu-lang makes it again
+m=$CONF/openbox/menu-simpleos.xml
+[ ! -f "$m" ] || fine "$m" '</openbox_menu>' || { rm -f "$m"; restored="$restored openbox/menu-simpleos.xml"; }
+
+[ -n "$restored" ] || exit 0
+logger -t simpleos-config-rescue "brought back:$restored" 2>/dev/null
+# The files in /etc/skel have the standard accent color: put the account's own one in again
+accent=$(sed -n 's/^accent=//p' "$THEME" 2>/dev/null)
+case "$restored" in *tint2rc*)
+    if [ -n "$accent" ]; then
+        sed -i '/^accent=/d' "$THEME" && DISPLAY='' simpleos-theme --accent "$accent" --no-wallpaper >/dev/null 2>&1
+    fi ;;
+esac
+exit 0

@@ -11,6 +11,9 @@ live session):
     screenshots and SOS Bridge find them through user-dirs.dirs.
   - the sidebar of Thunar and the file dialogs: Documents, Downloads, Pictures, Music, Videos (their real names).
 An account that signed in before is never touched (its folders may hold files, programs may remember the paths).
+
+  home-folders --found    after a power cut (config-rescue put /etc/skel's user-dirs.dirs back, with the English names): the
+                          names of the folders that are there go into it. No folder is renamed.
 Never fails (exit 0). Tests: SIMPLEOS_HF_HOME (home folder), SIMPLEOS_HF_LANG (language instead of $LANG),
 SIMPLEOS_LIVE=0/1 (simpleos.live).
 """
@@ -109,10 +112,40 @@ def localize(lang):
         except OSError as err:
             log(f"template: {err}")
     if renamed:
-        tmp = DIRS_FILE.with_suffix(".tmp")
-        tmp.write_text(text)
-        tmp.replace(DIRS_FILE)
-        LOCALE_FILE.write_text(lang + "\n")
+        write_dirs(text, lang)
+
+
+def names_found():
+    """user-dirs.dirs with the English names -> the names of the folders that are there: in the language user-dirs.locale
+    notes, else in the system's (the power cut can have left that file empty, or as it came from /etc/skel); a folder
+    without such a name keeps the English one"""
+    text = DIRS_FILE.read_text()
+    try:
+        noted = LOCALE_FILE.read_text().strip()
+    except (OSError, UnicodeDecodeError):
+        noted = ""
+    langs = [lang for lang in (noted, language()) if lang]
+    used = noted or language()
+    for key, english in FOLDERS:
+        for lang in langs:
+            name = gettext.translation("xdg-user-dirs", "/usr/share/locale", languages=[lang, lang.split("_")[0]],
+                                       fallback=True).gettext(english)
+            if name and "/" not in name and (HOME / name).is_dir():
+                text = text.replace(f'XDG_{key}_DIR="$HOME/{english}"', f'XDG_{key}_DIR="$HOME/{name}"')
+                if name != english:
+                    used = lang
+                break
+    write_dirs(text, used)
+    # the sidebar was written in the same second as user-dirs.dirs
+    if BOOKMARKS.exists() and not BOOKMARKS.stat().st_size:
+        write_bookmarks()
+
+
+def write_dirs(text, lang):
+    tmp = DIRS_FILE.with_suffix(".tmp")
+    tmp.write_text(text)
+    tmp.replace(DIRS_FILE)
+    LOCALE_FILE.write_text(lang + "\n")
 
 
 def write_bookmarks():
@@ -131,6 +164,9 @@ def write_bookmarks():
 
 
 def main():
+    if sys.argv[1:] == ["--found"]:
+        names_found()
+        return 0
     if BOOKMARKS.exists():
         return 0        # signed in before
     try:

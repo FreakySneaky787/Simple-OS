@@ -1,0 +1,5 @@
+# Simple OS: settings files of the desktop that a power cut left empty come back before anything reads them
+# (/usr/local/lib/simpleos/config-rescue). Sourced by Xsession: never exits, never fails.
+if [ -x /usr/local/lib/simpleos/config-rescue ]; then
+    timeout 10 /usr/local/lib/simpleos/config-rescue >/dev/null 2>&1 || true
+fi

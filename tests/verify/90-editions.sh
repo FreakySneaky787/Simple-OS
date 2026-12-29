@@ -255,6 +255,32 @@ check "edition: the new version was not merged into a home copy a tool had chang
       "grep -qx 'line 2 battery' $et/mdst/merge && grep -qx 'line 15 new edition' $et/mdst/merge && cmp -s $et/msrc/merge $et/mbase/merge"
 check "edition: a merge overwrote the user's change in the same place" \
       "grep -qx 'line 15 mine' $et/mdst/clash && ! grep -q 'new edition' $et/mdst/clash && ! grep -q '<<<<<<<' $et/mdst/clash"
+# #284: a power cut right after the first sign-in leaves the copies in base empty. Merging with an empty base clashes in
+# every line: tint2rc counted as "changed in the same places" and never got a new version again. The version of now is
+# the base then; the next edition's changes come in
+mkdir -p "$et/esrc" "$et/edst" "$et/ebase"
+seq 1 20 | sed 's/^/line /' > "$et/esrc/f"; sed 's/^line 2$/line 2 battery/' "$et/esrc/f" > "$et/edst/f"; : > "$et/ebase/f"
+eempty() { printf '%s  f\n' "$(sha256sum < "$et/esrc/f" | cut -c1-64)" >> "$et/ehist"; sh -c ". $et/fn.sh; LOG=$et/elog; sync_files $et/ehist $et/esrc $et/edst $et/estate '' $et/ebase"; }
+eempty || true
+check "edition: the copy a power cut left empty in base stays empty, or the account's file is changed (#284)" \
+      "cmp $et/esrc/f $et/ebase/f && grep -qx 'line 2 battery' $et/edst/f && [ \$(wc -l < $et/edst/f) -eq 20 ]"
+sed -i 's/^line 15$/line 15 new edition/' "$et/esrc/f"; eempty || true
+check "edition: no new version any more after a power cut left base empty (#284)" \
+      "grep -qx 'line 2 battery' $et/edst/f && grep -qx 'line 15 new edition' $et/edst/f"
+# the sign-in step writes to the disk what it made (#284: 34 files were empty after a cut 9 s after the first sign-in)
+mkdir -p "$et/eshare/migrations/user" "$et/ehome" "$et/ebin"; echo 9.9 > "$et/eshare/version"; : > "$et/eshare/skel.history"
+printf '#!/bin/sh\necho 1000\n' > "$et/ebin/id"; printf '#!/bin/sh\necho "$*" >> %s/synced\n' "$et" > "$et/ebin/sync"; chmod 0755 "$et/ebin/id" "$et/ebin/sync"
+euser() { rm -f "$et/synced"; env -i HOME="$et/ehome" PATH="$et/ebin:/usr/bin:/bin" SIMPLEOS_EDITION_SHARE="$et/eshare" SIMPLEOS_EDITION_STATE="$et/esys" \
+              /usr/local/lib/simpleos/edition --user; for _ in 1 2 3 4 5; do [ -e "$et/synced" ] && break; sleep 0.1; done; }
+check "edition: --user does not write its files to the disk (#284)" \
+      "euser && [ -s $et/ehome/.local/state/simpleos/edition ] && grep -qx -- '-f $et/ehome/.local/state/simpleos' $et/synced"
+check "edition: --user writes to the disk at every sign-in, also without anything new (the empty document template is no damage)" \
+      "d='Templates/Text Document.txt' && [ -e \"/etc/skel/\$d\" ] && [ ! -s \"/etc/skel/\$d\" ] && mkdir -p $et/ehome/.local/state/simpleos/base/Templates &&
+       : > \"$et/ehome/.local/state/simpleos/base/\$d\" && euser && [ ! -e $et/synced ]"
+printf '%s  .config/tint2/tint2rc\n' "$(sha256sum < /etc/skel/.config/tint2/tint2rc | cut -c1-64)" > "$et/eshare/skel.history"; euser
+check "edition: a copy in base that is empty after a power cut waits for the next edition, whose changes are lost then (#284)" \
+      "b=$et/ehome/.local/state/simpleos/base/.config/tint2/tint2rc && cmp \$b /etc/skel/.config/tint2/tint2rc && echo '# battery' >> $et/ehome/.config/tint2/tint2rc &&
+       : > \$b && euser && cmp \$b /etc/skel/.config/tint2/tint2rc && tail -n 1 $et/ehome/.config/tint2/tint2rc | grep -qx '# battery'"
 printf '#!/bin/sh\necho 1 >> %s/ran\n' "$et" > "$et/mig/010-old"
 chmod 0755 "$et/mig/010-old"
 emig() { sh -c ". $et/fn.sh; LOG=$et/log; run_migrations $et/mig $et/done"; }

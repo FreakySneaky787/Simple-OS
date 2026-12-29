@@ -100,6 +100,8 @@ sync_files() {
             :  # not a plain file (link, folder) – your business
         elif [ -f "$dst" ]; then
             want=$(sha "$src") have=$(sha "$dst")
+            # emptied by a power cut (#284): with an empty base every line clashes, and the copy never got a new version again
+            if [ -n "$_base" ] && [ -f "$base" ] && [ ! -s "$base" ] && [ -s "$src" ]; then save_base "$src" "$base"; fi
             # merge base: the version this copy is based on, else the one replaced on the first installation
             from=
             if [ -n "$_base" ] && [ -f "$base" ]; then from=$base
@@ -233,11 +235,17 @@ case "${1:-}" in
         LOG=${XDG_CACHE_HOME:-$HOME/.cache}/simpleos-edition.log
         # Nothing new since the last sign-in -> done at once (runs before every desktop start)
         stamp=$({ cat "$SHARE/version" "$SHARE/skel.history"; ls "$SHARE/migrations/user" 2>/dev/null; } | sha256sum | cut -c1-64)
-        [ "$(cat "$state/edition" 2>/dev/null)" = "$stamp" ] && exit 0
+        # (a copy in base that a power cut left empty: once more, while /etc/skel is still the version it was made from)
+        emptied=$(find "$state/base" -type f -size 0 2>/dev/null | while IFS= read -r f; do
+            [ -s "/etc/skel/${f#"$state/base/"}" ] && echo "$f"; done)
+        [ "$(cat "$state/edition" 2>/dev/null)" = "$stamp" ] && [ -z "$emptied" ] && exit 0
         mkdir -p "$state" "${LOG%/*}" 2>/dev/null
         log "Simple OS $VERSION"
         sync_files "$SHARE/skel.history" /etc/skel "$HOME" "$state/managed" "$SYSSTATE/replaced/etc/skel" "$state/base"
         run_migrations "$SHARE/migrations/user" "$state/migrations" && echo "$stamp" > "$state/edition"
+        # to the disk now: what is younger than half a minute can be empty after a power cut (#284). In the background, a
+        # slow disk must not hold up the desktop
+        sync -f "$state" >/dev/null 2>&1 &
         exit 0 ;;
     --todo-packages)
         known=$SYSSTATE/packages
