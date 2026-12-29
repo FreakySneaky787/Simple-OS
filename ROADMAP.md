@@ -22,7 +22,8 @@ on purpose); every fix gets a test in the verify hook (`tests/verify/`); anythin
 
 | Release | When | Condition |
 |---|---|---|
-| **1.2.x** (bugfix releases) | no date yet | fixes only. Collected so far: the keyboard layout at the login and lock screen and Russian/Ukrainian (#282, #283 – together), settings files that a power cut left empty (#284), smaller ones (#285–#287); before 2.0 is published also the update channel for 1.x (#106) |
+| **1.2.5** (bugfix release) | no date yet | the errors found during the port to Debian 13 that 1.x has too: the keyboard layout at the login and lock screen and Russian/Ukrainian (#282, #283 – together), settings files that a power cut left empty (#284), smaller ones (#285–#287) |
+| **later 1.2.x** | before 2.0 is published | the update channel for 1.x (#106), and fixes as they come in |
 | **2.0 preview ISO** | planned Q1 2027 | 2.0 works on the ThinkPad E16 as it does in virtual machines, and the installer, boot and driver work is done |
 | **2.0 public beta** | planned Q2 2027 | upgrade tool (#52) and update channels (#106) are there |
 | **2.0 "Rigi"** | planned for spring 2027 | the upgrade has run cleanly on several real computers (#53) |
