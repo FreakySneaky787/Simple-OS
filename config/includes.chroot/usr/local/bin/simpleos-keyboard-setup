@@ -6,19 +6,22 @@
 #   simpleos-keyboard-setup --status        "layout<TAB>variant" (currently saved/active)
 #   simpleos-keyboard-setup --list          "layout:variant<TAB>name" per line (Control Center)
 # --set takes effect immediately (setxkbmap), is saved for the account (~/.config/simpleos/keyboard, at login via
-# --apply) and system-wide via localectl (on Debian systemd-localed writes /etc/default/keyboard – applies to the
-# login screen, console and new accounts; polkit asks for the password for it). Cancelled: only for the account.
-# Only layouts/variants that XKB knows (/usr/share/X11/xkb/rules/base.lst). No set -e, exit 0 (except usage).
-# Tests: SIMPLEOS_XKB_LST replaces base.lst.
+# --apply) and system-wide by the root helper (simpleos-system-setup --keyboard writes /etc/default/keyboard – for the
+# login and lock screen and new accounts; polkit asks for the password). Cancelled: only for the account. Not with
+# localectl: it writes the whole file anew, and systemd of Debian 13 only reads it.
+# Only layouts/variants that XKB knows (/usr/share/X11/xkb/rules/base.lst). A layout without Latin letters (Russian,
+# Ukrainian …) is set together with US English (xkb.sh); saved and shown is the chosen one. No set -e, exit 0 (except usage).
+# Tests: SIMPLEOS_XKB_LST replaces base.lst (xkb.sh).
 
 SOS_NAME=simpleos-keyboard-setup SOS_TITLE="Keyboard layout" SOS_ICON=input-keyboard SOS_PROMPT=Keyboard
 TAB=$(printf '\t')
 LIB=/usr/local/lib/simpleos/common.sh
 [ -r "$LIB" ] || { notify-send "Keyboard layout" "Simple OS is incomplete (missing $LIB)." 2>/dev/null; exit 0; }
 . "$LIB"
+XKBLIB=/usr/local/lib/simpleos/xkb.sh
+[ -r "$XKBLIB" ] && . "$XKBLIB" || { sos_xkb_known() { return 2; }; sos_xkb_pair() { _xl=$1 _xv=$2 _xo=; }; }
 sos_log_init "$@"
 CONF=${XDG_CONFIG_HOME:-${HOME:-/tmp}/.config}/simpleos/keyboard
-LST=${SIMPLEOS_XKB_LST:-/usr/share/X11/xkb/rules/base.lst}
 
 # Common layouts: "layout:variant<TAB>name"
 LAYOUTS="us:	English (US)
@@ -46,15 +49,8 @@ tr:	Turkish
 ru:	Russian
 ua:	Ukrainian"
 
-# Layout/variant known to XKB? (base.lst: "! layout" / "! variant" sections; variant: "  fr  ch: French")
-known() {  # $1 layout, $2 variant (empty = default)
-    [ -r "$LST" ] || return 0      # cannot check without the list -> setxkbmap decides
-    awk -v l="$1" -v v="$2" '
-        /^! / { sec = $2; next }
-        sec == "layout" && $1 == l { okl = 1 }
-        sec == "variant" && v != "" && $1 == v && $2 == l ":" { okv = 1 }
-        END { exit !(okl && (v == "" || okv)) }' "$LST"
-}
+# Layout $1, variant $2 (empty = default) known to XKB? Without the list setxkbmap decides
+known() { sos_xkb_known "$1" "$2"; [ $? -ne 1 ]; }
 name_of() { printf '%s\n' "$LAYOUTS" | awk -F'\t' -v k="$1" '$1 == k { print $2; exit }'; }
 current() {  # saved, otherwise active (setxkbmap -query)
     l= v=
@@ -63,15 +59,22 @@ current() {  # saved, otherwise active (setxkbmap -query)
     fi
     if [ -z "$l" ] && command -v setxkbmap >/dev/null; then
         q=$(setxkbmap -query 2>/dev/null)
-        l=$(printf '%s\n' "$q" | awk '$1 == "layout:" { print $2 }' | cut -d, -f1)
-        v=$(printf '%s\n' "$q" | awk '$1 == "variant:" { print $2 }' | cut -d, -f1)
+        l=$(printf '%s\n' "$q" | awk '$1 == "layout:" { print $2 }')
+        v=$(printf '%s\n' "$q" | awk '$1 == "variant:" { print $2 }')
+        # "us,ru" from the installer: the second one is the chosen one
+        n=1; case "$l" in us,*) sos_xkb_pair "$(printf '%s' "$l" | cut -d, -f2)" "$(printf '%s,' "$v" | cut -d, -f2)"; [ -z "$_xo" ] || n=2 ;; esac
+        l=$(printf '%s,' "$l" | cut -d, -f$n) v=$(printf '%s,' "$v" | cut -d, -f$n)
     fi
     printf '%s\t%s\n' "${l:-us}" "$v"
 }
 apply_x() {  # $1 layout, $2 variant
     command -v setxkbmap >/dev/null || { sos_log "setxkbmap missing"; return 1; }
     [ -n "${DISPLAY:-}" ] || return 0
-    setxkbmap -layout "$1" -variant "$2" >&2 2>&1
+    sos_xkb_pair "$1" "$2"
+    set -- -layout "$_xl" -variant "$_xv"
+    # not a second way to switch if the installer or a person chose one
+    [ -z "$_xo" ] || setxkbmap -query 2>/dev/null | grep -q '^options:.*grp:' || set -- "$@" -option "$_xo"
+    setxkbmap "$@" >&2 2>&1
 }
 # The virtual XTEST keyboard keeps X's built-in US layout (setxkbmap and the installer's /etc/default/keyboard only reach
 # the real keyboards). xcape sends XF86Search through it when Super is tapped, so the search and the app menu (Rofi)
@@ -87,7 +90,7 @@ sync_xtest() {
 set_layout() {  # $1 "layout[:variant]"
     l=${1%%:*} v=
     case "$1" in *:*) v=${1#*:} ;; esac
-    case "$l$v" in *[!a-z0-9_]*|'') echo "Invalid: $1" >&2; exit 2 ;; esac
+    case "$l$v" in *[!A-Za-z0-9_-]*|''|-*) echo "Invalid: $1" >&2; exit 2 ;; esac
     known "$l" "$v" || { sos_notify "$(printf "$(_t 'This keyboard layout is not available: %s')" "$1")" critical; return 0; }
     if ! apply_x "$l" "$v"; then
         sos_notify "$(_t 'The keyboard layout could not be changed.')" critical
@@ -96,11 +99,14 @@ set_layout() {  # $1 "layout[:variant]"
     sync_xtest
     mkdir -p "${CONF%/*}" && printf 'layout=%s\nvariant=%s\n' "$l" "$v" > "$CONF"
     name=$(name_of "$l:$v"); name=${name:-$l${v:+ ($v)}}
-    # system-wide (login screen, console): localectl -> /etc/default/keyboard; password via polkit
-    if command -v localectl >/dev/null && localectl set-x11-keymap "$l" pc105 "$v" >&2 2>&1; then
-        sos_notify "$(printf "$(_t 'Keyboard layout: %s')" "$name")" low
+    hint=
+    [ -z "$_xo" ] || hint="
+$(_t 'It starts with English (US), so that you can type your password. Alt+Shift switches.')"
+    # system-wide (login and lock screen): the root helper writes /etc/default/keyboard; password via polkit
+    if pkexec /usr/local/sbin/simpleos-system-setup --keyboard "$l:$v" >&2 2>&1; then
+        sos_notify "$(printf "$(_t 'Keyboard layout: %s')" "$name")$hint" "$([ -n "$hint" ] && echo normal || echo low)"
     else
-        sos_notify "$(printf "$(_t 'Keyboard layout: %s – for your account (the login screen keeps its layout).')" "$name")" low
+        sos_notify "$(printf "$(_t 'Keyboard layout: %s – for your account (the login screen keeps its layout).')" "$name")$hint" "$([ -n "$hint" ] && echo normal || echo low)"
     fi
 }
 

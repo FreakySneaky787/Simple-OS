@@ -1,0 +1,16 @@
+#!/bin/sh
+# Simple OS 1.2.5 – the keyboard layout that was chosen in Control Center also for the login and lock screen (#282, #283;
+# runs once, as root, from the postinst of the package simpleos via "edition --system"). Up to 1.2.4 a change only reached
+# /etc/default/keyboard; the installer's file for Xorg kept its layout and won. And Russian or Ukrainian stood there alone,
+# without Latin letters for the password. Where the two files differ, the layout is written again as 1.2.5 does it.
+# Exit != 0 -> again next time. Tests: SIMPLEOS_KEYBOARD_FILE, SIMPLEOS_XORG_KEYBOARD
+KEYBOARD=${SIMPLEOS_KEYBOARD_FILE:-/etc/default/keyboard}
+XORG=${SIMPLEOS_XORG_KEYBOARD:-/etc/X11/xorg.conf.d/00-keyboard.conf}
+[ -r "$KEYBOARD" ] && [ -r "$XORG" ] || exit 0
+chosen() { sed -n "s/^$1=//p" "$KEYBOARD" | tail -n 1 | tr -d "\"'"; }
+installed() { sed -n "s/^[[:space:]]*Option[[:space:]]*\"$1\"[[:space:]]*\"\([^\"]*\)\".*/\1/p" "$XORG" | tail -n 1; }
+layout=$(chosen XKBLAYOUT) variant=$(chosen XKBVARIANT)
+[ "$layout|$variant" != "$(installed XkbLayout)|$(installed XkbVariant)" ] || exit 0
+# two layouts: from the installer or from a person, not from Control Center
+case "$layout" in ''|*,*) exit 0 ;; esac
+exec /usr/local/sbin/simpleos-system-setup --keyboard "$layout:$variant"

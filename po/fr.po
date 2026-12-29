@@ -113,7 +113,7 @@ msgstr "Vérifier"
 msgid "Delete"
 msgstr "Supprimer"
 
-#: usr/local/bin/simpleos-backup:110 usr/local/bin/simpleos-bluetooth:158 usr/local/bin/simpleos-bluetooth:170 usr/local/bin/simpleos-cleaner:193 usr/local/bin/simpleos-search:444 usr/local/bin/simpleos-search:450 usr/local/bin/simpleos-search:463 usr/local/bin/simpleos-volume:203 usr/local/bin/simpleos-wifi:155 usr/local/lib/simpleos/python/simpleos/cc/pages/connections.py:168 usr/local/lib/simpleos/python/simpleos/cc/pages/connections.py:168 usr/local/lib/simpleos/python/simpleos/wizard/window.py:145
+#: usr/local/bin/simpleos-backup:110 usr/local/bin/simpleos-bluetooth:158 usr/local/bin/simpleos-bluetooth:170 usr/local/bin/simpleos-cleaner:193 usr/local/bin/simpleos-search:444 usr/local/bin/simpleos-search:450 usr/local/bin/simpleos-search:463 usr/local/bin/simpleos-volume:203 usr/local/bin/simpleos-wifi:155 usr/local/lib/simpleos/python/simpleos/cc/pages/connections.py:168 usr/local/lib/simpleos/python/simpleos/cc/pages/connections.py:168 usr/local/lib/simpleos/python/simpleos/wizard/window.py:147
 msgid "Back"
 msgstr "Retour"
 
@@ -121,7 +121,7 @@ msgstr "Retour"
 msgid "Yes, restore and restart"
 msgstr "Oui, restaurer et redémarrer"
 
-#: usr/local/bin/simpleos-backup:115 usr/local/bin/simpleos-cleaner:203 usr/local/bin/simpleos-powermenu:151 usr/local/bin/simpleos-report:305 usr/local/bin/simpleos-search:504 usr/local/bin/simpleos-windows-app:955 usr/local/bin/simpleos-windows-app:1081 usr/local/lib/simpleos/python/simpleos/cc/pages/apps_system.py:98 usr/local/lib/simpleos/python/simpleos/cc/pages/apps_system.py:184 usr/local/lib/simpleos/python/simpleos/cc/pages/apps_system.py:267 usr/local/lib/simpleos/python/simpleos/cc/pages/apps_system.py:422 usr/local/lib/simpleos/python/simpleos/cc/pages/apps_system.py:563 usr/local/lib/simpleos/python/simpleos/cc/pages/apps_system.py:678 usr/local/lib/simpleos/python/simpleos/cc/pages/apps_system.py:713 usr/local/lib/simpleos/python/simpleos/cc/pages/apps_system.py:737 usr/local/lib/simpleos/python/simpleos/cc/window.py:143
+#: usr/local/bin/simpleos-backup:115 usr/local/bin/simpleos-cleaner:203 usr/local/bin/simpleos-powermenu:151 usr/local/bin/simpleos-report:305 usr/local/bin/simpleos-search:504 usr/local/bin/simpleos-windows-app:957 usr/local/bin/simpleos-windows-app:1083 usr/local/lib/simpleos/python/simpleos/cc/pages/apps_system.py:98 usr/local/lib/simpleos/python/simpleos/cc/pages/apps_system.py:184 usr/local/lib/simpleos/python/simpleos/cc/pages/apps_system.py:267 usr/local/lib/simpleos/python/simpleos/cc/pages/apps_system.py:422 usr/local/lib/simpleos/python/simpleos/cc/pages/apps_system.py:563 usr/local/lib/simpleos/python/simpleos/cc/pages/apps_system.py:678 usr/local/lib/simpleos/python/simpleos/cc/pages/apps_system.py:713 usr/local/lib/simpleos/python/simpleos/cc/pages/apps_system.py:737 usr/local/lib/simpleos/python/simpleos/cc/window.py:143
 msgid "Cancel"
 msgstr "Annuler"
 
@@ -345,7 +345,7 @@ msgstr "Cliquez sur un appareil pour l’appairer"
 msgid "Disconnect"
 msgstr "Déconnecter"
 
-#: usr/local/bin/simpleos-bluetooth:168 usr/local/lib/simpleos/python/simpleos/cc/logic/connections.py:32 usr/local/lib/simpleos/python/simpleos/cc/pages/connections.py:136 usr/local/lib/simpleos/python/simpleos/cc/window.py:47 usr/local/lib/simpleos/python/simpleos/cc/window.py:143 usr/local/lib/simpleos/python/simpleos/wizard/window.py:273
+#: usr/local/bin/simpleos-bluetooth:168 usr/local/lib/simpleos/python/simpleos/cc/logic/connections.py:32 usr/local/lib/simpleos/python/simpleos/cc/pages/connections.py:136 usr/local/lib/simpleos/python/simpleos/cc/window.py:47 usr/local/lib/simpleos/python/simpleos/cc/window.py:143 usr/local/lib/simpleos/python/simpleos/wizard/window.py:275
 msgid "Connect"
 msgstr "Connecter"
 
@@ -693,7 +693,7 @@ msgstr "Réglages d’affichage enregistrés."
 msgid "Display settings restored."
 msgstr "Réglages d’affichage rétablis."
 
-#: usr/local/bin/simpleos-display:339 usr/local/bin/simpleos-display:349 usr/local/bin/simpleos-keyboard-setup:127 usr/local/bin/simpleos-nightlight:120
+#: usr/local/bin/simpleos-display:339 usr/local/bin/simpleos-display:349 usr/local/bin/simpleos-keyboard-setup:133 usr/local/bin/simpleos-nightlight:120
 msgid "Current"
 msgstr "Actuel"
 
@@ -997,27 +997,31 @@ msgstr "Un lecteur de cet ordinateur est encore utilisé : %s. Fermez les fenêt
 msgid "The installer is missing on this system."
 msgstr "L’installateur est absent de ce système."
 
-#: usr/local/bin/simpleos-keyboard-setup:91
+#: usr/local/bin/simpleos-keyboard-setup:94
 msgid "This keyboard layout is not available: %s"
 msgstr "Cette disposition de clavier n’est pas disponible : %s"
 
-#: usr/local/bin/simpleos-keyboard-setup:93
+#: usr/local/bin/simpleos-keyboard-setup:96
 msgid "The keyboard layout could not be changed."
 msgstr "La disposition du clavier n’a pas pu être modifiée."
 
-#: usr/local/bin/simpleos-keyboard-setup:101
+#: usr/local/bin/simpleos-keyboard-setup:104
+msgid "It starts with English (US), so that you can type your password. Alt+Shift switches."
+msgstr "Elle commence par l’anglais (États-Unis), pour que vous puissiez saisir votre mot de passe. Alt+Maj change de disposition."
+
+#: usr/local/bin/simpleos-keyboard-setup:107
 msgid "Keyboard layout: %s"
 msgstr "Disposition du clavier : %s"
 
-#: usr/local/bin/simpleos-keyboard-setup:103
+#: usr/local/bin/simpleos-keyboard-setup:109
 msgid "Keyboard layout: %s – for your account (the login screen keeps its layout)."
 msgstr "Disposition du clavier : %s – pour votre compte (l’écran de connexion garde sa disposition)."
 
-#: usr/local/bin/simpleos-keyboard-setup:134 usr/local/lib/simpleos/python/simpleos/cc/pages/apps_system.py:254 usr/local/lib/simpleos/python/simpleos/cc/pages/devices.py:152 config/i18n/extra.txt:12
+#: usr/local/bin/simpleos-keyboard-setup:140 usr/local/lib/simpleos/python/simpleos/cc/pages/apps_system.py:254 usr/local/lib/simpleos/python/simpleos/cc/pages/devices.py:152 config/i18n/extra.txt:12
 msgid "Keyboard layout"
 msgstr "Disposition du clavier"
 
-#: usr/local/bin/simpleos-keyboard-setup:134
+#: usr/local/bin/simpleos-keyboard-setup:140
 msgid "applies right away"
 msgstr "s’applique tout de suite"
 
@@ -1465,7 +1469,7 @@ msgstr "En mode Live, les applications sont gardées en mémoire – seulement %
 msgid "Not enough free disk space for the Software Store: %s MB free, about %s MB needed. Free up space with the Storage Cleaner."
 msgstr "Pas assez d’espace disque pour la Boutique de logiciels : %s Mo libres, environ %s Mo nécessaires. Libérez de l’espace avec le Nettoyeur de stockage."
 
-#: usr/local/bin/simpleos-software:68 usr/local/bin/simpleos-software:85 usr/local/bin/simpleos-windows-app:173 usr/local/bin/simpleos-windows-app:898
+#: usr/local/bin/simpleos-software:68 usr/local/bin/simpleos-software:85 usr/local/bin/simpleos-windows-app:173 usr/local/bin/simpleos-windows-app:900
 msgid "Flathub can't be reached. Check your internet connection and try again."
 msgstr "Flathub est injoignable. Vérifiez votre connexion Internet et réessayez."
 
@@ -1601,7 +1605,7 @@ msgstr "icônes + texte"
 msgid "icons only"
 msgstr "icônes seules"
 
-#: usr/local/bin/simpleos-taskbar-select:245 usr/local/bin/simpleos-taskbar-select:267 usr/local/lib/simpleos/python/simpleos/cc/pages/screen_sound.py:205 usr/local/lib/simpleos/python/simpleos/wizard/window.py:436
+#: usr/local/bin/simpleos-taskbar-select:245 usr/local/bin/simpleos-taskbar-select:267 usr/local/lib/simpleos/python/simpleos/cc/pages/screen_sound.py:205 usr/local/lib/simpleos/python/simpleos/wizard/window.py:438
 msgid "Dark"
 msgstr "Sombre"
 
@@ -2101,7 +2105,7 @@ msgstr "Pas de notes pour cette version. Les notes de version sur la page du pro
 msgid "Show this after updates"
 msgstr "Afficher ceci après les mises à jour"
 
-#: usr/local/bin/simpleos-whats-new:156 usr/local/bin/simpleos-windows-app:1043 usr/local/bin/simpleos-windows-app:1067 usr/local/lib/simpleos/python/simpleos/cc/pages/apps_system.py:606 usr/local/lib/simpleos/python/simpleos/wizard/window.py:787 usr/local/lib/simpleos/python/simpleos/wizard/window.py:795
+#: usr/local/bin/simpleos-whats-new:156 usr/local/bin/simpleos-windows-app:1045 usr/local/bin/simpleos-windows-app:1069 usr/local/lib/simpleos/python/simpleos/cc/pages/apps_system.py:606 usr/local/lib/simpleos/python/simpleos/wizard/window.py:789 usr/local/lib/simpleos/python/simpleos/wizard/window.py:797
 msgid "Close"
 msgstr "Fermer"
 
@@ -2169,7 +2173,7 @@ msgstr "Matériel Wi-Fi :"
 msgid "Not found / Disabled"
 msgstr "Introuvable / désactivé"
 
-#: usr/local/bin/simpleos-wifi:137 usr/local/lib/simpleos/python/simpleos/cc/pages/connections.py:66 usr/local/lib/simpleos/python/simpleos/cc/pages/connections.py:167 usr/local/lib/simpleos/python/simpleos/network.py:113 usr/local/lib/simpleos/python/simpleos/network.py:116 usr/local/lib/simpleos/python/simpleos/network.py:120 usr/local/lib/simpleos/python/simpleos/wizard/window.py:276
+#: usr/local/bin/simpleos-wifi:137 usr/local/lib/simpleos/python/simpleos/cc/pages/connections.py:66 usr/local/lib/simpleos/python/simpleos/cc/pages/connections.py:167 usr/local/lib/simpleos/python/simpleos/network.py:113 usr/local/lib/simpleos/python/simpleos/network.py:116 usr/local/lib/simpleos/python/simpleos/network.py:120 usr/local/lib/simpleos/python/simpleos/wizard/window.py:278
 msgid "Search again"
 msgstr "Rechercher à nouveau"
 
@@ -2245,135 +2249,135 @@ msgstr "En mode Live, les applications sont gardées en mémoire – seulement {
 msgid "Not enough free disk space for SOS Bridge: {free} MB free, about {need} MB needed. Free up space with the Storage Cleaner."
 msgstr "Pas assez d’espace disque pour SOS Bridge : {free} Mo libres, environ {need} Mo nécessaires. Libérez de l’espace avec le Nettoyeur de stockage."
 
-#: usr/local/bin/simpleos-windows-app:174 usr/local/bin/simpleos-windows-app:901 usr/local/bin/simpleos-windows-app:979
+#: usr/local/bin/simpleos-windows-app:174 usr/local/bin/simpleos-windows-app:903 usr/local/bin/simpleos-windows-app:981
 msgid "SOS Bridge could not be installed. Details: {LOG}"
 msgstr "SOS Bridge n’a pas pu être installé. Détails : {LOG}"
 
-#: usr/local/bin/simpleos-windows-app:383
+#: usr/local/bin/simpleos-windows-app:385
 msgid "Preparing SOS Bridge"
 msgstr "Préparation de SOS Bridge"
 
-#: usr/local/bin/simpleos-windows-app:383
+#: usr/local/bin/simpleos-windows-app:385
 msgid "SOS Bridge is ready"
 msgstr "SOS Bridge est prêt"
 
-#: usr/local/bin/simpleos-windows-app:384
+#: usr/local/bin/simpleos-windows-app:386
 msgid "One time only · about a minute"
 msgstr "Une seule fois · environ une minute"
 
-#: usr/local/bin/simpleos-windows-app:386
+#: usr/local/bin/simpleos-windows-app:388
 msgid "Setting up Windows support (Wine) …"
 msgstr "Configuration de la prise en charge de Windows (Wine) …"
 
-#: usr/local/bin/simpleos-windows-app:393
+#: usr/local/bin/simpleos-windows-app:395
 msgid "Setting up Windows support (Wine) – trying again …"
 msgstr "Configuration de la prise en charge de Windows (Wine) – nouvel essai …"
 
-#: usr/local/bin/simpleos-windows-app:463
+#: usr/local/bin/simpleos-windows-app:465
 msgid "Starting {program} …"
 msgstr "Démarrage de {program} …"
 
-#: usr/local/bin/simpleos-windows-app:463
+#: usr/local/bin/simpleos-windows-app:465
 msgid "Windows programs take a few seconds to open."
 msgstr "Les programmes Windows mettent quelques secondes à s’ouvrir."
 
-#: usr/local/bin/simpleos-windows-app:503
+#: usr/local/bin/simpleos-windows-app:505
 msgid "{program} can't run with SOS Bridge. Simple OS has its own version of {name} – install it from the Software Center with one click."
 msgstr "{program} ne peut pas fonctionner avec SOS Bridge. Simple OS a sa propre version de {name} – installez-la en un clic depuis le Centre de logiciels."
 
-#: usr/local/bin/simpleos-windows-app:505 usr/local/bin/simpleos-windows-app:1082
+#: usr/local/bin/simpleos-windows-app:507 usr/local/bin/simpleos-windows-app:1084
 msgid "Open in the Software Center"
 msgstr "Ouvrir dans le Centre de logiciels"
 
-#: usr/local/bin/simpleos-windows-app:507
+#: usr/local/bin/simpleos-windows-app:509
 msgid "{program} did not open. Some Windows programs don't work with SOS Bridge yet – details: {LOG}"
 msgstr "{program} ne s’est pas ouvert. Certains programmes Windows ne fonctionnent pas encore avec SOS Bridge – détails : {LOG}"
 
-#: usr/local/bin/simpleos-windows-app:509 usr/local/bin/simpleos-windows-app:954 usr/local/bin/simpleos-windows-app:1066
+#: usr/local/bin/simpleos-windows-app:511 usr/local/bin/simpleos-windows-app:956 usr/local/bin/simpleos-windows-app:1068
 msgid "What works?"
 msgstr "Qu’est-ce qui fonctionne ?"
 
-#: usr/local/bin/simpleos-windows-app:513 usr/local/bin/simpleos-windows-app:834 usr/local/bin/simpleos-windows-app:842 usr/local/bin/simpleos-windows-app:911 usr/local/bin/simpleos-windows-app:1040 usr/local/bin/simpleos-windows-app:1142 usr/local/bin/simpleos-windows-app:1145
+#: usr/local/bin/simpleos-windows-app:515 usr/local/bin/simpleos-windows-app:836 usr/local/bin/simpleos-windows-app:844 usr/local/bin/simpleos-windows-app:913 usr/local/bin/simpleos-windows-app:1042 usr/local/bin/simpleos-windows-app:1144 usr/local/bin/simpleos-windows-app:1147
 msgid "Windows program"
 msgstr "Programme Windows"
 
-#: usr/local/bin/simpleos-windows-app:666
+#: usr/local/bin/simpleos-windows-app:668
 msgid "Windows program (SOS Bridge)"
 msgstr "Programme Windows (SOS Bridge)"
 
-#: usr/local/bin/simpleos-windows-app:708
+#: usr/local/bin/simpleos-windows-app:710
 msgid "Windows programs"
 msgstr "Programmes Windows"
 
-#: usr/local/bin/simpleos-windows-app:834
+#: usr/local/bin/simpleos-windows-app:836
 msgid "This program is not installed any more."
 msgstr "Ce programme n’est plus installé."
 
-#: usr/local/bin/simpleos-windows-app:842
+#: usr/local/bin/simpleos-windows-app:844
 msgid "SOS Bridge could not be set up. Check your internet connection and try again."
 msgstr "SOS Bridge n’a pas pu être configuré. Vérifiez votre connexion internet et réessayez."
 
-#: usr/local/bin/simpleos-windows-app:884
+#: usr/local/bin/simpleos-windows-app:886
 msgid "Installing SOS Bridge"
 msgstr "Installation de SOS Bridge"
 
-#: usr/local/bin/simpleos-windows-app:885
+#: usr/local/bin/simpleos-windows-app:887
 msgid "SOS Bridge installed"
 msgstr "SOS Bridge installé"
 
-#: usr/local/bin/simpleos-windows-app:886
+#: usr/local/bin/simpleos-windows-app:888
 msgid "One time only · {size} from Flathub"
 msgstr "Une seule fois · {size} depuis Flathub"
 
-#: usr/local/bin/simpleos-windows-app:887
+#: usr/local/bin/simpleos-windows-app:889
 msgid "Installing SOS Bridge (Bottles)"
 msgstr "Installation de SOS Bridge (Bottles)"
 
-#: usr/local/bin/simpleos-windows-app:896
+#: usr/local/bin/simpleos-windows-app:898
 msgid "Not enough free space to install SOS Bridge."
 msgstr "Pas assez d’espace libre pour installer SOS Bridge."
 
-#: usr/local/bin/simpleos-windows-app:900
+#: usr/local/bin/simpleos-windows-app:902
 msgid "Installing apps needs an administrator's password."
 msgstr "L’installation d’applications nécessite le mot de passe d’un administrateur."
 
-#: usr/local/bin/simpleos-windows-app:935
+#: usr/local/bin/simpleos-windows-app:937
 msgid "<b><big>{program} needs SOS Bridge</big></b>"
 msgstr "<b><big>{program} a besoin de SOS Bridge</big></b>"
 
-#: usr/local/bin/simpleos-windows-app:936
+#: usr/local/bin/simpleos-windows-app:938
 msgid "{program} is a Windows program. It runs with SOS Bridge, which is not installed any more. Your Windows programs and their files are still there – install SOS Bridge again and {program} opens."
 msgstr "{program} est un programme Windows. Il fonctionne avec SOS Bridge, qui n’est plus installé. Vos programmes Windows et leurs fichiers sont toujours là – réinstallez SOS Bridge et {program} s’ouvrira."
 
-#: usr/local/bin/simpleos-windows-app:940
+#: usr/local/bin/simpleos-windows-app:942
 msgid "<b><big>{program} is a Windows program</big></b>"
 msgstr "<b><big>{program} est un programme Windows</big></b>"
 
-#: usr/local/bin/simpleos-windows-app:941
+#: usr/local/bin/simpleos-windows-app:943
 msgid "Simple OS can try to run it with SOS Bridge – the free app Bottles with Wine, no Windows needed. Many Windows programs work, some don't (for example Microsoft 365, current Adobe apps and games with anti-cheat). Programs made for Windows itself never work: Windows installation media and setup tools, drivers and antivirus programs."
 msgstr "Simple OS peut essayer de l’exécuter avec SOS Bridge – l’application gratuite Bottles avec Wine, sans Windows. Beaucoup de programmes Windows fonctionnent, certains non (par exemple Microsoft 365, les applications Adobe actuelles et les jeux avec anti-triche). Les programmes faits pour Windows lui-même ne fonctionnent jamais : supports d’installation et outils d’installation de Windows, pilotes et antivirus."
 
-#: usr/local/bin/simpleos-windows-app:947
+#: usr/local/bin/simpleos-windows-app:949
 msgid "Additional download required: SOS Bridge comes once from Flathub ({DOWNLOAD}). You can also install it later in the Software Center."
 msgstr "Téléchargement supplémentaire nécessaire : SOS Bridge vient une fois de Flathub ({DOWNLOAD}). Vous pouvez aussi l’installer plus tard dans le Centre de logiciels."
 
-#: usr/local/bin/simpleos-windows-app:956
+#: usr/local/bin/simpleos-windows-app:958
 msgid "Install SOS Bridge"
 msgstr "Installer SOS Bridge"
 
-#: usr/local/bin/simpleos-windows-app:971 usr/local/bin/simpleos-windows-app:1044
+#: usr/local/bin/simpleos-windows-app:973 usr/local/bin/simpleos-windows-app:1046
 msgid "Try again"
 msgstr "Réessayer"
 
-#: usr/local/bin/simpleos-windows-app:1006
+#: usr/local/bin/simpleos-windows-app:1008
 msgid "Installing SOS Bridge – this takes a few minutes …"
 msgstr "Installation de SOS Bridge – cela prend quelques minutes …"
 
-#: usr/local/bin/simpleos-windows-app:1021
+#: usr/local/bin/simpleos-windows-app:1023
 msgid "SOS Bridge can't find its settings"
 msgstr "SOS Bridge ne trouve pas ses paramètres"
 
-#: usr/local/bin/simpleos-windows-app:1022
+#: usr/local/bin/simpleos-windows-app:1024
 msgid ""
 "Your Windows programs and their files are still there, but the settings file SOS Bridge needs to start them is missing. To start over with an empty SOS Bridge, rename this folder and try again – nothing is deleted:\n"
 "\n"
@@ -2387,47 +2391,47 @@ msgstr ""
 "\n"
 "Détails : {LOG}"
 
-#: usr/local/bin/simpleos-windows-app:1026
+#: usr/local/bin/simpleos-windows-app:1028
 msgid "SOS Bridge could not be set up"
 msgstr "SOS Bridge n’a pas pu être configuré"
 
-#: usr/local/bin/simpleos-windows-app:1027
+#: usr/local/bin/simpleos-windows-app:1029
 msgid "The first time, SOS Bridge downloads its Windows support (Wine, about a minute). That did not work – usually the internet connection dropped. Check your connection and try again."
 msgstr "La première fois, SOS Bridge télécharge sa prise en charge de Windows (Wine, environ une minute). Cela n’a pas fonctionné – le plus souvent, la connexion Internet a été coupée. Vérifiez votre connexion et réessayez."
 
-#: usr/local/bin/simpleos-windows-app:1063
+#: usr/local/bin/simpleos-windows-app:1065
 msgid "<b><big>{program} is made for Windows itself</big></b>"
 msgstr "<b><big>{program} est fait pour Windows lui-même</big></b>"
 
-#: usr/local/bin/simpleos-windows-app:1064
+#: usr/local/bin/simpleos-windows-app:1066
 msgid "Windows installation media and setup tools only work on a Windows computer – SOS Bridge can't run them, and Simple OS doesn't need them."
 msgstr "Les supports et outils d’installation de Windows ne fonctionnent que sur un ordinateur Windows – SOS Bridge ne peut pas les exécuter, et Simple OS n’en a pas besoin."
 
-#: usr/local/bin/simpleos-windows-app:1072
+#: usr/local/bin/simpleos-windows-app:1074
 msgid "<b><big>On Simple OS, Epic games run with {name}</big></b>"
 msgstr "<b><big>Sur Simple OS, les jeux Epic fonctionnent avec {name}</big></b>"
 
-#: usr/local/bin/simpleos-windows-app:1073
+#: usr/local/bin/simpleos-windows-app:1075
 msgid "{program} installs the Epic Games Launcher for Windows, which crashes with SOS Bridge. {name} starts the same games – install it from the Software Center with one click."
 msgstr "{program} installe l’Epic Games Launcher pour Windows, qui plante avec SOS Bridge. {name} lance les mêmes jeux – installez-le depuis le Centre de logiciels en un clic."
 
-#: usr/local/bin/simpleos-windows-app:1076
+#: usr/local/bin/simpleos-windows-app:1078
 msgid "<b><big>{name} has its own version for Simple OS</big></b>"
 msgstr "<b><big>{name} a sa propre version pour Simple OS</big></b>"
 
-#: usr/local/bin/simpleos-windows-app:1077
+#: usr/local/bin/simpleos-windows-app:1079
 msgid "{program} is the Windows installer of {name}. The version for Simple OS works much better and updates itself – install it from the Software Center with one click."
 msgstr "{program} est l’installateur Windows de {name}. La version pour Simple OS fonctionne bien mieux et se met à jour toute seule – installez-la depuis le Centre de logiciels en un clic."
 
-#: usr/local/bin/simpleos-windows-app:1080
+#: usr/local/bin/simpleos-windows-app:1082
 msgid "Run the Windows version anyway"
 msgstr "Exécuter quand même la version Windows"
 
-#: usr/local/bin/simpleos-windows-app:1142
+#: usr/local/bin/simpleos-windows-app:1144
 msgid "The file does not exist."
 msgstr "Le fichier n’existe pas."
 
-#: usr/local/bin/simpleos-windows-app:1145
+#: usr/local/bin/simpleos-windows-app:1147
 msgid "{file} is not a Windows program – SOS Bridge starts programs that end in .exe or .msi."
 msgstr "{file} n’est pas un programme Windows – SOS Bridge lance les programmes qui se terminent par .exe ou .msi."
 
@@ -2459,7 +2463,7 @@ msgstr "description invalide"
 msgid "Creating a restore point (the first one can take 10–20 minutes)"
 msgstr "Création d’un point de restauration (le premier peut prendre 10 à 20 minutes)"
 
-#: usr/local/sbin/simpleos-backup-helper:310 usr/local/sbin/simpleos-backup-helper:324 usr/local/sbin/simpleos-backup-helper:331 usr/local/sbin/simpleos-system-setup:332 usr/local/sbin/simpleos-system-setup:767 usr/local/sbin/simpleos-system-setup:833 usr/local/sbin/simpleos-system-setup:976 usr/local/lib/simpleos/python/simpleos/progress_protocol.py:21
+#: usr/local/sbin/simpleos-backup-helper:310 usr/local/sbin/simpleos-backup-helper:324 usr/local/sbin/simpleos-backup-helper:331 usr/local/sbin/simpleos-system-setup:347 usr/local/sbin/simpleos-system-setup:817 usr/local/sbin/simpleos-system-setup:883 usr/local/sbin/simpleos-system-setup:1026 usr/local/lib/simpleos/python/simpleos/progress_protocol.py:21
 msgid "Done"
 msgstr "Terminé"
 
@@ -2529,215 +2533,215 @@ msgstr ""
 "\n"
 "Cliquez ensuite sur « Redémarrer maintenant » – l’ordinateur démarre votre nouveau Simple OS."
 
-#: usr/local/sbin/simpleos-system-setup:113
+#: usr/local/sbin/simpleos-system-setup:128
 msgid "Waiting for a background update to finish"
 msgstr "En attente de la fin d’une mise à jour en arrière-plan"
 
-#: usr/local/sbin/simpleos-system-setup:250
+#: usr/local/sbin/simpleos-system-setup:265
 msgid "Not enough free space: %s MB free, about %s MB needed"
 msgstr "Pas assez d’espace libre : %s Mo libres, environ %s Mo nécessaires"
 
-#: usr/local/sbin/simpleos-system-setup:318
+#: usr/local/sbin/simpleos-system-setup:333
 msgid "Downloading drivers"
 msgstr "Téléchargement des pilotes"
 
-#: usr/local/sbin/simpleos-system-setup:460
+#: usr/local/sbin/simpleos-system-setup:475
 msgid "Installing new Simple OS components"
 msgstr "Installation des nouveaux composants de Simple OS"
 
-#: usr/local/sbin/simpleos-system-setup:466
+#: usr/local/sbin/simpleos-system-setup:481
 msgid "new Simple OS components could not be installed"
 msgstr "les nouveaux composants de Simple OS n’ont pas pu être installés"
 
-#: usr/local/sbin/simpleos-system-setup:513
+#: usr/local/sbin/simpleos-system-setup:528
 msgid "Installing language packs"
 msgstr "Installation des paquets de langue"
 
-#: usr/local/sbin/simpleos-system-setup:523
+#: usr/local/sbin/simpleos-system-setup:538
 msgid "Updating package lists"
 msgstr "Mise à jour des listes de paquets"
 
-#: usr/local/sbin/simpleos-system-setup:564
+#: usr/local/sbin/simpleos-system-setup:579
 msgid "Installing software"
 msgstr "Installation de logiciels"
 
-#: usr/local/sbin/simpleos-system-setup:631
+#: usr/local/sbin/simpleos-system-setup:649
 msgid "Checking package sources"
 msgstr "Vérification des sources de paquets"
 
-#: usr/local/sbin/simpleos-system-setup:643
+#: usr/local/sbin/simpleos-system-setup:661
 msgid "Turning on the firewall"
 msgstr "Activation du pare-feu"
 
-#: usr/local/sbin/simpleos-system-setup:646
+#: usr/local/sbin/simpleos-system-setup:664
 msgid "Turning off the firewall"
 msgstr "Désactivation du pare-feu"
 
-#: usr/local/sbin/simpleos-system-setup:654 usr/local/sbin/simpleos-system-setup:719
+#: usr/local/sbin/simpleos-system-setup:672 usr/local/sbin/simpleos-system-setup:769
 msgid "Checking for updates"
 msgstr "Recherche de mises à jour"
 
-#: usr/local/sbin/simpleos-system-setup:655 usr/local/sbin/simpleos-system-setup:729
+#: usr/local/sbin/simpleos-system-setup:673 usr/local/sbin/simpleos-system-setup:779
 msgid "package lists could not be downloaded"
 msgstr "les listes de paquets n’ont pas pu être téléchargées"
 
-#: usr/local/sbin/simpleos-system-setup:689
+#: usr/local/sbin/simpleos-system-setup:707
 msgid "Setting the language"
 msgstr "Réglage de la langue"
 
-#: usr/local/sbin/simpleos-system-setup:690
+#: usr/local/sbin/simpleos-system-setup:708
 msgid "Preparing the language"
 msgstr "Préparation de la langue"
 
-#: usr/local/sbin/simpleos-system-setup:728
+#: usr/local/sbin/simpleos-system-setup:778
 msgid "an interrupted installation could not be repaired"
 msgstr "une installation interrompue n’a pas pu être réparée"
 
-#: usr/local/sbin/simpleos-system-setup:739
+#: usr/local/sbin/simpleos-system-setup:789
 msgid "Repairing the software installation"
 msgstr "Réparation de l’installation des logiciels"
 
-#: usr/local/sbin/simpleos-system-setup:744
+#: usr/local/sbin/simpleos-system-setup:794
 msgid "the software installation is damaged and could not be repaired"
 msgstr "l’installation des logiciels est endommagée et n’a pas pu être réparée"
 
-#: usr/local/sbin/simpleos-system-setup:766
+#: usr/local/sbin/simpleos-system-setup:816
 msgid "Already up to date"
 msgstr "Déjà à jour"
 
-#: usr/local/sbin/simpleos-system-setup:774 usr/local/sbin/simpleos-system-setup:785
+#: usr/local/sbin/simpleos-system-setup:824 usr/local/sbin/simpleos-system-setup:835
 msgid "Not enough free disk space"
 msgstr "Pas assez d’espace disque"
 
-#: usr/local/sbin/simpleos-system-setup:775
+#: usr/local/sbin/simpleos-system-setup:825
 msgid "not enough free disk space for the updates – nothing was changed"
 msgstr "pas assez d’espace disque pour les mises à jour – rien n’a été modifié"
 
-#: usr/local/sbin/simpleos-system-setup:786
+#: usr/local/sbin/simpleos-system-setup:836
 msgid "not enough free disk space for the updates after the restore point – the updates were not installed"
 msgstr "pas assez d’espace disque pour les mises à jour après le point de restauration – les mises à jour n’ont pas été installées"
 
-#: usr/local/sbin/simpleos-system-setup:791
+#: usr/local/sbin/simpleos-system-setup:841
 msgid "Installing updates"
 msgstr "Installation des mises à jour"
 
-#: usr/local/sbin/simpleos-system-setup:808
+#: usr/local/sbin/simpleos-system-setup:858
 msgid "updates could not be installed"
 msgstr "les mises à jour n’ont pas pu être installées"
 
-#: usr/local/sbin/simpleos-system-setup:814
+#: usr/local/sbin/simpleos-system-setup:864
 msgid "Updating apps from the Software Store"
 msgstr "Mise à jour des applications de la Boutique de logiciels"
 
-#: usr/local/sbin/simpleos-system-setup:821
+#: usr/local/sbin/simpleos-system-setup:871
 msgid "Flatpak apps could not be updated"
 msgstr "les applications Flatpak n’ont pas pu être mises à jour"
 
-#: usr/local/sbin/simpleos-system-setup:827
+#: usr/local/sbin/simpleos-system-setup:877
 msgid "Updating firmware (BIOS and devices)"
 msgstr "Mise à jour du micrologiciel (BIOS et appareils)"
 
-#: usr/local/sbin/simpleos-system-setup:828
+#: usr/local/sbin/simpleos-system-setup:878
 msgid "Don't turn off the computer"
 msgstr "N’éteignez pas l’ordinateur"
 
-#: usr/local/sbin/simpleos-system-setup:843
+#: usr/local/sbin/simpleos-system-setup:893
 msgid "Installing Firefox ESR"
 msgstr "Installation de Firefox ESR"
 
-#: usr/local/sbin/simpleos-system-setup:844
+#: usr/local/sbin/simpleos-system-setup:894
 msgid "Firefox ESR could not be installed"
 msgstr "Firefox ESR n’a pas pu être installé"
 
-#: usr/local/sbin/simpleos-system-setup:849
+#: usr/local/sbin/simpleos-system-setup:899
 msgid "Installing Chromium"
 msgstr "Installation de Chromium"
 
-#: usr/local/sbin/simpleos-system-setup:850
+#: usr/local/sbin/simpleos-system-setup:900
 msgid "Chromium could not be installed"
 msgstr "Chromium n’a pas pu être installé"
 
-#: usr/local/sbin/simpleos-system-setup:854
+#: usr/local/sbin/simpleos-system-setup:904
 msgid "Installing Mullvad Browser"
 msgstr "Installation de Mullvad Browser"
 
-#: usr/local/sbin/simpleos-system-setup:855
+#: usr/local/sbin/simpleos-system-setup:905
 msgid "Mullvad Browser could not be installed"
 msgstr "Mullvad Browser n’a pas pu être installé"
 
-#: usr/local/sbin/simpleos-system-setup:867
+#: usr/local/sbin/simpleos-system-setup:917
 msgid "Removing Firefox ESR"
 msgstr "Suppression de Firefox ESR"
 
-#: usr/local/sbin/simpleos-system-setup:877
+#: usr/local/sbin/simpleos-system-setup:927
 msgid "Firefox ESR could not be removed"
 msgstr "Firefox ESR n’a pas pu être supprimé"
 
-#: usr/local/sbin/simpleos-system-setup:892
+#: usr/local/sbin/simpleos-system-setup:942
 msgid "Installing LibreOffice (this can take a while)"
 msgstr "Installation de LibreOffice (cela peut prendre un moment)"
 
-#: usr/local/sbin/simpleos-system-setup:895
+#: usr/local/sbin/simpleos-system-setup:945
 msgid "LibreOffice could not be installed"
 msgstr "LibreOffice n’a pas pu être installé"
 
-#: usr/local/sbin/simpleos-system-setup:900
+#: usr/local/sbin/simpleos-system-setup:950
 msgid "Installing ONLYOFFICE (about 1 GB download – this takes several minutes)"
 msgstr "Installation d’ONLYOFFICE (environ 1 Go à télécharger – cela prend plusieurs minutes)"
 
-#: usr/local/sbin/simpleos-system-setup:901
+#: usr/local/sbin/simpleos-system-setup:951
 msgid "ONLYOFFICE could not be installed"
 msgstr "ONLYOFFICE n’a pas pu être installé"
 
-#: usr/local/sbin/simpleos-system-setup:909
+#: usr/local/sbin/simpleos-system-setup:959
 msgid "Enabling contrib and non-free repositories"
 msgstr "Activation des dépôts contrib et non-free"
 
-#: usr/local/sbin/simpleos-system-setup:913
+#: usr/local/sbin/simpleos-system-setup:963
 msgid "Enabling 32-bit support"
 msgstr "Activation du support 32 bits"
 
-#: usr/local/sbin/simpleos-system-setup:918
+#: usr/local/sbin/simpleos-system-setup:968
 msgid "Gaming package: package lists (32-bit) could not be downloaded – check the internet connection"
 msgstr "Paquet jeux : les listes de paquets (32 bits) n’ont pas pu être téléchargées – vérifiez la connexion Internet"
 
-#: usr/local/sbin/simpleos-system-setup:937
+#: usr/local/sbin/simpleos-system-setup:987
 msgid "Installing Steam, Lutris and MangoHud (this can take a while)"
 msgstr "Installation de Steam, Lutris et MangoHud (cela peut prendre un moment)"
 
-#: usr/local/sbin/simpleos-system-setup:942
+#: usr/local/sbin/simpleos-system-setup:992
 msgid "Gaming package could not be installed completely"
 msgstr "Le paquet jeux n’a pas pu être installé entièrement"
 
-#: usr/local/sbin/simpleos-system-setup:951
+#: usr/local/sbin/simpleos-system-setup:1001
 msgid "Installing SOS Bridge (Bottles – about 700 MB download)"
 msgstr "Installation de SOS Bridge (Bottles – environ 700 Mo à télécharger)"
 
-#: usr/local/sbin/simpleos-system-setup:952
+#: usr/local/sbin/simpleos-system-setup:1002
 msgid "SOS Bridge (Bottles) could not be installed"
 msgstr "SOS Bridge (Bottles) n’a pas pu être installé"
 
-#: usr/local/sbin/simpleos-system-setup:962
+#: usr/local/sbin/simpleos-system-setup:1012
 msgid "Installing developer tools (Git, compilers, Python)"
 msgstr "Installation des outils de développement (Git, compilateurs, Python)"
 
-#: usr/local/sbin/simpleos-system-setup:964
+#: usr/local/sbin/simpleos-system-setup:1014
 msgid "developer packages could not be installed:%s"
 msgstr "les paquets de développement n’ont pas pu être installés :%s"
 
-#: usr/local/sbin/simpleos-system-setup:967
+#: usr/local/sbin/simpleos-system-setup:1017
 msgid "Installing the code editor VSCodium"
 msgstr "Installation de l’éditeur de code VSCodium"
 
-#: usr/local/sbin/simpleos-system-setup:968
+#: usr/local/sbin/simpleos-system-setup:1018
 msgid "the code editor VSCodium could not be installed"
 msgstr "l’éditeur de code VSCodium n’a pas pu être installé"
 
-#: usr/local/sbin/simpleos-system-setup:978
+#: usr/local/sbin/simpleos-system-setup:1028
 msgid "Done – not installed: %s"
 msgstr "Terminé – non installé : %s"
 
-#: usr/local/sbin/simpleos-system-setup:981
+#: usr/local/sbin/simpleos-system-setup:1031
 msgid "Finished with errors"
 msgstr "Terminé avec des erreurs"
 
@@ -2853,7 +2857,7 @@ msgstr "la connexion automatique n’a pas pu être modifiée"
 msgid "This window could not open. Please try again."
 msgstr "Cette fenêtre n’a pas pu s’ouvrir. Veuillez réessayer."
 
-#: usr/local/lib/simpleos/home-folders:105
+#: usr/local/lib/simpleos/home-folders:108
 msgid "Text Document"
 msgstr "Document texte"
 
@@ -3149,7 +3153,7 @@ msgstr "Les deux nouveaux mots de passe ne correspondent pas."
 msgid "The password could not be changed."
 msgstr "Le mot de passe n’a pas pu être modifié."
 
-#: usr/local/lib/simpleos/python/simpleos/cc/pages/apps_system.py:25 usr/local/lib/simpleos/python/simpleos/cc/pages/screen_sound.py:220 usr/local/lib/simpleos/python/simpleos/cc_pages.py:35 usr/local/lib/simpleos/python/simpleos/wizard/state.py:53 usr/local/lib/simpleos/python/simpleos/wizard/window.py:432 config/i18n/extra.txt:37
+#: usr/local/lib/simpleos/python/simpleos/cc/pages/apps_system.py:25 usr/local/lib/simpleos/python/simpleos/cc/pages/screen_sound.py:220 usr/local/lib/simpleos/python/simpleos/cc_pages.py:35 usr/local/lib/simpleos/python/simpleos/wizard/state.py:53 usr/local/lib/simpleos/python/simpleos/wizard/window.py:434 config/i18n/extra.txt:37
 msgid "Apps"
 msgstr "Applications"
 
@@ -4149,7 +4153,7 @@ msgstr "Les applications ouvertes, comme Firefox ou le Terminal, utilisent la no
 msgid "The scale has changed"
 msgstr "L’échelle a changé"
 
-#: usr/local/lib/simpleos/python/simpleos/cc/pages/screen_sound.py:206 usr/local/lib/simpleos/python/simpleos/wizard/window.py:437
+#: usr/local/lib/simpleos/python/simpleos/cc/pages/screen_sound.py:206 usr/local/lib/simpleos/python/simpleos/wizard/window.py:439
 msgid "Light"
 msgstr "Clair"
 
@@ -4157,7 +4161,7 @@ msgstr "Clair"
 msgid "Dark or light windows"
 msgstr "Fenêtres sombres ou claires"
 
-#: usr/local/lib/simpleos/python/simpleos/cc/pages/screen_sound.py:221 usr/local/lib/simpleos/python/simpleos/wizard/window.py:446
+#: usr/local/lib/simpleos/python/simpleos/cc/pages/screen_sound.py:221 usr/local/lib/simpleos/python/simpleos/wizard/window.py:448
 msgid "Accent color"
 msgstr "Couleur d’accent"
 
@@ -4225,7 +4229,7 @@ msgstr "Tant que Ne pas déranger est activé, la barre des tâches affiche une 
 msgid "Connect to {ssid}"
 msgstr "Se connecter à {ssid}"
 
-#: usr/local/lib/simpleos/python/simpleos/cc/window.py:145 usr/local/lib/simpleos/python/simpleos/wizard/window.py:267
+#: usr/local/lib/simpleos/python/simpleos/cc/window.py:145 usr/local/lib/simpleos/python/simpleos/wizard/window.py:269
 msgid "Wi-Fi password"
 msgstr "Mot de passe Wi-Fi"
 
@@ -4485,7 +4489,7 @@ msgstr "Cela n’a pas fonctionné. Le mot de passe enregistré est peut-être f
 msgid "That didn't work. The password may be wrong – please check it and try again."
 msgstr "Cela n’a pas fonctionné. Le mot de passe est peut-être faux – vérifiez-le et réessayez."
 
-#: usr/local/lib/simpleos/python/simpleos/network.py:179 usr/local/lib/simpleos/python/simpleos/wizard/window.py:384
+#: usr/local/lib/simpleos/python/simpleos/network.py:179 usr/local/lib/simpleos/python/simpleos/wizard/window.py:386
 msgid "That didn't work. Move closer to your router and try again."
 msgstr "Cela n’a pas fonctionné. Rapprochez-vous de votre box et réessayez."
 
@@ -4773,23 +4777,23 @@ msgstr "Stockage"
 msgid "Your default browser now. It stays as it is."
 msgstr "Votre navigateur par défaut actuel. Rien ne change."
 
-#: usr/local/lib/simpleos/python/simpleos/wizard/state.py:174
+#: usr/local/lib/simpleos/python/simpleos/wizard/state.py:175
 msgid " Run the wizard again from Menu → Help → Setup Wizard."
 msgstr " Relancez l’assistant depuis Menu → Aide → Assistant de configuration."
 
-#: usr/local/lib/simpleos/python/simpleos/wizard/state.py:176
+#: usr/local/lib/simpleos/python/simpleos/wizard/state.py:177
 msgid "Some software could not be installed: not enough free space. In Live mode, apps are kept in memory – install Simple OS first."
 msgstr "Certains logiciels n’ont pas pu être installés : pas assez d’espace libre. En mode Live, les applications sont gardées en mémoire – installez d’abord Simple OS."
 
-#: usr/local/lib/simpleos/python/simpleos/wizard/state.py:179
+#: usr/local/lib/simpleos/python/simpleos/wizard/state.py:180
 msgid "Some software could not be installed: no internet connection. Check your network."
 msgstr "Certains logiciels n’ont pas pu être installés : pas de connexion Internet. Vérifiez votre réseau."
 
-#: usr/local/lib/simpleos/python/simpleos/wizard/state.py:180
+#: usr/local/lib/simpleos/python/simpleos/wizard/state.py:181
 msgid "Some software could not be installed (details below)."
 msgstr "Certains logiciels n’ont pas pu être installés (détails ci-dessous)."
 
-#: usr/local/lib/simpleos/python/simpleos/wizard/window.py:75 usr/local/lib/simpleos/python/simpleos/wizard/window.py:515
+#: usr/local/lib/simpleos/python/simpleos/wizard/window.py:75 usr/local/lib/simpleos/python/simpleos/wizard/window.py:517
 msgid "installed"
 msgstr "installé"
 
@@ -4801,167 +4805,167 @@ msgstr "sera installé"
 msgid "Simple OS Setup"
 msgstr "Configuration de Simple OS"
 
-#: usr/local/lib/simpleos/python/simpleos/wizard/window.py:137
+#: usr/local/lib/simpleos/python/simpleos/wizard/window.py:139
 msgid "Skip setup"
 msgstr "Passer la configuration"
 
-#: usr/local/lib/simpleos/python/simpleos/wizard/window.py:138
+#: usr/local/lib/simpleos/python/simpleos/wizard/window.py:140
 msgid "Keep the defaults and don't show this again"
 msgstr "Garder les valeurs par défaut et ne plus afficher ceci"
 
-#: usr/local/lib/simpleos/python/simpleos/wizard/window.py:141 usr/local/lib/simpleos/python/simpleos/wizard/window.py:626
+#: usr/local/lib/simpleos/python/simpleos/wizard/window.py:143 usr/local/lib/simpleos/python/simpleos/wizard/window.py:628
 msgid "Next"
 msgstr "Suivant"
 
-#: usr/local/lib/simpleos/python/simpleos/wizard/window.py:163
+#: usr/local/lib/simpleos/python/simpleos/wizard/window.py:165
 msgid "You're already online"
 msgstr "Vous êtes déjà en ligne"
 
-#: usr/local/lib/simpleos/python/simpleos/wizard/window.py:226 usr/local/lib/simpleos/welcome-viewer:113 config/i18n/extra.txt:64
+#: usr/local/lib/simpleos/python/simpleos/wizard/window.py:228 usr/local/lib/simpleos/welcome-viewer:113 config/i18n/extra.txt:64
 msgid "Welcome to Simple OS"
 msgstr "Bienvenue dans Simple OS"
 
-#: usr/local/lib/simpleos/python/simpleos/wizard/window.py:227
+#: usr/local/lib/simpleos/python/simpleos/wizard/window.py:229
 msgid "Let's set up a few things. This takes less than a minute."
 msgstr "Réglons quelques détails. Cela prend moins d’une minute."
 
-#: usr/local/lib/simpleos/python/simpleos/wizard/window.py:246
+#: usr/local/lib/simpleos/python/simpleos/wizard/window.py:248
 msgid "Connect to the internet"
 msgstr "Se connecter à Internet"
 
-#: usr/local/lib/simpleos/python/simpleos/wizard/window.py:247
+#: usr/local/lib/simpleos/python/simpleos/wizard/window.py:249
 msgid "The next steps download your browser and apps, so Simple OS needs the internet once."
 msgstr "Les étapes suivantes téléchargent votre navigateur et vos applications, Simple OS a donc besoin d’Internet une fois."
 
-#: usr/local/lib/simpleos/python/simpleos/wizard/window.py:249 usr/local/lib/simpleos/python/simpleos/wizard/window.py:298
+#: usr/local/lib/simpleos/python/simpleos/wizard/window.py:251 usr/local/lib/simpleos/python/simpleos/wizard/window.py:300
 msgid "Checking your connection ..."
 msgstr "Vérification de votre connexion ..."
 
-#: usr/local/lib/simpleos/python/simpleos/wizard/window.py:269
+#: usr/local/lib/simpleos/python/simpleos/wizard/window.py:271
 msgid "Show the password"
 msgstr "Afficher le mot de passe"
 
-#: usr/local/lib/simpleos/python/simpleos/wizard/window.py:282
+#: usr/local/lib/simpleos/python/simpleos/wizard/window.py:284
 msgid "Not now? Just click Next. Later, click the network display in the taskbar (bottom right) to connect."
 msgstr "Pas maintenant ? Cliquez simplement sur Suivant. Plus tard, cliquez sur l’affichage réseau dans la barre des tâches (en bas à droite) pour vous connecter."
 
-#: usr/local/lib/simpleos/python/simpleos/wizard/window.py:353
+#: usr/local/lib/simpleos/python/simpleos/wizard/window.py:355
 msgid "Password for “{ssid}”:"
 msgstr "Mot de passe pour « {ssid} » :"
 
-#: usr/local/lib/simpleos/python/simpleos/wizard/window.py:369
+#: usr/local/lib/simpleos/python/simpleos/wizard/window.py:371
 msgid "Please type the password for \"{ssid}\", then click Connect."
 msgstr "Veuillez saisir le mot de passe de « {ssid} », puis cliquez sur Connecter."
 
-#: usr/local/lib/simpleos/python/simpleos/wizard/window.py:374
+#: usr/local/lib/simpleos/python/simpleos/wizard/window.py:376
 msgid "Connecting to {ssid} ..."
 msgstr "Connexion à {ssid} ..."
 
-#: usr/local/lib/simpleos/python/simpleos/wizard/window.py:392
+#: usr/local/lib/simpleos/python/simpleos/wizard/window.py:394
 msgid " Click Next to continue."
 msgstr " Cliquez sur Suivant pour continuer."
 
-#: usr/local/lib/simpleos/python/simpleos/wizard/window.py:415
+#: usr/local/lib/simpleos/python/simpleos/wizard/window.py:417
 msgid "Turning on Wi-Fi ..."
 msgstr "Activation du Wi-Fi ..."
 
-#: usr/local/lib/simpleos/python/simpleos/wizard/window.py:420
+#: usr/local/lib/simpleos/python/simpleos/wizard/window.py:422
 msgid "Choose your web browser"
 msgstr "Choisissez votre navigateur web"
 
-#: usr/local/lib/simpleos/python/simpleos/wizard/window.py:421
+#: usr/local/lib/simpleos/python/simpleos/wizard/window.py:423
 msgid "Links and Super+B open this browser. Missing browsers are installed for you."
 msgstr "Les liens et Super+B ouvrent ce navigateur. Les navigateurs manquants sont installés pour vous."
 
-#: usr/local/lib/simpleos/python/simpleos/wizard/window.py:425
+#: usr/local/lib/simpleos/python/simpleos/wizard/window.py:427
 msgid "You can change this later in Control Center → Apps."
 msgstr "Vous pourrez changer cela plus tard dans Centre de contrôle → Applications."
 
-#: usr/local/lib/simpleos/python/simpleos/wizard/window.py:429
+#: usr/local/lib/simpleos/python/simpleos/wizard/window.py:431
 msgid "Make it yours"
 msgstr "Personnalisez"
 
-#: usr/local/lib/simpleos/python/simpleos/wizard/window.py:430
+#: usr/local/lib/simpleos/python/simpleos/wizard/window.py:432
 msgid "Pick a style for your apps and an accent color for menus, panel and windows."
 msgstr "Choisissez un style pour vos applications et une couleur d’accent pour les menus, le panneau et les fenêtres."
 
-#: usr/local/lib/simpleos/python/simpleos/wizard/window.py:444
+#: usr/local/lib/simpleos/python/simpleos/wizard/window.py:446
 msgid "The panel, menus and terminal always stay dark."
 msgstr "Le panneau, les menus et le terminal restent toujours sombres."
 
-#: usr/local/lib/simpleos/python/simpleos/wizard/window.py:495
+#: usr/local/lib/simpleos/python/simpleos/wizard/window.py:497
 msgid "Office suite"
 msgstr "Suite bureautique"
 
-#: usr/local/lib/simpleos/python/simpleos/wizard/window.py:496
+#: usr/local/lib/simpleos/python/simpleos/wizard/window.py:498
 msgid "Documents, spreadsheets and presentations. Pick one or keep the system minimal."
 msgstr "Documents, tableurs et présentations. Choisissez-en une ou gardez le système minimal."
 
-#: usr/local/lib/simpleos/python/simpleos/wizard/window.py:503
+#: usr/local/lib/simpleos/python/simpleos/wizard/window.py:505
 msgid "Already installed office apps are not removed."
 msgstr "Les applications bureautiques déjà installées ne sont pas supprimées."
 
-#: usr/local/lib/simpleos/python/simpleos/wizard/window.py:507
+#: usr/local/lib/simpleos/python/simpleos/wizard/window.py:509
 msgid "Optional components"
 msgstr "Composants facultatifs"
 
-#: usr/local/lib/simpleos/python/simpleos/wizard/window.py:508
+#: usr/local/lib/simpleos/python/simpleos/wizard/window.py:510
 msgid "Add extras now or later in the Software Center. Nothing is installed unless you turn it on."
 msgstr "Ajoutez des extras maintenant ou plus tard dans le Centre de logiciels. Rien n’est installé tant que vous ne l’activez pas."
 
-#: usr/local/lib/simpleos/python/simpleos/wizard/window.py:526
+#: usr/local/lib/simpleos/python/simpleos/wizard/window.py:528
 msgid "What runs with SOS Bridge?"
 msgstr "Qu’est-ce qui fonctionne avec SOS Bridge ?"
 
-#: usr/local/lib/simpleos/python/simpleos/wizard/window.py:531
+#: usr/local/lib/simpleos/python/simpleos/wizard/window.py:533
 msgid "Gaming Support: by turning it on you accept the Steam license agreement (store.steampowered.com/subscriber_agreement)."
 msgstr "Support des jeux : en l’activant, vous acceptez le contrat de licence de Steam (store.steampowered.com/subscriber_agreement)."
 
-#: usr/local/lib/simpleos/python/simpleos/wizard/window.py:543
+#: usr/local/lib/simpleos/python/simpleos/wizard/window.py:545
 msgid "You're offline – connect to the internet (step 2) to add these now, or add them later in the Software Center."
 msgstr "Vous êtes hors ligne – connectez-vous à Internet (étape 2) pour les ajouter maintenant, ou ajoutez-les plus tard dans le Centre de logiciels."
 
-#: usr/local/lib/simpleos/python/simpleos/wizard/window.py:548
+#: usr/local/lib/simpleos/python/simpleos/wizard/window.py:550
 msgid "Nothing selected – you can add these later in the Software Center."
 msgstr "Rien de sélectionné – vous pourrez les ajouter plus tard dans le Centre de logiciels."
 
-#: usr/local/lib/simpleos/python/simpleos/wizard/window.py:550
+#: usr/local/lib/simpleos/python/simpleos/wizard/window.py:552
 msgid "Selected: {components} – additional downloads, installed at the end of the setup."
 msgstr "Sélectionné : {components} – téléchargements supplémentaires, installés à la fin de la configuration."
 
-#: usr/local/lib/simpleos/python/simpleos/wizard/window.py:568
+#: usr/local/lib/simpleos/python/simpleos/wizard/window.py:570
 msgid "Installing your software"
 msgstr "Installation de vos logiciels"
 
-#: usr/local/lib/simpleos/python/simpleos/wizard/window.py:569
+#: usr/local/lib/simpleos/python/simpleos/wizard/window.py:571
 msgid "You will be asked for your password once. Please keep this window open."
 msgstr "Votre mot de passe vous sera demandé une fois. Veuillez laisser cette fenêtre ouverte."
 
-#: usr/local/lib/simpleos/python/simpleos/wizard/window.py:574 usr/local/lib/simpleos/python/simpleos/wizard/window.py:621
+#: usr/local/lib/simpleos/python/simpleos/wizard/window.py:576 usr/local/lib/simpleos/python/simpleos/wizard/window.py:623
 msgid "Starting ..."
 msgstr "Démarrage ..."
 
-#: usr/local/lib/simpleos/python/simpleos/wizard/window.py:590
+#: usr/local/lib/simpleos/python/simpleos/wizard/window.py:592
 msgid "Details"
 msgstr "Détails"
 
-#: usr/local/lib/simpleos/python/simpleos/wizard/window.py:598
+#: usr/local/lib/simpleos/python/simpleos/wizard/window.py:600
 msgid "Get more apps"
 msgstr "Obtenir plus d’applications"
 
-#: usr/local/lib/simpleos/python/simpleos/wizard/window.py:599
+#: usr/local/lib/simpleos/python/simpleos/wizard/window.py:601
 msgid "The Software Center installs popular apps like Steam, Spotify or Zoom with one click."
 msgstr "Le Centre de logiciels installe en un clic des applications populaires comme Steam, Spotify ou Zoom."
 
-#: usr/local/lib/simpleos/python/simpleos/wizard/window.py:603
+#: usr/local/lib/simpleos/python/simpleos/wizard/window.py:605
 msgid "Open the Software Center after setup"
 msgstr "Ouvrir le Centre de logiciels après la configuration"
 
-#: usr/local/lib/simpleos/python/simpleos/wizard/window.py:606
+#: usr/local/lib/simpleos/python/simpleos/wizard/window.py:608
 msgid "Its button \"More apps\" leads to thousands more from Flathub."
 msgstr "Son bouton « Plus d’applications » mène à des milliers d’autres sur Flathub."
 
-#: usr/local/lib/simpleos/python/simpleos/wizard/window.py:613
+#: usr/local/lib/simpleos/python/simpleos/wizard/window.py:615
 msgid ""
 "You find the Software Center in the menu any time.\n"
 "Run this wizard again any time from Menu → Help → Setup Wizard."
@@ -4969,35 +4973,35 @@ msgstr ""
 "Le Centre de logiciels se trouve toujours dans le menu.\n"
 "Relancez cet assistant à tout moment depuis Menu → Aide → Assistant de configuration."
 
-#: usr/local/lib/simpleos/python/simpleos/wizard/window.py:626 usr/local/lib/simpleos/python/simpleos/wizard/window.py:775
+#: usr/local/lib/simpleos/python/simpleos/wizard/window.py:628 usr/local/lib/simpleos/python/simpleos/wizard/window.py:777
 msgid "Finish"
 msgstr "Terminer"
 
-#: usr/local/lib/simpleos/python/simpleos/wizard/window.py:664
+#: usr/local/lib/simpleos/python/simpleos/wizard/window.py:666
 msgid "Firefox ESR will be removed completely to free up space."
 msgstr "Firefox ESR sera complètement supprimé pour libérer de l’espace."
 
-#: usr/local/lib/simpleos/python/simpleos/wizard/window.py:699
+#: usr/local/lib/simpleos/python/simpleos/wizard/window.py:701
 msgid "Remove Firefox ESR?"
 msgstr "Supprimer Firefox ESR ?"
 
-#: usr/local/lib/simpleos/python/simpleos/wizard/window.py:701
+#: usr/local/lib/simpleos/python/simpleos/wizard/window.py:703
 msgid "Once your new browser is installed, Firefox ESR can be removed to free up space. Your bookmarks in Firefox are kept in your home folder."
 msgstr "Une fois votre nouveau navigateur installé, Firefox ESR peut être supprimé pour libérer de l’espace. Vos favoris Firefox restent dans votre dossier personnel."
 
-#: usr/local/lib/simpleos/python/simpleos/wizard/window.py:726
+#: usr/local/lib/simpleos/python/simpleos/wizard/window.py:728
 msgid "Waiting for your password ..."
 msgstr "En attente de votre mot de passe ..."
 
-#: usr/local/lib/simpleos/python/simpleos/wizard/window.py:773
+#: usr/local/lib/simpleos/python/simpleos/wizard/window.py:775
 msgid "No password entered – nothing was installed or removed. Click Finish to try again or Back to change your choices."
 msgstr "Aucun mot de passe saisi – rien n’a été installé ni supprimé. Cliquez sur Terminer pour réessayer ou sur Retour pour changer vos choix."
 
-#: usr/local/lib/simpleos/python/simpleos/wizard/window.py:782
+#: usr/local/lib/simpleos/python/simpleos/wizard/window.py:784
 msgid "an optional component"
 msgstr "un composant facultatif"
 
-#: usr/local/lib/simpleos/python/simpleos/wizard/window.py:783
+#: usr/local/lib/simpleos/python/simpleos/wizard/window.py:785
 msgid "Everything is set up – except {names}: it could not be installed (no internet or not enough space?). You can add it later in the Software Center."
 msgstr "Tout est configuré – sauf {names} : impossible de l’installer (pas d’Internet ou pas assez d’espace ?). Vous pourrez l’ajouter plus tard dans le Centre de logiciels."
 

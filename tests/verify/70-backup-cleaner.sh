@@ -454,7 +454,7 @@ check "simpleos-system-setup: --drivers or the wizard's choices not under the bl
        irun SIMPLEOS_SETUP_DRYRUN=1 /usr/local/sbin/simpleos-system-setup --browser chromium --office none &&
        grep -q -- '--mode=block /usr/local/sbin/simpleos-system-setup --browser chromium --office none\$' $ih/calls"
 # the test after each run (#271: irun starts with an empty $ih/calls – one test at the end saw only the last run)
-for a in --refresh --repos "--firewall on" "--upgrade|SIMPLEOS_INHIBITED=1"; do
+for a in --refresh --repos "--firewall on" "--keyboard de" "--upgrade|SIMPLEOS_INHIBITED=1"; do
     check "simpleos-system-setup ${a%%|*}: under the inhibitor, or a second one inside the first (#249)" \
           "irun SIMPLEOS_SETUP_DRYRUN=1 SIMPLEOS_SETUP_ARGCHECK=1 $(case "$a" in *"|"*) echo "${a#*|}" ;; esac) /usr/local/sbin/simpleos-system-setup ${a%%|*} &&
            [ ! -e $ih/calls ]"

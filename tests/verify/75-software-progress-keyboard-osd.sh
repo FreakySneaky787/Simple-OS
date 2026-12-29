@@ -379,15 +379,15 @@ rm -f "$wt/home/.config/simpleos/display"
 hcase "$DSP --best" "--best without rofi (autostart)" "rofi" "" "" 'grep -q -- "--rate 143.97" $S/xrandr && [ ! -s $S/notify ]'
 rm -f "$wt/mock/xrandr"
 
-# ---- Keyboard layout (simpleos-keyboard-setup): right away (setxkbmap), for the account, system-wide (localectl ->
-#      /etc/default/keyboard); only layouts/variants XKB knows
+# ---- Keyboard layout (simpleos-keyboard-setup): right away (setxkbmap), for the account, system-wide (root helper
+#      --keyboard -> /etc/default/keyboard, part 25: localectl of Debian 13 only reads it); only layouts/variants XKB knows
 KB=/usr/local/bin/simpleos-keyboard-setup
 check "$KB: missing/syntax error" "[ -x $KB ] && sh -n $KB"
 printf '#!/bin/sh\necho "setxkbmap $*" >> "$WT/setxkbmap"\n[ "$1" = -query ] && printf "rules:      evdev\\nlayout:     us\\n"\nexit 0\n' > "$wt/mock/setxkbmap"
-printf '#!/bin/sh\necho "localectl $*" >> "$WT/localectl"\nexit ${LOCALECTL_RC:-0}\n' > "$wt/mock/localectl"
 printf '#!/bin/sh\n[ "$*" = "list --id-only Virtual core XTEST keyboard" ] && echo 5\nexit 0\n' > "$wt/mock/xinput"
-printf '#!/bin/sh\necho "xkbcomp $*" >> "$WT/xkbcomp"\ncat >/dev/null\nexit 0\n' > "$wt/mock/xkbcomp"
-chmod 0755 "$wt/mock/setxkbmap" "$wt/mock/localectl" "$wt/mock/xinput" "$wt/mock/xkbcomp"
+# -xkb: xkb.sh asks the real one what a layout can type
+printf '#!/bin/sh\n[ "$1" = -xkb ] && exec /usr/bin/xkbcomp "$@"\necho "xkbcomp $*" >> "$WT/xkbcomp"\ncat >/dev/null\nexit 0\n' > "$wt/mock/xkbcomp"
+chmod 0755 "$wt/mock/setxkbmap" "$wt/mock/xinput" "$wt/mock/xkbcomp"
 KBC=$wt/home/.config/simpleos/keyboard
 rm -f "$KBC"
 # The virtual XTEST keyboard (xcape's Super tap opens search/app menu through it) kept the US layout: y/z swapped in Rofi
@@ -395,16 +395,39 @@ hcase "$KB --apply" "login without an own layout: the XTEST keyboard gets the re
     '[ ! -e $S/setxkbmap ] && grep -qx "xkbcomp -w 0 -i 5 - :0" $S/xkbcomp'
 check "simpleos-keyboard-setup: XKB list missing (xkb-data)" "[ -r /usr/share/X11/xkb/rules/base.lst ]"
 hcase "$KB --set ch:fr" "Swiss French: right away, account, system-wide" "" "DISPLAY=:0" "" \
-    'grep -qx "setxkbmap -layout ch -variant fr" $S/setxkbmap && grep -qx "localectl set-x11-keymap ch pc105 fr" $S/localectl &&
+    'grep -qx "setxkbmap -layout ch -variant fr" $S/setxkbmap && grep -qx "/usr/local/sbin/simpleos-system-setup --keyboard ch:fr" $S/pkexec &&
      grep -qx "layout=ch" '"$KBC"' && grep -qx "variant=fr" '"$KBC"' && grep -q "Keyboard layout: Swiss French" $S/notify &&
      grep -qx "xkbcomp -w 0 -i 5 - :0" $S/xkbcomp'
 hcase "$KB --status" "status" "" "" "" '[ "$(cat $S/out)" = "$(printf "ch\tfr")" ]'
 hcase "$KB --apply" "login: apply the saved layout" "" "DISPLAY=:0" "" 'grep -qx "setxkbmap -layout ch -variant fr" $S/setxkbmap && [ ! -s $S/notify ]'
-hcase "$KB --set de" "password cancelled -> only for the account, reported honestly" "" "DISPLAY=:0 LOCALECTL_RC=1" "" \
+hcase "$KB --set de" "password cancelled -> only for the account, reported honestly" "" "DISPLAY=:0 PKEXEC_RC=126" "" \
     'grep -qx "layout=de" '"$KBC"' && grep -q "for your account (the login screen keeps its layout)" $S/notify'
+# "-" and capital letters are in XKB's names too; the exact check is the one against its list
+for k in us:dvorak-intl de:T3; do
+    hcase "$KB --set $k" "layout with - or a capital letter refused" "" "DISPLAY=:0" "" \
+        "grep -qx 'setxkbmap -layout ${k%%:*} -variant ${k#*:}' \$S/setxkbmap && grep -qx '/usr/local/sbin/simpleos-system-setup --keyboard $k' \$S/pkexec"
+done
+hcase "$KB --set de" "back to German" "" "DISPLAY=:0" "" 'grep -qx "layout=de" '"$KBC"
 hcase "$KB --set xx:yy" "unknown layout -> hint, nothing changed" "" "DISPLAY=:0" "" \
-    'grep -q "not available" $S/notify && [ ! -e $S/setxkbmap ] && grep -qx "layout=de" '"$KBC"
+    'grep -q "not available" $S/notify && [ ! -e $S/setxkbmap ] && [ ! -e $S/pkexec ] && grep -qx "layout=de" '"$KBC"
+# Russian alone cannot type a password with Latin letters: not in the password window, not on the lock screen –
+# locked out (#283). US English comes first then, as the installer does it, and Alt+Shift switches
+hcase "$KB --set ru" "Russian alone, without US English in front of it (locked out), or no hint how to switch" "" "DISPLAY=:0" "" \
+    'grep -qx "setxkbmap -layout us,ru -variant , -option grp:alt_shift_toggle" $S/setxkbmap && grep -qx "layout=ru" '"$KBC"' &&
+     grep -qx "/usr/local/sbin/simpleos-system-setup --keyboard ru:" $S/pkexec && grep -q "Keyboard layout: Russian" $S/notify && grep -q "Alt+Shift" $S/notify'
+hcase "$KB --apply" "login of an account that chose Russian: not with US English" "" "DISPLAY=:0" "" \
+    'grep -qx "setxkbmap -layout us,ru -variant , -option grp:alt_shift_toggle" $S/setxkbmap'
+hcase "$KB --status" "Russian chosen, something else shown" "" "" "" '[ "$(cat $S/out)" = "$(printf "ru\t")" ]'
+hcase "$KB --set rs:latin" "Serbian in Latin letters: US English put in front, or the hint shown" "" "DISPLAY=:0" "" \
+    'grep -qx "setxkbmap -layout rs -variant latin" $S/setxkbmap && ! grep -q "Alt+Shift" $S/notify'
+rm -f "$KBC"
+printf '#!/bin/sh\necho "setxkbmap $*" >> "$WT/setxkbmap"\n[ "$1" = -query ] && printf "layout:     us,ua\nvariant:    ,\noptions:    grp:caps_toggle\n"\nexit 0\n' > "$wt/mock/setxkbmap"
+hcase "$KB --status" "installed in Ukrainian (us,ua): shown as English (US)" "" "DISPLAY=:0" "" '[ "$(cat $S/out)" = "$(printf "ua\t")" ]'
+hcase "$KB --set gr" "another way to switch layouts is chosen already: a second one added" "" "DISPLAY=:0" "" \
+    'grep -qx "setxkbmap -layout us,gr -variant ," $S/setxkbmap'
+hcase "$KB --set de" "back to German" "" "DISPLAY=:0" "" 'grep -qx "layout=de" '"$KBC"' && grep -qx "setxkbmap -layout de -variant " $S/setxkbmap'
 check "simpleos-keyboard-setup: special characters accepted" "HOME=$wt/home $KB --set 'de;id' >/dev/null 2>&1; [ \$? -eq 2 ]"
+check "simpleos-keyboard-setup: an option instead of a layout accepted" "HOME=$wt/home $KB --set '-option' >/dev/null 2>&1; [ \$? -eq 2 ]"
 check "simpleos-keyboard-setup: common layouts missing (de, ch, ch:fr, us, us:intl …)" \
       "out=\$(HOME=$wt/home $KB --list) && miss=0 && for k in us: us:intl de: de:nodeadkeys ch: ch:fr at: fr: gb:; do
        printf '%s\n' \"\$out\" | cut -f1 | grep -qx \"\$k\" || miss=1; done; [ \$miss -eq 0 ]"
@@ -413,13 +436,12 @@ unknown=$(HOME=$wt/home $KB --list | cut -f1 | while IFS=: read -r l v; do
     awk -v l="$l" -v v="$v" '/^! /{s=$2;next} s=="layout"&&$1==l{a=1} s=="variant"&&$1==v&&$2==l":"{b=1} END{exit !(a&&(v==""||b))}' \
         /usr/share/X11/xkb/rules/base.lst || echo "$l:$v"; done)
 check "simpleos-keyboard-setup: layout list contains entries XKB does not know: $unknown" "[ -z \"$unknown\" ]"
-rm -f "$KBC" "$wt/mock/setxkbmap" "$wt/mock/localectl" "$wt/mock/xinput" "$wt/mock/xkbcomp"
+rm -f "$KBC" "$wt/mock/setxkbmap" "$wt/mock/xinput" "$wt/mock/xkbcomp"
 for home in /etc/skel /home/simple; do
     check "autostart: keyboard layout is not applied at login in $home" "grep -qx 'simpleos-keyboard-setup --apply' '$home/.config/openbox/autostart'"
     check "menu.xml: Keyboard missing in $home" "grep -qF '<command>/usr/local/bin/simpleos-control-center keyboard</command>' '$home/.config/openbox/menu.xml'"
 done
 check "Keyboard layout: launcher missing" "grep -qx 'Exec=/usr/local/bin/simpleos-keyboard-setup' /usr/share/applications/simpleos-keyboard.desktop"
-check "localectl does not write /etc/default/keyboard (systemd-localed without the Debian patch)" "grep -qa '/etc/default/keyboard' /lib/systemd/systemd-localed"
 
 # ---- Fonts: Inter (interface), JetBrains Mono (terminal/code), Noto Color Emoji, Liberation 2 (documents);
 #      Fontconfig: antialiasing, RGB subpixel, slight hinting
