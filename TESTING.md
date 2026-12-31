@@ -394,7 +394,12 @@ the keyboard "English (US)":
       `console-setup.service` failed in the BIOS boot test, because `setupcon` keeps its temporary file in `/tmp` while
       `systemd-tmpfiles` empties it (6 of 6 when both run at once) – the services are off now, the installation removes the
       package; and the black "About" button (#289).
-- [ ] **On the final ISO of 1.2.5:** `tools/qemu-test.sh` in BIOS and UEFI, one installation, sign in, lock, unlock.
+- [x] **Final ISO of 1.2.5** (4c9b512, sha256 8d00d222…, 2026-12-31): `tools/qemu-test.sh` in BIOS and UEFI; every check with the new
+      image; installed in German (keyboard picture, password rule, "About"): signed in, locked, unlocked, no failed service, no
+      `console-setup` left; layout changed to US, confirmed with the password: the lock screen takes it. Until the password
+      window is answered, the lock screen keeps the old layout.
+- [x] **Update of an installed 1.2.4 with the final package:** layout changed from US to German under 1.2.4 → its lock screen
+      refuses `zypern-1` typed on a German keyboard; after the update it unlocks, also after a restart. `dpkg --audit` clean.
 - [ ] **ThinkPad E16:** Control Center → Keyboard → another layout, Super+L, unlock; again after closing and opening the lid.
 - [x] **Encrypted, in German** (first ISO, new `simpleos-post-install`, UEFI): GRUB asks once for the disk password, with the US
       keyboard (#277), nothing asks again; signed in, no failed service. The keyboard files that the installation leaves in the
