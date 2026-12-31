@@ -28,6 +28,10 @@ Errors that were found while Simple OS moves to Debian 13, and that 1.x had too.
   unreadable with the ones it ships, keeps what was in them as `FILE.broken`, sets your accent color and light mode again and finds
   your home folders by their real names. An account whose merge copies were left empty gets new versions of its
   settings again, and what an update changes in your settings is written to the disk at once.
+- **Check boxes and switches stay visible after a power cut** (issue #290). With an accent color other than blue, the
+  pictures of ticked boxes, chosen radio buttons and switches that are on could be left empty when the power went off a few
+  seconds after choosing the color: they were not drawn at all any more. They now go to the disk right away, and empty ones are
+  made again when you sign in.
 - **The Setup Wizard shows the accent color you pick** (issue #287). Opened again on an account with another color than
   blue, the preview kept the old one: the "Next" button, the radio buttons and the circle itself.
 - **The installer shows the letters on the picture of your keyboard** (issue #285, package `console-setup`). The package is

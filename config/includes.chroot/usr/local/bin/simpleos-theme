@@ -209,6 +209,9 @@ write_openbox_theme
 
 mkdir -p "$(dirname "$STATE")"
 printf 'mode=%s\naccent=%s\n' "$mode" "$accent" > "$STATE"
+# to the disk now: what is younger than half a minute can be empty after a power cut (#284, #290). In the background, a slow
+# disk must not hold up the colors
+sync -f "$STATE" >/dev/null 2>&1 &
 
 # Taskbar "Match theme" (simpleos-taskbar-select): follow light/dark
 if grep -qx 'style=theme' "$HOME/.config/simpleos/taskbar" 2>/dev/null; then

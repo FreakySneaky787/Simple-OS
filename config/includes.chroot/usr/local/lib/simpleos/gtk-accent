@@ -197,12 +197,13 @@ def theme_stamp():
 
 def made_before(folder, stamp):
     """{image: True} of a folder made for these theme files, when all its images are still there; None otherwise
-    (#202: the Setup Wizard asks for every click, and recoloring every image took up to 1.5 s on old hardware)"""
+    (#202: the Setup Wizard asks for every click, and recoloring every image took up to 1.5 s on old hardware).
+    An empty one is not: a power cut leaves new files like that, and a ticked box had no picture any more (#290)"""
     try:
         lines = (folder / MADE).read_text().splitlines()
+        if not lines or lines[0] != stamp or not all((folder / n).stat().st_size for n in lines[1:]):
+            return None
     except OSError:
-        return None
-    if not lines or lines[0] != stamp or not all((folder / n).is_file() for n in lines[1:]):
         return None
     return {n: True for n in lines[1:]}
 

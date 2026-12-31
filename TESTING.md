@@ -400,7 +400,26 @@ the keyboard "English (US)":
       window is answered, the lock screen keeps the old layout.
 - [x] **Update of an installed 1.2.4 with the final package:** layout changed from US to German under 1.2.4 → its lock screen
       refuses `zypern-1` typed on a German keyboard; after the update it unlocks, also after a restart. `dpkg --audit` clean.
-- [ ] **ThinkPad E16:** Control Center → Keyboard → another layout, Super+L, unlock; again after closing and opening the lid.
+- [x] **Extra tests of the final ISO 8d00d222** (2026-12-31), before the fix of #290:
+      - Image: every one of the 333 files of `config/includes.chroot` is in it, byte for byte, with the right mode and owner. Against
+        1.2.4 only our files, `console-setup`/`kbd` and Debian's security updates differ; no new setuid file.
+      - Keyboard: all 577 layouts and variants of XKB through the root helper and `greeter-screen` on a real X server: the lock screen
+        has exactly the keys of the session, Latin letters can always be typed. 506 broken inputs: refused, no file touched.
+      - Encrypted installation in French (BIOS): no failed service, no `console-setup`, `dpkg -V` clean. Layout changed to `ch:fr`, locked
+        and unlocked, also after a sleep with the real sleep hooks (`systemd-suspend` replaced, QEMU has no real one).
+      - Standard account next to the first one: password window cancelled → the lock screen keeps its layout and the message says so;
+        with the admin's password it takes the new one, also after the sleep. All pages of the Control Center and 19 programs opened.
+      - Power cut at 8 moments of an update from 1.2.4: starts every time, Software Updates completes it, no empty file. Cut while
+        unpacking: repaired, but reported as an error (#291, for 2.0).
+      - **Found:** ticked boxes and switches that are on can be invisible after a power cut (#290).
+- [x] **Accent color and power cut** (#290, VM, signed in, machine reset without writing the cache): with 1.2.5 before the fix 50 of 50
+      images empty after a cut 4.5–6 s after the choice; with it none (1, 2.5, 4.5, 5, 6 s), and a damaged account is right again
+      after signing in.
+- [ ] **ISO with the fix of #290:** `tools/qemu-test.sh` in BIOS and UEFI, every check with the new image, one installation, sign in, lock,
+      unlock.
+- [ ] **ThinkPad E16:** Control Center → Keyboard → another layout, Super+L, unlock; again after closing and opening the lid. The screen
+      goes dark when it locks, a key or the mouse wakes it. In the live session Super+L does not lock: `dm-tool lock` in the terminal,
+      password `live`.
 - [x] **Encrypted, in German** (first ISO, new `simpleos-post-install`, UEFI): GRUB asks once for the disk password, with the US
       keyboard (#277), nothing asks again; signed in, no failed service. The keyboard files that the installation leaves in the
       initramfs cost nothing: 10.1 s from `/init` to the mounted disk, 9.7 s without them.

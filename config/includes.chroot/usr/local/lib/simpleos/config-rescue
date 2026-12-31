@@ -39,10 +39,19 @@ case "$restored" in *user-dirs.dirs*) /usr/local/lib/simpleos/home-folders --fou
 m=$CONF/openbox/menu-simpleos.xml
 [ ! -f "$m" ] || fine "$m" '</openbox_menu>' || { rm -f "$m"; restored="$restored openbox/menu-simpleos.xml"; }
 
+# The accent color in the apps (gtk-accent) is in files that /etc/skel does not have: without the images a ticked box and a
+# switch that is on have no picture (#290). With the standard color there are none
+accent=$(sed -n 's/^accent=//p' "$THEME" 2>/dev/null)
+case "$accent" in
+    ''|blue) ;;
+    *)  g=$CONF/gtk-3.0/gtk.css
+        [ ! -f "$g" ] || [ -s "$g" ] || restored="$restored gtk-3.0/gtk.css"
+        [ -z "$(find "$HOME/.local/share/simpleos/gtk-accent" -type f -size 0 2>/dev/null)" ] || restored="$restored gtk-accent" ;;
+esac
+
 [ -n "$restored" ] || exit 0
 logger -t simpleos-config-rescue "brought back:$restored" 2>/dev/null
 # The files in /etc/skel have the standard accent color and the dark mode: put the account's own ones in again
-accent=$(sed -n 's/^accent=//p' "$THEME" 2>/dev/null)
 case "$restored" in *tint2rc*|*rofi/*|*gtk-*|*xsettingsd*)
     # (without the line simpleos-theme takes the taskbar's color for the standard one and replaces it; one that has the
     # account's color already stays as it is)

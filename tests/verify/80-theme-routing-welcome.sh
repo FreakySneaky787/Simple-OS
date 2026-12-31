@@ -124,6 +124,10 @@ check "gtk-accent: every image recolored again for a choice made before / a reus
       "d=$gah/.local/share/simpleos/gtk-accent/green-dark && rm -f \$d/.made && ga() { env -i HOME=$gah PATH=/usr/bin:/bin $GA --accent green --mode dark --show; } &&
        a=\$(ga) && img=\$d/\$(sed -n 2p \$d/.made) && [ -s \"\$img\" ] && m=\$(stat -c %y \"\$img\") && b=\$(ga) && [ \"\$a\" = \"\$b\" ] &&
        [ \"\$m\" = \"\$(stat -c %y \"\$img\")\" ] && rm \"\$img\" && c=\$(ga) && [ \"\$c\" = \"\$a\" ] && [ -s \"\$img\" ]"
+# #290: new files are empty after a power cut within half a minute; the images counted as made because they were there
+check "gtk-accent: images that a power cut left empty count as made (#290: no ticked box and no switch that is on to be seen, also after choosing the color again)" \
+      "d=$gah/.local/share/simpleos/gtk-accent/green-dark && for f in \$d/*.png; do : > \"\$f\"; done && env -i HOME=$gah PATH=/usr/bin:/bin $GA --accent green --mode dark &&
+       [ -s \$d/switch-active-dark.png ] && [ -z \"\$(find \$d -type f -size 0)\" ]"
 # #195: @keyframes steps ("to { … }", "100% { … }") were written as top-level rules – GTK printed a parse error per app
 check "gtk-accent: the written block does not parse in GTK / animation steps as top-level rules (#195)" \
       "c=$gah/.config/gtk-3.0/gtk.css && ! grep -qE '^[[:space:]]*(to|from|[0-9.]+%)[[:space:]]*\\{' \$c &&

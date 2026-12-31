@@ -556,6 +556,16 @@ check "Sign-in: a settings file that was brought back makes an account with ligh
                grep -qx 'gtk-theme-name=Arc-Lighter' $crc/gtk-3.0/settings.ini && grep -qx 'gtk-theme-name=Arc-Lighter' $crc/gtk-4.0/settings.ini &&
                grep -qx 'Net/ThemeName \"Arc-Lighter\"' $crc/xsettingsd/xsettingsd.conf && grep -qi '#a6e3a1' $crc/tint2/tint2rc &&
                [ \"\$(cat $crc/simpleos/theme)\" = \"\$(printf 'mode=light\naccent=green')\" ] || exit 1; done)"
+# #290: the accent in the apps is in files of its own – with empty images a ticked box and a switch that is on had no picture
+cra=$crh/.local/share/simpleos/gtk-accent
+check "Sign-in: images or rules of the accent color that a power cut left empty stay empty (#290: switches that are on cannot be seen)" \
+      "cr_look simpleos/none && [ -s $cra/green-light/switch-active.png ] && for f in $cra/green-light/*.png; do : > \"\$f\"; done && [ \"\$(cr_run)\" = survived ] &&
+       [ -s $cra/green-light/switch-active.png ] && [ -z \"\$(find $cra -type f -size 0)\" ] && : > $crc/gtk-3.0/gtk.css && [ \"\$(cr_run)\" = survived ] &&
+       grep -q 'gtk-accent/green-light/switch-active.png' $crc/gtk-3.0/gtk.css"
+cr_new; mkdir -p "$crc/gtk-3.0" "$crh/m"; : > "$crc/gtk-3.0/gtk.css"; printf 'mode=dark\naccent=blue\n' > "$crc/simpleos/theme"; rm -rf "$crh/.local"
+printf '#!/bin/sh\n: > "$HOME/called"\n' > "$crh/m/simpleos-theme"; chmod +x "$crh/m/simpleos-theme"
+check "Sign-in: your own empty gtk.css (standard color) means the colors are written again at every sign-in" \
+      "[ \"\$(cr_run PATH=$crh/m:/usr/local/bin:/usr/bin:/bin)\" = survived ] && [ ! -e $crh/called ]"
 # user-dirs.dirs from /etc/skel has the English names. On a German system the folders are called Schreibtisch, Dokumente … since
 # the first sign-in (home-folders, #157): the desktop was empty, and downloads and screenshots went to other folders
 cr_dirs() { cr_new; rm -rf "$crh"/[A-Z]*; mkdir -p "$crc/gtk-3.0"; for d; do mkdir -p "$crh/$d"; done; : > "$crc/user-dirs.dirs"; : > "$crc/gtk-3.0/bookmarks"; }
